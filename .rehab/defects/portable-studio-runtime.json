@@ -1,0 +1,21 @@
+{
+  "root_cause": "A fixed archive list omitted knowledge and character review dependencies in generated projects.",
+  "prevention": "Exercise both actual entry points in a new 3D game using the pinned checkout.",
+  "scope": "Inspected both runtime entry points and generated project verification in 2D Godot, 3D Unity and web clones.",
+  "found": 2,
+  "fixed": 2,
+  "exceptions": [],
+  "paths": [
+    "scripts/game_catalog.py",
+    "scripts/game_inheritance.py",
+    "scripts/game_guard.py"
+  ],
+  "proof": {
+    "test": "scripts/test_game_inheritance.py",
+    "command": "python -B -m unittest scripts.test_game_inheritance",
+    "failure": "The router failed importing game_knowledge and the character command missed character_retopo_guards.",
+    "success": "Both runtime commands and inherited lint pass after corrections.",
+    "mutation": "Removed game_knowledge from a disposable runtime archive list. Route exited 1 on its missing import.",
+    "sha256": "4f84bfe5f0babe26e133ba3d851b062603549de202a9b82dd770b8f32686b88f"
+  }
+}

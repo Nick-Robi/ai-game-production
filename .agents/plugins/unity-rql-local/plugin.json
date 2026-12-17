@@ -1,0 +1,6 @@
+{
+  "name": "unity-rql-local",
+  "version": "1.0.0",
+  "disabled": true,
+  "description": "Opt-in local loopback IvanMurzak Unity-MCP RQL and Roslyn bridge (127.0.0.1 token auth, zero cloud relay)"
+}

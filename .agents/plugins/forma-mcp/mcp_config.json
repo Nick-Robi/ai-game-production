@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "forma": {
+      "command": "forma-mcp",
+      "args": []
+    }
+  }
+}

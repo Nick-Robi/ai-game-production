@@ -1,0 +1,19 @@
+{
+  "root_cause": "Literal contiguous symptom matching missed paraphrases and treated a film jump cut as jump input.",
+  "prevention": "Combine action, symptom and context signals in the shared matcher and exclude jump cuts. Exercise positive and negative controls in unittest discovery.",
+  "scope": "Checked the shared catalogue and both route and brief consumers. Eight player prompts and one unrelated film editing prompt failed across fourteen controls.",
+  "found": 9,
+  "fixed": 9,
+  "exceptions": [],
+  "paths": [
+    "scripts/game_knowledge.py"
+  ],
+  "proof": {
+    "test": "scripts/test_player_language.py",
+    "command": "python -B -m unittest scripts.test_player_language",
+    "failure": "Nine failing subtests before the change, including early jump presses and jump cuts.",
+    "success": "All fourteen player and unrelated context controls pass.",
+    "mutation": "Replacing _context with an empty mapping in memory caused eight positive controls to fail. Fresh interpreter passed.",
+    "sha256": "c3e72a3c6ae73dfe32e247d82ad6654841b2fd6c661d9ab00bbb3f90c3d926b7"
+  }
+}

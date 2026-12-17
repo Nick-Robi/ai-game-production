@@ -1,0 +1,100 @@
+Guided skinning in Blender 5.3
+
+Add the absolute scripts/character_studio directory to sys.path in Blender's
+Python console. Run import guided_rig as g and then g.register(). Registration
+is session-local. After opening a saved file in another process, register again.
+No server or automatic script execution is required.
+
+In Object Mode select a prepared character mesh. Open the 3D View sidebar
+with N, choose Studio > Guided Rig > Create Guided Rig on Copy
+(bpy.ops.studio.create_rig()). Hide overlapping originals in the Outliner to
+inspect the new Studio skin. The source stays in place. The Studio rig is
+active after creation. Select a Joint sphere and use G to move it. The paths
+follow immediately. The spheres describe rest positions even in a preview.
+Use front and side views to check depth. Select the rig, skin or a marker for
+the remaining controls.
+
+Preview Left Elbow Bend (bpy.ops.studio.preview_pose()) rotates wrist.L by
+0.52 radians about bone-local X. Apply Joint Corrections
+(bpy.ops.studio.apply_joints()) installs the new rest positions, recomputes
+weights and replays the last accepted preview. Reset Pose
+(bpy.ops.studio.reset_pose()) returns to the accepted rest pose. Save a new
+.blend after applying corrections. Unapplied markers remain draft positions.
+
+Batch example in Blender with a prepared mesh named Character
+
+    import bpy, guided_rig as g
+    mesh = bpy.data.objects["Character"]
+    joints = g.default_joints(mesh)
+    rig = g.create(mesh, joints)
+    skin = g.bound_mesh(rig)
+    pose = {"wrist.L": [0.52, 0, 0]}
+    report = g.preview(rig, pose)
+    if report["status"] != "PASS":
+        raise ValueError(report["errors"])
+    edits = g.read_joints(rig)
+    edits["elbow.L"]["position"][2] += 0.01
+    report = g.apply(rig, edits)
+    if report["status"] != "PASS":
+        raise ValueError(report["errors"])
+    report = g.reset(rig)
+
+create(mesh) uses the defaults. Each joint maps to a parent name (None for
+the single root) and a position list of three world coordinates. Supply a
+complete acyclic tree with unique UTF-8 names up to 63 bytes. Each non-root
+name denotes the bone from its parent to itself. The default root is pelvis.
+The spine continues through chest, neck and head. Each shoulder, elbow and
+wrist chain starts at chest. Each hip, knee and ankle chain starts at pelvis.
+Use suffix .L for positive local X and .R for negative. Defaults assume a
+centered upright local Z-up T pose. Adjust the pivots to the anatomy. The
+built-in preview needs wrist.L. Other trees can use preview(rig, pose)
+with any subset of child names mapped to local XYZ Euler radians. Unlisted
+bones reset. read_joints reads marker locations. apply(rig) uses these same
+locations. Names and parent relationships are fixed after creation.
+
+The source's evaluated geometry is baked in world space on an independent
+copy. Its modifier stack, shape key controls and old weights are not rig
+controls. Keep the generated rig and skin single-user at identity transforms
+and leave their hierarchy, topology and modifiers intact. Use only marker
+translations for rest edits. Applying replaces skin data and manual weights.
+Reacquire mesh.data after success. Creation raises on invalid input. Apply,
+preview and reset return JSON-compatible status, errors and metrics. Failed
+corrections restore accepted marker positions, bones, weights and pose.
+Preview checks the actual evaluated mesh before accepting a pose.
+
+Method and review limits
+
+The binder scores bone segments by inverse squared distance squared again,
+with a soft radius of 2 percent of the mesh diagonal. At each vertex, seed the
+nearest bone and its parent, children and siblings. Smooth along mesh edges
+with four to sixteen half-strength one-ring averages based on vertex count.
+Taper by 98% of the fifth score before normalizing the strongest four.
+This reduces abrupt changes when the fourth influence changes. A wrong
+nearest bone can still misbind touching surfaces. Inspect crowded
+limbs, garments, fingers and deep bends manually. Use prepared low cages.
+Memory scales with vertex count times bone count. This is a deterministic
+heuristic. Jacobson et al. use a shape-aware constrained Laplacian solve
+for bounded biharmonic weights (SIGGRAPH 2011, https://igl.ethz.ch/projects/bbw/).
+
+The deformation gate rejects weight sum errors above 1e-5, negative weights,
+more than four influences, edge length ratios outside [0.25, 2], triangle
+areas below 15 percent of rest and any reversed triangles. max_strain is
+the largest absolute departure from unit edge ratio. A negative dot product
+against the rest normal transformed by the triangle's average weighted
+bone rotations flags a reversal. This approximates the expected local
+orientation during quaternion deformation. Extreme twists can disagree.
+The thresholds are screening choices. A pass cannot establish good anatomy,
+collision freedom or quality across untested poses.
+
+Blender references
+https://docs.blender.org/api/current/bpy.types.Depsgraph.html
+    Evaluated objects and persistent mesh copies.
+https://docs.blender.org/api/current/bpy.types.HookModifier.html
+    Explicit point indices for the live joint paths.
+https://docs.blender.org/manual/en/latest/modeling/modifiers/deform/armature.html
+    Preserve Volume uses quaternions and can jump near 180 degrees.
+
+Run python -B -m unittest scripts.test_guided_rig with Blender 5.3 on PATH.
+The temporary transformed humanoid exercises the registered operators, draft
+paths, rollback, destructive controls and save/reopen replay within 1e-5
+world units. Background execution does not verify mouse interaction.

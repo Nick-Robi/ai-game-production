@@ -1,0 +1,19 @@
+{
+  "root_cause": "Projection transposed the inverse of an already transposed matrix, comparing normals in the wrong coordinate space.",
+  "prevention": "Use the inverse transpose of the actual object matrix. Check a rotated smooth reference against a flat cage.",
+  "scope": "Inspected interactive and headless Blender callers in scripts/character_studio and the worker. One shared root cause.",
+  "paths": [
+    "scripts/character_studio/fidelity.py"
+  ],
+  "found": 1,
+  "fixed": 1,
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_character_fidelity.py",
+    "command": "python -B -m unittest scripts.test_character_fidelity",
+    "failure": "A rotated test showed 0.9983967 cosine agreement below 0.999.",
+    "success": "The transfer test now exceeds 0.999.",
+    "mutation": "A quarter turn with the prior matrix failed the smooth reference check. Correct inverse transpose passed.",
+    "sha256": "a86e9add5f79024a0f606d18f1e88a0c9fe21500d21868a6bc5c8623b44c3655"
+  }
+}

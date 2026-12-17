@@ -1,0 +1,19 @@
+{
+  "root_cause": "Windows executable lookup returned a relative command path. The child resolved it from the new game working directory and lost the T3 shim.",
+  "prevention": "Make the located executable absolute before validating batch arguments and changing directories. Force relative lookup in a portable regression test.",
+  "scope": "Checked executable lookup and subprocess working directories across the launcher and game helpers. Only the shared command runner changed directories after lookup. FFprobe keeps its original directory.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/new_game.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_new_game.py",
+    "command": "python -B -m unittest scripts.test_new_game.LaunchTests.test_relative_tool_before_directory_change",
+    "failure": "Windows CI could not find .\\t3.CMD from the game folder. The forced relative lookup test observed ./t3.cmd instead of the absolute path.",
+    "success": "The command is absolute and the working directory remains the game folder. The Windows CMD launch finds the interview thread.",
+    "mutation": "Removing the absolute conversion under forced relative lookup fails the command path assertion. Restoring it passes.",
+    "sha256": "170f3804fd909a822f7a7068b200799c94b2d138b6cc9fd776dda1bd6cedb56b"
+  }
+}

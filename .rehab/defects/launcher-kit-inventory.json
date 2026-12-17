@@ -1,0 +1,19 @@
+{
+  "root_cause": "The launcher duplicated the kit bootstrap contract, dropping new continuity files and overwriting the generated T3 setup hook.",
+  "prevention": "Use the trusted project start command and runtime inventory. Verify committed skills match the continuity lock and preserve the activation hook.",
+  "scope": "Searched scripts for direct bootstrap calls, runtime lists and T3 hook writes. One game installation boundary.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/game_inheritance.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_new_game.py",
+    "command": "python -B -m unittest scripts.test_new_game.RealLaunchTests.test_committed_inheritance",
+    "failure": "Setup stopped with HOLD Workspace changed after refs because the old inventory omitted 28 paths.",
+    "success": "Real kit launch committed a clean workspace. Continuity preview showed no changes and activation passed.",
+    "mutation": "Removed the lock from the returned inventory in memory. The launch test stopped at HOLD Workspace changed. Restoring the inventory passed.",
+    "sha256": "170f3804fd909a822f7a7068b200799c94b2d138b6cc9fd776dda1bd6cedb56b"
+  }
+}

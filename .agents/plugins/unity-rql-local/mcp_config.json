@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "unity_rql": {
+      "command": "game/Library/mcp-server/win-x64/gamedev-mcp-server.exe",
+      "args": ["--port=8080", "--client-transport=stdio"],
+      "env": {
+        "MCP_BIND": "loopback",
+        "MCP_AUTH": "token",
+        "UNITY_MCP_CONNECTION_MODE": "Custom",
+        "UNITY_MCP_CLOUD_URL": "http://127.0.0.1:8080",
+        "UNITY_MCP_AUTH_OPTION": "token"
+      }
+    }
+  }
+}

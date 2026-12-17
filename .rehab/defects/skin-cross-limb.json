@@ -1,0 +1,19 @@
+{
+  "root_cause": "Global Euclidean bone scoring admitted thigh and calf influences on a nearby finger.",
+  "prevention": "Seed weights on adjacent bones, smooth along edges and taper the fourth slot. Check realistic bent-arm coordinates.",
+  "scope": "Searched studio scripts, Blender operators, worker outputs and character review entry points. Project-specific Blender behavior only.",
+  "paths": [
+    "scripts/character_studio/skinning.py"
+  ],
+  "found": 1,
+  "fixed": 1,
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_guided_rig.py",
+    "command": "python -B -m unittest scripts.test_guided_rig",
+    "failure": "Shoulder motion reversed 72 triangles and stretched an edge by 116 percent on a 12502 vertex character.",
+    "success": "Six poses had zero flipped triangles after correction. The finger control rejects leg weights.",
+    "mutation": "The unfiltered binder failed finger_weights with knee.L and ankle.L on a hand triangle. The graph constrained binder passed.",
+    "sha256": "10f47b4615b77a8507d8036455e214f320d75a71d9c59297aaa9d98f17a42872"
+  }
+}

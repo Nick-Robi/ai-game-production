@@ -1,0 +1,22 @@
+{
+  "root_cause": "The launcher never mapped platform names to the existing mobile bootstrap and delivery workflow. Its pinned runtime only dispatched character art and orchestration.",
+  "prevention": "Use a shared platform predicate and exercise both the desktop exclusion and a fresh mobile clone, including runtime entry points, setup checks and stage owners.",
+  "scope": "Searched launcher selection, brief validation, bootstrap and pinned runtime adapters. One missing mobile launch integration. Standalone init-game --mobile and the existing studio pipeline are separate working controls.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/new_game.py",
+    "scripts/game_guard.py",
+    "scripts/game_inheritance.py",
+    "scripts/game_catalog.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_mobile_launch.py",
+    "command": "python -B -m unittest scripts.test_mobile_launch",
+    "failure": "The base generated no mobile skill, rule, release shim or storefront for iOS and Android. The review omitted all mobile prerequisites.",
+    "success": "All six mobile launch tests passed with the real kit and without it. The clone resolved all four stages and ran the doctor.",
+    "mutation": "Removing the targets or F004, emptying prerequisites, omitting the shim or rule from inheritance, and removing those files all triggered rejection. Restored fixtures passed.",
+    "sha256": "30e4448964e8d563c7ba60477633a88a7d20cfaf5e866a9380b29da2f5683161"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "web-playwright",
+  "version": "1.0.0",
+  "description": "Headless Playwright MCP for Three.js/WebGL2/WebGPU and browser QA"
+}

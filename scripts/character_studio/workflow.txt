@@ -1,0 +1,69 @@
+Blender character review (5.3)
+
+Use trusted local files and a new folder per session outside game/ and product/.
+Run from the project root with Blender on PATH. You can put --blender PATH or
+--gpu-device ID before the action. Use blender --gpu-device help to list GPUs.
+On the tested host --gpu-device 1 selected AMD for this process only.
+
+Watch a job
+
+  python scripts/character_studio/review.py watch ../review/frames
+  python scripts/character_studio/review.py compare ../hero.blend ../review/cage --source Sculpt --cage Cage --prepare --watch-dir ../review/frames --render
+
+Run the second command in another terminal. The viewer follows each published
+stage in order. In Blender press N and choose Studio. Source, Back, Next and
+Latest pause the feed. Toggle Wire overlay to inspect loops. Turn Follow back
+on to resume. You may orbit freely. The folder holds one PLY geometry preview
+per update. It omits UVs to avoid splitting vertices at seams. Use matched
+checker renders for UVs and the .blend copy for editing.
+Use a fresh folder for each character. Keep enough disk and memory for history.
+Never import the preview back as your working cage.
+
+The studio's legacy character_retopo_pipeline.py worker also accepts
+--review-dir ../review/frames. For manual Blender work, import frames from
+this directory and call frames.publish(folder, "clay", [obj]) after a change.
+Only publish selected, visible meshes in Object Mode. Omit both directory flags
+and the watch command for unattended work.
+
+Review a cage
+
+Keep the high sculpt and a separate static, editable quad cage together in a
+.blend. Do not feed a decimated export back as your working topology. Compare
+without --prepare first. With --prepare a bounded projection creates a new copy.
+--transfer samples sculpt corner normals. --new-uv makes a separate active UV
+layer and tries one extra unwrap around small regions of extreme distortion.
+The original texture coordinates are retained. Review new seams and rebake
+against the intended channel before switching the render UV or exporting.
+Never use pre-existing painted maps with a new atlas without transferring them.
+--render saves matched neutral, candidate and checker PNGs at four angles.
+The checker uses the active UV. See fidelity.txt for limits and methodology.
+Review review.json, including before/after measurements. A nonzero exit means
+stop even if candidate.blend exists. A mechanical PASS still needs the independent
+art review in character_art.py. Inspect face rings, joint loops, poles, pose
+silhouettes and texture seams. Neither a face count nor a score proves fidelity.
+
+Guide a rig
+
+  python scripts/character_studio/review.py guide ../hero.blend ../review/guide --mesh Cage
+  python scripts/character_studio/review.py rig ../hero.blend ../review/batch --mesh Cage --joints ../review/guide/joints.json --suite scripts/character_studio/poses.json
+
+Use a static Z-up T pose or supply --joints for other proportions. See rigging.txt
+for joint hierarchy and rotation conventions. Guide opens a separate working
+scene. The original file is never saved. In the Studio tab move markers with G,
+or choose Trace Arm / Leg, then click three successive joint locations. Escape
+cancels the path. Each click keeps depth along the view. Use a second view to
+correct depth. Do not draw solely from one projection. Preview a bend and apply
+corrections to recompute the bones and skin. Rebind and save markers writes a
+new revision with joints.json, rig.blend, review.json and pose.json if posed.
+The agent should read latest.json, then use that revision's files for replay
+with rig --joints PATH --pose PATH. The initial files never change. For an
+agent-proposed pose, atomically publish requested-pose.json inside the guide
+folder. Use Test agent pose and save to opt in. The file must contain one map
+of child names to local XYZ radians. There is no socket or remote code execution.
+
+The sample suite targets the default names. Supply actions and angle ranges
+from actual gameplay, especially extremes, plus clothing and facial checks.
+A single rig run without poses measures only rest binding. Inspect range and
+review skinning manually before delivery. Generated bindings use an evaluated
+mesh copy and do not preserve editable shape keys, existing weights or controls.
+Raw scenes and reports are authoring evidence only.

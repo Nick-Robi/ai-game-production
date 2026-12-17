@@ -1,0 +1,19 @@
+{
+  "root_cause": "PLY export split shared vertices at UV boundaries, giving a misleading topology preview.",
+  "prevention": "Publish geometry without UV attributes and compare vertex and polygon counts after Blender reimport. Keep UVs in the working Blender copy.",
+  "scope": "Searched all studio PLY exporters. The same preview publisher serves the comparison and legacy worker paths.",
+  "found": 1,
+  "fixed": 1,
+  "exceptions": [],
+  "paths": [
+    "scripts/character_studio/frames.py"
+  ],
+  "proof": {
+    "test": "scripts/test_character_fidelity.py",
+    "command": "python -B -m unittest scripts.test_character_fidelity",
+    "failure": "The live imported animation head had 3490 vertices instead of 3242.",
+    "success": "The live viewer received 12950 reference vertices and 3242 for each cage. The probe passed.",
+    "mutation": "With export_uv enabled the probe failed its vertex count assertion. Disabling it only in the viewer restored both counts.",
+    "sha256": "a86e9add5f79024a0f606d18f1e88a0c9fe21500d21868a6bc5c8623b44c3655"
+  }
+}

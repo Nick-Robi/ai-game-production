@@ -1,0 +1,20 @@
+{
+  "root_cause": "The Blender worker swallowed exceptions and ignored cancelled unwraps before export.",
+  "prevention": "Propagate failed operators and restore Object Mode. Test both outcomes.",
+  "scope": "Searched studio scripts, Blender operators, worker outputs and character review entry points. Project-specific Blender behavior only.",
+  "paths": [
+    "scripts/blender_character_worker.py",
+    "scripts/character_studio/frames.py"
+  ],
+  "found": 1,
+  "fixed": 1,
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_character_review.py",
+    "command": "python -B -m unittest scripts.test_character_review",
+    "failure": "A cancelled operator was treated as successful.",
+    "success": "Cancellation and exception controls stop in Object Mode.",
+    "mutation": "Replacing unwrap with a no-op in memory failed with RuntimeError not raised. Reinstating it passed.",
+    "sha256": "871f5253a366fc7eaf4cf649a71a47c7b6df748ca0507537450da4e976c5b218"
+  }
+}

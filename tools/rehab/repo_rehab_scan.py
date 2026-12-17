@@ -1,0 +1,379 @@
+#!/usr/bin/env python3
+"""Deterministic repository pre-scanner for AI-agent rehab audits."""
+
+from __future__ import annotations
+
+import argparse, fnmatch, hashlib, json, os, re, subprocess, sys
+from collections import defaultdict
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Iterable
+
+SKIP_DIRS = set(
+    ".git .hg .svn .archive .rehab-tmp node_modules dist build out .next .nuxt .turbo .svelte-kit .venv venv __pycache__ .pytest_cache .mypy_cache "
+    ".ruff_cache .gradle .yarn .pnpm-store Pods Library Temp Obj obj bin Binaries Intermediate DerivedDataCache Saved PackageCache Logs UserSettings "
+    "StreamingAssets addons Packages ThirdParty .godot .import target vendor coverage".split())
+DEFAULT_EXCLUDE_PREFIXES = ("tools/rehab", "Assets/Plugins", "Assets/ThirdParty", "Assets/TextMesh Pro", "Assets/Samples", "Plugins")
+STANDARD_CONTEXT_DOCS = ("AGENTS.md", "CLAUDE.md", "GEMINI.md", "COPILOT.md", ".cursorrules", ".windsurfrules", ".clinerules", ".github/copilot-instructions.md")
+CONTEXT_FILES = STANDARD_CONTEXT_DOCS + ("ARCHITECTURE.md", "PLAN.md", "plan.md")
+SKILL_ROOTS = (
+    ".agents/skills", ".agents/rules", ".agents/plugins", ".agents/agents", ".claude/skills", ".claude/commands", ".claude/agents", ".gemini/rules",
+    ".gemini/skills", ".gemini/commands", ".cursor/rules", ".codex/skills", ".windsurf/rules", ".windsurf/workflows", ".clinerules", ".roo/rules", ".github/instructions")
+HASH_COMMENT_EXTS, DASH_COMMENT_EXTS = {".py", ".gd", ".sh", ".bash", ".yml", ".yaml", ".toml", ".rb"}, {".lua", ".luau"}
+SLASH_COMMENT_EXTS = set(".c .cpp .cc .cxx .h .hpp .cs .ts .tsx .js .jsx .mjs .cjs .rs .go .glsl .hlsl .shader .wgsl".split())
+CODE_EXTS = SLASH_COMMENT_EXTS | DASH_COMMENT_EXTS | {".py", ".gd", ".rb"}
+INBOUND_REF_EXTS = set(".json .jsonc .yml .yaml .toml .py .sh .bash .ps1 .bat .ts .js .mjs .cjs .md .mdc".split())
+LINTER_MARKERS = set(
+    "biome.json biome.jsonc .eslintrc .eslintrc.json .eslintrc.js eslint.config.js eslint.config.mjs eslint.config.ts tsconfig.json "
+    ".editorconfig Directory.Build.props .clang-tidy .clang-format ruff.toml .ruff.toml pyproject.toml mypy.ini .pre-commit-config.yaml .gdlintrc".split())
+ALLOWED_PREFIXES = (
+    "///", "/**", "/*!", "#!", "# type:", "# noqa", "# pylint:", "# pragma:", "# fmt:", "# pyright:", "# mypy:", "# ruff:", "# isort:", "#region", "#endregion",
+    "# region", "# endregion", "// eslint", "// @ts-", "// prettier-", "// biome-", "// ReSharper", "// NOLINT", "// clang-format", "// v8 ignore", "// c8 ignore",
+    "// istanbul", "// #region", "// #endregion", "// WHY:", "# WHY:", "-- WHY:", "// INVARIANT:", "# INVARIANT:", "-- INVARIANT:", "// SAFETY:", "# SAFETY:",
+    "-- SAFETY:", "// HACK:", "# HACK:", "-- HACK:", "// Copyright", "# Copyright", "-- Copyright", "// SPDX-", "# SPDX-", "-- SPDX-", "--- ", "---@param", "---@return", "---@type", "---@class", "--!")
+NARRATION_RE = re.compile(
+    r"^(?:import(?:s|ing)?\b|define\b|initialize\b|init\b|create\b|set\b|get\b|update\b|return\b|loop\b|iterate\b|check if\b|handle\b|"
+    r"render\b|helper function|main function|export\b|declare\b|setup\b|start\b|end of\b|step \d+[:\s]|added\b|fixed\b|changed\b|updated\b|removed\b)", re.I)
+BANNER_RE, RATIONALE_RE = re.compile(r"^[=\-~*#]{4,}"), re.compile(r"(?:\b(?:because|prevent\w*|avoid\w*|workaround|bug|rfc\b)|https?://)", re.I)
+COMMENTED_CODE_RE = re.compile(r"^(?:const |let |var |local |function |class |def |import |from |return |if\s*\(|for\s*\(|while\s*\(|public |private |protected |using |#include |func |export )")
+CODE_PUNCT_RE, EXPLICIT_CODE_RE = re.compile(r"[=;({:]|->"), re.compile(r"^(?:from\s+[\w.]+\s+import\s+\w|#include\s+[<\"])")
+IMPORT_LINE_RE = re.compile(r"^(?:import\b|from\s+\S+\s+import\b|using\b|#include\b|use\s+[\w:]+|require\s*\()")
+GENERATED_FILE_RE = re.compile(r"(?:\.generated\.[^/]+|\.g\.cs|\.d\.ts|\.min\.[^/]+)$", re.I)
+VERIFY_CMD_RE = re.compile(
+    r"(?:```(?:bash|sh|shell|zsh|powershell|pwsh|cmd)\r?\n[^\n`#]+|\b(?:pytest|vitest|jest|mocha|unittest|ctest|gdlint|gdtoolkit|eslint|mypy|pyright|"
+    r"ruff\s+check|biome\s+check|tsc\s+--noEmit|go\s+test|anti_slop_lint\.py|(?:npm|pnpm|yarn)\s+(?:test|run\s+(?:test|lint|check|build|typecheck))|"
+    r"dotnet\s+(?:test|build|format)|cargo\s+(?:test|clippy|check)|python3?\s+-m\s+(?:pytest|unittest|py_compile))\b)", re.I)
+PERSONA_SKIP_RE = re.compile(r"(?i)(?:\b(?:no|avoid|without|remove|strip|ban|forbid|never|archive|delete|flag)\b.{0,24}\b(?:persona|backstory)\b|\b(?:npc|user|player|character|enemy|buyer|customer)\s+(?:persona|backstory)\b)")
+PERSONA_MATCH_RE = re.compile(r"(?i)\b(?:you are an?\s+(?:senior|expert|experienced|world-class|master|lead)|act as an?\s+(?:senior|expert|experienced|master)|persona|backstory)\b")
+SELFGEN_SKIP_RE = re.compile(r"(?i)(?:\b(?:archive|delete|remove|prune|no|avoid|ban|forbid|reject|flag|audit|purge|detect)\b.{0,28}\b(?:auto-generated|self-generated|generated by)\b|\bgenerated by\s+(?:blender|unity|godot|unreal|gltfpack|cmake|cargo|tsc|webpack|vite|protobuf|openapi|swagger|doxygen|sphinx)\b)")
+SELFGEN_MATCH_RE = re.compile(r"(?i)\b(?:auto-generated|self-generated|generated by\s+(?:ai|llm|agent|claude|gpt|chatgpt|copilot|gemini|codex|cursor|windsurf))\b")
+SKILL_ALIASES = {"blender-rigging": "blender-character-rigging", "gltf-optimize": "meshoptimizer", "3d-qa": "blender-asset-qa"}
+UE_UHT_EXTS, UE_UHT_RE = {".h", ".hpp", ".cpp"}, re.compile(r"^\s*(?:UCLASS|USTRUCT|UENUM|UPROPERTY|UFUNCTION|UINTERFACE|UDELEGATE)\b")
+SUPPRESS_RE = re.compile(r"(?:#|//|--|/\*|::|rem\s)[^\n]*rehab-lint:\s*disable=([A-Za-z0-9_,\-\*]+)", re.I)
+_PY_MSTR_RE = re.compile(
+    r'(?P<mstr>"""[^"\\]*(?:(?:\\[\s\S]|"(?!""))[^"\\]*)*(?:"""|$)|\'\'\'[^\'\\]*(?:(?:\\[\s\S]|\'(?!\'\'))[^\'\\]*)*(?:\'\'\'|$))'
+    r'|(?P<sstr>"[^"\\\n]*(?:\\.[^"\\\n]*)*(?:"|$)|\'[^\'\\\n]*(?:\\.[^\'\\\n]*)*(?:\'|$))|(?P<lcmt>#[^\n]*)')
+GAME_HAZARDS = (
+    ("VRM_GLTFPACK", re.compile(r"gltfpack[^\n]*\.vrm\b", re.I), "Never run gltfpack on .vrm avatars"),  # rehab-lint: disable=GAME-001 -- detector regex
+    ("UNITY_GLTFAST_FLAG", re.compile(r"gltfpack[^\n]*(?:-cz\b|-ce\s+khr\b|-tw\b)", re.I), "Unity glTFast 6.2 rejects -cz, -ce khr, and -tw (use -kn -km -ke or -cc)"),  # rehab-lint: disable=GAME-002 -- detector regex
+    ("UNTRUSTED_WEIGHTS", re.compile(r"\btorch\.load\((?![^)]*weights_only\s*=\s*True)|\b(?:pickle|joblib)\.load\("), "Audit ML weight deserialization; disallow untrusted .pkl/.ckpt/.pt without weights_only=True"),
+    ("PAID_SCENARIO_API", re.compile(r"api\.cloud\.scenario\.com|gamedev-scenario-api", re.I), "Paid Scenario SaaS API reference detected; requires explicit M0 budget & license approval"),  # rehab-lint: disable=GAME-004 -- detector regex
+)
+HAZARD_RULE_MAP = {"VRM_GLTFPACK": "GAME-001", "UNITY_GLTFAST_FLAG": "GAME-002", "UNTRUSTED_WEIGHTS": "GAME-003", "PAID_SCENARIO_API": "GAME-004"}
+PIPELINE_HAZARD_CODES = {"VRM_GLTFPACK", "UNITY_GLTFAST_FLAG", "PAID_SCENARIO_API"}  # rehab-lint: disable=GAME-004 -- detector enum
+
+
+@dataclass
+class SkillInfo:
+    path: str; name: str; dir_files: int; lines: int; bytes: int; has_verify_cmd: bool
+    flags: list[str] = field(default_factory=list); global_overlap: list[str] = field(default_factory=list); inbound_refs: list[str] = field(default_factory=list)
+
+
+def read_text_safe(path: Path, max_bytes: int = 1_048_576) -> str | None:
+    """Read UTF-8/UTF-16 text up to max_bytes, skipping binaries, large files, and broken links."""
+    try:
+        if not path.is_file() or path.stat().st_size > max_bytes: return None
+        raw = path.read_bytes()
+    except OSError: return None
+    if len(raw) > max_bytes or raw.startswith((b"\xff\xfe\x00\x00", b"\x00\x00\xfe\xff")): return None
+    return raw.decode("utf-16", errors="ignore") if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else (None if b"\x00" in raw else raw.decode("utf-8-sig", errors="ignore"))
+
+
+def _load_excludes(root: Path) -> list[str]:
+    ex = list(DEFAULT_EXCLUDE_PREFIXES)
+    try:
+        data = json.loads(read_text_safe(root / ".rehab-lint.json") or "")
+        if isinstance(data, dict) and isinstance(data.get("exclude_paths"), list): ex.extend(x for x in data["exclude_paths"] if isinstance(x, str))
+    except ValueError: pass
+    return ex
+
+
+def _is_excluded(rel: str, excludes: Iterable[str], is_dir: bool = False) -> bool:
+    norm = re.sub(r"^(?:\./)+", "", rel.replace("\\", "/")).rstrip("/")
+    cands = (norm, norm + "/") if is_dir else (norm,)
+    for ex in excludes:
+        if not (pat := re.sub(r"^(?:\./)+", "", ex.replace("\\", "/")).rstrip("/")): continue
+        if (base := pat[:-3].rstrip("/") if pat.endswith("/**") else "") and (norm == base or norm.startswith(base + "/")): return True
+        if any(c in pat for c in "*?["):
+            if any(fnmatch.fnmatchcase(c, p) for c in cands for p in ((pat, pat[3:]) if pat.startswith("**/") else (pat,))): return True
+        elif norm == pat or norm.startswith(pat + "/"): return True
+    return False
+
+
+def walk_repo_files(root: Path, excludes: Iterable[str] = DEFAULT_EXCLUDE_PREFIXES) -> Iterable[Path]:
+    ex = list(excludes)
+    for dirpath, dirnames, filenames in os.walk(root):
+        base = Path(dirpath); rd = "" if base == root else base.relative_to(root).as_posix()
+        dirnames[:] = [d for d in sorted(dirnames) if d not in SKIP_DIRS and not _is_excluded(f"{rd}/{d}" if rd else d, ex, True)]
+        yield from (base / f for f in sorted(filenames) if not _is_excluded(f"{rd}/{f}" if rd else f, ex, False))
+
+
+def scan_preflight(root: Path) -> dict[str, object]:
+    """Inspect git branch/dirty/LFS/submodule status and studio canonical contract files."""
+    is_git, branch, dirty, lfs_dir = (root / ".git").exists(), None, 0, None
+    _git = lambda *c: ((p := subprocess.run(["git", "-C", str(root), *c], capture_output=True, text=True, timeout=5)).returncode, p.stdout.strip())
+    if is_git:
+        try:
+            rc_b, raw_b = _git("rev-parse", "--abbrev-ref", "HEAD")
+            rc_s, raw_s = _git("status", "--porcelain")
+            rc_l, raw_l = _git("rev-parse", "--git-path", "lfs")
+            if rc_b == 0 and raw_b: branch = "DETACHED_HEAD" if raw_b == "HEAD" else raw_b
+            elif (sr := _git("symbolic-ref", "--short", "HEAD"))[0] == 0 and sr[1]: branch = sr[1]
+            dirty = sum(1 for ln in raw_s.splitlines() if ln.strip()) if rc_s == 0 else 0
+            if rc_l == 0 and raw_l: lp = Path(raw_l); lfs_dir = lp if lp.is_absolute() else (root / lp)
+        except (OSError, subprocess.SubprocessError): pass
+        if branch is None or lfs_dir is None:
+            dot = root / ".git"
+            gd = dot if dot.is_dir() else (Path(t[7:].strip()) if dot.is_file() and (t := (read_text_safe(dot) or "").strip()).lower().startswith("gitdir:") else None)
+            if gd and not gd.is_absolute(): gd = (root / gd).resolve()
+            if gd:
+                if branch is None and (head := (read_text_safe(gd / "HEAD") or "").strip()):
+                    branch = head.removeprefix("ref: refs/heads/") if head.startswith("ref: refs/heads/") else "DETACHED_HEAD"
+                if lfs_dir is None: lfs_dir = gd / "lfs"
+    try: has_lfs_dir = bool(lfs_dir and lfs_dir.is_dir())
+    except OSError: has_lfs_dir = False
+    protected = bool(branch and (branch in {"main", "master", "develop", "DETACHED_HEAD"} or branch.startswith("release/")))
+    has_lfs = "filter=lfs" in (read_text_safe(root / ".gitattributes") or "") or has_lfs_dir
+    g_txt = read_text_safe(root / "GEMINI.md")
+    gemini_canon = bool(g_txt and g_txt.strip()) and (len(g_txt.splitlines()) > 10 or "agents.md" not in g_txt.lower())
+    studio = gemini_canon or (root / ".agents/skills.json").is_file() or (root / "studio/toolkit_catalog.json").is_file()
+    return {
+        "is_git_repo": is_git, "current_branch": branch, "is_protected_branch": protected,
+        "branch_warning": "DETACHED_HEAD -- create/checkout a rehab branch before editing" if branch == "DETACHED_HEAD" else None,
+        "is_dirty_working_tree": dirty > 0, "uncommitted_changes_count": dirty, "has_git_lfs": has_lfs,
+        "has_submodules": (root / ".gitmodules").is_file(), "studio_canonical_detected": studio, "recommended_canonical_context_file": "GEMINI.md" if studio else "AGENTS.md",
+    }
+
+
+def _claude_hooks_active(path: Path) -> bool:
+    try: data = json.loads(read_text_safe(path) or "")
+    except ValueError: return False
+    return isinstance(data, dict) and isinstance(data.get("hooks"), dict) and any(bool(v) for v in data["hooks"].values())
+
+
+def detect_stacks(root: Path, all_rel: list[str]) -> dict[str, object]:
+    engines, langs = set(), defaultdict(int)
+    for rel in all_rel:
+        p = Path(rel); parts, ext = p.parts, p.suffix.lower()
+        for cond, eng in (("ProjectSettings" in parts[:3] or ext == ".unity", "unity"), (ext == ".uproject", "unreal"), ((p.name == "project.godot" and len(parts) <= 3) or ext == ".gd", "godot"), (ext == ".blend", "blender-assets"), (ext in {".luau", ".rbxl", ".rbxlx"}, "roblox")):
+            if cond: engines.add(eng)
+        if ext in CODE_EXTS: langs[ext] += 1
+        if p.name == "package.json" and len(parts) <= 3 and (txt := read_text_safe(root / rel)):
+            try: pkg = json.loads(txt); deps = {k for sec in ("dependencies", "devDependencies", "peerDependencies") if isinstance(pkg, dict) and isinstance(pkg.get(sec), dict) for k in pkg[sec]}
+            except ValueError: deps = set(re.findall(r'"([@\w./-]+)"', txt))
+            if deps & {"three", "@react-three/fiber", "@babylonjs/core", "babylonjs"}: engines.add("web-3d")
+            if deps & {"phaser", "pixi.js"}: engines.add("web-2d")
+    linters = sorted({p for p in all_rel if len(Path(p).parts) <= 3 and Path(p).name in LINTER_MARKERS})
+    hooks = sorted({p for p in all_rel if (p.startswith(".husky/") and not p.startswith(".husky/_/")) or (Path(p).name == ".pre-commit-config.yaml" and len(Path(p).parts) <= 3) or (re.match(r"^(?:[^/]+/){0,2}\.claude/settings[^/]*\.json$", p) and _claude_hooks_active(root / p))})
+    return {"engines": sorted(engines) or ["general-software"], "languages": dict(sorted(langs.items(), key=lambda kv: -kv[1])), "linters_found": linters, "hooks_found": hooks}
+
+
+def scan_context_docs(root: Path) -> list[dict[str, object]]:
+    found, seen_ids = [], set()
+    for rel in CONTEXT_FILES:
+        p = root / rel
+        if (text := read_text_safe(p)) is None: continue
+        try: fid = (st := p.stat()).st_dev, st.st_ino
+        except OSError: fid = None
+        if fid and fid in seen_ids: continue
+        if fid: seen_ids.add(fid)
+        lines, size = len(text.splitlines()), len(text.encode("utf-8"))
+        flags = [f for cond, f in ((rel in STANDARD_CONTEXT_DOCS and lines > 120, f"BLOAT_OVER_120_LINES({lines})"), (lines > 300, "CRITICAL_CONTEXT_ROT_RISK"), (bool(re.search(r"(?i)##\s*(directory structure|folder structure|project layout|codebase overview)", text)), "REPO_TOUR_ANTIPATTERN")) if cond]
+        found.append({"path": rel, "lines": lines, "bytes": size, "est_tokens": size // 4, "flags": flags})
+    non_shim = [d for d in found if d["path"] in STANDARD_CONTEXT_DOCS and int(d["lines"]) > 10]
+    for d in (non_shim if len(non_shim) > 1 else ()): d["flags"].append("MULTI_HARNESS_DRIFT_DUPLICATE")
+    return found
+
+
+def load_global_catalog_names(extra_dirs: list[str] | None = None) -> set[str]:
+    names, home = set(), Path.home()
+    roots = [home / ".gemini/config/skills", home / ".claude/skills", home / ".codex/skills", home / ".agents/skills", *(Path(d).expanduser() for d in (extra_dirs or []))]
+    try:
+        if (home / ".gemini/config/plugins").is_dir(): roots.extend((home / ".gemini/config/plugins").glob("*/skills"))
+    except OSError: pass
+    for base in roots:
+        try: names.update(d.name.lower() for d in (base.iterdir() if base.is_dir() else ()) if d.is_dir() and ((d / "SKILL.md").is_file() or (d / "skill.md").is_file()))
+        except OSError: continue
+    return names
+
+
+def _match_global_overlaps(name: str, global_names: set[str]) -> list[str]:
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    alias, toks, scored = SKILL_ALIASES.get(slug), {t for t in slug.split("-") if t}, []
+    for g in global_names:
+        g_slug = re.sub(r"[^a-z0-9]+", "-", g.lower()).strip("-"); g_toks = {t for t in g_slug.split("-") if t}
+        sim = 1.0 if (slug == g_slug or (alias and g_slug == alias)) else (len(toks & g_toks) / len(toks | g_toks) if (toks | g_toks) else 0.0)
+        if sim >= 0.5: scored.append((sim, g))
+    return [g for _, g in sorted(scored, key=lambda x: (-x[0], x[1]))[:5]]
+
+
+def _extract_manifest_skill_files(root: Path) -> list[Path]:
+    found, stack = [], []
+    for mrel in (".agents/skills.json", "studio/toolkit_catalog.json"):
+        try:
+            if (txt := read_text_safe(root / mrel)): stack.append(json.loads(txt))
+        except ValueError: continue
+    while stack:
+        cur = stack.pop()
+        if isinstance(cur, (dict, list)): stack.extend(cur.values() if isinstance(cur, dict) else cur)
+        elif isinstance(cur, str) and ("/" in cur or "\\" in cur or cur.endswith((".md", ".mdc"))):
+            try:
+                cand = (root / cur).resolve()
+                if cand.is_relative_to(root):
+                    if cand.is_file() and cand.suffix.lower() in {".md", ".mdc"}: found.append(cand)
+                    elif cand.is_dir() and (cand / "SKILL.md").is_file(): found.append(cand / "SKILL.md")
+            except OSError: continue
+    return found
+
+
+def scan_repo_skills(root: Path, all_rel: list[str], global_names: set[str]) -> list[SkillInfo]:
+    candidates: list[Path] = []
+    for base_rel in SKILL_ROOTS:
+        base = root / base_rel
+        try: mds = sorted(base.rglob("*.md")) + sorted(base.rglob("*.mdc")) if base.is_dir() else []
+        except OSError: continue
+        skill_dirs = {p.parent for p in mds if p.name.lower() == "skill.md"}
+        candidates.extend(md for md in mds if not any(part in SKIP_DIRS for part in md.relative_to(root).parts) and (md.name.lower() == "skill.md" or not any(anc in skill_dirs for anc in (md.parent, *md.parents) if anc.is_relative_to(base))))
+    candidates.extend(_extract_manifest_skill_files(root))
+    results, seen = [], set()
+    for md in candidates:
+        rel = md.relative_to(root).as_posix()
+        if rel in seen or (text := read_text_safe(md)) is None: continue
+        seen.add(rel); is_skill = md.name.lower() == "skill.md"
+        name, lines, size = (md.parent.name if is_skill else md.stem), len(text.splitlines()), len(text.encode("utf-8"))
+        try: dir_files = sum(1 for f in md.parent.rglob("*") if f.is_file()) if is_skill else 1
+        except OSError: dir_files = 1
+        has_verify, overlaps = bool(VERIFY_CMD_RE.search(text)), _match_global_overlaps(name, global_names)
+        flags = [f for cond, f in ((size > 15000, f"BLOATED_MANUAL({size // 1024}KB)"), (dir_files > 6, f"TOO_MANY_FILES({dir_files})"), (not has_verify, "NO_VERIFICATION_CMD"), (any(PERSONA_MATCH_RE.search(ln) and not PERSONA_SKIP_RE.search(ln) for ln in text.splitlines()), "PERSONA_FLUFF"), (any(SELFGEN_MATCH_RE.search(ln) and not SELFGEN_SKIP_RE.search(ln) for ln in text.splitlines()), "SELF_GENERATED_RISK"), (bool(overlaps), "OVERLAPS_CURATED_GLOBAL")) if cond]
+        results.append(SkillInfo(rel, name, dir_files, lines, size, has_verify, flags, overlaps))
+    if results:
+        matchers = [(s, sd := (Path(s.path).parent.as_posix() if s.path.lower().endswith("/skill.md") else None),
+                     re.compile("|".join([rf"(?<![A-Za-z0-9_/-]){re.escape(s.path)}(?![A-Za-z0-9_.-])", rf"(?<![A-Za-z0-9_-])(?:skills|rules|commands|agents|workflows|instructions)/{re.escape(s.name)}(?![A-Za-z0-9_-])", rf"(?<![A-Za-z0-9_-]){re.escape(s.name)}/SKILL\.md\b"] + ([rf"(?<![A-Za-z0-9_/-]){re.escape(sd)}(?![A-Za-z0-9_-])"] if sd else [])), re.I),
+                     re.compile(rf'"name"\s*:\s*"{re.escape(s.name)}"', re.I)) for s in results]
+        for rel in all_rel:
+            p = Path(rel); ext = p.suffix.lower()
+            if not (txt := read_text_safe(root / rel) if (ext in INBOUND_REF_EXTS or p.name == "Makefile") else None): continue
+            norm_txt, is_manifest = txt.replace("\\", "/"), (ext in {".json", ".jsonc"} and p.name.lower() not in {"package.json", "package-lock.json", "tsconfig.json"})
+            for s, sdir, path_re, json_re in matchers:
+                if rel != s.path and not (sdir and rel.startswith(sdir + "/")) and (path_re.search(norm_txt) or (is_manifest and json_re.search(norm_txt))): s.inbound_refs.append(rel)
+        for s in results: s.inbound_refs.sort()
+    return results
+
+
+def _classify_comment(stripped: str, prefix: str, ext: str) -> str | None:
+    if SUPPRESS_RE.search(stripped) or any(stripped.startswith(pref) for pref in ALLOWED_PREFIXES): return None
+    if ext == ".gd" and stripped.startswith("##") and not BANNER_RE.match(stripped.lstrip("#").strip()): return None
+    body = stripped[len(prefix):].strip()
+    if BANNER_RE.match(body) or BANNER_RE.match(stripped.lstrip(prefix[0]).strip()) or (prefix == "#" and stripped.startswith("####")): return "slop"
+    if RATIONALE_RE.search(body): return None
+    return "commented_code" if ((COMMENTED_CODE_RE.match(body) and CODE_PUNCT_RE.search(body)) or EXPLICIT_CODE_RE.match(body)) else ("slop" if NARRATION_RE.match(body) else None)
+
+
+def scan_code_quality(root: Path, all_rel: list[str], dup_window: int = 10, excludes: Iterable[str] | None = None) -> dict[str, object]:
+    file_metrics, monoliths, hazards, block_locs, ex = [], [], [], defaultdict(list), (_load_excludes(root) if excludes is None else list(excludes))
+    total_lines = total_slop = total_commented_code = 0
+    _sup = lambda s, ln, r: bool((a := s.get(ln)) and ((ru := r.upper()) in a or HAZARD_RULE_MAP.get(ru, "") in a or "ALL" in a or "*" in a))
+    def _is_uht(lns: list[str], i: int, ext: str) -> bool:
+        if ext not in UE_UHT_EXTS or not lns[i].lstrip().startswith("//") or lns[i].lstrip().startswith("///"): return False
+        while i < len(lns) and lns[i].lstrip().startswith("//"): i += 1
+        return i < len(lns) and bool(UE_UHT_RE.match(lns[i]))
+    for rel in all_rel:
+        if GENERATED_FILE_RE.search(rel) or _is_excluded(rel, ex): continue
+        p, ext = Path(rel), Path(rel).suffix.lower()
+        is_code = ext in CODE_EXTS
+        is_extra = not is_code and (ext in {".sh", ".ps1", ".bat"} or p.name in {"Makefile", "package.json"} or ("/.github/workflows/" in f"/{rel}" and ext in {".yml", ".yaml"}))
+        if (text := read_text_safe(root / rel) if (is_code or is_extra) else None) is None: continue
+        norm_t = text.replace("\r\n", "\n").replace("\r", "\n")
+        masked = _PY_MSTR_RE.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)) if m.lastgroup == "mstr" else m.group(0), norm_t) if ext in {".py", ".gd"} else norm_t
+        raw_lines, sup = masked.splitlines(), {}
+        for idx, ln_txt in enumerate(raw_lines, start=1):
+            if (ms := SUPPRESS_RE.search(ln_txt)):
+                rs = {r.strip().upper() for r in ms.group(1).split(",") if r.strip()}
+                sup.setdefault(idx, set()).update(rs)
+                if not ln_txt[:ms.start()].strip(): sup.setdefault(idx + 1, set()).update(rs)
+        cmt_pref = "#" if (ext in HASH_COMMENT_EXTS or ext == ".ps1" or p.name == "Makefile") else ("--" if ext in DASH_COMMENT_EXTS else ("//" if ext in SLASH_COMMENT_EXTS else ""))
+        for code, regex, msg in GAME_HAZARDS:
+            if not is_extra or code in PIPELINE_HAZARD_CODES:
+                for m in regex.finditer(masked):
+                    ln = masked.count("\n", 0, m.start()) + 1
+                    ls = raw_lines[ln - 1].lstrip() if 0 < ln <= len(raw_lines) else ""
+                    if not _sup(sup, ln, code) and not ((cmt_pref and ls.startswith(cmt_pref)) or (ext == ".bat" and ls.lower().startswith(("::", "rem ")))):
+                        hazards.append({"rule": code, "path": rel, "line": ln, "message": msg})
+        if is_extra: continue
+        n, prefix = len(raw_lines), ("#" if ext in HASH_COMMENT_EXTS else ("--" if ext in DASH_COMMENT_EXTS else "//"))
+        total_lines, comment_lines, slop_comments, commented_code, norm_lines = total_lines + n, 0, 0, 0, []
+        for idx, line in enumerate(raw_lines, start=1):
+            stripped = line.strip()
+            if stripped.startswith(prefix):
+                comment_lines += 1
+                if not _is_uht(raw_lines, idx - 1, ext) and not _sup(sup, idx, "SLOP-001"):
+                    kind = _classify_comment(stripped, prefix, ext)
+                    commented_code, slop_comments = commented_code + int(kind == "commented_code"), slop_comments + int(kind == "slop")
+            elif len(stripped) >= 12 and not IMPORT_LINE_RE.match(stripped): norm_lines.append((idx, re.sub(r"\s+", " ", stripped)))
+        total_slop, total_commented_code = total_slop + slop_comments, total_commented_code + commented_code
+        if slop_comments or commented_code or n > 400: file_metrics.append({"path": rel, "lines": n, "comment_lines": comment_lines, "slop_comments": slop_comments, "commented_code_lines": commented_code})
+        if n > 400: monoliths.append({"path": rel, "lines": n})
+        for i in range(0, max(0, len(norm_lines) - dup_window + 1)):
+            block_locs[hashlib.sha1("\n".join(x[1] for x in norm_lines[i : i + dup_window]).encode("utf-8")).hexdigest()[:12]].append((rel, norm_lines[i][0]))
+    duplicates, seen_pairs = [], set()
+    for digest, locs in block_locs.items():
+        distinct = sorted({loc[0] for loc in locs})
+        if len(distinct) >= 2 and (distinct[0], distinct[1]) not in seen_pairs:
+            seen_pairs.add((distinct[0], distinct[1])); duplicates.append({"hash": digest, "occurrences": [{"path": f, "line": ln} for f, ln in locs[:4]]})
+    top_slop = sorted(file_metrics, key=lambda m: -(int(m["slop_comments"]) + int(m["commented_code_lines"])))[:15]
+    return {
+        "total_code_lines": total_lines, "total_slop_comments": total_slop, "total_commented_code_lines": total_commented_code,
+        "monoliths_over_400_loc_total": len(monoliths), "monoliths_over_400_loc": sorted(monoliths, key=lambda x: -int(x["lines"]))[:15],
+        "cross_file_duplicate_clusters": len(duplicates), "duplicate_samples": duplicates[:10],
+        "top_comment_slop_files": [m for m in top_slop if (int(m["slop_comments"]) + int(m["commented_code_lines"])) > 0],
+        "game_prod_hazards_total": len(hazards), "game_prod_hazards": hazards[:25],
+    }
+
+
+def render_markdown(report: dict[str, object]) -> str:
+    pf, stacks, docs, skills, code = report["preflight"], report["stacks"], report["context_docs"], report["repo_skills"], report["code_quality"]
+    branch = f"DETACHED_HEAD (WARNING: {pf['branch_warning']})" if pf["current_branch"] == "DETACHED_HEAD" else (pf["current_branch"] or ("non-git directory" if not pf["is_git_repo"] else "detached/unknown")) + (" (PROTECTED -- branch before rehab)" if pf["is_protected_branch"] else "")
+    dirty, rec_ctx = (f"DIRTY ({pf['uncommitted_changes_count']} uncommitted changes)" if pf["is_dirty_working_tree"] else "clean"), pf["recommended_canonical_context_file"]
+    lines = [
+        f"# Repo Rehab Pre-Scan Report: `{report['repo_root']}`", "", "## 1. Git & Studio Preflight", f"- **Current Branch:** {branch}", f"- **Working Tree:** {dirty}",
+        f"- **Git LFS / Submodules:** LFS={'yes' if pf['has_git_lfs'] else 'no'}, Submodules={'yes' if pf['has_submodules'] else 'no'}",
+        f"- **Studio Canonical Contract:** {'detected' if pf['studio_canonical_detected'] else 'not detected'} (recommended `canonical_context_file`: `{rec_ctx}`)",
+        "", "## 2. Detected Stack & Tooling", f"- **Engines:** {', '.join(stacks['engines'])}",
+        f"- **Languages:** {', '.join(f'{k} ({v})' for k, v in list(stacks['languages'].items())[:8]) or 'none'}",
+        f"- **Existing Linters/Configs:** {', '.join(stacks['linters_found']) or 'NONE DETECTED (high priority)'}", f"- **Deterministic Hooks:** {', '.join(stacks['hooks_found']) or 'NONE DETECTED'}",
+        "", f"## 3. Context Markdown Audit (Target: 1 canonical `{rec_ctx}` <= 120 lines)",
+    ] + ([f"- No root context files detected (`{rec_ctx}` missing)."] if not docs else ["| File | Lines | Est. Tokens | Flags |", "|---|---:|---:|---|", *(f"| `{d['path']}` | {d['lines']} | ~{d['est_tokens']} | {', '.join(d['flags']) or 'OK'} |" for d in docs)]) + ["", f"## 4. Repo-Local Skills & Rules Inventory ({len(skills)} found)"]
+    _refs = lambda rs: (", ".join(f"`{r}`" for r in rs[:3]) + (f" (+{len(rs) - 3})" if len(rs) > 3 else "")) or "-"
+    lines += (["- No repo-local skills or rules found."] if not skills else ["| # | Skill / Rule | Path | Size | Files | Flags | Inbound Refs | Curated Global Overlaps |", "|---:|---|---|---:|---:|---|---|---|", *(f"| {idx} | `{s['name']}` | `{s['path']}` | {s['bytes'] / 1024:.1f} KB | {s['dir_files']} | {', '.join(s['flags']) or 'clean'} | {_refs(s['inbound_refs'])} | {', '.join(s['global_overlap']) or '-'} |" for idx, s in enumerate(skills, start=1))])
+    lines += [
+        "", "## 5. Codebase Slop, Duplication & Hazard Summary", f"- **Total scanned code lines:** {code['total_code_lines']:,}",
+        f"- **AI narration / banner comments:** {code['total_slop_comments']}", f"- **Commented-out code lines:** {code['total_commented_code_lines']}",
+        f"- **Oversized monolith files (>400 LOC):** {code['monoliths_over_400_loc_total']}", f"- **Cross-file duplicate code clusters:** {code['cross_file_duplicate_clusters']}", f"- **Game-Prod pipeline hazards:** {code['game_prod_hazards_total']}",
+    ]
+    if code["top_comment_slop_files"]: lines += ["", "### Top Comment-Slop Files"] + [f"- `{m['path']}`: {m['slop_comments']} narration/banner, {m['commented_code_lines']} commented-out code ({m['lines']} LOC)" for m in code["top_comment_slop_files"][:8]]
+    if code["game_prod_hazards"]: lines += ["", "### Game-Prod Hazards"] + [f"- **[{h['rule']}]** `{h['path']}:{h['line']}` -- {h['message']}" for h in code["game_prod_hazards"][:10]]
+    return "\n".join(lines) + "\n"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Pre-scan a repository before AI-agent rehab.")
+    parser.add_argument("repo", nargs="?", default=".", help="Path to target repository root")
+    parser.add_argument("--out-dir", default=None, help="Directory for rehab-scan-report.{json,md}")
+    parser.add_argument("--json-only", action="store_true", help="Print JSON report to stdout only")
+    parser.add_argument("--global-skills-dir", action="append", default=[], help="Extra global skills directory to include")
+    args = parser.parse_args(); root = Path(args.repo).resolve()
+    if not root.is_dir(): print(f"ERROR: Repo directory not found: {root}", file=sys.stderr); return 2
+    excludes = _load_excludes(root); all_rel, global_names = [p.relative_to(root).as_posix() for p in walk_repo_files(root, excludes)], load_global_catalog_names(args.global_skills_dir)
+    report = {"repo_root": str(root), "file_count": len(all_rel), "global_curated_skill_count": len(global_names), "preflight": scan_preflight(root), "stacks": detect_stacks(root, all_rel), "context_docs": scan_context_docs(root), "repo_skills": [asdict(s) for s in scan_repo_skills(root, all_rel, global_names)], "code_quality": scan_code_quality(root, all_rel, excludes=excludes)}
+    if args.json_only: print(json.dumps(report, indent=2)); return 0
+    md = render_markdown(report)
+    if args.out_dir:
+        out_dir = Path(args.out_dir).resolve(); out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "rehab-scan-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+        (out_dir / "rehab-scan-report.md").write_text(md, encoding="utf-8"); print(f"Wrote reports to {out_dir}")
+    else: print(md)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,19 @@
+{
+  "root_cause": "Three newly added cross-domain aliases matched inside unrelated finance and HR requests without game context.",
+  "prevention": "Require a domain cue for ambiguous embedded aliases in the shared matcher, preserving exact lookups and explicit multiword signals.",
+  "scope": "Reviewed the shared matcher and searched the full catalogue for amortization, reconciliation and onboarding. Each appeared as a single alias in one row.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "scripts/game_knowledge.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_game_knowledge.py",
+    "command": "python -m unittest scripts.test_game_knowledge",
+    "failure": "Explain mortgage amortization returned Time slicing / amortization. Bank reconciliation and employee onboarding likewise matched.",
+    "success": "All three unrelated prompts return no recommendations while exact and game-specific queries still match.",
+    "mutation": "Removing the three alias guards makes test_ambiguous_aliases fail on mortgage amortization with exit 1. Restoring the guards passes.",
+    "sha256": "8bba45657f3e6b0534a179a831e0411a2cb34def2f066b17c8cb6224c5eb86ac"
+  }
+}

@@ -1,0 +1,12 @@
+{
+    "defaultThreadEnvMode":  "worktree",
+    "scripts":  [
+                    {
+                        "id":  "worktree-setup",
+                        "name":  "Worktree Setup",
+                        "command":  "python -c \"import os, shutil; from pathlib import Path; src = Path(os.environ.get('T3CODE_PROJECT_ROOT', '')); [shutil.copy2(f, Path(f.name)) for f in src.glob('.env*') if src.is_dir() and f.is_file() and f.name != '.env.example' and not Path(f.name).exists()]\"",
+                        "icon":  "configure",
+                        "runOnWorktreeCreate":  true
+                    }
+                ]
+}

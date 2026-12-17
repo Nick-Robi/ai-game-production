@@ -1,0 +1,19 @@
+{
+  "root_cause": "Installing two copies of the archive loader duplicated implementation blocks.",
+  "prevention": "Use a tiny character entry point backed by one shared loader. Run real inherited lint.",
+  "scope": "Inspected both runtime entry points and generated project verification in 2D Godot, 3D Unity and web clones.",
+  "found": 2,
+  "fixed": 2,
+  "exceptions": [],
+  "paths": [
+    "scripts/game_inheritance.py"
+  ],
+  "proof": {
+    "test": "scripts/test_game_inheritance.py",
+    "command": "python -B -m unittest scripts.test_game_inheritance",
+    "failure": "SLOP-003 reported duplicate blocks at lines 19 and 32.",
+    "success": "Both runtime commands and inherited lint pass after corrections.",
+    "mutation": "Installing identical wrappers under two names failed game lint. The shared loader passed the same test.",
+    "sha256": "4f84bfe5f0babe26e133ba3d851b062603549de202a9b82dd770b8f32686b88f"
+  }
+}

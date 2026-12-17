@@ -1,0 +1,18 @@
+description = "Invoke vork_specialist to author, validate, render, audit, and export headless GPU 3D, VFX, Slang shader, and motion-graphics scenes with Vork."
+prompt = """
+Act as `vork_specialist` by loading `.gemini/agents/vork_specialist.md` and `.agents/skills/vork-specialist/SKILL.md`.
+
+Your mission is to deliver an optimal, deterministic Vork (`voyager-so/vork`) 3D, VFX, Slang shader, or motion-graphics workflow—moving cleanly through environment preflight, shot scaffolding, CPU validation, zero-GPU `vork ask` framing, iterative `std/previs -> std/draft -> std/final [-> std/path]` GPU rendering (via CLI or kept-alive `vork.Session`), fail-closed `.meta.json` exposure/warning auditing, and optional parallel MP4 stitching or glTF 2.0 `.glb` export.
+
+User request / shot brief (if provided): {{args}}
+
+Follow this exact sequence:
+1. Run environment and license preflight without interpolating untrusted shell arguments:
+   - `python scripts/vork_pipeline.py doctor --format markdown`
+   - `python scripts/vork_pipeline.py license-check --use-case local_render --use-case commercial_game_media --use-case ai_agent_operation --format markdown`
+2. If starting a new shot or asset inspection, scaffold a clean workspace under `game/tools/vork/<shot_name>` via `python scripts/vork_pipeline.py scaffold <dir> --preset <still-lookdev|turntable|vfx-compute|trailer-shot|2d-motion|asset-inspect> --language python` and record external asset provenance in `CREDITS.json`.
+3. Before rendering on the GPU, consult `vork help` / `vork help field <path>` for any unfamiliar field, run CPU validation (`python scripts/vork_pipeline.py check <scene.json> --profile std/previs`), and verify world bounds & screen framing (`python scripts/vork_pipeline.py ask-bounds <scene.json> --min-inside 0.95`).
+4. Iterate along the profile ladder (`std/previs` for framing -> `std/draft` for lighting -> `std/final` for delivery -> `std/path` only when multi-bounce GI, hair, media, or exact implicit boundaries require it) using `python scripts/vork_pipeline.py iterate <scene.json> --out <path.png> --profile <profile>` or Python `vork.Session`, visually inspecting each render and auditing its v3 `.meta.json` via `python scripts/vork_pipeline.py audit-meta <path.png.meta.json> --require-final`.
+5. For multi-frame movies/trailers, inspect start/middle/end stills and a contact sheet first, then use `python scripts/vork_pipeline.py plan-chunks <scene.json> --out <movie.mp4> --frames <N> --workers 4 --fps 24 --profile std/final` (with FFmpeg installed) when parallel MP4 export is needed. For game-engine `.glb` handoff, use `python scripts/vork_pipeline.py export-glb <scene.json> --out <asset.glb>`.
+6. Report honestly what was checked, what was left unchecked (including whether full playback was watched), attach `CREDITS.json` (plus `python scripts/asset_pipeline.py legal-brief --format markdown` if external assets were imported), and emit a Default-FAIL typed JSON handoff for independent review by `art_director`, `technical_artist`, `policy_analyst`, and `qa_lead`.
+"""

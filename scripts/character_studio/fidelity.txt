@@ -1,0 +1,87 @@
+Character fidelity in Blender 5.3
+
+Add scripts/character_studio to sys.path and import fidelity. In Object Mode,
+call low = fidelity.prepare(sculpt, artist_cage), then report =
+fidelity.compare(sculpt, low). Both objects must be meshes in the current view
+layer. Compare at rest. The comparison reads evaluated world-space surfaces
+and returns status (PASS or FAIL), errors and finite metrics. On invalid input
+only completed measurements may be present. Preparation raises ValueError
+for a missing cage. Supply a static cage without modifiers or shape keys.
+Use ordinary translation, rotation and scale without inherited shear.
+
+Preparation links an independent object and mesh in the current scene.
+Material datablocks remain shared. No artist data is saved. Projection pins
+vertices on marked seams and sharp edges. The nearest sculpt point must
+lie within both 20% of the shortest incident edge and 2% of the sculpt
+diagonal. Otherwise the vertex stays put. A triangle retaining less than
+half its oriented area along the old normal aborts preparation. This protects
+loops against local folds but cannot rule out global self-intersection.
+All existing UV layers survive. With no UV layers, the copy gains cuts along
+sharp edges and changes in signed dominant face axis, plus the artist cuts.
+Blender unwraps those charts with Angle Based and a 0.01 margin. Inspect
+packing and seam placement before baking. Local scale affects unwrap.
+
+Optional copy-only variants
+
+--new-uv preserves prior layers and opens a separate active map. A single
+bounded retry separates the boundary of regions with collapsed triangles,
+anisotropy over 4 or density outside 0.5 to 2 times the median. If more
+than 10 percent of faces are implicated, stop automatic cutting. Compare
+seam counts, concealed placement and checker renders before accepting.
+--transfer samples interpolated world-space sculpt normals at cage corners.
+Retain the cage normal if the nearest surface lies beyond 2 percent of
+the sculpt diagonal or its normal is more than 60 degrees from the face.
+Check concavities and opposing surfaces for accidental transfer.
+For sampling limits see https://doc.cgal.org/latest/Polygon_mesh_processing/group__PMP__distance__grp.html
+This tool uses samples, not a bounded-error Hausdorff implementation.
+
+Screening limits
+
+* Sample every vertex and triangle centroid in each direction, against
+  nearest triangles. Divide both distances by the fixed source bounding
+  box diagonal. Require peak <= 0.02 and RMS <= 0.005 in each direction.
+  The peak guards small features that contribute little to RMS. Sampling
+  weights tessellation equally per point and can miss between-sample errors.
+* Compare barycentrically interpolated corner normals at centroid hits.
+  Require mean cosine >= 0.95 per direction (about 18 degrees if uniform).
+* Cast orthographic rays on shared 128 by 128 grids along world X, Y and Z.
+  Center each square on the source with side equal to its diagonal. Require
+  intersection over union >= 0.95 in every view. Empty unions fail. Thin or
+  occluded details need the distance checks too.
+* Require a closed, consistently wound, vertex-manifold candidate with
+  >= 80% quads and valence <= 6. Report the fraction of four-edge vertices.
+  These are flow proxies. Inspect joint rings and facial loops separately.
+* Require an active UV map with noncollapsed triangles, separated marked
+  seams and zero overlapping triangle interiors. Sweep U intervals and use
+  separating axes with 1e-8 UV tolerance. Count at most 100 offending pairs.
+  Unmarked cuts are informational. Stacking intentional mirror islands fails.
+  This audit does not require a single tile or a particular padding.
+* Limit the largest UV-to-world Jacobian singular value ratio and the
+  max/min linear texel density ratio to 4 each. Density is the square root
+  of UV area divided by world area. The two limits catch directional stretch
+  and unequal island scale independently. These broad screening thresholds
+  are local defaults for a closed deforming cage, not published standards.
+
+References
+
+Sander, Snyder, Gortler and Hoppe, Texture Mapping Progressive Meshes (2001)
+https://hhoppe.com/tmpm.pdf
+The singular values measure directional stretch. Their ratio alone misses
+absolute scale changes, hence the separate density measurement.
+
+Garland and Heckbert, Simplifying Surfaces with Color and Texture using
+Quadric Error Metrics (1998)
+https://www.cs.cmu.edu/~garland/Papers/quadric2.pdf
+Attribute discontinuities matter even if geometry agrees. This path retains
+artist connectivity and audits per-corner UVs independently of position.
+
+Blender BVHTree.find_nearest and ray_cast
+https://docs.blender.org/api/5.0/mathutils.bvhtree.html
+Blender bpy.ops.uv.unwrap
+https://docs.blender.org/api/current/bpy.ops.uv.html
+Operator arguments checked in factory Blender 5.3.1.
+
+Run python -B -m unittest scripts.test_character_fidelity from the repo root.
+The probe builds and discards a transformed block figure and smooth quad head
+in a factory background process. A 0.022-wide crest removed from the figure
+gave minimum IoU 0.994 but peak deviation 0.065 of the source diagonal.

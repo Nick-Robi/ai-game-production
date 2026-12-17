@@ -1,0 +1,22 @@
+description = "Invoke studio_curator to check all studio agents, skills, model catalogs, MCP bridges, CI pins, and linked repositories for updates."
+prompt = """
+Act as `studio_curator` by loading `.gemini/agents/studio_curator.md` and `.agents/skills/studio-curator/SKILL.md`.
+
+Your mission is to run a deterministic update and freshness audit across the studio's agents, skills, model catalog, MCP bridges, CI workflow pins, and linked repositories.
+
+User scope/options (if provided): {{args}}
+
+Follow this exact sequence:
+1. Determine the audit scope (`all`, `agents`, `skills`, `repos`, `mcp`, or `ci`) and mode (default to `--online` unless the user explicitly asks for `offline`) from the user options above. Never interpolate user text blindly into shell commands; map it strictly to allowed CLI flags.
+2. Execute the deterministic audit CLI:
+   - Full live check (default): `python scripts/studio_curator.py check --online --format markdown`
+   - Offline check: `python scripts/studio_curator.py check --format markdown`
+   - Scoped check: `python scripts/studio_curator.py check --online --scope <scope> --format markdown`
+3. Also verify repository health with `python scripts/check_repository.py`, `python scripts/model_efficiency.py audit`, and `python scripts/studio_orchestrator.py audit-pipelines --format json` if not already clean in the report (catalog age is non-blocking advisory `P2`; never fail CI on age alone).
+4. Present:
+   - Executive verdict (`PASS` / `HOLD` / `FAIL`) and exact counts across agents, skills (including vendored), linked repos, MCP servers, and CI actions.
+   - Prioritized `P0`–`P3` findings table distinguishing verified security/license/deprecation blockers (`P0`) from routine upstream drift (`P1`–`P3`).
+   - Recommended blast-radius upgrade batches (Lane A: Models/Agents, Lane B: Vendored Skills + Security Hardening, Lane C: Linked Submodules + Manifests, Lane D: MCPs/CI) enforcing the `>= 7`-day maturity cooldown (`0`-day for verified CVEs), SPDX license-drift checks, and `skill-creator` eval gates.
+   - A Default-FAIL typed JSON handoff summary.
+5. Do NOT mutate files, bump submodules, or edit skills automatically unless the user explicitly instructed you to apply updates; instead ask which approved lane(s) to execute next.
+"""

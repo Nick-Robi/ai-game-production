@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-game-production.local/schemas/telemetry_envelope.schema.json",
+  "title": "GameStudioTelemetryEnvelope",
+  "description": "Versioned, PII-free gameplay and technical telemetry envelope shared across Godot 4, Unity 6, Unreal Engine 5, Web, and S2S transactional outboxes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_name",
+    "session_id",
+    "player_hash",
+    "event_seq",
+    "session_mono_ms",
+    "client_ts_ms",
+    "build_sha",
+    "platform",
+    "ruleset_rev",
+    "consent_tier",
+    "source_trust",
+    "priority",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+      "description": "Semantic version of the event contract (e.g., 1.0.0)."
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "description": "Idempotency UUID (UUIDv7 preferred for S2S outbox; UUIDv4/v7 for C2S)."
+    },
+    "event_name": {
+      "type": "string",
+      "maxLength": 96,
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){1,4}$",
+      "description": "Hierarchical domain.noun.verb event identifier (e.g., ftue.step.complete, level.spatial.death)."
+    },
+    "session_id": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_-]{8,64}$",
+      "description": "Volatile per-launch CSPRNG session identifier; rotated on Xbox Quick Resume wake."
+    },
+    "player_hash": {
+      "type": "string",
+      "maxLength": 80,
+      "pattern": "^(anon_session:[A-Za-z0-9_-]{8,64}|p_[0-9a-f]{32,64})$",
+      "description": "Consent-gated KMS-peppered HMAC pseudonym (p_<hex>) or volatile session-only token (anon_session:<id>)."
+    },
+    "event_seq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Strictly monotonic per-session sequence counter starting at 0."
+    },
+    "session_mono_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Client monotonic milliseconds elapsed since session boot or post-suspend anchor."
+    },
+    "batch_sent_mono_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Client monotonic milliseconds at HTTP batch flush for server clock-skew reconstruction."
+    },
+    "client_ts_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Client UTC epoch milliseconds estimate (untrusted; clamped by collector)."
+    },
+    "server_received_at_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Immutable collector UTC epoch milliseconds stamped at edge ingestion."
+    },
+    "corrected_ts_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Server-reconstructed UTC epoch milliseconds clamped to [server_received_at_ms - 7d, server_received_at_ms]."
+    },
+    "clock_skew_clamped": {
+      "type": "boolean",
+      "description": "True if client clock or dwell delta required collector clamping."
+    },
+    "persisted_session_flag": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when replayed from an offline disk spool written in a prior OS process."
+    },
+    "build_sha": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^[A-Za-z0-9._-]{4,40}$",
+      "description": "Immutable Git commit SHA or promoted build identifier."
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "windows",
+        "linux",
+        "steamos_deck",
+        "macos",
+        "ios",
+        "android",
+        "ps5",
+        "xbox_gdk",
+        "switch",
+        "web",
+        "headless_bot"
+      ]
+    },
+    "engine": {
+      "type": "string",
+      "enum": ["godot4", "unity6", "unreal5", "web_ts", "custom", "s2s_backend"]
+    },
+    "ruleset_rev": {
+      "type": "string",
+      "maxLength": 48,
+      "pattern": "^[A-Za-z0-9._-]{1,48}$",
+      "description": "Active gameplay/economy tuning table revision."
+    },
+    "consent_tier": {
+      "type": "string",
+      "enum": ["strictly_necessary", "consented_analytics"],
+      "description": "ePrivacy Art. 5(3) / GDPR / COPPA 2025 basis verified prior to emission."
+    },
+    "source_trust": {
+      "type": "string",
+      "enum": ["c2s_attested", "c2s_unattested", "s2s_ledger"],
+      "description": "Origin trust boundary. Economy/revenue truth MUST require s2s_ledger."
+    },
+    "priority": {
+      "type": "integer",
+      "enum": [0, 1, 2],
+      "description": "Backpressure tier: 0=Critical, 1=Standard, 2=Sampled/High-Frequency (shed first at >=80% spool)."
+    },
+    "client_dropped_events_total": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "description": "Cumulative events shed by the client ring/spool due to backpressure."
+    },
+    "country_code": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "Optional coarse ISO 3166-1 alpha-2 country resolved in RAM at edge before dropping raw IP."
+    },
+    "payload": {
+      "type": "object",
+      "maxProperties": 32,
+      "description": "Domain-specific event properties; zero PII keys or values permitted."
+    }
+  },
+  "$defs": {
+    "ftue.step.complete": {
+      "required": ["step_id", "step_index", "duration_ms"],
+      "properties": {
+        "step_id": { "type": "string", "maxLength": 64 },
+        "step_index": { "type": "integer", "minimum": 0, "maximum": 500 },
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "input_device": { "type": "string", "enum": ["gamepad", "kb_mouse", "touch", "bot"] },
+        "assist_active": { "type": "boolean" }
+      }
+    },
+    "level.spatial.sample": {
+      "required": ["zone_id", "kind", "x", "y", "z", "dwell_s"],
+      "properties": {
+        "zone_id": { "type": "string", "maxLength": 64 },
+        "kind": { "type": "string", "enum": ["traverse", "death", "stall", "oob"] },
+        "x": { "type": "number", "minimum": -100000, "maximum": 100000 },
+        "y": { "type": "number", "minimum": -100000, "maximum": 100000 },
+        "z": { "type": "number", "minimum": -100000, "maximum": 100000 },
+        "dwell_s": { "type": "number", "minimum": 0, "maximum": 3600 },
+        "tortuosity": { "type": "number", "minimum": 1.0, "maximum": 1000.0 },
+        "cause_id": { "type": "string", "maxLength": 64 }
+      }
+    },
+    "economy.ledger.mutation": {
+      "required": ["currency_id", "flow_type", "amount", "balance_after", "reason_code", "txn_uuid_v7"],
+      "properties": {
+        "currency_id": { "type": "string", "maxLength": 48 },
+        "flow_type": { "type": "string", "enum": ["faucet", "sink"] },
+        "amount": { "type": "number", "exclusiveMinimum": 0 },
+        "balance_after": { "type": "number", "minimum": 0 },
+        "reason_code": { "type": "string", "maxLength": 64 },
+        "progression_band": { "type": "string", "maxLength": 32 },
+        "txn_uuid_v7": { "type": "string", "maxLength": 64 }
+      }
+    },
+    "perf.frame.window": {
+      "required": ["window_s", "frame_count", "p50_ms", "p95_ms", "p99_ms", "hitch_gt_33ms"],
+      "properties": {
+        "window_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 300 },
+        "frame_count": { "type": "integer", "minimum": 1 },
+        "p50_ms": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "p95_ms": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "p99_ms": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "hitch_gt_33ms": { "type": "integer", "minimum": 0 },
+        "pso_pending": { "type": "integer", "minimum": 0 },
+        "ram_mb": { "type": "number", "minimum": 0 }
+      }
+    },
+    "perf.hitch.spike": {
+      "required": ["frame_dt_ms", "zone_id", "breadcrumbs"],
+      "properties": {
+        "frame_dt_ms": { "type": "number", "minimum": 33.3, "maximum": 60000 },
+        "zone_id": { "type": "string", "maxLength": 64 },
+        "pso_compiled_in_frame": { "type": "integer", "minimum": 0 },
+        "breadcrumbs": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "string", "maxLength": 96 }
+        }
+      }
+    },
+    "experiment.arm.outcome": {
+      "required": ["experiment_id", "variant", "pre_covariate_x", "post_metric_y"],
+      "properties": {
+        "experiment_id": { "type": "string", "maxLength": 64 },
+        "variant": { "type": "string", "enum": ["control", "treatment"] },
+        "expected_split": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+        "pre_covariate_x": { "type": "number" },
+        "post_metric_y": { "type": "number" }
+      }
+    }
+  }
+}

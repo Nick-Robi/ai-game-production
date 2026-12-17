@@ -1,0 +1,20 @@
+{
+  "root_cause": "Applying rest edits before checking an agent pose left a modified bind on rejection.",
+  "prevention": "Evaluate the requested pose inside the existing bind transaction and restore weights, joints and vertices on rejection.",
+  "scope": "Inspected interactive and headless Blender callers in scripts/character_studio and the worker. One shared root cause.",
+  "paths": [
+    "scripts/character_studio/corrections.py",
+    "scripts/character_studio/guided_rig.py"
+  ],
+  "found": 1,
+  "fixed": 1,
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_guided_rig.py",
+    "command": "python -B -m unittest scripts.test_guided_rig",
+    "failure": "Providing an unknown bone cancelled the action after weights changed.",
+    "success": "Accepted markers, weights and vertex positions now survive a rejected pose.",
+    "mutation": "Injected an unknown pose bone with a valid rest change and asserted the prior pose and weights survived.",
+    "sha256": "10f47b4615b77a8507d8036455e214f320d75a71d9c59297aaa9d98f17a42872"
+  }
+}

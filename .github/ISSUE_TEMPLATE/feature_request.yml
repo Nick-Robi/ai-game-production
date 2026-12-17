@@ -1,0 +1,19 @@
+name: Feature request
+description: Propose a new studio role, skill, engine pipeline check, or governance improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Describe the requested capability and how it fits M0-M7 game production.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Target Engines & Boundary Notes
+      description: Specify affected engines (Godot, Unity, Unreal, Three.js/Web, Custom) and confirm any authoring tools remain outside `game/`.
+    validations:
+      required: false

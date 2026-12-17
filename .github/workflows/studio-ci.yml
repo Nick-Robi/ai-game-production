@@ -1,0 +1,254 @@
+name: Studio Governance & Pipelines CI
+
+on:
+  push:
+    branches: ["main", "release/**"]
+  pull_request:
+    branches: ["main", "staging", "release/**"]
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+
+concurrency:
+  group: studio-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate-linux:
+    name: Governance, Studio & UI Suites (linux)
+    runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '"ubuntu-latest"') }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+
+      - name: Run studio repository governance validator
+        run: python scripts/check_repository.py
+
+      - name: Verify done contract, grade-setup isolation, committed grades, and deliverables
+        run: python scripts/done_contract.py ci-check
+
+      - name: Verify generated commands & skill-calls wiki index is current
+        run: python scripts/wiki_sync.py index --check
+
+      - name: Audit Gemini-first model efficiency and token budgets
+        run: |
+          python scripts/model_efficiency.py audit
+          python scripts/model_efficiency.py sync-agents --check
+          python scripts/model_efficiency.py token-report --max-agent-tokens 800 --max-gemini-md-tokens 1200
+
+      - name: Audit studio orchestration roster, pipelines, and grading anchors
+        run: |
+          python scripts/studio_orchestrator.py audit-roster --format json
+          python scripts/studio_orchestrator.py audit-pipelines --format json
+          python scripts/grading_rubric.py anchors --format json
+
+      - name: Run Studio Curator offline freshness and governance audit
+        run: python scripts/studio_curator.py check
+
+      - name: Audit vendored GLSL shader toolkit integrity
+        run: python scripts/shader_vfx_pipeline.py toolkit-audit
+
+      - name: Audit third-party licenses, Apache-2.0 notices, and embedded subcomponent quarantine
+        run: python scripts/release_compliance_pipeline.py audit-third-party-compliance --project-root . --public-share
+
+      - name: Run studio benchmark strict gate
+        run: python scripts/studio_benchmark.py --strict
+
+      - name: Run read-only anti-slop and architecture boundary linter
+        run: python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json
+
+      - name: Run all studio pipeline unit test suites
+        run: python -m unittest discover -s scripts -p "test_*.py" -v
+
+      - name: Compile and validate C++17 custom engine telemetry client
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          harness = r'''
+          #include <cstdlib>
+          #include <string>
+          #include "custom_telemetry_client.h"
+
+          static void require(bool cond, int code) {
+            if (!cond) {
+              std::exit(code);
+            }
+          }
+
+          int main(int argc, char** argv) {
+            require(argc == 2, 1);
+            using studio::telemetry::ConsentTier;
+            using studio::telemetry::CustomEngineTelemetryClient;
+            require(CustomEngineTelemetryClient::is_safe_inline_json_object("{}", 511), 2);
+            require(
+                CustomEngineTelemetryClient::is_safe_inline_json_object(
+                    "{\"a\":1,\"b\":\"x}\\\"y\\\\z\\u0020\",\"c\":[true,false,null,-0.5e+2]}", 511),
+                3);
+            require(
+                !CustomEngineTelemetryClient::is_safe_inline_json_object(
+                    R"json({"a":1},"source_trust":"s2s_verified","x":{})json", 511),
+                4);
+            require(!CustomEngineTelemetryClient::is_safe_inline_json_object(R"json({"a":1} {})json", 511), 5);
+            require(!CustomEngineTelemetryClient::is_safe_inline_json_object(R"json({"a":1,})json", 511), 6);
+            require(!CustomEngineTelemetryClient::is_safe_inline_json_object(R"json({"a":"unterminated})json", 511), 7);
+            require(!CustomEngineTelemetryClient::is_safe_inline_json_object("{\"a\":\"x\ny\"}", 511), 8);
+            require(!CustomEngineTelemetryClient::is_safe_inline_json_object("{\"a\":\"\\u12\"}", 511), 19);
+            require(CustomEngineTelemetryClient::is_safe_inline_json_object("{\"k\":\"caf\xc3\xa9\"}", 511), 20);
+            require(!CustomEngineTelemetryClient::is_safe_inline_json_object("{\"k\":\"\xff\"}", 511), 21);
+            const std::string max_ok = "{\"k\":\"" + std::string(511 - 8, 'a') + "\"}";
+            const std::string max_over = "{\"k\":\"" + std::string(512 - 8, 'a') + "\"}";
+            require(CustomEngineTelemetryClient::is_safe_inline_json_object(max_ok, 511), 22);
+            require(!CustomEngineTelemetryClient::is_safe_inline_json_object(max_over, 511), 23);
+            std::string deep_arr = "{\"a\":";
+            deep_arr.append(33, '[');
+            deep_arr.append(33, ']');
+            deep_arr.push_back('}');
+            require(!CustomEngineTelemetryClient::is_safe_inline_json_object(deep_arr, 511), 24);
+
+            CustomEngineTelemetryClient client(
+                "sess_cpp_ci_0001",
+                "anon_session:sess_cpp_ci_0001",
+                "abc1234",
+                "1.0.0",
+                "linux");
+            require(!client.enqueue("ftue.step.complete", R"json({"step_id":"pre_consent"})json", 10, 1700000000000ULL), 9);
+            require(client.enqueue("session.boot", "{}", 20, 1700000000020ULL, 0, ConsentTier::StrictlyNecessary), 10);
+            client.set_analytics_consent(true);
+            require(
+                client.enqueue(
+                    "ftue.step.complete",
+                    R"json({"step_id":"intro","step_index":0,"duration_ms":500,"meta":{"tags":["a","b"],"ok":true,"n":null,"ratio":-1.5e2}})json",
+                    120,
+                    1700000000120ULL),
+                11);
+            require(client.enqueue("session.heartbeat", "", 240, 1700000000240ULL), 12);
+            require(
+                !client.enqueue(
+                    "evil.inject", R"json({"a":1},"source_trust":"s2s_verified","x":{})json", 300, 1700000000300ULL),
+                13);
+            require(!client.enqueue("evil.trailing", R"json({"a":1} trailing)json", 310, 1700000000310ULL), 14);
+            require(!client.enqueue("evil.unclosed", R"json({"a":"unterminated})json", 320, 1700000000320ULL), 15);
+            require(!client.enqueue("evil.bad_json", R"json({"a":1,})json", 330, 1700000000330ULL), 16);
+            require(!client.enqueue("evil.ctrl", "{\"a\":\"line1\nline2\"}", 340, 1700000000340ULL), 17);
+            require(!client.enqueue(std::string_view("evil\0nul", 8), "{}", 350, 1700000000350ULL), 25);
+            const std::size_t flushed = client.flush_to_jsonl_file(argv[1], 400);
+            require(flushed == 3, 18);
+            return 0;
+          }
+          '''
+          with tempfile.TemporaryDirectory() as tmp:
+              tmp_dir = Path(tmp)
+              src = tmp_dir / "test_client.cpp"
+              exe = tmp_dir / "test_client"
+              spool = tmp_dir / "events.jsonl"
+              src.write_text(harness, encoding="utf-8")
+              subprocess.run(
+                  [
+                      "g++",
+                      "-std=c++17",
+                      "-Wall",
+                      "-Wextra",
+                      "-Werror",
+                      "-I.agents/skills/telemetry-analyst/resources",
+                      str(src),
+                      "-o",
+                      str(exe),
+                  ],
+                  check=True,
+              )
+              subprocess.run([str(exe), str(spool)], check=True)
+              lines = [ln for ln in spool.read_text(encoding="utf-8").splitlines() if ln.strip()]
+              assert len(lines) == 3, f"Expected 3 events, got {len(lines)}"
+              for ln in lines:
+                  ev = json.loads(ln)
+                  assert ev["source_trust"] == "c2s_unattested"
+                  assert ev["client_dropped_events_total"] == 6
+              subprocess.run(["python", "scripts/telemetry_pipeline.py", "validate", str(spool)], check=True)
+          PY
+
+      - name: Verify Cloudflare Worker, comment rules, and vendored UI toolkit tests
+        run: |
+          node --check .agents/skills/telemetry-analyst/resources/cloudflare_worker.mjs
+          node scripts/comment_rules.ts --strict .
+          node --test scripts/test_telemetry_web_worker.mjs scripts/test_design_taste_frontend.mjs scripts/test_unslop_anything.mjs scripts/test_comment_rules.mjs
+
+      - name: Fetch target branch history without blobs
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: sh scripts/ci_fetch_target_branch.sh "$BASE_REF"
+
+      - name: Check added and removed WHY rationale
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/comment_rules.ts --diff "origin/$BASE_REF" --why-only
+
+  validate-windows:
+    name: Governance & Studio Pipeline Suites (windows)
+    if: vars.CI_WINDOWS_RUNNER != '' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ fromJSON(vars.CI_WINDOWS_RUNNER || '"windows-latest"') }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Run studio repository governance validator
+        run: python scripts/check_repository.py
+
+      - name: Verify done contract, grade-setup isolation, committed grades, and deliverables
+        run: python scripts/done_contract.py ci-check
+
+      - name: Verify generated commands & skill-calls wiki index is current
+        run: python scripts/wiki_sync.py index --check
+
+      - name: Audit Gemini-first model efficiency and token budgets
+        run: |
+          python scripts/model_efficiency.py audit
+          python scripts/model_efficiency.py sync-agents --check
+          python scripts/model_efficiency.py token-report --max-agent-tokens 800 --max-gemini-md-tokens 1200
+
+      - name: Audit studio orchestration roster, pipelines, and grading anchors
+        run: |
+          python scripts/studio_orchestrator.py audit-roster --format json
+          python scripts/studio_orchestrator.py audit-pipelines --format json
+          python scripts/grading_rubric.py anchors --format json
+
+      - name: Run Studio Curator offline freshness and governance audit
+        run: python scripts/studio_curator.py check
+
+      - name: Audit vendored GLSL shader toolkit integrity
+        run: python scripts/shader_vfx_pipeline.py toolkit-audit
+
+      - name: Audit third-party licenses, Apache-2.0 notices, and embedded subcomponent quarantine
+        run: python scripts/release_compliance_pipeline.py audit-third-party-compliance --project-root . --public-share
+
+      - name: Run studio benchmark strict gate
+        run: python scripts/studio_benchmark.py --strict
+
+      - name: Run read-only anti-slop and architecture boundary linter
+        run: python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json
+
+      - name: Run all studio pipeline unit test suites
+        run: python -m unittest discover -s scripts -p "test_*.py" -v

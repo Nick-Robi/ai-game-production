@@ -1,0 +1,6 @@
+{
+  "name": "blender-studio",
+  "version": "2.0.0",
+  "disabled": true,
+  "description": "Opt-in local Blender 5.2+/5.3 MCP bundle (primary EL4CTEO/rust-blender-mcp + headless CLI blender-mcp fallback; legacy mcp-for-blender and blender-mcp-server removed)"
+}

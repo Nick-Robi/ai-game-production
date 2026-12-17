@@ -1,0 +1,17 @@
+{
+  "root_cause": "The new Start a game section displaced What Done Means as the first level-two heading in README.md during launcher development.",
+  "prevention": "Keep launch instructions after What Done Means. The existing check_done_headings validator enforces this order through scripts/check_repository.py locally and in studio CI.",
+  "scope": "Checked all five DONE_HEADING_DOCS and searched repository Markdown for Start a game headings. Only README.md had the new heading or an ordering violation.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["README.md"],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/done_contract.py",
+    "command": "python -B -c \"from scripts.done_contract import *; print(DONE_HEADING_DOCS); assert not check_done_headings(Path('.')), check_done_headings(Path('.'))\"",
+    "failure": "Before repair the assertion reported README.md: first '## ' section must be '## What Done Means'.",
+    "success": "After moving Start a game below What Done Means, all five documents passed the heading assertion.",
+    "mutation": "Swapped the two sections in a temporary README.md. The validator reported exactly one first-heading error and accepted the restored copy.",
+    "sha256": "4fe64717d6f18ed7fd573e02fdcd6dc01f51cdf46246f85cbbe746bc3e6bde30"
+  }
+}

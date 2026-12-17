@@ -1,0 +1,13 @@
+{
+  "files": {
+    "DEFECTS.md": "441bccebf6f8976f840923a535923aab76722211dbe95e45a44e5ae1d8d16cdc",
+    "defect_guard.py": "1e896481033c5b133436555610eb8d90cba7cd16446d136146e913c38a4535af",
+    "defect_rules.py": "c1de2888d5f55178f3e3ef8d463cdd20cf093f43c365b3bf5bdd052c8b71fcee",
+    "rules/invalid-setup-python-pin.json": "81217876391994ff2f291ad11dc1316b31d95f3225dac7533169ea6a16fadb92",
+    "rules/root-hf-cache.json": "4f686a624bccc890267db48d1d40ab159b724bf56ad2fa14123796181fad7f56",
+    "test_defects.py": "ee72300724e31f60aa95c8f6e945cf8002f5baa7ff025f5d1d56e3ae6ea1616d",
+    "test_verify_changes.py": "bfdfa6cd993beecc10f92a3cc47430a04c1cf1849e2581a951f9d16bcd569634",
+    "verify_changes.py": "4b73d78c79070d678453040503051a22b1b7d8efad99b75f12d82e1268d3f499"
+  },
+  "version": 1
+}

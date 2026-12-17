@@ -1,0 +1,7 @@
+## Change verification
+
+Run `python -IB tools/rehab/test_verify_changes.py` and `python -IB tools/rehab/verify_changes.py` from the Git root with Python 3.12. Use `--base` with the reviewed commit SHA for committed changes. Run native checks separately and record skipped coverage.
+
+Run `python scripts/check_repository.py` and `python -B -m unittest discover -s scripts`. Keep the Node suite, Blender smoke and engine-specific asset QA. Preserve the pilot and local smoke edits separately.
+
+Turn recurring mistakes into failing fixtures. Prefer typed boundaries and executable checks over instructions. For cross-file changes, plan ownership and have a separate reviewer check the diff. Challenge new tests with a deliberate failure and restore the original. Before replacing skills, require approval and compare matched fresh tasks for correctness, context, tokens, retries, time and human corrections. Preserve working capabilities, licenses and a rollback path.

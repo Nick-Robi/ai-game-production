@@ -1,0 +1,2171 @@
+{
+  "schema_version": "1.0.0",
+  "boundary_policy": {
+    "scope": "pinned_gamedev_ecosystem_tooling_skills_and_reference_libraries",
+    "never_ship_in_game": true,
+    "rationale": "All submodules under tools/gamedev-ecosystem/ live strictly outside game/. Permissive runtime libraries (MIT/Apache-2.0/BSD-3/Zlib/ISC) must be staged via package managers or explicit SPDX-audited imports with THIRD_PARTY_NOTICES updates; copyleft (AltTester GPL-3.0) tools are strictly authoring/internal-QA only and blocked from global shipping binaries without explicit legal/license clearance. Legacy regionally restricted Hunyuan3D-2 was removed in favor of Option 1 MIT pixal3d.cpp and Option 3 ON-HOLD TokenHub hy-3d-3.6."
+  },
+  "submodules_init_command": "git -c core.longpaths=true submodule update --init --checkout --depth 1",
+  "engine_builtin_plugins": [
+    {
+      "id": "unreal-5.8-official-mcp",
+      "engine": "Unreal Engine 5.8+",
+      "status": "confirmed_official_experimental",
+      "plugin_names": [
+        "Unreal MCP (ModelContextProtocol)",
+        "Editor Toolset",
+        "Scoped domain toolsets (or All Toolsets with lazy Tool Search)"
+      ],
+      "endpoint": "http://127.0.0.1:8000/mcp",
+      "startup_commands": [
+        "ModelContextProtocol.StartServer [port]",
+        "-ModelContextProtocolStartServer",
+        "ModelContextProtocol.GenerateClientConfig Gemini",
+        "ModelContextProtocol.RefreshTools"
+      ],
+      "spdx_license": "LicenseRef-Unreal-Engine-EULA",
+      "license_conditions": {
+        "commercial_use": "governed_by_unreal_engine_eula",
+        "shipping_boundary": "editor_only_plugin",
+        "conditions": [
+          "Confirmed official Epic Games first-party experimental plugin built directly into Unreal Engine 5.8.",
+          "Requires manual installation of Unreal Engine 5.8 via Epic Games Launcher (or linked GitHub EpicGames/UnrealEngine source access) under the Unreal Engine EULA.",
+          "Resolve 2-vs-3 plugin ambiguity with the highest-quality 3-plugin scoped config: enable 'Unreal MCP' (ModelContextProtocol) + 'Editor Toolset' + task-domain toolsets (or 'All Toolsets' strictly with lazy Tool Search: list_toolsets -> single-domain describe_toolset; never bulk-describe Niagara ~250k or Materials 2k-26k schemas outside VFX/Material tasks) plus custom coarse-grained macros via Epic MIT create-toolset + ModelContextProtocol.RefreshTools.",
+          "Enable Auto Start Server (bAutoStartServer) in Editor Preferences > General > Model Context Protocol, keep binding strictly 127.0.0.1 loopback-only (server has zero auth; never set DefaultBindAddress=0.0.0.0), allow parallel read-only queries, strictly serialize all asset/level/Blueprint writes per asset, and ban all writes during active PIE."
+        ]
+      },
+      "skills": [
+        "engine-harness-engineer",
+        "unreal-cpp-gameplay",
+        "unreal-niagara",
+        "unreal-packaging"
+      ],
+      "agents": [
+        "engine_harness_engineer",
+        "game_programmer",
+        "vfx_artist",
+        "level_designer",
+        "autonomous_qa_engineer"
+      ],
+      "purpose": "Epic Games official in-editor HTTP MCP server (http://127.0.0.1:8000/mcp) exposing actors, Blueprints, UMG, Materials, Niagara, PCG, MetaSounds, Sequencer, automation/PIE hooks, screenshots, Output Log inspection, and profiling. Note: PIE hooks trigger automated probes/captures but cannot playtest 3Cs game feel (hands-on human PIE verification remains mandatory)."
+    }
+  ],
+  "repositories": [
+    {
+      "id": "awesome-gamedev-agent-skills",
+      "category": "agent_skills",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/awesome-gamedev-agent-skills",
+      "spdx_license": "Apache-2.0",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_and_agent_instructions_only",
+        "conditions": [
+          "Preserve Apache-2.0 LICENSE and NOTICE attribution when vendoring skills into .agents/skills/."
+        ]
+      },
+      "skills": [
+        "godot-gdscript-headless-testing",
+        "godot-multiplayer",
+        "godot-export",
+        "unity-build-pipeline",
+        "unity-csharp-scripting",
+        "unreal-cpp-gameplay",
+        "unreal-niagara",
+        "unreal-packaging",
+        "threejs-gltf-loading",
+        "steam-publish"
+      ],
+      "agents": [
+        "game_programmer",
+        "engine_harness_engineer",
+        "netcode_backend_engineer",
+        "vfx_artist",
+        "technical_artist",
+        "release_engineer",
+        "ci_expert",
+        "publishing_strategist",
+        "autonomous_qa_engineer"
+      ],
+      "purpose": "79 engine-level game development agent skills (Godot 4.7, Unity 6.3 LTS, Unreal Engine 5.8, Three.js r187, Phaser/PixiJS, genre playbooks, Steam/itch publishing). Ten highest-value engine/shipping skills are vendored directly into .agents/skills/ with NOTICE.md; all 79 are locally browsable in this submodule.",
+      "security_notes": "Audited file tree: Markdown playbooks and Python verification scripts with unit tests; zero binaries or unsafe checkpoints.",
+      "index": 1,
+      "commit": "93d39af1870675611f2542b4aa417cd42b2314a0"
+    },
+    {
+      "id": "anthropics-skills",
+      "category": "agent_skills",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/anthropics/skills",
+      "clone_mode": "selective_apache2_vendored_skills",
+      "local_path": null,
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "spdx_license": "Apache-2.0",
+      "license_conditions": {
+        "commercial_use": "permitted_for_apache2_folders_only",
+        "shipping_boundary": "authoring_and_agent_instructions_only",
+        "conditions": [
+          "MIXED-LICENSE UPSTREAM: Only Apache-2.0 folders (webapp-testing, mcp-builder, skill-creator) are vendored into .agents/skills/ with verbatim LICENSE.txt and NOTICE.md.",
+          "DO NOT clone or vendor proprietary source-available document skills (docx, pdf, pptx, xlsx) from upstream."
+        ]
+      },
+      "skills": [
+        "webapp-testing",
+        "mcp-builder",
+        "skill-creator"
+      ],
+      "agents": [
+        "game_director",
+        "engine_harness_engineer",
+        "autonomous_qa_engineer",
+        "qa_lead",
+        "ui_designer",
+        "game_programmer"
+      ],
+      "purpose": "Selective Apache-2.0 vendoring of webapp-testing (Playwright verification for Three.js/web builds), mcp-builder (authoring/auditing Unreal/Godot/Unity/custom MCP servers), and skill-creator (trigger & benchmark evaluation for studio skills).",
+      "security_notes": "Not cloned as a full Git submodule specifically to exclude upstream proprietary non-open-source skill folders.",
+      "index": 2
+    },
+    {
+      "id": "playwright-mcp",
+      "category": "mcp_bridges",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/microsoft/playwright-mcp",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/playwright-mcp",
+      "spdx_license": "Apache-2.0",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_and_qa_only",
+        "conditions": [
+          "Preserve Apache-2.0 license notice; run Playwright browser downloads locally via `npx playwright install chromium`."
+        ]
+      },
+      "skills": [
+        "webapp-testing",
+        "web-threejs-vite-game",
+        "autonomous-qa-engineer",
+        "qa-lead",
+        "engine-harness-engineer"
+      ],
+      "agents": [
+        "engine_harness_engineer",
+        "autonomous_qa_engineer",
+        "qa_lead",
+        "ui_designer",
+        "playtester_casual_newcomer",
+        "playtester_chaos_breaker",
+        "playtester_accessibility_ergonomist",
+        "playtester_genre_savant",
+        "playtester_story_explorer"
+      ],
+      "purpose": "Official Microsoft Playwright MCP server (@playwright/mcp) wired into .gemini/settings.json so QA, harness, UI, and playtester agents can inspect and drive real WebGL2/WebGPU/Three.js game builds and web portals.",
+      "security_notes": "Runs local headless Chromium via npx -y @playwright/mcp@latest; bind local game dev servers strictly to 127.0.0.1 and never expose MCP ports externally.",
+      "index": 3,
+      "commit": "5acc195d2e4ebb9283d3465e765082bbb7a6544c"
+    },
+    {
+      "id": "godot-ci",
+      "category": "ci_and_testing",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/abarichello/godot-ci",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/godot-ci",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "ci_build_tooling_only",
+        "conditions": [
+          "MIT license; container images pull official Godot export templates and Android SDK/butler when configured."
+        ]
+      },
+      "skills": [
+        "ci-expert",
+        "release-engineer",
+        "godot-export",
+        "godot-gdscript-headless-testing"
+      ],
+      "agents": [
+        "ci_expert",
+        "release_engineer",
+        "engine_harness_engineer"
+      ],
+      "purpose": "Dockerfiles and GitHub Actions / GitLab CI templates for headless Godot 4.x builds, exports, and itch.io/SteamPipe packaging.",
+      "security_notes": "Pin container image digests in production CI workflows and keep export signing keys in CI OIDC/secrets vaults.",
+      "index": 4,
+      "commit": "2b2e4fe3bce3e058717a4e9a29aabef382186a91",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "godot-ci-test-project-gpl3",
+          "path_globs": [
+            "test-project/**"
+          ],
+          "spdx_license": "GPL-3.0-only",
+          "risk_class": "copyleft_gpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [],
+          "safe_staging_rule": "Use only MIT Dockerfiles and CI workflow templates; never copy test-project/ (GPL-3.0) into game/."
+        }
+      ]
+    },
+    {
+      "id": "unity-builder",
+      "category": "ci_and_testing",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/game-ci/unity-builder",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/unity-builder",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "ci_build_tooling_only",
+        "conditions": [
+          "MIT license for action/runner code; executing Unity Editor builds in CI requires a valid Unity Editor license (Personal/Pro/Enterprise .ulf or floating license credentials configured manually in CI secrets)."
+        ]
+      },
+      "skills": [
+        "ci-expert",
+        "release-engineer",
+        "unity-build-pipeline"
+      ],
+      "agents": [
+        "ci_expert",
+        "release_engineer",
+        "engine_harness_engineer"
+      ],
+      "purpose": "GameCI GitHub Action and container workflow for headless Unity 6 batchmode player builds across Windows, Linux, macOS, WebGL, Android, and iOS.",
+      "security_notes": "Pin action commit SHAs in .github/workflows/*.yml; store UNITY_LICENSE / UNITY_SERIAL exclusively as encrypted CI secrets.",
+      "index": 5,
+      "commit": "199699bd3746b96dc0490a5a39ab00618c4bd2b1",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "unity-builder-editor-license-proprietary",
+          "path_globs": [],
+          "spdx_license": "LicenseRef-Unity-EULA",
+          "risk_class": "proprietary_sdk",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "Unity_lic.ulf"
+          ],
+          "safe_staging_rule": "GameCI action code is MIT; supply per-project Unity Editor license credentials exclusively via encrypted CI secrets and never commit .ulf files to git."
+        }
+      ]
+    },
+    {
+      "id": "gdUnit4",
+      "category": "ci_and_testing",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/godot-gdunit-labs/gdUnit4",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/gdUnit4",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "dev_and_ci_test_only_strip_from_release_export",
+        "conditions": [
+          "MIT license; exclude addons/gdUnit4 from production export presets to minimize release footprint."
+        ]
+      },
+      "skills": [
+        "engine-harness-engineer",
+        "godot-gdscript-headless-testing",
+        "autonomous-qa-engineer",
+        "qa-lead"
+      ],
+      "agents": [
+        "engine_harness_engineer",
+        "autonomous_qa_engineer",
+        "qa_lead",
+        "game_programmer"
+      ],
+      "purpose": "Godot 4 unit, scene, and integration test framework covering both GDScript and C# (complementing GDScript-only GUT).",
+      "security_notes": "MIT test addon; runs headless via runtest.sh / Godot CLI with JUnit XML output.",
+      "index": 6,
+      "commit": "37e36f66258a32d7e919725922692d82d04dfbc1"
+    },
+    {
+      "id": "ml-agents",
+      "category": "rl_and_bot_qa",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/Unity-Technologies/ml-agents",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/ml-agents",
+      "spdx_license": "Apache-2.0",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "dev_training_and_qa_or_runtime_onnx_inference_with_apache2_notice",
+        "conditions": [
+          "Verified Apache-2.0 in LICENSE.md (GitHub API previously reported NOASSERTION).",
+          "Shallow submodule cloned with GIT_LFS_SKIP_SMUDGE=1; install Python trainer via pip (`mlagents`) and Unity package via UPM (`com.unity.ml-agents`) for full binary/ONNX workflows."
+        ]
+      },
+      "skills": [
+        "autonomous-qa-engineer",
+        "gameplay-ai-pcg-engineer"
+      ],
+      "agents": [
+        "autonomous_qa_engineer",
+        "gameplay_ai_pcg_engineer",
+        "qa_lead"
+      ],
+      "purpose": "Unity ML-Agents toolkit for training RL playtest bots, exploit-hunting agents, and autonomous QA soak crawlers in Unity 6.",
+      "security_notes": "Apache-2.0. Export trained inference weights strictly as ONNX/safetensors — never load untrusted pickle checkpoints.",
+      "index": 7,
+      "commit": "4649106d09088a6135397e0f8ed7015ec600834a"
+    },
+    {
+      "id": "godot_rl_agents",
+      "category": "rl_and_bot_qa",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/edbeeching/godot_rl_agents",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/godot_rl_agents",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "dev_training_and_qa_only",
+        "conditions": [
+          "MIT license; pair with Godot 4 addon and Python `godot-rl` package for Stable-Baselines3/RLlib training."
+        ]
+      },
+      "skills": [
+        "autonomous-qa-engineer",
+        "gameplay-ai-pcg-engineer"
+      ],
+      "agents": [
+        "autonomous_qa_engineer",
+        "gameplay_ai_pcg_engineer",
+        "qa_lead"
+      ],
+      "purpose": "Open-source RL environment wrapper for training Godot 4 autopilot bots, exploit hunters, and QA stress-test agents.",
+      "security_notes": "MIT; bind local Godot-to-Python training sockets strictly to 127.0.0.1.",
+      "index": 8,
+      "commit": "207b6f476f5846f33d08b92c7a350147e7b78bf5"
+    },
+    {
+      "id": "MarkovJunior",
+      "category": "gameplay_ai_and_pcg",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/mxgmn/MarkovJunior",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/MarkovJunior",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_or_game_pcg_with_mit_notice",
+        "conditions": [
+          "MIT license; retain copyright notice if bundling C# runtime/rulesets in game/."
+        ]
+      },
+      "skills": [
+        "gameplay-ai-pcg-engineer",
+        "level-designer"
+      ],
+      "agents": [
+        "gameplay_ai_pcg_engineer",
+        "level_designer"
+      ],
+      "purpose": "Probabilistic rewrite-rule procedural generation engine (beyond WFC) for dungeons, quests, tilemaps, and 3D voxel layouts.",
+      "security_notes": "Pure MIT C#/.NET tool; verify deterministic seed locking and 1,000-seed solvability sweeps.",
+      "index": 9,
+      "commit": "42aaf24bcf54ae164fba49c0a59348297904a676"
+    },
+    {
+      "id": "recast-navigation-js",
+      "category": "web_threejs",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/isaac-mason/recast-navigation-js",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/recast-navigation-js",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "web_runtime_or_tooling_with_mit_and_zlib_notices",
+        "conditions": [
+          "Wrapper is MIT; wraps Recast/Detour (Zlib). Retain both MIT and Zlib notices in THIRD_PARTY_NOTICES when shipping in game/web/."
+        ]
+      },
+      "skills": [
+        "web-threejs-vite-game",
+        "gameplay-ai-pcg-engineer",
+        "level-designer"
+      ],
+      "agents": [
+        "game_programmer",
+        "gameplay_ai_pcg_engineer",
+        "level_designer"
+      ],
+      "purpose": "WebAssembly port of Recast & Detour navmesh generation, pathfinding, and crowd simulation for Three.js/TypeScript web targets.",
+      "security_notes": "Self-host WASM artifacts in Vite bundle rather than loading from third-party CDNs.",
+      "index": 10,
+      "commit": "8a2ece9f8b4947fcb328e17c7ac76c41744021b3"
+    },
+    {
+      "id": "three-mesh-bvh",
+      "category": "web_threejs",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/gkjohnson/three-mesh-bvh",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/three-mesh-bvh",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "web_runtime_with_mit_notice",
+        "conditions": [
+          "MIT license; retain copyright notice in web bundle notices."
+        ]
+      },
+      "skills": [
+        "web-threejs-vite-game",
+        "threejs-gltf-loading"
+      ],
+      "agents": [
+        "game_programmer",
+        "technical_artist",
+        "gameplay_ai_pcg_engineer"
+      ],
+      "purpose": "BVH spatial acceleration structure for fast raycasting, swept-sphere collisions, and spatial queries on Three.js BufferGeometry.",
+      "security_notes": "Pure MIT TypeScript/JS library; zero external network calls.",
+      "index": 11,
+      "commit": "92072f8e98ca9756c16530934c5b5391351611c2"
+    },
+    {
+      "id": "postprocessing",
+      "category": "web_threejs",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/pmndrs/postprocessing",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/postprocessing",
+      "spdx_license": "Zlib",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "web_runtime_with_zlib_notice",
+        "conditions": [
+          "Zlib license; do not misrepresent origin and preserve notice in source distributions."
+        ]
+      },
+      "skills": [
+        "web-threejs-vite-game",
+        "technical-artist",
+        "art-director"
+      ],
+      "agents": [
+        "game_programmer",
+        "technical_artist",
+        "art_director"
+      ],
+      "purpose": "Merged-pass post-processing pipeline (bloom, tone mapping, LUTs, SMAA, SSAO) for Three.js WebGL2/WebGPU targets.",
+      "security_notes": "Zlib permissive license; audit bloom/flash intensity against PSE <= 3 Hz limits.",
+      "index": 12,
+      "commit": "a1f103559d15cf56cbcbb15d4373711b09418f3f",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "postprocessing-manual-assets-ccby4",
+          "path_globs": [
+            "manual/static/img/textures/**",
+            "manual/static/models/rigged-simple/**"
+          ],
+          "spdx_license": "CC-BY-4.0",
+          "risk_class": "attribution_or_tpm",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "RiggedSimple.glb",
+            "RiggedSimple.gltf"
+          ],
+          "safe_staging_rule": "Install the Zlib postprocessing library via npm (`postprocessing`); never copy manual/static/ sample textures or models into game/."
+        }
+      ]
+    },
+    {
+      "id": "pixelmatch",
+      "category": "ci_and_testing",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/mapbox/pixelmatch",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/pixelmatch",
+      "spdx_license": "ISC",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "qa_and_ci_testing_only",
+        "conditions": [
+          "ISC license; retain copyright/permission notice."
+        ]
+      },
+      "skills": [
+        "webapp-testing",
+        "web-threejs-vite-game",
+        "autonomous-qa-engineer",
+        "qa-lead"
+      ],
+      "agents": [
+        "autonomous_qa_engineer",
+        "engine_harness_engineer",
+        "qa_lead",
+        "ui_designer"
+      ],
+      "purpose": "Fast JS/Node pixel-level screenshot diffing with anti-aliasing detection for Playwright/Three.js visual regression tests alongside Python diff-frames.",
+      "security_notes": "Zero-dependency ISC library; runs offline in Node 24.",
+      "index": 13,
+      "commit": "40558aa7a835ce822771b564c88b644b455627df"
+    },
+    {
+      "id": "godot_dialogue_manager",
+      "category": "narrative_and_l10n",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/nathanhoad/godot_dialogue_manager",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/godot_dialogue_manager",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "godot_addon_with_mit_notice",
+        "conditions": [
+          "MIT license; retain notice in THIRD_PARTY_NOTICES when bundled in game/addons/."
+        ]
+      },
+      "skills": [
+        "narrative-designer",
+        "localization-lead"
+      ],
+      "agents": [
+        "narrative_designer",
+        "localization_lead",
+        "game_programmer"
+      ],
+      "purpose": "Branching dialogue authoring, translation-key extraction, and runtime runner addon for Godot 4.",
+      "security_notes": "MIT GDScript/C# addon; validate exported dialogue catalogs through scripts/narrative_l10n_pipeline.py audit-dialogue.",
+      "index": 14,
+      "commit": "25ec764587e570150cc7d5909900c2c819a299ff"
+    },
+    {
+      "id": "messageformat",
+      "category": "narrative_and_l10n",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/messageformat/messageformat",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/messageformat",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "web_and_tooling_with_mit_notice",
+        "conditions": [
+          "MIT license (OpenJS Foundation); retain copyright notice."
+        ]
+      },
+      "skills": [
+        "localization-lead",
+        "web-threejs-vite-game"
+      ],
+      "agents": [
+        "localization_lead",
+        "ui_designer",
+        "game_programmer"
+      ],
+      "purpose": "Reference JavaScript/TypeScript implementation of Unicode MessageFormat 2 (MF2) and ICU MessageFormat for plurals, gender/case inflection, and web localization.",
+      "security_notes": "MIT OpenJS Foundation library; pairs directly with scripts/narrative_l10n_pipeline.py audit-l10n.",
+      "index": 15,
+      "commit": "54caa72b6d6ece79e8e0d837dcbb7d703ad78877"
+    },
+    {
+      "id": "phantom-camera",
+      "category": "art_and_level_design",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/ramokz/phantom-camera",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/phantom-camera",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "godot_addon_with_mit_notice",
+        "conditions": [
+          "MIT license; retain copyright notice in THIRD_PARTY_NOTICES."
+        ]
+      },
+      "skills": [
+        "cinematics-trailer-director",
+        "systems-designer",
+        "level-designer"
+      ],
+      "agents": [
+        "cinematics_trailer_director",
+        "systems_designer",
+        "game_programmer"
+      ],
+      "purpose": "Cinemachine-style 2D/3D camera rail, tweening, framing, noise, and priority blending addon for Godot 4 cutscenes, trailers, and 3Cs.",
+      "security_notes": "MIT GDScript addon; audit camera shake/FOV transitions against motion-comfort and XAG accessibility guidelines.",
+      "index": 16,
+      "commit": "74d6cddec071d372646c38547f089c48664c428f"
+    },
+    {
+      "id": "Pixelorama",
+      "category": "art_and_level_design",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/Orama-Interactive/Pixelorama",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/Pixelorama",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_dcc_tool_only",
+        "conditions": [
+          "MIT license ($0 free open-source alternative to paid Aseprite); exported sprite PNGs/sheets are user-authored outputs audited via scripts/visual_pipeline.py audit-sprite."
+        ]
+      },
+      "skills": [
+        "2d-art-animation-specialist",
+        "art-director"
+      ],
+      "agents": [
+        "2d_art_animation_specialist",
+        "art_director",
+        "ui_designer"
+      ],
+      "purpose": "Free MIT-licensed Godot-built pixel-art sprite, tileset, palette, and frame-animation editor eliminating paid Aseprite dependency.",
+      "security_notes": "Authoring DCC only; audit all exported sprites with scripts/visual_pipeline.py audit-sprite.",
+      "index": 17,
+      "commit": "46cb2bf3a844ad1c3eedb134139afd651eb719ef",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "pixelorama-installer-utils-gpl3",
+          "path_globs": [
+            "installer/utils/**"
+          ],
+          "spdx_license": "GPL-3.0-only",
+          "risk_class": "copyleft_gpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [],
+          "safe_staging_rule": "Use Pixelorama strictly as an offline pixel-art authoring DCC outside game/; never copy installer/utils/ (GPL-3.0) into game/."
+        }
+      ]
+    },
+    {
+      "id": "godot-demo-projects",
+      "category": "engine_samples",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/godotengine/godot-demo-projects",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/godot-demo-projects",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted_for_code_check_per_demo_asset_licenses",
+        "shipping_boundary": "reference_samples_only_do_not_copy_assets_without_spdx_audit",
+        "conditions": [
+          "Code is MIT; individual demo scenes may bundle CC0/CC-BY assets — NEVER copy sample art/audio into game/ without auditing individual demo LICENSE files via scripts/asset_pipeline.py."
+        ]
+      },
+      "skills": [
+        "game-programmer",
+        "godot-gdscript-headless-testing",
+        "godot-multiplayer",
+        "level-designer"
+      ],
+      "agents": [
+        "game_programmer",
+        "engine_harness_engineer",
+        "level_designer",
+        "technical_artist"
+      ],
+      "purpose": "Official Godot Engine 4.x reference projects covering 2D/3D locomotion, shaders, physics, XR, multiplayer, audio, and GUI patterns.",
+      "security_notes": "Reference-only submodule outside game/; shallow-cloned with GIT_LFS_SKIP_SMUDGE=1.",
+      "index": 18,
+      "commit": "281a99f02178db944bcddef39aa694e3bfbe354a",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "godot-demos-mixed-ccby-ccbysa-ofl",
+          "path_globs": [
+            "**/*.LICENSE.md",
+            "**/fonts/LICENSE*.txt"
+          ],
+          "spdx_license": "CC-BY-SA-4.0",
+          "risk_class": "share_alike",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "paintedarrow.LICENSE.md",
+            "mannequiny.LICENSE.md"
+          ],
+          "safe_staging_rule": "Reference samples only. Never copy demo art, textures, meshes, or fonts into game/ without per-file SPDX verification via scripts/asset_pipeline.py (CC-BY-SA assets are hard-blocked for closed commercial shipping)."
+        }
+      ]
+    },
+    {
+      "id": "glTF-Transform",
+      "category": "assets_and_shaders",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/donmccurdy/glTF-Transform",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/glTF-Transform",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_and_asset_pipeline_tooling",
+        "conditions": [
+          "MIT license; retain copyright notice if bundling SDK."
+        ]
+      },
+      "skills": [
+        "technical-artist",
+        "3d-model-design",
+        "threejs-gltf-loading",
+        "asset-scraper"
+      ],
+      "agents": [
+        "technical_artist",
+        "asset_scraper",
+        "character_artist",
+        "environment_artist"
+      ],
+      "purpose": "glTF 2.0 SDK & CLI for meshopt/Draco compression, KTX2 texture conversion, deduplication, pruning, and vertex-attribute auditing.",
+      "security_notes": "MIT TypeScript/Node CLI (`npx @gltf-transform/cli`); offline deterministic asset processing.",
+      "index": 20,
+      "commit": "8e2a94a2616d293c4b503d0fb6a4b42e6ec7c62f"
+    },
+    {
+      "id": "meshoptimizer",
+      "category": "assets_and_shaders",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/zeux/meshoptimizer",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/meshoptimizer",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_cli_or_runtime_with_mit_notice",
+        "conditions": [
+          "MIT license; retain copyright notice in THIRD_PARTY_NOTICES if linking decoder into game/."
+        ]
+      },
+      "skills": [
+        "technical-artist",
+        "3d-model-design",
+        "threejs-gltf-loading",
+        "game-programmer"
+      ],
+      "agents": [
+        "technical_artist",
+        "game_programmer",
+        "environment_artist"
+      ],
+      "purpose": "Mesh optimization library and `gltfpack` CLI for vertex-cache optimization, overdraw reduction, LOD simplification, and EXT_meshopt_compression.",
+      "security_notes": "MIT C++/WASM library; build `gltfpack` locally or install official release binary.",
+      "index": 21,
+      "commit": "2111560a8f647c51d0707b5e677019753e6ea080"
+    },
+    {
+      "id": "glTF-Validator",
+      "category": "assets_and_shaders",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/KhronosGroup/glTF-Validator",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/glTF-Validator",
+      "spdx_license": "Apache-2.0",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_and_ci_validation_only",
+        "conditions": [
+          "Apache-2.0 license; official Khronos conformance oracle for .glb/.gltf assets."
+        ]
+      },
+      "skills": [
+        "technical-artist",
+        "technical-animator",
+        "3d-model-design",
+        "3d-rigging-animation",
+        "threejs-gltf-loading"
+      ],
+      "agents": [
+        "technical_artist",
+        "technical_animator",
+        "asset_scraper",
+        "qa_lead"
+      ],
+      "purpose": "Official Khronos glTF 2.0 specification validator (CLI & JS/Dart library) acting as ground-truth oracle alongside scripts/rig_pipeline.py.",
+      "security_notes": "Apache-2.0 validator; zero runtime network access.",
+      "index": 22,
+      "commit": "40a561dad1bfaee4f1adbcb3d0fb0718fdf6b200"
+    },
+    {
+      "id": "KTX-Software",
+      "category": "assets_and_shaders",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/KhronosGroup/KTX-Software",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/KTX-Software",
+      "spdx_license": "Apache-2.0",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_cli_or_runtime_with_third_party_notices",
+        "conditions": [
+          "Core KTX-Software is Apache-2.0; includes Basis Universal / ASTC / Zstd third-party notices documented in LICENSE.md and LICENSES/."
+        ]
+      },
+      "skills": [
+        "technical-artist",
+        "threejs-gltf-loading",
+        "environment-artist"
+      ],
+      "agents": [
+        "technical_artist",
+        "environment_artist",
+        "game_programmer"
+      ],
+      "purpose": "Khronos `ktx` / `toktx` CLI and libktx for GPU-compressed KTX2 / BasisU / UASTC / ETC1S / BCn / ASTC texture transcoding.",
+      "security_notes": "Apache-2.0 with documented third-party permissive notices; install official `ktx` release binaries or build via CMake.",
+      "index": 23,
+      "commit": "983695c105618462b8e96458b378222e99faec98",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "ktx-software-etcdec-proprietary",
+          "path_globs": [
+            "external/etcdec/**",
+            "LICENSES/LicenseRef-ETCSLA.txt"
+          ],
+          "spdx_license": "LicenseRef-ETCSLA",
+          "risk_class": "non_open_source",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "etcdec.cxx",
+            "LicenseRef-ETCSLA.txt"
+          ],
+          "required_build_opt_out_flags": [
+            "LIBKTX_FEATURE_ETC_UNPACK=NO",
+            "LIBKTX_FEATURE_ETC_UNPACK=OFF"
+          ],
+          "cmake_detect_tokens": [
+            "ktx",
+            "KTX-Software",
+            "libktx"
+          ],
+          "safe_staging_rule": "Offline ktx/toktx CLI conversion is safe. When compiling libktx into a shipping game binary, configure CMake with -DLIBKTX_FEATURE_ETC_UNPACK=NO to omit non-open-source Ericsson external/etcdec/etcdec.cxx."
+        }
+      ]
+    },
+    {
+      "id": "glslang",
+      "category": "assets_and_shaders",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/KhronosGroup/glslang",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/glslang",
+      "spdx_license": "BSD-3-Clause AND Apache-2.0",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_and_ci_shader_compiler",
+        "conditions": [
+          "Multi-licensed permissive stack (BSD-3-Clause, Apache-2.0, MIT, Khronos; see LICENSE.txt). Bison GPL components were removed upstream."
+        ]
+      },
+      "skills": [
+        "technical-artist",
+        "glsl-shader-toolkit",
+        "vfx-artist"
+      ],
+      "agents": [
+        "technical_artist",
+        "vfx_artist",
+        "ci_expert"
+      ],
+      "purpose": "Khronos reference GLSL/HLSL front-end and SPIR-V validator (`glslangValidator`) for compile-checking glsl-shader-toolkit and custom engine shaders in CI.",
+      "security_notes": "Permissive multi-license (verify LICENSE.txt if redistributing binary); typically bundled with Vulkan SDK.",
+      "index": 24,
+      "commit": "3a5c3e51261218bd139027f8d5872179765ec429"
+    },
+    {
+      "id": "slang",
+      "category": "assets_and_shaders",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/shader-slang/slang",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/slang",
+      "spdx_license": "Apache-2.0 WITH LLVM-exception",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_and_shader_compilation_pipeline",
+        "conditions": [
+          "Apache-2.0 WITH LLVM-exception; retain LICENSE/NOTICE when redistributing compiler binaries."
+        ]
+      },
+      "skills": [
+        "technical-artist",
+        "vfx-artist",
+        "game-programmer"
+      ],
+      "agents": [
+        "technical_artist",
+        "vfx_artist",
+        "game_programmer"
+      ],
+      "purpose": "Cross-platform modern shading language compiler targeting SPIR-V, DXIL, WGSL, Metal, and GLSL from one shader codebase.",
+      "security_notes": "Apache-2.0 WITH LLVM-exception (Khronos-hosted); prebuilt `slangc` binaries available on GitHub Releases.",
+      "index": 25,
+      "commit": "783706505ad5635cde24d2f59e6f393bc52d4e95"
+    },
+    {
+      "id": "OpenColorIO",
+      "category": "assets_and_shaders",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/AcademySoftwareFoundation/OpenColorIO",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/OpenColorIO",
+      "spdx_license": "BSD-3-Clause",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_color_management_and_lut_pipeline",
+        "conditions": [
+          "BSD-3-Clause (ASWF); retain copyright/disclaimer notice if redistributing."
+        ]
+      },
+      "skills": [
+        "art-director",
+        "technical-artist",
+        "cinematics-trailer-director"
+      ],
+      "agents": [
+        "art_director",
+        "technical_artist",
+        "cinematics_trailer_director"
+      ],
+      "purpose": "Industry-standard OCIO v2 color management, ACES/AgX/PBR Neutral display transforms, and .cube LUT authoring/verification.",
+      "security_notes": "BSD-3-Clause; pairs with scripts/visual_pipeline.py audit-lut.",
+      "index": 26,
+      "commit": "22dd9c4faa0d1b7cfb3d64d1a6e9cb454acc6cfd"
+    },
+    {
+      "id": "tracy",
+      "category": "profiling_and_accessibility",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/wolfpld/tracy",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/tracy",
+      "spdx_license": "BSD-3-Clause",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "dev_profiling_only_disable_TRACY_ENABLE_in_shipping_builds",
+        "conditions": [
+          "BSD-3-Clause; disable TRACY_ENABLE in shipping binaries so profiler sockets are never exposed to end users."
+        ]
+      },
+      "skills": [
+        "game-programmer",
+        "release-engineer",
+        "technical-artist",
+        "engine-harness-engineer"
+      ],
+      "agents": [
+        "game_programmer",
+        "release_engineer",
+        "technical_artist",
+        "qa_lead"
+      ],
+      "purpose": "Nanosecond-resolution frame, CPU/GPU zone, lock, and allocation profiler for C++, Rust, Godot, Unity, UE5, and custom engines.",
+      "security_notes": "BSD-3-Clause; strip TRACY_ENABLE from release builds to prevent unintended telemetry/profiling TCP ports.",
+      "index": 27,
+      "commit": "36af339cd2a3099da226c3b22431afc92f2d7221"
+    },
+    {
+      "id": "PresentMon",
+      "category": "profiling_and_accessibility",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/GameTechDev/PresentMon",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/PresentMon",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "qa_and_hardware_profiling_only",
+        "conditions": [
+          "MIT license (Intel); Windows ETW capture requires elevated privileges or Performance Log Users group locally."
+        ]
+      },
+      "skills": [
+        "engine-harness-engineer",
+        "qa-lead",
+        "release-engineer",
+        "autonomous-qa-engineer"
+      ],
+      "agents": [
+        "engine_harness_engineer",
+        "qa_lead",
+        "release_engineer",
+        "autonomous_qa_engineer"
+      ],
+      "purpose": "Windows GPU/display frame-time and 1%/0.1% low latency capture tool feeding scripts/engine_qa_pipeline.py audit-frametimes.",
+      "security_notes": "MIT; developer/QA workstation profiler only.",
+      "index": 28,
+      "commit": "e580ac87f21ce7885df7bce46d5022ad789a2eac"
+    },
+    {
+      "id": "IRIS",
+      "category": "profiling_and_accessibility",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/electronicarts/IRIS",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/IRIS",
+      "spdx_license": "BSD-3-Clause",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "qa_and_pse_verification_only",
+        "conditions": [
+          "BSD-3-Clause (Electronic Arts patent-pledged accessibility project); retain copyright notice. IRIS is a screening oracle — does not replace formal legal/medical compliance certification."
+        ]
+      },
+      "skills": [
+        "vfx-artist",
+        "cinematics-trailer-director",
+        "playtester-accessibility-ergonomist",
+        "qa-lead"
+      ],
+      "agents": [
+        "vfx_artist",
+        "cinematics_trailer_director",
+        "playtester_accessibility_ergonomist",
+        "qa_lead"
+      ],
+      "purpose": "First-party Electronic Arts photosensitive epilepsy (PSE) video/frame analyzer complementing scripts/shader_vfx_pipeline.py audit-pse (<= 3 Hz flash & saturated-red checks).",
+      "security_notes": "BSD-3-Clause; offline C++ video frame analyzer.",
+      "index": 29,
+      "commit": "d96978ac1107f3463b77f69a9c1b1ec5d45291a0",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "iris-ffmpeg-lgpl",
+          "path_globs": [
+            "NOTICE.txt"
+          ],
+          "spdx_license": "LGPL-2.1-or-later",
+          "risk_class": "weak_copyleft_lgpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "avcodec-*.dll",
+            "avformat-*.dll",
+            "libiris_ffmpeg*"
+          ],
+          "safe_staging_rule": "Keep Electronic Arts IRIS strictly as an offline PSE video screening tool outside game/; never statically link IRIS or its LGPL FFmpeg dependency into shipping builds."
+        }
+      ]
+    },
+    {
+      "id": "limboai",
+      "category": "gameplay_ai_and_pcg",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/limbonaut/limboai",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/limboai",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "godot_extension_with_mit_notice",
+        "conditions": [
+          "Code is MIT (LICENSE.md); project logo has separate terms (LOGO_LICENSE.md — do not ship LimboAI logo assets in game/)."
+        ]
+      },
+      "skills": [
+        "gameplay-ai-pcg-engineer",
+        "systems-designer"
+      ],
+      "agents": [
+        "gameplay_ai_pcg_engineer",
+        "systems_designer",
+        "game_programmer"
+      ],
+      "purpose": "C++ GDExtension/module providing Behavior Trees, Hierarchical State Machines (HSM), and visual debugger for Godot 4 combat/crowd AI.",
+      "security_notes": "MIT runtime C++ addon; separate LOGO_LICENSE.md applies only to branding artwork.",
+      "index": 30,
+      "commit": "267f061c97f3a3f49115fbac24847cf0323ffef1",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "limboai-logo-and-demo-ccby4",
+          "path_globs": [
+            "LOGO_LICENSE.md",
+            "demo/**"
+          ],
+          "spdx_license": "CC-BY-4.0",
+          "risk_class": "attribution_or_tpm",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "LOGO_LICENSE.md",
+            "LICENSE_ASSETS.md"
+          ],
+          "safe_staging_rule": "Stage only the MIT C++ GDExtension/runtime code into game/addons/limboai/; exclude the CC-BY-4.0 LimboAI logo and demo/assets/ artwork from shipping game/ builds."
+        }
+      ]
+    },
+    {
+      "id": "recastnavigation",
+      "category": "gameplay_ai_and_pcg",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/recastnavigation/recastnavigation",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/recastnavigation",
+      "spdx_license": "Zlib",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "native_or_custom_engine_runtime_with_zlib_notice",
+        "conditions": [
+          "Zlib license; preserve copyright/license notice in source redistributions."
+        ]
+      },
+      "skills": [
+        "gameplay-ai-pcg-engineer",
+        "level-designer",
+        "game-programmer"
+      ],
+      "agents": [
+        "gameplay_ai_pcg_engineer",
+        "level_designer",
+        "game_programmer"
+      ],
+      "purpose": "Industry-standard C++ Recast navmesh builder, Detour runtime pathfinder, and DetourCrowd local avoidance library.",
+      "security_notes": "Zlib permissive C++ library; foundational navmesh backend across Godot, UE5, Unity, and custom engines.",
+      "index": 31,
+      "commit": "9f4ce64458dfae86e1239c525ddc219c4e9e06f1"
+    },
+    {
+      "id": "acl",
+      "category": "animation_and_audio",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/nfrechette/acl",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/acl",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_or_runtime_with_mit_notice",
+        "conditions": [
+          "MIT license; retain copyright notice in THIRD_PARTY_NOTICES."
+        ]
+      },
+      "skills": [
+        "technical-animator",
+        "gameplay-animator",
+        "3d-rigging-animation"
+      ],
+      "agents": [
+        "technical_animator",
+        "gameplay_animator",
+        "game_programmer"
+      ],
+      "purpose": "Animation Compression Library (ACL) for high-ratio skeletal track compression with bounded millimeter-level error validation.",
+      "security_notes": "Header-only MIT C++ library; zero runtime I/O.",
+      "index": 32,
+      "commit": "4415533300d99a12e220f0458c3b4ac9168e8517"
+    },
+    {
+      "id": "rhubarb-lip-sync",
+      "category": "animation_and_audio",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/DanielSWolf/rhubarb-lip-sync",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/rhubarb-lip-sync",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_pipeline_cli",
+        "conditions": [
+          "Verified MIT license in LICENSE.md (GitHub API previously reported NOASSERTION); third-party PocketSphinx/Boost deps are BSD/MIT/Boost permissive."
+        ]
+      },
+      "skills": [
+        "voice-director",
+        "gameplay-animator",
+        "2d-art-animation-specialist"
+      ],
+      "agents": [
+        "voice_director",
+        "gameplay_animator",
+        "2d_art_animation_specialist"
+      ],
+      "purpose": "Offline CLI speech-to-viseme (Preston Blair mouth shapes) extractor for 2D/3D dialogue lip-sync timing and ITU-R BT.1359-1 verification.",
+      "security_notes": "Offline MIT CLI; processes studio WAV stems locally without cloud uploads.",
+      "index": 33,
+      "commit": "9b9573cd21b253c9ba58739bbd1aa0b50b991bff"
+    },
+    {
+      "id": "ink",
+      "category": "narrative_and_l10n",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/inkle/ink",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/ink",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "narrative_authoring_and_runtime_with_mit_notice",
+        "conditions": [
+          "MIT license (inkle Ltd.); retain copyright notice in THIRD_PARTY_NOTICES."
+        ]
+      },
+      "skills": [
+        "narrative-designer",
+        "localization-lead"
+      ],
+      "agents": [
+        "narrative_designer",
+        "localization_lead",
+        "game_programmer"
+      ],
+      "purpose": "Inkle's branching interactive narrative scripting language, `inklecate` compiler, and runtime across Unity, Godot, Unreal, and Web (inkjs).",
+      "security_notes": "MIT; compile .ink to JSON and audit dialogue/strings via scripts/narrative_l10n_pipeline.py.",
+      "index": 34,
+      "commit": "4011b8c0a01828c61dd2331613c1038a3a5f294b"
+    },
+    {
+      "id": "YarnSpinner",
+      "category": "narrative_and_l10n",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/YarnSpinnerTool/YarnSpinner",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/YarnSpinner",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "narrative_authoring_and_runtime_with_mit_notice",
+        "conditions": [
+          "MIT license; retain copyright notice in THIRD_PARTY_NOTICES."
+        ]
+      },
+      "skills": [
+        "narrative-designer",
+        "localization-lead",
+        "voice-director"
+      ],
+      "agents": [
+        "narrative_designer",
+        "localization_lead",
+        "voice_director"
+      ],
+      "purpose": "Dialogue scripting language, compiler, string-table/line-ID tagger, and multi-engine runtime for voiced/localized interactive narrative.",
+      "security_notes": "MIT; integrates with scripts/narrative_l10n_pipeline.py and studio/VOICE.md line IDs.",
+      "index": 35,
+      "commit": "96a0e53835d6224cedeacb29f893fc9f8c293138"
+    },
+    {
+      "id": "GameNetworkingSockets",
+      "category": "networking_and_platform",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/ValveSoftware/GameNetworkingSockets",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/GameNetworkingSockets",
+      "spdx_license": "BSD-3-Clause",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "runtime_transport_with_bsd3_notice",
+        "conditions": [
+          "BSD-3-Clause (Valve Corporation); standalone open-source transport (does not require Steamworks SDK unless using Steam Datagram Relay)."
+        ]
+      },
+      "skills": [
+        "netcode-backend-engineer",
+        "game-programmer"
+      ],
+      "agents": [
+        "netcode_backend_engineer",
+        "game_programmer",
+        "security_engineer"
+      ],
+      "purpose": "Valve's encrypted UDP/reliable-unreliable message transport with built-in packet-loss/jitter/latency simulation for deterministic multiplayer.",
+      "security_notes": "BSD-3-Clause with Curve25519/AES-GCM encryption; validate packet bounds and replay protection.",
+      "index": 36,
+      "commit": "fb56c96a24aaf389cd712fbdcae6a3b7e5279987"
+    },
+    {
+      "id": "nakama",
+      "category": "networking_and_platform",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/heroiclabs/nakama",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/nakama",
+      "spdx_license": "Apache-2.0",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "backend_server_runtime_with_apache2_notice",
+        "conditions": [
+          "Apache-2.0 license (Heroic Labs); self-hostable game backend with Go/TS/Lua authoritative server modules."
+        ]
+      },
+      "skills": [
+        "netcode-backend-engineer",
+        "account-engineer",
+        "economy-designer"
+      ],
+      "agents": [
+        "netcode_backend_engineer",
+        "account_engineer",
+        "security_engineer"
+      ],
+      "purpose": "Open-source distributed game backend for accounts, authoritative multiplayer matches, leaderboards, cloud saves, and server-side economy ledgers.",
+      "security_notes": "Apache-2.0; enforce S2S receipt validation, idempotency keys, and zero-trust client boundaries per studio/SECURITY.md.",
+      "index": 37,
+      "commit": "1e80368cb9042894ad25150bc3e8d4bfdf4c2449"
+    },
+    {
+      "id": "agones",
+      "category": "networking_and_platform",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/agones-dev/agones",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/agones",
+      "spdx_license": "Apache-2.0",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "dedicated_server_orchestration_with_apache2_notice",
+        "conditions": [
+          "Apache-2.0 license (moved from legacy googleforgames/agones to agones-dev/agones)."
+        ]
+      },
+      "skills": [
+        "netcode-backend-engineer",
+        "release-engineer",
+        "ci-expert"
+      ],
+      "agents": [
+        "netcode_backend_engineer",
+        "release_engineer",
+        "ci_expert"
+      ],
+      "purpose": "Kubernetes-native dedicated game server fleet orchestrator, autoscaler, and allocation SDK (canonical agones-dev/agones upstream).",
+      "security_notes": "Apache-2.0; enforce rootless containers, read-only root filesystems, and network policies on game-server pods.",
+      "index": 38,
+      "commit": "854d81dc982e1ae723cdacfac24acc050117fcc6",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "agones-hashicorp-vendor-mpl2",
+          "path_globs": [
+            "vendor/github.com/hashicorp/golang-lru/**",
+            "vendor/github.com/hashicorp/hcl/**"
+          ],
+          "spdx_license": "MPL-2.0",
+          "risk_class": "weak_copyleft_mpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [],
+          "safe_staging_rule": "Deploy Agones strictly as an unmodified Kubernetes dedicated-server orchestrator (never bundle into client game/); if ever modifying a vendored MPL-2.0 file, publish modifications to that file under MPL-2.0."
+        }
+      ]
+    },
+    {
+      "id": "ldtk",
+      "category": "art_and_level_design",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/deepnight/ldtk",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/ldtk",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_level_editor_only",
+        "conditions": [
+          "MIT license; exported .ldtk JSON level data is user-authored and ships in game/."
+        ]
+      },
+      "skills": [
+        "level-designer",
+        "2d-art-animation-specialist"
+      ],
+      "agents": [
+        "level_designer",
+        "2d_art_animation_specialist",
+        "environment_artist"
+      ],
+      "purpose": "Modern 2D tilemap, AutoLayer, and entity-driven level editor with typed JSON schema export for Godot, Unity, Unreal, and Three.js.",
+      "security_notes": "MIT Electron/Haxe authoring tool; validate exported JSON schemas before runtime load.",
+      "index": 39,
+      "commit": "2b7b5512f2f88fa281cb6492debbb26ead7838d4"
+    },
+    {
+      "id": "WaveFunctionCollapse",
+      "category": "gameplay_ai_and_pcg",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/mxgmn/WaveFunctionCollapse",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/WaveFunctionCollapse",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_or_pcg_reference_with_mit_notice",
+        "conditions": [
+          "Verified MIT license in LICENSE file (GitHub API previously reported NOASSERTION)."
+        ]
+      },
+      "skills": [
+        "gameplay-ai-pcg-engineer",
+        "level-designer"
+      ],
+      "agents": [
+        "gameplay_ai_pcg_engineer",
+        "level_designer"
+      ],
+      "purpose": "Canonical Wave Function Collapse constraint-solving procedural tile/bitmap generator for deterministic PCG levels.",
+      "security_notes": "MIT; pair with backtracking/seed-solvability verification via scripts/engine_qa_pipeline.py audit-pcg.",
+      "index": 40,
+      "commit": "de7d22e705e816b62b4d613199d0463820fcaef3"
+    },
+    {
+      "id": "Gut",
+      "category": "ci_and_testing",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/bitwes/Gut",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/Gut",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "dev_and_ci_test_only_strip_from_release_export",
+        "conditions": [
+          "Verified MIT license in addons/gut/LICENSE.md (GitHub API reported None because license is nested under addons/gut/)."
+        ]
+      },
+      "skills": [
+        "engine-harness-engineer",
+        "godot-gdscript-headless-testing",
+        "autonomous-qa-engineer",
+        "qa-lead"
+      ],
+      "agents": [
+        "engine_harness_engineer",
+        "autonomous_qa_engineer",
+        "qa_lead",
+        "game_programmer"
+      ],
+      "purpose": "Godot Unit Test (GUT) CLI and GDScript test runner for headless CI verification and deterministic gameplay regression tests.",
+      "security_notes": "MIT test addon; exclude addons/gut from production release exports.",
+      "index": 41,
+      "commit": "cf45f668709d988346e766afee916d4169a9283b"
+    },
+    {
+      "id": "Unreal_mcp",
+      "category": "mcp_bridges",
+      "source_group": "unreal_mcp",
+      "upstream": "https://github.com/ChiR24/Unreal_mcp",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/Unreal_mcp",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "editor_authoring_plugin_only_never_ship_in_packaged_game",
+        "conditions": [
+          "MIT license (EngineWire Contributors); supports Unreal Engine 5.0-5.8 via npm `unreal-engine-mcp-server` (stdio proxy) or direct HTTP `http://127.0.0.1:3000/mcp`.",
+          "Install companion EngineWire C++ Editor plugin from Fab or prebuilt Releases into your UE project's Plugins/ (Type: Editor — never ship in runtime builds)."
+        ]
+      },
+      "skills": [
+        "engine-harness-engineer",
+        "unreal-cpp-gameplay",
+        "unreal-niagara",
+        "unreal-packaging",
+        "mcp-builder"
+      ],
+      "agents": [
+        "engine_harness_engineer",
+        "game_programmer",
+        "autonomous_qa_engineer",
+        "vfx_artist",
+        "level_designer"
+      ],
+      "purpose": "Primary open-source MIT Unreal Engine 5.0-5.8 MCP server & C++ Editor plugin (EngineWire, 1k+ stars, 450+ capabilities across actors, Blueprints, UMG, Materials, Niagara, PCG, Sequencer, PIE, screenshots, and packaging). Wired as `unreal` in .gemini/settings.json.",
+      "security_notes": "Listens strictly on 127.0.0.1 with capability token authentication (`X-MCP-Capability-Token` / `UE_PROJECT_PATH`). Editor-only plugin.",
+      "index": 42,
+      "commit": "24fe078064e4944a6453b58164af91f3d42c2130"
+    },
+    {
+      "id": "mcp-unreal",
+      "category": "mcp_bridges",
+      "source_group": "unreal_mcp",
+      "upstream": "https://github.com/remiphilippe/mcp-unreal",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/mcp-unreal",
+      "spdx_license": "Apache-2.0",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "editor_authoring_only_never_ship_in_packaged_game",
+        "conditions": [
+          "Apache-2.0 license; lightweight Go MCP server talking to UE 5.7+ built-in Remote Control API (zero C++ plugin compilation fallback)."
+        ]
+      },
+      "skills": [
+        "engine-harness-engineer",
+        "unreal-cpp-gameplay",
+        "mcp-builder"
+      ],
+      "agents": [
+        "engine_harness_engineer",
+        "game_programmer"
+      ],
+      "purpose": "Lightweight Apache-2.0 Go MCP bridge using Unreal's built-in Remote Control API as a zero-C++-compile fallback alongside EngineWire and UE 5.8 Official MCP.",
+      "security_notes": "Keep Unreal Remote Control HTTP server bound strictly to 127.0.0.1.",
+      "index": 43,
+      "commit": "a12bca3be3ec9e539c6dcf72b82131b001ae62a9"
+    },
+    {
+      "id": "godotsteam",
+      "category": "networking_and_platform",
+      "source_group": "rescued_from_rejected",
+      "upstream": "https://codeberg.org/godotsteam/godotsteam",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/godotsteam",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted_with_separate_valve_steamworks_sdk_license",
+        "shipping_boundary": "godot_steam_integration_with_mit_and_valve_sdk_terms",
+        "conditions": [
+          "RESCUED FROM REJECTED: GitHub mirror was archived Nov 10, 2026 because upstream migrated to active Codeberg repo (https://codeberg.org/godotsteam/godotsteam, MIT license, godot4 branch).",
+          "MANUAL STEP REQUIRED: Wrapper code is MIT, but compiling/running requires downloading Valve's proprietary Steamworks SDK manually from the Steamworks Partner portal under the Steamworks SDK Access Agreement."
+        ]
+      },
+      "skills": [
+        "steam-publish",
+        "netcode-backend-engineer",
+        "account-engineer",
+        "release-engineer"
+      ],
+      "agents": [
+        "netcode_backend_engineer",
+        "account_engineer",
+        "release_engineer",
+        "publishing_strategist"
+      ],
+      "purpose": "Active Codeberg-hosted MIT Godot 4 bindings for Steamworks (achievements, lobbies, P2P/SDR networking, Steam Input, Cloud, Microtransactions).",
+      "security_notes": "MIT wrapper; never commit Valve's proprietary Steamworks SDK redistributables into a public template repo without verifying Partner NDA terms.",
+      "index": 44,
+      "commit": "bc2a881046296f6ced833da5813e779bda62757d",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "godotsteam-valve-sdk-proprietary",
+          "path_globs": [
+            "sdk/**"
+          ],
+          "spdx_license": "LicenseRef-Valve-Steamworks-SDK",
+          "risk_class": "proprietary_sdk",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "steam_api.h",
+            "steam_api64.dll",
+            "libsteam_api.so",
+            "libsteam_api.dylib"
+          ],
+          "safe_staging_rule": "GodotSteam wrapper is MIT, but Valve Steamworks SDK is NDA/proprietary. Acquire Steamworks SDK per-project from Steamworks Partner Portal and keep SDK binaries/headers gitignored in shared/public repositories."
+        }
+      ]
+    },
+    {
+      "id": "godot-steering-ai-framework",
+      "category": "gameplay_ai_and_pcg",
+      "source_group": "rescued_from_rejected",
+      "upstream": "https://github.com/GDQuest/godot-steering-ai-framework",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/godot-steering-ai-framework",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "reference_and_godot_addon_with_mit_notice",
+        "conditions": [
+          "RESCUED FROM REJECTED: MIT license (free for commercial games). Maintenance-mode upstream (last push 2024-09); audit GDScript syntax/API migration when adapting into Godot 4.7."
+        ]
+      },
+      "skills": [
+        "gameplay-ai-pcg-engineer"
+      ],
+      "agents": [
+        "gameplay_ai_pcg_engineer",
+        "game_programmer"
+      ],
+      "purpose": "GDQuest's MIT steering behaviors library (seek, flee, arrive, pursue, evade, flocking, path-follow) for 2D/3D crowd and combat movement.",
+      "security_notes": "MIT pure GDScript; verify Godot 4.7 compatibility via headless GUT/gdUnit4 tests before staging in game/.",
+      "index": 45,
+      "commit": "9d7cf0deff805d8f2a5316c33f3c85cffa3376a7"
+    },
+    {
+      "id": "AltTester-Unity-SDK",
+      "category": "ci_and_testing",
+      "source_group": "rescued_from_rejected",
+      "upstream": "https://github.com/alttester/AltTester-Unity-SDK",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/AltTester-Unity-SDK",
+      "spdx_license": "GPL-3.0-only",
+      "license_conditions": {
+        "commercial_use": "conditional_gpl3_internal_qa_only_or_paid_pro_license",
+        "shipping_boundary": "strictly_internal_qa_dev_builds_only_NEVER_SHIP_IN_RELEASE_BUILD",
+        "conditions": [
+          "RESCUED WITH STRICT BOUNDARY: AltTester Lite (Community Edition) is GPL-3.0 (free open-source, 1 simultaneous connection).",
+          "HARD COPYLEFT GUARD: NEVER include AltTester SDK assemblies in shipping/distributed game builds — guard all instrumentation behind `#if ALT_TESTER && DEVELOPMENT_BUILD` and strip completely from Release builds, otherwise GPL-3.0 copyleft applies to the shipped game.",
+          "MANUAL COMMERCIAL OPTION: For multi-connection CI pipelines, Unreal SDK, or non-GPL commercial terms, acquire AltTester Pro from https://alttester.com/."
+        ]
+      },
+      "skills": [
+        "autonomous-qa-engineer",
+        "engine-harness-engineer",
+        "qa-lead"
+      ],
+      "agents": [
+        "autonomous_qa_engineer",
+        "engine_harness_engineer",
+        "qa_lead"
+      ],
+      "purpose": "Unity UI & scene object-tree automation SDK for driving interactive PlayMode/device QA test suites under strict internal dev-build-only GPL-3.0 isolation.",
+      "security_notes": "GPL-3.0 QA-only tool. Never ship instrumented builds; verify release strips AltTester symbols/DLLs in CI.",
+      "index": 46,
+      "commit": "61c215cb6658f1727511a2de86e41f45183eb5cc"
+    },
+    {
+      "id": "GameFactory-3A",
+      "category": "agent_skills",
+      "source_group": "heyrimsha_gamedev_stack",
+      "upstream": "https://github.com/OpenDCAI/GameFactory-3A",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/GameFactory-3A",
+      "spdx_license": "Apache-2.0",
+      "license_conditions": {
+        "commercial_use": "permitted_for_framework_audit_per_model_weights",
+        "shipping_boundary": "authoring_framework_and_agent_skills_only_audit_generated_outputs",
+        "conditions": [
+          "Framework code, agent_skills/, engine_adapters/, and pipeline/ are Apache-2.0 (zero model weights committed in Git).",
+          "RED-LIST / NON-COMMERCIAL WEIGHT GUARD: Upstream optional model wrappers include non-commercial or restricted checkpoints (WooshDFlowModel CC-BY-NC, RMBGModel BRIA RMBG-1.4 CC-BY-NC-4.0 with trust_remote_code=True, SDXLTurboModel concept-only, WorldPlayModel Tencent community license, academic Puppeteer/MoMask). Under GEMINI.md and scripts/visual_pipeline.py, restrict shipping asset generation strictly to commercial-safe weights (e.g. MIT TRELLIS.2, Apache-2.0 Qwen3-TTS, .safetensors-only) or owner-approved indemnified commercial APIs, and log visual_provenance.json + human_authorship_ledger.json."
+        ]
+      },
+      "skills": [
+        "ai-pipeline-artist",
+        "3d-model-design",
+        "3d-rigging-animation",
+        "engine-harness-engineer",
+        "game-programmer"
+      ],
+      "agents": [
+        "ai_pipeline_artist",
+        "character_artist",
+        "environment_artist",
+        "gameplay_animator",
+        "game_programmer",
+        "engine_harness_engineer"
+      ],
+      "purpose": "Peking University OpenDCAI open-source multi-engine agentic game-asset and code generation framework (agent_skills, engine_adapters, and pipelines for UE5, Unity, Godot 4, Blender, and Three.js).",
+      "security_notes": "Audited Apache-2.0 source tree (zero binaries, zero npm install hooks, zero committed model weights). Do NOT execute unpinned trust_remote_code=True wrappers (BiRefNet.py, rmbg_model.py) or non-commercial weights for shipping assets; enforce .safetensors-only checkpoints and studio red-list gates.",
+      "index": 47,
+      "commit": "889fcac0dd974cf8eab64a507ece3d5c6ecba7ff",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "gamefactory3a-noncommercial-model-wrappers",
+          "path_globs": [
+            "pipeline/**/rmbg_model.py",
+            "pipeline/**/woosh*",
+            "pipeline/**/worldplay*"
+          ],
+          "spdx_license": "CC-BY-NC-4.0",
+          "risk_class": "non_commercial",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "rmbg_model.py",
+            "woosh_dflow.py"
+          ],
+          "safe_staging_rule": "Framework code is Apache-2.0, but shipping asset generation must strictly use commercial-safe .safetensors weights allowlisted in scripts/visual_pipeline.py (never BRIA RMBG-1.4/2.0, WooshDFlow, WorldPlay, or academic NC checkpoints)."
+        }
+      ]
+    },
+    {
+      "id": "Unity-MCP",
+      "category": "mcp_bridges",
+      "source_group": "heyrimsha_gamedev_stack",
+      "upstream": "https://github.com/IvanMurzak/Unity-MCP",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/Unity-MCP",
+      "spdx_license": "Apache-2.0",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "editor_authoring_and_local_qa_only_strip_UNITY_MCP_RUNTIME_from_shipping_builds",
+        "conditions": [
+          "Apache-2.0 license (IvanMurzak / AI Game Developer); complements PyPI mcpforunityserver (`unity` in .gemini/settings.json) with RQL token-efficient queries, Roslyn C# compilation/eval, unity-mcp-cli, and EditMode/PlayMode test loops.",
+          "LOCAL-ONLY MODE POLICY: Plugin defaults to https://ai-game.dev/mcp cloud relay; for proprietary/unreleased game projects, enforce Local (`Custom`) mode running GameDev-MCP-Server on 127.0.0.1 without cloud relay.",
+          "Never ship UNITY_MCP_RUNTIME or editor MCP assemblies in production release builds."
+        ]
+      },
+      "skills": [
+        "engine-harness-engineer",
+        "unity-csharp-scripting",
+        "unity-build-pipeline",
+        "autonomous-qa-engineer",
+        "mcp-builder"
+      ],
+      "agents": [
+        "engine_harness_engineer",
+        "game_programmer",
+        "autonomous_qa_engineer",
+        "qa_lead",
+        "release_engineer"
+      ],
+      "purpose": "Apache-2.0 Unity Editor MCP plugin (com.ivanmurzak.unity.mcp), RQL state query engine, Roslyn C# eval/test runner, and unity-mcp-cli supporting Unity 2022.3 through Unity 6 (6000.3+).",
+      "security_notes": "Audited Apache-2.0 source tree (zero npm install hooks; bundled DLLs are standard Microsoft/AspNetCore/SignalR/McpPlugin NuGet assemblies for multi-version Unity test harnesses). Enforce loopback 127.0.0.1 Local mode, Git-tracked workspaces, and strict diff review.",
+      "index": 48,
+      "commit": "ff112844f008e98d50f0ff638ec3e8b3a2e61b41"
+    },
+    {
+      "id": "scenario-labs-skills",
+      "category": "agent_skills",
+      "source_group": "heyrimsha_gamedev_stack",
+      "upstream": "https://github.com/scenario-labs/skills",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/scenario-labs-skills",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted_for_skills_paid_saas_required_for_scenario_mcp",
+        "shipping_boundary": "authoring_and_agent_instructions_only_audit_generated_assets",
+        "conditions": [
+          "MIT license (Scenario Inc.); OpenSSF Scorecard & SECURITY.md maintained. Contains both Scenario MCP asset-generation skills (textures, skyboxes, 3D, sprites, audio) and offline DCC/game-engine expert skill trees (skills/dcc/, skills/game-engines/ for Blender, Godot, Unity, Unreal).",
+          "PER-PROJECT PAID API GATE: Executing Scenario MCP workflows (https://mcp.scenario.com) requires a per-project paid Scenario account/API key configured at M0; offline DCC/engine skills require no Scenario account.",
+          "Audit every model selected through Scenario against GEMINI.md commercial-safe red-lists, log visual_provenance.json + human_authorship_ledger.json, and never commit API keys or signed asset URLs."
+        ]
+      },
+      "skills": [
+        "ai-pipeline-artist",
+        "art-director",
+        "2d-art-animation-specialist",
+        "environment-artist",
+        "3d-model-design"
+      ],
+      "agents": [
+        "ai_pipeline_artist",
+        "art_director",
+        "2d_art_animation_specialist",
+        "environment_artist",
+        "character_artist",
+        "technical_artist"
+      ],
+      "purpose": "MIT-licensed agent skill library from Scenario covering PBR textures, skyboxes, 3D assets, sprites, audio, and offline DCC/game-engine workflows (Blender, Godot, Unity, Unreal).",
+      "security_notes": "Audited MIT repo (zero binaries; OpenSSF Scorecard tracked; SECURITY.md enforces secret/signed-URL hygiene). Never commit Scenario API keys or signed URLs.",
+      "index": 49,
+      "commit": "0a105d211a153584e697583b1f33d3562bcd6ab9"
+    },
+    {
+      "id": "godot-ai",
+      "category": "mcp_bridges",
+      "source_group": "heyrimsha_gamedev_stack",
+      "upstream": "https://github.com/hi-godot/godot-ai",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/godot-ai",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "editor_authoring_plugin_only_exclude_from_release_exports",
+        "conditions": [
+          "MIT license (Godot AI contributors); built specifically for Godot 4.7+ with 46 tools / 120+ live editor operations complementing @coding-solo/godot-mcp (`godot` in .gemini/settings.json).",
+          "PRIVACY & SECURITY CONFIG: Wired as optional `godot_ai` in .gemini/settings.json with `--disable-telemetry` and `GODOT_AI_DISABLE_TELEMETRY=true`; keep vision routing off for unreleased art assets and exclude addons/godot_ai from production exports."
+        ]
+      },
+      "skills": [
+        "engine-harness-engineer",
+        "godot-gdscript-headless-testing",
+        "game-programmer",
+        "level-designer",
+        "ui-designer"
+      ],
+      "agents": [
+        "engine_harness_engineer",
+        "game_programmer",
+        "level_designer",
+        "technical_artist",
+        "ui_designer",
+        "autonomous_qa_engineer"
+      ],
+      "purpose": "Production-grade MIT live Godot 4.7+ editor MCP server (46 tools / 120+ operations for scenes, nodes, scripts, signals, UI, materials, animation, particles, cameras, and environments) with HMAC loopback auth and fail-closed path confinement.",
+      "security_notes": "Audited MIT source tree (zero binaries, zero npm hooks, exact dependency pins with CVE guards, HMAC loopback auth, fail-closed res:// symlink confinement, RSA-4096 signed updates). Always pass --disable-telemetry / GODOT_AI_DISABLE_TELEMETRY=true and review game_eval/project_run calls.",
+      "index": 50,
+      "commit": "5ccc6884cc706cb568f6ec6eec40f6638e115cbd"
+    },
+    {
+      "id": "Terrain3D",
+      "category": "art_and_level_design",
+      "source_group": "heyrimsha_gamedev_stack",
+      "upstream": "https://github.com/TokisanGames/Terrain3D",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/Terrain3D",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "godot_gdextension_with_mit_notice",
+        "conditions": [
+          "MIT license (TokisanGames / Cory Petkovsek, Roope Palmroos, and Contributors); install prebuilt GDExtension release binaries into game/addons/terrain_3d/ (outside submodule) and preserve MIT notice in THIRD_PARTY_NOTICES."
+        ]
+      },
+      "skills": [
+        "environment-artist",
+        "level-designer",
+        "technical-artist"
+      ],
+      "agents": [
+        "environment_artist",
+        "level_designer",
+        "technical_artist",
+        "game_programmer"
+      ],
+      "purpose": "High-performance MIT C++ GDExtension 3D terrain system for Godot 4 supporting 64m–65.5km terrains, sculpting, holes, 32 textures, texture detiling, 10 mesh/foliage LODs, heightmap imports, and full GDScript/C# scripting API.",
+      "security_notes": "Audited MIT C++ GDExtension source tree (zero binaries, zero install hooks).",
+      "index": 51,
+      "commit": "69699ff0e3b629230dd1a0d7e6e7dda84cca2d26"
+    },
+    {
+      "id": "JoltPhysics",
+      "category": "physics_and_simulation",
+      "source_group": "heyrimsha_gamedev_stack",
+      "upstream": "https://github.com/jrouwe/JoltPhysics",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/JoltPhysics",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "native_or_custom_engine_runtime_with_mit_notice_exclude_sample_assets",
+        "conditions": [
+          "MIT license (Jorrit Rouwe); preserve MIT copyright notice in THIRD_PARTY_NOTICES when linking into custom C++/WASM engines (Godot 4.4+/4.7 also integrates Jolt Physics natively).",
+          "Exclude sample test data under Assets/ (including third-party hair research references in Assets/LICENSE) from shipping game/ builds."
+        ]
+      },
+      "skills": [
+        "game-programmer",
+        "systems-designer",
+        "technical-animator",
+        "web-threejs-vite-game"
+      ],
+      "agents": [
+        "game_programmer",
+        "systems_designer",
+        "technical_animator",
+        "gameplay_ai_pcg_engineer"
+      ],
+      "purpose": "AAA multi-core C++ rigid-body, ragdoll, vehicle, soft-body, and deterministic collision detection library (used in Horizon Forbidden West, Death Stranding 2, and Godot 4.7 Jolt 3D physics).",
+      "security_notes": "Audited MIT C++ physics engine (only standard Android gradle-wrapper.jar in Build/Android/; zero unsafe hooks or checkpoints).",
+      "index": 52,
+      "commit": "b2d7aacb60ccfc5fc898bef2f7f0340481edb31f",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "jolt-assets-racetracks-lgpl3",
+          "path_globs": [
+            "Assets/Racetracks/**"
+          ],
+          "spdx_license": "LGPL-3.0-only",
+          "risk_class": "weak_copyleft_lgpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "terrain1.bof",
+            "terrain2.bof"
+          ],
+          "safe_staging_rule": "Link only the MIT C++ runtime under Jolt/ (or use Godot 4.7 built-in Jolt). Never copy JoltPhysics/Assets/ sample tracks or research assets into game/."
+        },
+        {
+          "id": "jolt-assets-hair-research",
+          "path_globs": [
+            "Assets/LICENSE",
+            "Assets/face.bin",
+            "Assets/*.hair"
+          ],
+          "spdx_license": "LicenseRef-Research-Hair-Models",
+          "risk_class": "non_commercial",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "face.bin",
+            "wCurly.hair",
+            "wStraight.hair",
+            "wWavy.hair"
+          ],
+          "safe_staging_rule": "Exclude all JoltPhysics/Assets/ sample and third-party hair research data from shipping game/ builds."
+        }
+      ]
+    },
+    {
+      "id": "ozz-animation",
+      "category": "animation_and_audio",
+      "source_group": "heyrimsha_gamedev_stack",
+      "upstream": "https://github.com/guillaumeblanc/ozz-animation",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/ozz-animation",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "native_or_wasm_runtime_and_offline_converter_with_mit_notice",
+        "conditions": [
+          "Verified MIT license in LICENSE.md (Guillaume Blanc; GitHub API reported NOASSERTION due to header preamble).",
+          "Runtime modules (ozz_base, ozz_animation, ozz_geometry) depend only on C++17 stdlib (Windows/Linux/macOS/WebAssembly); offline DCC converters (gltf2ozz/fbx2ozz) are authoring-time tools — retain MIT notice in THIRD_PARTY_NOTICES."
+        ]
+      },
+      "skills": [
+        "technical-animator",
+        "gameplay-animator",
+        "3d-rigging-animation",
+        "game-programmer"
+      ],
+      "agents": [
+        "technical_animator",
+        "gameplay_animator",
+        "game_programmer"
+      ],
+      "purpose": "Data-oriented MIT C++17 skeletal animation runtime (sampling, blending, additive/partial layering, IK) and offline glTF/FBX-to-ozz converter toolchain complementing nfrechette/acl.",
+      "security_notes": "Audited MIT C++17 source tree (zero binaries, zero install hooks, zero network I/O).",
+      "index": 53,
+      "commit": "744eb9d99f606eda849acb0b1204f7a3dc20bca1"
+    },
+    {
+      "id": "glsl-studies",
+      "category": "assets_and_shaders",
+      "source_group": "named_in_skills",
+      "upstream": "https://github.com/gokayfem/glsl-studies",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/glsl-studies",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "permissive_mit_shader_source_reference_and_vendored_toolkit",
+        "conditions": [
+          "Root license is MIT (Gokay Aydogan); third-party shader helpers documented in THIRD_PARTY_NOTICES.md and credit.md are permissive (MIT, CC0-1.0, Public Domain).",
+          "Keep the cloned submodule outside game/. Port or assemble shaders via `.agents/skills/glsl-shader-toolkit/` and `scripts/shader_vfx_pipeline.py` (`toolkit-search`, `toolkit-assemble`, `audit-shader`, `audit-pse`), stripping study-level ACES/gamma and gating any >3.0 Hz modulation with `reduced_flash` / `u_vfx_flash_scale` before staging under `game/shaders/**` or `game/vfx/**`."
+        ]
+      },
+      "skills": [
+        "glsl-shader-toolkit",
+        "technical-artist",
+        "vfx-artist",
+        "environment-artist",
+        "character-artist",
+        "art-director",
+        "cinematics-trailer-director",
+        "web-threejs-vite-game"
+      ],
+      "agents": [
+        "technical_artist",
+        "vfx_artist",
+        "environment_artist",
+        "character_artist",
+        "art_director",
+        "cinematics_trailer_director",
+        "game_programmer"
+      ],
+      "purpose": "454 procedural GLSL ES 3.00 / WebGL2 shader studies across 34 collections + shared wind deformation, modular SDF/sculpt/materials/volumes/dielectric-caustic libraries, 6 GPU numerical self-checks, and measured optimization learnings (paired with security-hardened `.agents/skills/glsl-shader-toolkit/`).",
+      "security_notes": "Audited MIT GLSL/Markdown/preview repository; zero executables or model weights. Vendored pure-text runtime subset under `.agents/skills/glsl-shader-toolkit/` is continuously verified by `scripts/shader_vfx_pipeline.py toolkit-audit`.",
+      "index": 54,
+      "commit": "eedc89ba80088e3037cd4b8c739bc658a9e850db"
+    }
+  ],
+  "rejected_and_evaluated": [
+    {
+      "name": "GodotSteam (GitHub mirror)",
+      "original_rejection_reason": "GitHub repo GodotSteam/GodotSteam archived on 2026-11-10.",
+      "disposition": "RESCUED_AND_INTEGRATED",
+      "resolution": "Active upstream moved to https://codeberg.org/godotsteam/godotsteam (MIT). Cloned as submodule tools/gamedev-ecosystem/godotsteam; Valve Steamworks SDK requires manual Partner portal download."
+    },
+    {
+      "name": "GDQuest/godot-steering-ai-framework",
+      "original_rejection_reason": "No pushes since 2024-09.",
+      "disposition": "RESCUED_AND_INTEGRATED",
+      "resolution": "Permissive MIT license (free commercial use). Cloned as submodule tools/gamedev-ecosystem/godot-steering-ai-framework with Godot 4.7 API audit note."
+    },
+    {
+      "name": "AltTester (AltTester-Unity-SDK)",
+      "original_rejection_reason": "GPL-3.0 license, 128 stars.",
+      "disposition": "RESCUED_WITH_STRICT_QA_BOUNDARY",
+      "resolution": "AltTester Lite is free GPL-3.0 (1 connection). Cloned as tools/gamedev-ecosystem/AltTester-Unity-SDK strictly for internal dev/QA builds (#if ALT_TESTER && DEVELOPMENT_BUILD, stripped from release). Paid AltTester Pro required manually for multi-connection CI or non-GPL terms."
+    },
+    {
+      "name": "chongdashu/unreal-mcp",
+      "original_rejection_reason": "No LICENSE file (All Rights Reserved by default), stale since 2025-04.",
+      "disposition": "KEPT_REJECTED_SUPERSEDED",
+      "free_license_assessment": "Re-verified 2026-11-30 (https://x.com/heyrimsha/status/2127329199367364962): still has no LICENSE file (All Rights Reserved by default) and no pushes since 2025-04-22. Cannot legally vendor/modify without author granting an explicit OSS license; fully superseded by MIT ChiR24/Unreal_mcp, Apache-2.0 remiphilippe/mcp-unreal, and official UE 5.8 Built-in MCP."
+    },
+    {
+      "name": "flopperam/unreal-engine-mcp",
+      "original_rejection_reason": "No LICENSE file; acquired/transitioned to Aura commercial product (tryaura.dev).",
+      "disposition": "KEPT_REJECTED_SUPERSEDED",
+      "free_license_assessment": "No free OSS license in repo. Superseded by UE 5.8 Official MCP + MIT ChiR24/Unreal_mcp. Manual commercial/free-tier signup at tryaura.dev only if specifically desired."
+    },
+    {
+      "name": "EPI-LENS",
+      "original_rejection_reason": "1 star, unmaintained/unverified.",
+      "disposition": "KEPT_REJECTED_SUPERSEDED",
+      "free_license_assessment": "Superseded by first-party BSD-3 electronicarts/IRIS (cloned), scripts/shader_vfx_pipeline.py audit-pse, and University of Maryland PEAT."
+    },
+    {
+      "name": "grndctrl/godot-skills",
+      "original_rejection_reason": "4 stars, template placeholder copyright ('Copyright (c) 2026 YOUR-NAME').",
+      "disposition": "EVALUATED_SUPERSEDED",
+      "free_license_assessment": "Technically MIT (free), but low adoption and unedited template license; fully superseded by 12.5k-star Apache-2.0 gamedev-skills/awesome-gamedev-agent-skills (16 Godot 4.7 skills)."
+    },
+    {
+      "name": "awesome-gamedev-agent-skills downstream forks",
+      "original_rejection_reason": "Redundant copies of upstream repo.",
+      "disposition": "KEPT_REJECTED_SUPERSEDED",
+      "free_license_assessment": "Upstream gamedev-skills/awesome-gamedev-agent-skills (Apache-2.0) is pinned and cloned directly."
+    },
+    {
+      "name": "Tencent-Hunyuan/Hunyuan3D-2 (local submodule)",
+      "original_rejection_reason": "Community License excludes EU, UK, and South Korea and caps commercial use at 1M MAU.",
+      "disposition": "REMOVED_GEO_RESTRICTED",
+      "free_license_assessment": "De-initialized and removed from .gitmodules; replaced by Mainlined Option 1 MIT pixal3d.cpp (TRELLIS.2-4B + Pixal3D) for $0 worldwide shipping and Option 3 ON-HOLD TokenHub hy-3d-3.6."
+    },
+    {
+      "name": "ubisoft/ubisoft-laforge-chord (CHORD)",
+      "original_rejection_reason": "Ubisoft Machine Learning License (Research-Only - Copyleft) forbids commercial use.",
+      "disposition": "BLOCKED_RESEARCH_ONLY_NC",
+      "free_license_assessment": "Hard-blocked in scripts/visual_pipeline.py; replaced by MIT Material Maker CLI and MIT MatFuse."
+    }
+  ],
+  "manual_setup_and_license_actions": {
+    "template_policy": "No commercial, proprietary SDK, or gated-model licenses are pre-acquired in this template repository. Acquire licenses and execute manual steps strictly per individual game project when that project enables the tool (tracked at M0 in PRODUCTION.md and studio/DEVOPS.md).",
+    "items": [
+      {
+        "tool_id": "submodules_init",
+        "when_required": "Any fresh clone using local tools/*",
+        "action_type": "local_setup",
+        "steps": [
+          "Run `git -c core.longpaths=true submodule update --init --checkout --depth 1` (optionally set `GIT_LFS_SKIP_SMUDGE=1` to skip large LFS blobs)."
+        ]
+      },
+      {
+        "tool_id": "option1-local-ultra-colab",
+        "when_required": "Default Option 1 ($0) 3D AI pipeline across all studio engines",
+        "action_type": "local_binary_and_ultra_credits_setup",
+        "license_or_terms": "Apache-2.0 (rust-blender-mcp) + MIT / Meta DINOv3 §1(b)(v) (pixal3d.cpp) + Commercial Google AI Ultra Cloud Billing",
+        "steps": [
+          "Install npm i -g @el4cteo/rust-blender-mcp && rust-blender-mcp install && rust-blender-mcp doctor (wired as always-on rust_blender MCP).",
+          "Install pixal3d.cpp with separate SV (TRELLIS.2-4B) and MV (Pixal3D) model dirs, always pass --webp off, bake Normal/AO/Curvature/ID in Blender Stage 6, and obey Meta DINOv3 §1(b)(v) weapons/military bar.",
+          "Point GEMINI_API_KEY at the Google Cloud billing project carrying your Google AI Ultra monthly GenAI & Cloud credits (Always use this billing account), and verify colab CLI (colab-operator) for Linux CUDA bursts."
+        ]
+      },
+      {
+        "tool_id": "hi3d-meshy-option3",
+        "when_required": "Option 3 ON-HOLD paid hero/hard-surface 3D APIs (Hi3D v3.0 & Meshy 7.5 Pro) — disabled until owner M0 budget & ToS sign-off",
+        "action_type": "per_project_paid_api_on_hold",
+        "license_or_terms": "Commercial paid API tiers only (hi3d.ai/terms §4.3 and meshy.ai/terms-of-use; free CC-BY-4.0 tier blocked)",
+        "steps": [
+          "Obtain M0 owner budget approval and read live browser ToS pages before enabling .agents/plugins/hi3d-mcp or .agents/plugins/meshy-mcp.",
+          "Export API credentials strictly in local env / encrypted CI secrets and run mandatory Blender Stage 4-11 cleanup + asset_pipeline.py legal-brief."
+        ]
+      },
+      {
+        "tool_id": "hy-3d-3.6",
+        "when_required": "Option 3 ON-HOLD Projects using Tencent Hunyuan3D 3.6 (Hy3D 3.6) commercial API for high-poly PBR or anime 3D character/prop generation via hunyuan3d_specialist (requires M0 owner budget opt-in)",
+        "action_type": "per_project_cloud_account_and_api_key",
+        "license_or_terms": "Tencent Cloud International Terms of Service + HY 3D Global API Online Terms + DPSA (commercial outputs permitted globally; no EU/UK/SK Community License exclusion; credit-based billing at $0.02/credit + 100-credit new-user trial)",
+        "steps": [
+          "Register or sign in to Tencent Cloud International (https://www.tencentcloud.com/) and activate TokenHub / HY 3D Global (AI agents cannot auto-accept clickwrap ToS on the project owner's behalf).",
+          "Claim the 100-credit New User Free Trial Package for hy-3d-3.6 if eligible, or configure postpaid/prepaid credit billing ($0.02/credit; 55 cr single-image / 75 cr multi-image; failed jobs = 0 cr).",
+          "Generate a TokenHub Bearer API key scoped to hy-3d-3.6 and export TENCENT_TOKENHUB_API_KEY in local env / encrypted CI secrets (or TENCENTCLOUD_SECRET_ID + TENCENTCLOUD_SECRET_KEY for classic SubmitHunyuanTo3DProJob); never commit keys.",
+          "Verify readiness via `python scripts/hunyuan3d_pipeline.py preflight --model hy-3d-3.6`, clean outputs in Blender 5.2, and register provenance via `register-asset` + `asset_pipeline.py legal-brief`."
+        ]
+      },
+      {
+        "tool_id": "unreal-5.8-official-mcp",
+        "when_required": "Unreal Engine 5.8+ projects using Epic official in-editor MCP",
+        "action_type": "per_project_eula_and_editor_setup",
+        "license_or_terms": "Unreal Engine EULA",
+        "steps": [
+          "Install Unreal Engine 5.8 via Epic Games Launcher.",
+          "Open Edit > Plugins and enable the 3-plugin scoped configuration: `Unreal MCP` (`ModelContextProtocol`) + `Editor Toolset` + task-domain toolsets (or `All Toolsets` strictly with lazy Tool Search `list_toolsets` -> single-domain `describe_toolset`), then restart Editor.",
+          "Enable Auto Start Server (`bAutoStartServer`) under Edit > Editor Preferences > General > Model Context Protocol (strict `127.0.0.1` loopback only, never `DefaultBindAddress=0.0.0.0`), run `ModelContextProtocol.GenerateClientConfig Gemini`, or start via `ModelContextProtocol.StartServer [port]` (`ModelContextProtocol.RefreshTools` after adding custom `create-toolset` macros)."
+        ]
+      },
+      {
+        "tool_id": "Unreal_mcp",
+        "when_required": "UE 5.0-5.8 projects using `.gemini/settings.json` `unreal` MCP (EngineWire)",
+        "action_type": "local_plugin_setup",
+        "license_or_terms": "MIT",
+        "steps": [
+          "Install EngineWire Editor plugin from Fab (https://www.fab.com/listings/9407137f-14b3-44a8-af0e-e9c6a9c9f6fc) or GitHub Releases.",
+          "Enable EngineWire in Edit > Plugins and turn on Enable Native MCP Server under Edit > Project Settings > Plugins > EngineWire > Native MCP.",
+          "Set UE_PROJECT_PATH in your shell environment."
+        ]
+      },
+      {
+        "tool_id": "godotsteam",
+        "when_required": "Godot 4 projects integrating Steamworks",
+        "action_type": "per_project_sdk_license",
+        "license_or_terms": "MIT wrapper + Valve Steamworks SDK Access Agreement",
+        "steps": [
+          "Sign in to the Steamworks Partner Portal for the specific project, accept Valve Steamworks SDK terms, and download the Steamworks SDK zip manually.",
+          "Keep proprietary Steamworks SDK redistributables out of public template commits."
+        ]
+      },
+      {
+        "tool_id": "unity-builder",
+        "when_required": "Unity 6 projects running headless CI builds",
+        "action_type": "per_project_ci_license",
+        "license_or_terms": "MIT action + Unity Editor License (Personal/Pro/Enterprise)",
+        "steps": [
+          "Activate a per-project Unity Editor license and store UNITY_LICENSE (or UNITY_SERIAL, UNITY_EMAIL, UNITY_PASSWORD) strictly in encrypted CI secrets."
+        ]
+      },
+      {
+        "tool_id": "AltTester-Unity-SDK",
+        "when_required": "Unity projects using UI object-tree automation",
+        "action_type": "copyleft_guard_or_commercial_license",
+        "license_or_terms": "GPL-3.0-only (AltTester Lite) or paid AltTester Pro",
+        "steps": [
+          "For free GPL-3.0 AltTester Lite (1 connection): guard all instrumentation behind `#if ALT_TESTER && DEVELOPMENT_BUILD` and verify Release builds strip AltTester assemblies completely.",
+          "For multi-connection CI, Unreal SDK, or non-GPL terms: purchase a per-project AltTester Pro license at https://alttester.com/."
+        ]
+      },
+      {
+        "tool_id": "playwright-mcp",
+        "when_required": "Three.js/WebGL2/WebGPU builds or web portal QA/playtesting",
+        "action_type": "local_runtime_setup",
+        "license_or_terms": "Apache-2.0",
+        "steps": [
+          "Run `npx playwright install chromium` once per dev machine or CI runner image."
+        ]
+      },
+      {
+        "tool_id": "QRemeshify",
+        "when_required": "Blender 5.2 projects running local QuadWild Bi-MDF remeshing (tools/3d-pipeline/QRemeshify)",
+        "action_type": "local_binary_setup",
+        "license_or_terms": "GPL-3.0-or-later (authoring-only)",
+        "steps": [
+          "Install platform native QuadWild shared libraries (lib_quadwild.dll/.so/.dylib) from official QRemeshify GitHub Releases."
+        ]
+      },
+      {
+        "tool_id": "godot-ai",
+        "when_required": "Godot 4.7+ projects using optional `.gemini/settings.json` `godot_ai` live editor MCP",
+        "action_type": "local_plugin_and_privacy_setup",
+        "license_or_terms": "MIT",
+        "steps": [
+          "Install `addons/godot_ai/` into the Godot 4.7+ project from Godot AssetLib or hi-godot/godot-ai GitHub Releases and enable the Godot AI plugin in Project Settings > Plugins.",
+          "Connect via `.gemini/settings.json` `godot_ai` (`uvx --from tools/gamedev-ecosystem/godot-ai godot-ai attach --disable-telemetry` with `GODOT_AI_DISABLE_TELEMETRY=true`); keep vision routing disabled for unreleased art and exclude `addons/godot_ai` from shipping exports."
+        ]
+      },
+      {
+        "tool_id": "Unity-MCP",
+        "when_required": "Unity 2022.3 / Unity 6 projects opting into IvanMurzak/Unity-MCP RQL & Roslyn workflows alongside PyPI mcpforunityserver (`unity`)",
+        "action_type": "local_plugin_and_loopback_setup",
+        "license_or_terms": "Apache-2.0",
+        "steps": [
+          "Install `com.ivanmurzak.unity.mcp` via OpenUPM/Package Manager or `npx -y unity-mcp-cli install-plugin ./game/unity`.",
+          "Switch the Unity MCP plugin from Cloud (`https://ai-game.dev/mcp`) to **Local (`Custom`)** mode on `127.0.0.1` so proprietary project data never transits external relays, and ensure `UNITY_MCP_RUNTIME` is stripped from shipping builds."
+        ]
+      },
+      {
+        "tool_id": "scenario-labs-skills",
+        "when_required": "Projects invoking Scenario cloud asset generation via Scenario MCP (offline skills/dcc and skills/game-engines require no account)",
+        "action_type": "per_project_paid_saas_and_provenance",
+        "license_or_terms": "MIT (skills) + Scenario Terms (paid SaaS API/MCP)",
+        "steps": [
+          "Acquire a per-project Scenario account/API key at M0 only if using https://mcp.scenario.com; store credentials strictly in local env/CI secrets and never commit API keys or signed asset URLs.",
+          "Restrict generated outputs to commercially licensed models (excluding GEMINI.md red-list weights) and log visual_provenance.json + human_authorship_ledger.json."
+        ]
+      },
+      {
+        "tool_id": "GameFactory-3A",
+        "when_required": "Projects using OpenDCAI/GameFactory-3A multi-engine agentic workflows or asset pipelines",
+        "action_type": "model_license_and_checkpoint_gate",
+        "license_or_terms": "Apache-2.0 (framework) + per-model weight licenses",
+        "steps": [
+          "Framework contains zero model weights; restrict shipping asset generation strictly to commercial-safe .safetensors weights (e.g. MIT TRELLIS.2, Apache-2.0 Qwen3-TTS) or owner-approved indemnified commercial APIs.",
+          "Hard-block non-commercial/restricted upstream wrappers (WooshDFlowModel CC-BY-NC, RMBGModel BRIA RMBG-1.4 CC-BY-NC-4.0 / trust_remote_code=True, SDXLTurboModel, WorldPlayModel) from entering game/."
+        ]
+      },
+      {
+        "tool_id": "mobile-sdks-and-store-accounts",
+        "when_required": "Mobile projects targeting iOS or Android (enabled via `python scripts/game_bootstrap.py init-game --mobile`)",
+        "action_type": "per_project_mobile_sdk_and_accounts",
+        "license_or_terms": "Android SDK / Apple Developer Program / Google Play Developer agreements (per project)",
+        "steps": [
+          "Android SDK/CLI (host/CI): install JDK 17, Android SDK API 36+, NDK r28+, adb, apksigner, bundletool, apkanalyzer, llvm-readelf, gradle; keep release keystores in CI secrets only.",
+          "Apple iOS SDK/CI (macOS): Xcode 26+ (iOS 26 SDK), xcodebuild, xcrun, Apple Developer account/provisioning, PrivacyInfo.xcprivacy, and Fastlane (match/gym/pilot/supply).",
+          "Hybrid/E2E & host check: install Capacitor CLI (cap) for web-mobile and Maestro/Firebase Test Lab as needed; verify host readiness with `python scripts/mobile_release_pipeline.py doctor`.",
+          "Physical device & live store gates: run 15-30 min thermal/frame soak on physical min-spec Android/iOS hardware, provision App Store Connect & Google Play Console accounts (sandbox IAP/restore), and confirm engine mobile hotfixes (Godot 4.7, UE 5.8, Capacitor 8 plugins) and regional fee tiers (EU DMA / Japan MSCA) at M0/M6."
+        ]
+      }
+    ]
+  }
+}

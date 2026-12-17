@@ -1,0 +1,6 @@
+{
+  "name": "unity-mcp",
+  "version": "1.0.0",
+  "disabled": true,
+  "description": "Opt-in local Unity 6 MCP bridge via PyPI mcpforunityserver (stdio transport)"
+}

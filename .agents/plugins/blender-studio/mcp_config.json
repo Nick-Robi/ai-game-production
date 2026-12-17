@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "rust_blender": {
+      "command": "rust-blender-mcp",
+      "args": ["--exec", "guarded"]
+    },
+    "blender_cli": {
+      "command": "uvx",
+      "args": ["--from", "tools/3d-pipeline/blender-mcp/mcp", "blender-mcp"]
+    }
+  }
+}

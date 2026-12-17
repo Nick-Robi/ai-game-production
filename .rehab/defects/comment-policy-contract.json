@@ -1,0 +1,19 @@
+{
+  "root_cause": "Shortening two required comment-policy sentences to fit the map budget broke the exact text contract.",
+  "prevention": "Keep both sentences verbatim and run the existing Node policy assertions alongside the map budget check.",
+  "scope": "Searched the repository for the shortened wording and checked both policy assertions in the canonical map.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "GEMINI.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_comment_rules.mjs",
+    "command": "node --test scripts/test_comment_rules.mjs",
+    "failure": "The shortened ticket sentence failed the assertion at line 222 locally and on Linux.",
+    "success": "Both required policy sentences satisfy their original assertions after reducing Markdown formatting.",
+    "mutation": "Replacing the mandatory wording with the shorter paraphrase in b568b9e caused the policy test to fail.",
+    "sha256": "051ab0aab5710f559f2f0c99341fba38972e86105f1f347fbad432f4c44b7717"
+  }
+}

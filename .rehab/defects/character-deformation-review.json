@@ -1,0 +1,20 @@
+{
+  "root_cause": "The character route combined retopology, UVs and baking under a single image oracle, allowing surface work without independently reviewed deformation evidence.",
+  "prevention": "Ordered character review prefixes bind each independent approval to prior receipts, file hashes and the current recipe. Route regression tests require retopo before UV.",
+  "scope": "Searched scripts for 3d-character, stage_2_retopo_uv_bake and geometry route variants. One canonical character route, with its three authoring skills updated. Prop routes and generic standalone mesh tools remain separate.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_orchestrator.py",
+    "scripts/character_art.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_character_art.py",
+    "command": "python scripts/test_character_art.py",
+    "failure": "test_route failed at stage index 2 with uv first when the retopo gate was removed.",
+    "success": "All eight tests passed with the approved retopo prefix preceding UV and its downstream checks.",
+    "mutation": "Removed retopo from the stage 2 gate tuple in memory, observed exit 1 and the missing retopo list item, then ran the unmodified suite with exit 0.",
+    "sha256": "d7b0549c45455f42bb639b0bf7f1b112977726279e62da6e7c6cf3cdd9f5121b"
+  }
+}

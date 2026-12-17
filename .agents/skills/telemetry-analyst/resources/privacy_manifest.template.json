@@ -1,0 +1,121 @@
+{
+  "schema_version": "1.0.0",
+  "privacy_governance": {
+    "eea_uk_eprivacy_art5_3_opt_in_required": true,
+    "under_18_uk_aadc_high_privacy_default": true,
+    "edge_drop_raw_ip_and_user_agent": true,
+    "ai_model_training_on_telemetry": false,
+    "cross_app_ad_tracking": false,
+    "tombstone_compaction_sla_days": 21,
+    "coppa_2026_retention_notice": {
+      "cfr_citation": "16 CFR 312.4(d)(2)-(3) & 312.10 (compliance deadline 2026-04-22)",
+      "internal_ops_scope": "First-party game stability, progression balancing, and network integrity only; zero behavioral ad profiling, push contact, or AI training.",
+      "indefinite_retention_prohibited": true
+    }
+  },
+  "storefront_declarations": {
+    "apple_privacy_manifest": {
+      "NSPrivacyTracking": false,
+      "NSPrivacyTrackingDomains": [],
+      "NSPrivacyCollectedDataTypes": [
+        {
+          "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeProductInteraction",
+          "NSPrivacyCollectedDataTypeLinked": false,
+          "NSPrivacyCollectedDataTypeTracking": false,
+          "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAnalytics"]
+        },
+        {
+          "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePerformanceData",
+          "NSPrivacyCollectedDataTypeLinked": false,
+          "NSPrivacyCollectedDataTypeTracking": false,
+          "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+        },
+        {
+          "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeCrashData",
+          "NSPrivacyCollectedDataTypeLinked": false,
+          "NSPrivacyCollectedDataTypeTracking": false,
+          "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+        }
+      ],
+      "NSPrivacyAccessedAPITypes": [
+        {
+          "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+          "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]
+        },
+        {
+          "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+          "NSPrivacyAccessedAPITypeReasons": ["35F9.1"]
+        },
+        {
+          "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+          "NSPrivacyAccessedAPITypeReasons": ["E174.1"]
+        }
+      ]
+    },
+    "google_play_data_safety": {
+      "ephemeral_only": false,
+      "collected_categories": [
+        "app_activity.app_interactions",
+        "app_info_and_performance.crash_logs",
+        "app_info_and_performance.diagnostics"
+      ],
+      "shared_with_third_parties": false,
+      "encrypted_in_transit": true,
+      "web_and_in_app_deletion_supported": true
+    },
+    "steamworks": {
+      "privacy_policy_url_required": true,
+      "export_steam_id_or_friends_to_third_party_brokers": false
+    }
+  },
+  "event_classes": {
+    "session": {
+      "consent_tier": "consented_analytics",
+      "retention_days": 180,
+      "coppa_basis": "internal_operations_312_5_c_7",
+      "erasure_cascade": "tombstone_and_compact"
+    },
+    "ftue": {
+      "consent_tier": "consented_analytics",
+      "retention_days": 180,
+      "coppa_basis": "internal_operations_312_5_c_7",
+      "erasure_cascade": "tombstone_and_compact"
+    },
+    "gameplay": {
+      "consent_tier": "consented_analytics",
+      "retention_days": 90,
+      "coppa_basis": "internal_operations_312_5_c_7",
+      "erasure_cascade": "tombstone_and_compact"
+    },
+    "level": {
+      "consent_tier": "consented_analytics",
+      "retention_days": 90,
+      "coppa_basis": "internal_operations_312_5_c_7",
+      "erasure_cascade": "tombstone_and_compact"
+    },
+    "economy": {
+      "consent_tier": "strictly_necessary",
+      "retention_days": 365,
+      "coppa_basis": "internal_operations_312_5_c_7",
+      "erasure_cascade": "anonymize_ledger_keep_accounting_sum"
+    },
+    "perf": {
+      "consent_tier": "consented_analytics",
+      "retention_days": 60,
+      "coppa_basis": "internal_operations_312_5_c_7",
+      "erasure_cascade": "tombstone_and_compact"
+    },
+    "experiment": {
+      "consent_tier": "consented_analytics",
+      "retention_days": 90,
+      "coppa_basis": "internal_operations_312_5_c_7",
+      "erasure_cascade": "tombstone_and_compact"
+    },
+    "crash": {
+      "consent_tier": "strictly_necessary",
+      "retention_days": 60,
+      "coppa_basis": "internal_operations_312_5_c_7",
+      "erasure_cascade": "tombstone_and_compact"
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+ "01_milkweed_seed": {
+  "flicker2nd": 7.38,
+  "flickerMax": 7.79,
+  "pureBlackPx": 0
+ },
+ "02_spider_web_dew": {
+  "flicker2nd": 10.32,
+  "flickerMax": 13.95,
+  "pureBlackPx": 0
+ },
+ "03_silk_membrane": {
+  "flicker2nd": 2.05,
+  "flickerMax": 2.53,
+  "pureBlackPx": 0
+ },
+ "04_torn_paper_edge": {
+  "flicker2nd": 2.54,
+  "flickerMax": 3.42,
+  "pureBlackPx": 0
+ },
+ "05_glass_fibre_bundle": {
+  "flicker2nd": 5.67,
+  "flickerMax": 7.09,
+  "pureBlackPx": 0
+ },
+ "06_copper_wire_wool": {
+  "flicker2nd": 22.25,
+  "flickerMax": 24.34,
+  "pureBlackPx": 0
+ },
+ "07_carbon_fibre_tow": {
+  "flicker2nd": 2.78,
+  "flickerMax": 3.18,
+  "pureBlackPx": 1
+ },
+ "08_dry_grass_awns": {
+  "flicker2nd": 5.16,
+  "flickerMax": 5.47,
+  "pureBlackPx": 0
+ },
+ "09_hemp_rope_end": {
+  "flicker2nd": 8.16,
+  "flickerMax": 11.14,
+  "pureBlackPx": 71
+ },
+ "10_hyphal_mat": {
+  "flicker2nd": 8.26,
+  "flickerMax": 8.46,
+  "pureBlackPx": 0
+ }
+}

@@ -1,0 +1,25 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python tools/rehab/guard_protected_paths.py"
+          }
+        ]
+      }
+    ],
+    "TaskCompleted": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python tools/rehab/anti_slop_lint.py --repo . --changed-only --baseline .rehab-baseline.json --hook-exit-2"
+          }
+        ]
+      }
+    ]
+  }
+}

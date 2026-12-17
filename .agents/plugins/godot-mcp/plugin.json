@@ -1,0 +1,6 @@
+{
+  "name": "godot-mcp",
+  "version": "1.0.0",
+  "disabled": true,
+  "description": "Opt-in local Godot 4.7+ MCP bridges (@coding-solo/godot-mcp and telemetry-disabled hi-godot/godot-ai)"
+}

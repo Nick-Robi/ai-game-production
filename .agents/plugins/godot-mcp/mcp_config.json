@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "godot": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@coding-solo/godot-mcp"]
+    },
+    "godot_ai": {
+      "command": "uvx",
+      "args": ["--from", "tools/gamedev-ecosystem/godot-ai", "godot-ai", "attach", "--disable-telemetry"],
+      "env": {
+        "GODOT_AI_DISABLE_TELEMETRY": "true"
+      }
+    }
+  }
+}

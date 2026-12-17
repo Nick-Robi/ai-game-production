@@ -1,0 +1,6 @@
+{
+  "name": "forma-mcp",
+  "version": "1.0.0",
+  "disabled": true,
+  "description": "Opt-in local Forma MCP bridge for wrong-nebula/forma zero-GPU hard-surface authoring (quarantined GPL-3.0-or-later authoring-only tool, never shipped in game/)"
+}

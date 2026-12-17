@@ -1,0 +1,112 @@
+[
+  {
+    "id": "01_zebra_flank",
+    "compile": "PASS",
+    "lines": 506,
+    "avgOrbitMs": 0,
+    "nudge2degMAD": 6.04,
+    "lumRange": [
+      10.9,
+      213.3
+    ]
+  },
+  {
+    "id": "02_rex_rabbit_flank",
+    "compile": "PASS",
+    "lines": 507,
+    "avgOrbitMs": 0,
+    "nudge2degMAD": 3,
+    "lumRange": [
+      38.1,
+      182.7
+    ]
+  },
+  {
+    "id": "03_merino_sheep_fleece",
+    "compile": "PASS",
+    "lines": 581,
+    "avgOrbitMs": 0,
+    "nudge2degMAD": 6.18,
+    "lumRange": [
+      47.2,
+      224.9
+    ]
+  },
+  {
+    "id": "04_red_fox_brush",
+    "compile": "PASS",
+    "lines": 592,
+    "avgOrbitMs": 0,
+    "nudge2degMAD": 0.69,
+    "lumRange": [
+      45,
+      206.3
+    ]
+  },
+  {
+    "id": "05_lion_mane",
+    "compile": "PASS",
+    "lines": 568,
+    "avgOrbitMs": 0,
+    "nudge2degMAD": 3.39,
+    "lumRange": [
+      21.5,
+      180.3
+    ]
+  },
+  {
+    "id": "06_musk_ox_skirt",
+    "compile": "PASS",
+    "lines": 626,
+    "avgOrbitMs": 0,
+    "nudge2degMAD": 8.88,
+    "lumRange": [
+      19.7,
+      208.4
+    ]
+  },
+  {
+    "id": "07_wild_boar_shoulder",
+    "compile": "PASS",
+    "lines": 676,
+    "avgOrbitMs": 0,
+    "nudge2degMAD": 8.06,
+    "lumRange": [
+      15.4,
+      197.7
+    ]
+  },
+  {
+    "id": "08_sea_otter_coat",
+    "compile": "PASS",
+    "lines": 579,
+    "avgOrbitMs": 0,
+    "nudge2degMAD": 8.61,
+    "lumRange": [
+      16.6,
+      198.6
+    ]
+  },
+  {
+    "id": "09_polar_bear_coat",
+    "compile": "PASS",
+    "lines": 563,
+    "avgOrbitMs": 0,
+    "nudge2degMAD": 11.87,
+    "lumRange": [
+      48.3,
+      224
+    ]
+  },
+  {
+    "id": "10_porcupine_quills_fur",
+    "compile": "PASS",
+    "lines": 778,
+    "avgOrbitMs": 0,
+    "nudge2degMAD": 11.35,
+    "lumRange": [
+      21.3,
+      219.1
+    ]
+  }
+]

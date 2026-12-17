@@ -1,0 +1,19 @@
+{
+  "root_cause": "The guard required the legacy auto alias even when the kit wrote the requested general preset.",
+  "prevention": "Accept general and its prior auto alias only for general games. Exercise real installation across five engines.",
+  "scope": "Searched scripts for general preset translations and config engine checks. One guard normalized general to auto.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/game_guard.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_game_inheritance.py",
+    "command": "python -B -m unittest scripts.test_game_inheritance.GameInheritanceTests.test_real_kit_inheritance",
+    "failure": "The original guard rejected a freshly installed custom game with Engine preset mismatch.",
+    "success": "The corrected guard accepted the same project and real inheritance passed on all five engines.",
+    "mutation": "Loaded the old guard in memory against the same generated project. Engine preset mismatch returned and disappeared with the corrected guard.",
+    "sha256": "4f84bfe5f0babe26e133ba3d851b062603549de202a9b82dd770b8f32686b88f"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "root_cause": "The expanded modeling and rigging instructions exceeded the 24000 byte new game skill limit.",
+  "prevention": "Require both references and enforce size in the portable installation test.",
+  "scope": "Inspected both runtime entry points and generated project verification in 2D Godot, 3D Unity and web clones.",
+  "found": 2,
+  "fixed": 2,
+  "exceptions": [],
+  "paths": [
+    ".agents/skills/3d-model-design/SKILL.md",
+    ".agents/skills/3d-rigging-animation/SKILL.md"
+  ],
+  "proof": {
+    "test": "scripts/test_game_inheritance.py",
+    "command": "python -B -m unittest scripts.test_game_inheritance",
+    "failure": "SKILL-001 rejected both files during Unity clone verification.",
+    "success": "Both runtime commands and inherited lint pass after corrections.",
+    "mutation": "Including review bodies inline produced SKILL-001 twice. Moving the details to mandatory references passed verification.",
+    "sha256": "4f84bfe5f0babe26e133ba3d851b062603549de202a9b82dd770b8f32686b88f"
+  }
+}

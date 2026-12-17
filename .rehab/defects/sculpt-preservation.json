@@ -1,0 +1,21 @@
+{
+  "root_cause": "Input and output aliases were unchecked in the retopology worker and UV remapper. Results were published before validation.",
+  "prevention": "Shared identity and hard link checks at both boundaries. Stage the GLB until validation passes.",
+  "scope": "Searched studio scripts, Blender operators, worker outputs and character review entry points. Project-specific Blender behavior only.",
+  "paths": [
+    "scripts/character_face_wrap.py",
+    "scripts/character_retopo_pipeline.py",
+    "scripts/blender_character_worker.py"
+  ],
+  "found": 2,
+  "fixed": 2,
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_character_review.py",
+    "command": "python -B -m unittest scripts.test_character_review",
+    "failure": "The alias was opened as a GLB before protection, risking destructive writes.",
+    "success": "Self and hard-link targets rejected. Prior GLB survived a forced engine check failure.",
+    "mutation": "Disabling distinct_paths caused the alias test to report Truncated GLB instead of aliases. Restoring it passed.",
+    "sha256": "871f5253a366fc7eaf4cf649a71a47c7b6df748ca0507537450da4e976c5b218"
+  }
+}

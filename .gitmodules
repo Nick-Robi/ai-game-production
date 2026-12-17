@@ -1,0 +1,264 @@
+[submodule "tools/3d-pipeline/blender-mcp"]
+	path = tools/3d-pipeline/blender-mcp
+	url = https://github.com/bpy-dev/blender-mcp.git
+	update = none
+[submodule "tools/3d-pipeline/fake-bpy-module"]
+	path = tools/3d-pipeline/fake-bpy-module
+	url = https://github.com/nutti/fake-bpy-module.git
+	update = none
+[submodule "tools/3d-pipeline/blender_vscode"]
+	path = tools/3d-pipeline/blender_vscode
+	url = https://github.com/JacquesLucke/blender_vscode.git
+	update = none
+[submodule "tools/3d-pipeline/geometry-script"]
+	path = tools/3d-pipeline/geometry-script
+	url = https://github.com/carson-katri/geometry-script.git
+	update = none
+[submodule "tools/3d-pipeline/NodeToPython"]
+	path = tools/3d-pipeline/NodeToPython
+	url = https://github.com/BrendanParmer/NodeToPython.git
+	update = none
+[submodule "tools/3d-pipeline/GarmentCode"]
+	path = tools/3d-pipeline/GarmentCode
+	url = https://github.com/maria-korosteleva/GarmentCode.git
+	update = none
+[submodule "tools/3d-pipeline/QRemeshify"]
+	path = tools/3d-pipeline/QRemeshify
+	url = https://github.com/ksami/QRemeshify.git
+	update = none
+[submodule "tools/3d-pipeline/TexTools-Blender"]
+	path = tools/3d-pipeline/TexTools-Blender
+	url = https://github.com/franMarz/TexTools-Blender.git
+	update = none
+[submodule "tools/3d-pipeline/BlenderProc"]
+	path = tools/3d-pipeline/BlenderProc
+	url = https://github.com/DLR-RM/BlenderProc.git
+	update = none
+[submodule "tools/3d-pipeline/Blender-Launcher-V2"]
+	path = tools/3d-pipeline/Blender-Launcher-V2
+	url = https://github.com/Victor-IX/Blender-Launcher-V2.git
+	update = none
+[submodule "tools/gamedev-ecosystem/awesome-gamedev-agent-skills"]
+	path = tools/gamedev-ecosystem/awesome-gamedev-agent-skills
+	url = https://github.com/gamedev-skills/awesome-gamedev-agent-skills.git
+	update = none
+[submodule "tools/gamedev-ecosystem/playwright-mcp"]
+	path = tools/gamedev-ecosystem/playwright-mcp
+	url = https://github.com/microsoft/playwright-mcp.git
+	update = none
+[submodule "tools/gamedev-ecosystem/godot-ci"]
+	path = tools/gamedev-ecosystem/godot-ci
+	url = https://github.com/abarichello/godot-ci.git
+	update = none
+[submodule "tools/gamedev-ecosystem/unity-builder"]
+	path = tools/gamedev-ecosystem/unity-builder
+	url = https://github.com/game-ci/unity-builder.git
+	update = none
+[submodule "tools/gamedev-ecosystem/gdUnit4"]
+	path = tools/gamedev-ecosystem/gdUnit4
+	url = https://github.com/godot-gdunit-labs/gdUnit4.git
+	update = none
+[submodule "tools/gamedev-ecosystem/godot_rl_agents"]
+	path = tools/gamedev-ecosystem/godot_rl_agents
+	url = https://github.com/edbeeching/godot_rl_agents.git
+	update = none
+[submodule "tools/gamedev-ecosystem/MarkovJunior"]
+	path = tools/gamedev-ecosystem/MarkovJunior
+	url = https://github.com/mxgmn/MarkovJunior.git
+	update = none
+[submodule "tools/gamedev-ecosystem/recast-navigation-js"]
+	path = tools/gamedev-ecosystem/recast-navigation-js
+	url = https://github.com/isaac-mason/recast-navigation-js.git
+	update = none
+[submodule "tools/gamedev-ecosystem/three-mesh-bvh"]
+	path = tools/gamedev-ecosystem/three-mesh-bvh
+	url = https://github.com/gkjohnson/three-mesh-bvh.git
+	update = none
+[submodule "tools/gamedev-ecosystem/postprocessing"]
+	path = tools/gamedev-ecosystem/postprocessing
+	url = https://github.com/pmndrs/postprocessing.git
+	update = none
+[submodule "tools/gamedev-ecosystem/pixelmatch"]
+	path = tools/gamedev-ecosystem/pixelmatch
+	url = https://github.com/mapbox/pixelmatch.git
+	update = none
+[submodule "tools/gamedev-ecosystem/godot_dialogue_manager"]
+	path = tools/gamedev-ecosystem/godot_dialogue_manager
+	url = https://github.com/nathanhoad/godot_dialogue_manager.git
+	update = none
+[submodule "tools/gamedev-ecosystem/messageformat"]
+	path = tools/gamedev-ecosystem/messageformat
+	url = https://github.com/messageformat/messageformat.git
+	update = none
+[submodule "tools/gamedev-ecosystem/phantom-camera"]
+	path = tools/gamedev-ecosystem/phantom-camera
+	url = https://github.com/ramokz/phantom-camera.git
+	update = none
+[submodule "tools/gamedev-ecosystem/Pixelorama"]
+	path = tools/gamedev-ecosystem/Pixelorama
+	url = https://github.com/Orama-Interactive/Pixelorama.git
+	update = none
+[submodule "tools/gamedev-ecosystem/glTF-Transform"]
+	path = tools/gamedev-ecosystem/glTF-Transform
+	url = https://github.com/donmccurdy/glTF-Transform.git
+	update = none
+[submodule "tools/gamedev-ecosystem/meshoptimizer"]
+	path = tools/gamedev-ecosystem/meshoptimizer
+	url = https://github.com/zeux/meshoptimizer.git
+	update = none
+[submodule "tools/gamedev-ecosystem/glTF-Validator"]
+	path = tools/gamedev-ecosystem/glTF-Validator
+	url = https://github.com/KhronosGroup/glTF-Validator.git
+	update = none
+[submodule "tools/gamedev-ecosystem/KTX-Software"]
+	path = tools/gamedev-ecosystem/KTX-Software
+	url = https://github.com/KhronosGroup/KTX-Software.git
+	update = none
+[submodule "tools/gamedev-ecosystem/glslang"]
+	path = tools/gamedev-ecosystem/glslang
+	url = https://github.com/KhronosGroup/glslang.git
+	update = none
+[submodule "tools/gamedev-ecosystem/slang"]
+	path = tools/gamedev-ecosystem/slang
+	url = https://github.com/shader-slang/slang.git
+	update = none
+[submodule "tools/gamedev-ecosystem/OpenColorIO"]
+	path = tools/gamedev-ecosystem/OpenColorIO
+	url = https://github.com/AcademySoftwareFoundation/OpenColorIO.git
+	update = none
+[submodule "tools/gamedev-ecosystem/tracy"]
+	path = tools/gamedev-ecosystem/tracy
+	url = https://github.com/wolfpld/tracy.git
+	update = none
+[submodule "tools/gamedev-ecosystem/PresentMon"]
+	path = tools/gamedev-ecosystem/PresentMon
+	url = https://github.com/GameTechDev/PresentMon.git
+	update = none
+[submodule "tools/gamedev-ecosystem/IRIS"]
+	path = tools/gamedev-ecosystem/IRIS
+	url = https://github.com/electronicarts/IRIS.git
+	update = none
+[submodule "tools/gamedev-ecosystem/limboai"]
+	path = tools/gamedev-ecosystem/limboai
+	url = https://github.com/limbonaut/limboai.git
+	update = none
+[submodule "tools/gamedev-ecosystem/recastnavigation"]
+	path = tools/gamedev-ecosystem/recastnavigation
+	url = https://github.com/recastnavigation/recastnavigation.git
+	update = none
+[submodule "tools/gamedev-ecosystem/acl"]
+	path = tools/gamedev-ecosystem/acl
+	url = https://github.com/nfrechette/acl.git
+	update = none
+[submodule "tools/gamedev-ecosystem/rhubarb-lip-sync"]
+	path = tools/gamedev-ecosystem/rhubarb-lip-sync
+	url = https://github.com/DanielSWolf/rhubarb-lip-sync.git
+	update = none
+[submodule "tools/gamedev-ecosystem/ink"]
+	path = tools/gamedev-ecosystem/ink
+	url = https://github.com/inkle/ink.git
+	update = none
+[submodule "tools/gamedev-ecosystem/YarnSpinner"]
+	path = tools/gamedev-ecosystem/YarnSpinner
+	url = https://github.com/YarnSpinnerTool/YarnSpinner.git
+	update = none
+[submodule "tools/gamedev-ecosystem/GameNetworkingSockets"]
+	path = tools/gamedev-ecosystem/GameNetworkingSockets
+	url = https://github.com/ValveSoftware/GameNetworkingSockets.git
+	update = none
+[submodule "tools/gamedev-ecosystem/nakama"]
+	path = tools/gamedev-ecosystem/nakama
+	url = https://github.com/heroiclabs/nakama.git
+	update = none
+[submodule "tools/gamedev-ecosystem/agones"]
+	path = tools/gamedev-ecosystem/agones
+	url = https://github.com/agones-dev/agones.git
+	update = none
+[submodule "tools/gamedev-ecosystem/ldtk"]
+	path = tools/gamedev-ecosystem/ldtk
+	url = https://github.com/deepnight/ldtk.git
+	update = none
+[submodule "tools/gamedev-ecosystem/WaveFunctionCollapse"]
+	path = tools/gamedev-ecosystem/WaveFunctionCollapse
+	url = https://github.com/mxgmn/WaveFunctionCollapse.git
+	update = none
+[submodule "tools/gamedev-ecosystem/Gut"]
+	path = tools/gamedev-ecosystem/Gut
+	url = https://github.com/bitwes/Gut.git
+	update = none
+[submodule "tools/gamedev-ecosystem/Unreal_mcp"]
+	path = tools/gamedev-ecosystem/Unreal_mcp
+	url = https://github.com/ChiR24/Unreal_mcp.git
+	update = none
+[submodule "tools/gamedev-ecosystem/mcp-unreal"]
+	path = tools/gamedev-ecosystem/mcp-unreal
+	url = https://github.com/remiphilippe/mcp-unreal.git
+	update = none
+[submodule "tools/gamedev-ecosystem/godot-steering-ai-framework"]
+	path = tools/gamedev-ecosystem/godot-steering-ai-framework
+	url = https://github.com/GDQuest/godot-steering-ai-framework.git
+	update = none
+[submodule "tools/gamedev-ecosystem/AltTester-Unity-SDK"]
+	path = tools/gamedev-ecosystem/AltTester-Unity-SDK
+	url = https://github.com/alttester/AltTester-Unity-SDK.git
+	update = none
+[submodule "tools/gamedev-ecosystem/godotsteam"]
+	path = tools/gamedev-ecosystem/godotsteam
+	url = https://codeberg.org/godotsteam/godotsteam.git
+	update = none
+[submodule "tools/gamedev-ecosystem/godot-demo-projects"]
+	path = tools/gamedev-ecosystem/godot-demo-projects
+	url = https://github.com/godotengine/godot-demo-projects.git
+	update = none
+[submodule "tools/gamedev-ecosystem/ml-agents"]
+	path = tools/gamedev-ecosystem/ml-agents
+	url = https://github.com/Unity-Technologies/ml-agents.git
+	update = none
+[submodule "tools/3d-pipeline/opencv"]
+	path = tools/3d-pipeline/opencv
+	url = https://github.com/opencv/opencv.git
+	update = none
+[submodule "tools/gamedev-ecosystem/GameFactory-3A"]
+	path = tools/gamedev-ecosystem/GameFactory-3A
+	url = https://github.com/OpenDCAI/GameFactory-3A.git
+	update = none
+[submodule "tools/gamedev-ecosystem/Unity-MCP"]
+	path = tools/gamedev-ecosystem/Unity-MCP
+	url = https://github.com/IvanMurzak/Unity-MCP.git
+	update = none
+[submodule "tools/gamedev-ecosystem/scenario-labs-skills"]
+	path = tools/gamedev-ecosystem/scenario-labs-skills
+	url = https://github.com/scenario-labs/skills.git
+	update = none
+[submodule "tools/gamedev-ecosystem/godot-ai"]
+	path = tools/gamedev-ecosystem/godot-ai
+	url = https://github.com/hi-godot/godot-ai.git
+	update = none
+[submodule "tools/gamedev-ecosystem/Terrain3D"]
+	path = tools/gamedev-ecosystem/Terrain3D
+	url = https://github.com/TokisanGames/Terrain3D.git
+	update = none
+[submodule "tools/gamedev-ecosystem/JoltPhysics"]
+	path = tools/gamedev-ecosystem/JoltPhysics
+	url = https://github.com/jrouwe/JoltPhysics.git
+	update = none
+[submodule "tools/gamedev-ecosystem/ozz-animation"]
+	path = tools/gamedev-ecosystem/ozz-animation
+	url = https://github.com/guillaumeblanc/ozz-animation.git
+	update = none
+[submodule "tools/gamedev-ecosystem/glsl-studies"]
+	path = tools/gamedev-ecosystem/glsl-studies
+	url = https://github.com/gokayfem/glsl-studies.git
+	update = none
+[submodule "tools/3d-pipeline/ac9_cloth_sim"]
+	path = tools/3d-pipeline/ac9_cloth_sim
+	url = https://github.com/openfashion-labs/ac9_cloth_sim.git
+	update = none
+[submodule "tools/3d-pipeline/newton-blender"]
+	path = tools/3d-pipeline/newton-blender
+	url = https://github.com/LUKE-hyungjin/newton-blender.git
+	update = none
+[submodule "tools/3d-pipeline/ppf-contact-solver"]
+	path = tools/3d-pipeline/ppf-contact-solver
+	url = https://github.com/st-tech/ppf-contact-solver.git
+	update = none

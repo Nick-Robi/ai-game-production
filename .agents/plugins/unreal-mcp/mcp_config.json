@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "unreal_official": {
+      "url": "http://127.0.0.1:8000/mcp"
+    },
+    "unreal": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "unreal-engine-mcp-server"]
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "root_cause": "Unrestricted profile description overlap assigned work on a single incidental word such as after.",
+  "prevention": "Require role keywords, explicit owners, structured knowledge or existing orchestration gates. Assert fallback and mutate profile text to detect stray assignments.",
+  "scope": "Searched repository scripts and callers for description.lower, DESC_TOKEN_STOPWORDS, routing and brief score paths. One scoring site in route_prompt served all clients.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_orchestrator.py",
+    "scripts/game_knowledge.py",
+    "studio/game_knowledge.tsv"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_game_knowledge.py",
+    "command": "python -m unittest scripts.test_game_knowledge",
+    "failure": "Before the change the jump timing prompt assigned only narrative_designer on after.",
+    "success": "Both jump timing concepts select game_programmer, after alone falls back to game_director, and dialogue still selects narrative_designer.",
+    "mutation": "Giving narrative_designer one point on after made test_fallback fail with exit 1. Label, owner, timing signal and brief mutations also failed individually. Restored each original file.",
+    "sha256": "8bba45657f3e6b0534a179a831e0411a2cb34def2f066b17c8cb6224c5eb86ac"
+  }
+}

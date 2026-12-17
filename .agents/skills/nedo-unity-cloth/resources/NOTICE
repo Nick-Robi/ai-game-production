@@ -1,0 +1,13 @@
+NeDO Unity Cloth (`nedo-unity-cloth`)
+Copyright 2026 Nicholas Robichaud
+
+This project is licensed under the Apache License, Version 2.0.
+
+Clean-room Unity 6 HLSL Compute Shader port derived from:
+- zhojyu/nedo (Neural Deformable Optimizer, Apache-2.0)
+  https://github.com/zhojyu/nedo
+- newton-physics/newton (Divide-and-Truncate separating-plane algorithms, Apache-2.0)
+  https://github.com/newton-physics/newton
+
+Notice: GPL-licensed Blender add-on wrappers (such as `newton-blender` / `nedo-blender`)
+were explicitly excluded and not consulted or included in this repository.

@@ -1,0 +1,8 @@
+{
+ "elbows":{"wrist.L":[0.52,0,0],"wrist.R":[0.52,0,0]},
+ "shoulders":{"elbow.L":[0,0,0.38],"elbow.R":[0,0,-0.38]},
+ "knees":{"ankle.L":[-0.67,0,0],"ankle.R":[-0.67,0,0]},
+ "torso":{"chest":[0,0.32,0]},
+ "neck":{"head":[0,0.24,0]},
+ "forearm_twist":{"wrist.L":[0,0.7,0]}
+}

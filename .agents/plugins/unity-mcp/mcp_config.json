@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "unity": {
+      "command": "uvx",
+      "args": ["--from", "mcpforunityserver", "mcp-for-unity", "--transport", "stdio"],
+      "env": {
+        "UNITY_PROJECT_PATH": "game"
+      }
+    }
+  }
+}

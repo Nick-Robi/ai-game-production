@@ -1,0 +1,383 @@
+{
+  "schema_version": "1.0.0",
+  "root": "product",
+  "formula": {
+    "criterion_score": "grade -> grading_rubric final_score, counted only when author_role is the node owner and the reviewer is production_orchestrator, qa_lead, or a grading subagent they spawned (grader_spawned_by), never the owner; handoff -> its graded final_score if PASS under the same grader rule; artifact/command -> 10 or 0 gate; node -> child done_score",
+    "progress_score": "sum(weight * score) / sum(weight)  (informational only)",
+    "done_score": "min(score of every criterion)  (root also includes owner_approval of the product/milestone definition)",
+    "action": "DONE if and only if done_score >= 9.0; NOT_STARTED if no evidence exists; DISCARD if < 5.0 (+ $deep-research); else ITERATE",
+    "delivery": "A DONE node is delivered (deliver --by <grader>): its report lists every tracked file and it latches DONE, never going stale, until the owner accepts (ready for CI) or rejects (reopens) it; editing the node's definition also reopens it",
+    "tracked_files": "grade/handoff files, their artifact lists, artifact criteria, and every file touched by commits carrying the trailer 'Done-Node: <id>'"
+  },
+  "nodes": {
+    "product": {
+      "level": "product",
+      "title": "Shippable game",
+      "owner": "game_director",
+      "reviewer": "owner",
+      "what_done_means": "The M0-locked game is live on every locked target platform from signed, reproducible release candidates; the 30-second core loop makes players want to return tomorrow (RITE/playtest evidence); 0 open S0/S1 bugs; canary rollout reached 100% with >= 99.5% crash-free sessions; every compliance, provenance and owner sign-off is recorded; and every milestone below is DONE.",
+      "criteria": [
+        {
+          "id": "node-M0",
+          "type": "node",
+          "ref": "M0",
+          "describes": "Milestone M0 meets its What Done Means"
+        },
+        {
+          "id": "node-M1-M2",
+          "type": "node",
+          "ref": "M1-M2",
+          "describes": "Milestone M1-M2 meets its What Done Means"
+        },
+        {
+          "id": "node-M3",
+          "type": "node",
+          "ref": "M3",
+          "describes": "Milestone M3 meets its What Done Means"
+        },
+        {
+          "id": "node-M4",
+          "type": "node",
+          "ref": "M4",
+          "describes": "Milestone M4 meets its What Done Means"
+        },
+        {
+          "id": "node-M5",
+          "type": "node",
+          "ref": "M5",
+          "describes": "Milestone M5 meets its What Done Means"
+        },
+        {
+          "id": "node-M6",
+          "type": "node",
+          "ref": "M6",
+          "describes": "Milestone M6 meets its What Done Means"
+        },
+        {
+          "id": "node-M7",
+          "type": "node",
+          "ref": "M7",
+          "describes": "Milestone M7 meets its What Done Means"
+        }
+      ]
+    },
+    "M0": {
+      "level": "milestone",
+      "title": "Discovery",
+      "what_done_means": "Autonomy Mode, Creative Seed, engine/tick, Design Razor, 3Cs/loop contract, pinned visual reference frame and compliance baseline are locked in PRODUCTION.md, with one writer and one reviewer per contract and the owner's confirmation recorded.",
+      "owner": "game_director",
+      "reviewer": "owner",
+      "criteria": [
+        {
+          "id": "node-D1",
+          "type": "node",
+          "ref": "D1",
+          "describes": "Core loop, 3Cs, UI and reference frame card is DONE"
+        },
+        {
+          "id": "node-D2",
+          "type": "node",
+          "ref": "D2",
+          "describes": "Engine, harness, CI, telemetry and hardware card is DONE"
+        },
+        {
+          "id": "node-D3",
+          "type": "node",
+          "ref": "D3",
+          "describes": "Economy, persistence, policy and market card is DONE"
+        },
+        {
+          "id": "gate",
+          "type": "handoff",
+          "path": "game/evidence/M0/gate.handoff.json",
+          "describes": "game_director -> owner gate handoff confirming mode, engine, scope and hardware floor"
+        }
+      ]
+    },
+    "M1-M2": {
+      "level": "milestone",
+      "title": "Technical prototype & Metric Gym",
+      "what_done_means": "A greybox Metric Gym with the fixed-tick core loop builds from a pinned SHA on every target, passes headless harness and bot tests, saves and reloads atomically, and meets the frame budgets on physical devices.",
+      "owner": "game_director",
+      "reviewer": "qa_lead",
+      "criteria": [
+        {
+          "id": "node-P1",
+          "type": "node",
+          "ref": "P1",
+          "describes": "Engine bootstrap, Metric Gym, harness and CI card is DONE"
+        },
+        {
+          "id": "node-P2",
+          "type": "node",
+          "ref": "P2",
+          "describes": "Art, rig, VFX, UI and audio pipeline card is DONE"
+        },
+        {
+          "id": "metric_gym",
+          "type": "grade",
+          "path": "game/evidence/M1-M2/metric_gym.grade.json",
+          "describes": "Independent engineering_code grade of the Metric Gym build and harness"
+        },
+        {
+          "id": "gate",
+          "type": "handoff",
+          "path": "game/evidence/M1-M2/gate.handoff.json",
+          "describes": "qa_lead gate handoff with device frame traces and save/reload parity"
+        }
+      ]
+    },
+    "M3": {
+      "level": "milestone",
+      "title": "Vertical slice",
+      "what_done_means": "One ship-quality end-to-end session plays and resumes cleanly on all targets, with PSE, loudness, +40% pseudo-l10n, RITE/FTUE evidence and measured unit production costs attached.",
+      "owner": "game_director",
+      "reviewer": "qa_lead",
+      "criteria": [
+        {
+          "id": "node-V1",
+          "type": "node",
+          "ref": "V1",
+          "describes": "Vertical slice card is DONE"
+        },
+        {
+          "id": "slice_quality",
+          "type": "grade",
+          "path": "game/evidence/M3/vertical_slice.grade.json",
+          "describes": "Independent grade of the slice against the 10/10 domain anchor"
+        },
+        {
+          "id": "playtest_panel",
+          "type": "handoff",
+          "path": "game/evidence/M3/playtest_panel.handoff.json",
+          "describes": "Five-playtester panel handoff answering the come-back-tomorrow question"
+        },
+        {
+          "id": "gate",
+          "type": "handoff",
+          "path": "game/evidence/M3/gate.handoff.json",
+          "describes": "Gate handoff with PSE, loudness, l10n and unit-cost evidence"
+        }
+      ]
+    },
+    "M4": {
+      "level": "milestone",
+      "title": "Production greenlight",
+      "what_done_means": "The owner has signed release scope, device floor, budget, markets, pricing boundaries, a dependency-ordered calendar and the cut order sized from measured M3 unit costs.",
+      "owner": "game_director",
+      "reviewer": "owner",
+      "criteria": [
+        {
+          "id": "cut_order",
+          "type": "artifact",
+          "paths": [
+            "game/evidence/M4/cut_order.json",
+            "game/evidence/M4/budget.json"
+          ],
+          "describes": "Signed cut order and Unit Cost x Count + 20% budget files exist"
+        },
+        {
+          "id": "gate",
+          "type": "handoff",
+          "path": "game/evidence/M4/greenlight.handoff.json",
+          "describes": "game_director -> owner greenlight handoff"
+        }
+      ]
+    },
+    "M5": {
+      "level": "milestone",
+      "title": "Full production & Alpha ZBB",
+      "what_done_means": "The build is feature-complete with 100% content and NavMesh reachability, 0 active S0/S1 bugs at Zero-Bug Bounce, and a v1->vN save migration verified by independent QA.",
+      "owner": "game_director",
+      "reviewer": "qa_lead",
+      "criteria": [
+        {
+          "id": "alpha_zbb",
+          "type": "handoff",
+          "path": "game/evidence/M5/alpha_zbb.handoff.json",
+          "describes": "Alpha ZBB handoff: 0 S0/S1, 100% reachability, soak bots green"
+        },
+        {
+          "id": "save_migration",
+          "type": "handoff",
+          "path": "game/evidence/M5/save_migration.handoff.json",
+          "describes": "Independent save migration v1->vN verification"
+        }
+      ]
+    },
+    "M6": {
+      "level": "milestone",
+      "title": "Beta & release candidate",
+      "what_done_means": "Signed hermetic release candidates from a pinned SHA pass pre-cert, release_compliance_pipeline.py, accessibility and security audits, with backup-restore, Kill Switch and rollback drills rehearsed and counsel/IARC/owner sign-offs recorded.",
+      "owner": "game_director",
+      "reviewer": "owner",
+      "criteria": [
+        {
+          "id": "release_candidate",
+          "type": "handoff",
+          "path": "game/evidence/M6/rc.handoff.json",
+          "describes": "Signed RC handoff with pre-cert and S0/S1 closure"
+        },
+        {
+          "id": "compliance",
+          "type": "handoff",
+          "path": "game/evidence/M6/release_compliance.handoff.json",
+          "describes": "release_compliance_pipeline.py SBOM, AI disclosure and ELF checks exit 0"
+        }
+      ]
+    },
+    "M7": {
+      "level": "milestone",
+      "title": "Launch & guarded LiveOps",
+      "what_done_means": "Staged canary rollout reached 100% with >= 99.5% crash-free sessions, guardrails can halt it automatically, an N->N-1 save-compatible rollback was executed, and a verified first patch shipped.",
+      "owner": "game_director",
+      "reviewer": "owner",
+      "criteria": [
+        {
+          "id": "canary",
+          "type": "handoff",
+          "path": "game/evidence/M7/canary_rollout.handoff.json",
+          "describes": "Canary 1% -> 100% rollout handoff with guardrail metrics"
+        },
+        {
+          "id": "rollback",
+          "type": "handoff",
+          "path": "game/evidence/M7/rollback_drill.handoff.json",
+          "describes": "Kill Switch and N->N-1 rollback drill handoff"
+        },
+        {
+          "id": "first_patch",
+          "type": "handoff",
+          "path": "game/evidence/M7/first_patch.handoff.json",
+          "describes": "Verified first patch shipped through the same pipeline"
+        }
+      ]
+    },
+    "D1": {
+      "level": "card",
+      "title": "Core loop, 3Cs, UI & reference frame",
+      "what_done_means": "The 30-second core loop, 3Cs and Metric Gym specs, HUD/input flow contracts, and Stage 0 reference-polished M0 visual frame passing visual_pipeline.py audit-palette and audit-reference are written, replayable by QA, and graded independently.",
+      "owner": "systems_designer",
+      "reviewer": "qa_lead",
+      "criteria": [
+        {
+          "id": "handoff",
+          "type": "handoff",
+          "path": "game/evidence/cards/D1.handoff.json",
+          "describes": "Default-FAIL handoff for D1: every oracle in checks_run exited 0 at a pinned SHA"
+        },
+        {
+          "id": "grade",
+          "type": "grade",
+          "path": "game/evidence/cards/D1.grade.json",
+          "describes": "Independent grading_rubric report for D1 deliverables against the 10/10 domain anchor"
+        }
+      ]
+    },
+    "D2": {
+      "level": "card",
+      "title": "Engine, harness, CI, telemetry & hardware",
+      "what_done_means": "Engine and tick rate are chosen with headless harness parity, CI DAGs, a PII-free telemetry schema and frame budgets measured against the target hardware inventory.",
+      "owner": "game_programmer",
+      "reviewer": "owner",
+      "criteria": [
+        {
+          "id": "handoff",
+          "type": "handoff",
+          "path": "game/evidence/cards/D2.handoff.json",
+          "describes": "Default-FAIL handoff for D2: every oracle in checks_run exited 0 at a pinned SHA"
+        },
+        {
+          "id": "grade",
+          "type": "grade",
+          "path": "game/evidence/cards/D2.grade.json",
+          "describes": "Independent grading_rubric report for D2 deliverables against the 10/10 domain anchor"
+        }
+      ]
+    },
+    "D3": {
+      "level": "card",
+      "title": "Economy, persistence, policy & market",
+      "what_done_means": "Faucet/sink math passes economy_systems_harness.py, the ledger and save schema reload deterministically, and the compliance matrix and market comps are approved.",
+      "owner": "economy_designer",
+      "reviewer": "qa_lead",
+      "criteria": [
+        {
+          "id": "handoff",
+          "type": "handoff",
+          "path": "game/evidence/cards/D3.handoff.json",
+          "describes": "Default-FAIL handoff for D3: every oracle in checks_run exited 0 at a pinned SHA"
+        },
+        {
+          "id": "grade",
+          "type": "grade",
+          "path": "game/evidence/cards/D3.grade.json",
+          "describes": "Independent grading_rubric report for D3 deliverables against the 10/10 domain anchor"
+        }
+      ]
+    },
+    "P1": {
+      "level": "card",
+      "title": "Engine bootstrap, Metric Gym, harness & CI",
+      "what_done_means": "The shared Metric Gym and fixed-tick loop export to every target with a headless harness, green CI, i18n hooks and autonomous smoke bots.",
+      "owner": "game_programmer",
+      "reviewer": "qa_lead",
+      "criteria": [
+        {
+          "id": "handoff",
+          "type": "handoff",
+          "path": "game/evidence/cards/P1.handoff.json",
+          "describes": "Default-FAIL handoff for P1: every oracle in checks_run exited 0 at a pinned SHA"
+        },
+        {
+          "id": "grade",
+          "type": "grade",
+          "path": "game/evidence/cards/P1.grade.json",
+          "describes": "Independent grading_rubric report for P1 deliverables against the 10/10 domain anchor"
+        }
+      ]
+    },
+    "P2": {
+      "level": "card",
+      "title": "Art, 2D/3D AI, rig, anim, VFX, UI & audio pipeline",
+      "what_done_means": "Visual, rig, VFX, UI and audio/VO pipelines produce assets that pass visual_pipeline.py (audit-reference/audit-image/verify), blender-asset-qa + grading_rubric.py audit-qa-json, rig_pipeline.py, asset_pipeline.py legal-brief, shader_vfx_pipeline.py and voice_audio_pipeline.py on the greybox.",
+      "owner": "art_director",
+      "reviewer": "qa_lead",
+      "criteria": [
+        {
+          "id": "handoff",
+          "type": "handoff",
+          "path": "game/evidence/cards/P2.handoff.json",
+          "describes": "Default-FAIL handoff for P2: every oracle in checks_run exited 0 at a pinned SHA"
+        },
+        {
+          "id": "grade",
+          "type": "grade",
+          "path": "game/evidence/cards/P2.grade.json",
+          "describes": "Independent grading_rubric report for P2 deliverables against the 10/10 domain anchor"
+        }
+      ]
+    },
+    "V1": {
+      "level": "card",
+      "title": "Vertical slice (Publishable First Playable)",
+      "what_done_means": "A complete end-to-end play session with save/reload, RITE and FTUE telemetry, +40% pseudo-l10n and trailer capture runs on all targets with measured unit costs.",
+      "owner": "game_director",
+      "reviewer": "qa_lead",
+      "criteria": [
+        {
+          "id": "handoff",
+          "type": "handoff",
+          "path": "game/evidence/cards/V1.handoff.json",
+          "describes": "Default-FAIL handoff for V1: every oracle in checks_run exited 0 at a pinned SHA"
+        },
+        {
+          "id": "grade",
+          "type": "grade",
+          "path": "game/evidence/cards/V1.grade.json",
+          "describes": "Independent grading_rubric report for V1 deliverables against the 10/10 domain anchor"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root_cause": "Generated commands used an implicit sibling import that Python isolated mode excludes from sys.path.",
+  "prevention": "Load the router relative to the generated entry point. Test both character art and the release doctor with -IB.",
+  "scope": "Searched the launcher generator and generated commands for direct imports of studio_orchestrator. One template affected two entry points.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/game_inheritance.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_mobile_launch.py",
+    "command": "python -B -m unittest scripts.test_mobile_launch",
+    "failure": "Both isolated-mode shims raised ModuleNotFoundError for studio_orchestrator.",
+    "success": "The clean clone ran doctor with -IB and the mixed 3D mobile fixture generated all twelve review stages with -IB.",
+    "mutation": "A sibling import failed in isolated mode for character_art.py and mobile_release_pipeline.py. Explicit file lookup passed for both.",
+    "sha256": "30e4448964e8d563c7ba60477633a88a7d20cfaf5e866a9380b29da2f5683161"
+  }
+}

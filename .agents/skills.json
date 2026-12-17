@@ -1,0 +1,40 @@
+{
+  "entries": [
+    { "path": "tools/3d-pipeline/geometry-script/skills" },
+    { "path": "tools/gamedev-ecosystem/awesome-gamedev-agent-skills/skills/disciplines" },
+    {
+      "path": "tools/gamedev-ecosystem/awesome-gamedev-agent-skills/skills/web-engines",
+      "include_only": ["threejs-scene-setup", "threejs-materials-lighting"]
+    },
+    {
+      "path": "tools/gamedev-ecosystem/GameFactory-3A/agent_skills/engine_context",
+      "include_only": ["create-vfx-effects"]
+    },
+    {
+      "path": "tools/gamedev-ecosystem/GameFactory-3A/agent_skills/asset_qa/cg_video/game-cg-director"
+    },
+    {
+      "path": "tools/gamedev-ecosystem/GameFactory-3A/agent_skills/game_design"
+    },
+    {
+      "path": "tools/gamedev-ecosystem/scenario-labs-skills/skills/game-engines/unity",
+      "include_only": ["scenario-unity-expert"]
+    },
+    {
+      "path": "tools/gamedev-ecosystem/scenario-labs-skills/skills/game-engines/godot",
+      "include_only": ["scenario-godot-expert"]
+    },
+    {
+      "path": "tools/gamedev-ecosystem/scenario-labs-skills/skills/game-engines/unreal",
+      "include_only": ["scenario-unreal-expert"]
+    },
+    {
+      "path": "tools/gamedev-ecosystem/scenario-labs-skills/skills/game-engines/roblox",
+      "include_only": ["scenario-roblox-expert"]
+    },
+    {
+      "path": "tools/gamedev-ecosystem/scenario-labs-skills/skills/dcc/blender",
+      "include_only": ["scenario-blender-expert"]
+    }
+  ]
+}

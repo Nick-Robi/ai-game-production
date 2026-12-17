@@ -1,0 +1,10 @@
+{
+  "id": "root-hf-cache",
+  "kind": "python-call",
+  "match": "Path('/root/.cache/huggingface')",
+  "suffixes": [".py"],
+  "roots": ["."],
+  "message": "Use the configured Hugging Face cache or the current user's home directory.",
+  "good": "cache = Path.home() / '.cache' / 'huggingface'",
+  "bad": "cache = Path(\"/root/.cache/huggingface\")"
+}

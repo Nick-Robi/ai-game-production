@@ -1,0 +1,390 @@
+{
+  "schema_version": "1.0.0",
+  "source_reference": "https://x.com/0xKense1/status/2127142495716774245",
+  "quoted_guide_reference": "https://x.com/0xKense1/status/2118717647357395170",
+  "boundary_policy": {
+    "scope": "authoring_time_dcc_tooling_only",
+    "never_ship_in_game": true,
+    "rationale": "All 16 projects are offline DCC authoring, physics simulation, AI 3D reconstruction, MCP orchestration, static typing, rendering, or QA verification tools living strictly outside game/. Authoring-only GPL/Apache/MIT tools never ship into game/; generated/exported .glb/.fbx/.png art outputs are user-authored assets and must pass scripts/asset_pipeline.py, scripts/visual_pipeline.py, and scripts/rig_pipeline.py before entering game/."
+  },
+  "submodules_init_command": "git submodule update --init --depth 1",
+  "repositories": [
+    {
+      "id": "rust-blender-mcp",
+      "index": 1,
+      "category": "mcp_and_dev",
+      "upstream": "https://github.com/EL4CTEO/rust-blender-mcp",
+      "clone_mode": "npm_package",
+      "spdx_license": "Apache-2.0",
+      "commit": "ab9824e14a944b4db0b0cbb003fc7e310efe6ec8",
+      "skills": [
+        "3d-model-design",
+        "3d-rigging-animation"
+      ],
+      "blender_versions": "4.2+ / 5.2+ / 5.3 (verified live v0.5.0 via rust-blender-mcp doctor on Blender 5.2.3 LTS)",
+      "purpose": "Mainlined Option 1 primary Blender MCP server (21 typed tools + 200-op atomic undo batch, wireframe/clay/UV/face-orientation look diagnostics, API inspect, --exec guarded, 30x faster than Python bridges). Replaces removed mcp-for-blender and blender-mcp-server.",
+      "security_notes": "Root crate and extension manifest are Apache-2.0; Blender extension loads inside Blender's GPL-3.0-or-later bpy runtime (guarded as authoring-only, never shipped in game/). Install via npm i -g @el4cteo/rust-blender-mcp && rust-blender-mcp install.",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "rust-blender-mcp-bpy-extension",
+          "path_globs": [
+            "crates/server/extension/**",
+            "crates/bridge/**"
+          ],
+          "spdx_license": "Apache-2.0 (loaded in GPL-3.0-or-later bpy runtime)",
+          "risk_class": "copyleft_gpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "bmcp_bridge.dll"
+          ],
+          "safe_staging_rule": "Run rust-blender-mcp strictly as an offline authoring MCP bridge for Blender 5.2+/5.3; never copy extension or bridge binaries into game/."
+        }
+      ]
+    },
+    {
+      "id": "pixal3d.cpp",
+      "index": 16,
+      "category": "ai_3d_generation",
+      "upstream": "https://github.com/raven38/pixal3d.cpp",
+      "clone_mode": "external_binary",
+      "spdx_license": "MIT",
+      "commit": "142105033299568be2e889f55a4f36cef3723e7b",
+      "skills": [
+        "ai-pipeline-artist",
+        "3d-model-design",
+        "character-artist",
+        "environment-artist"
+      ],
+      "blender_versions": "Standalone C++/GGML CLI -> Blender 5.2+/5.3 retopo/UV/Cycles bake",
+      "purpose": "Mainlined Option 1 $0 worldwide-clean C++/GGML 3D generator running both 1-view TRELLIS.2-4B and 4-view canonical Pixal3D on 16 GB RTX 5080 (Vulkan/CUDA) or colab CLI Linux GPU burst, using MIT BiRefNet + MIT xatlas with ZERO NC nvdiffrast or BRIA RMBG 2.0. Always invoke with --webp off and run Blender Stage 6 Cycles baking (outputs baseColor + metallicRoughness only).",
+      "security_notes": "Code and weights are MIT except the Meta DINOv3 encoder (LICENSE.md Aug 2025): exported .glb/.png assets are not DINO Materials (no UI/700M MAU notice), but §1(b)(v) prohibits military/warfare and firearms/illegal weapons — author weapons via Blender Geometry Script or Option 3 on-hold paid APIs."
+    },
+    {
+      "id": "blender-mcp",
+      "index": 2,
+      "category": "mcp_and_dev",
+      "upstream": "https://github.com/bpy-dev/blender-mcp",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/blender-mcp",
+      "commit": "b207bcc9b5f129d49792cd3f620544d633c2808b",
+      "spdx_license": "GPL-3.0-or-later",
+      "skills": [
+        "3d-model-design",
+        "3d-rigging-animation"
+      ],
+      "blender_versions": "4.2+ / 5.2+ (verified MCP stdio handshake, 31 tools, and live execute_blender_code_for_cli on Blender 5.2.3 LTS)",
+      "purpose": "Enhanced Blender Lab MCP distribution with saved-file headless _for_cli tools (execute_blender_code_for_cli, get_local_render_as_image_for_cli, get_blendfile_summary_*_for_cli) and runtime Blender Python API signature/enum introspection.",
+      "security_notes": "Authoring-only GPL-3.0. Executes arbitrary Blender Python in fresh subprocesses (crash isolation, NOT an OS sandbox). Per upstream SECURITY.md, run strictly on disposable .blend copies in dedicated working dirs without secrets."
+    },
+    {
+      "id": "fake-bpy-module",
+      "index": 3,
+      "category": "mcp_and_dev",
+      "upstream": "https://github.com/nutti/fake-bpy-module",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/fake-bpy-module",
+      "commit": "eea267aaca080e05114e2b8158ae9831db274c52",
+      "spdx_license": "MIT",
+      "skills": [
+        "3d-model-design",
+        "3d-rigging-animation"
+      ],
+      "blender_versions": "2.80 - 5.x (PyPI fake-bpy-module-latest or custom generator)",
+      "purpose": "Complete typed bpy/bmesh/mathutils Python API stub generator for pyright/mypy static checking and IDE autocomplete before executing headless Blender scripts.",
+      "security_notes": "Pure Python MIT stub generator; zero binaries or unsafe checkpoints."
+    },
+    {
+      "id": "blender_vscode",
+      "index": 4,
+      "category": "mcp_and_dev",
+      "upstream": "https://github.com/JacquesLucke/blender_vscode",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/blender_vscode",
+      "commit": "d30e14bc6f13e61247ccc2bd89f1a0116b5cf8db",
+      "spdx_license": "MIT",
+      "skills": [
+        "3d-model-design",
+        "3d-rigging-animation"
+      ],
+      "blender_versions": "2.80 - 5.x",
+      "purpose": "VS Code extension (JacquesLucke.blender-development) for launching Blender, hot-reloading addons, and attaching debugpy breakpoints to modeling/rigging Python scripts.",
+      "security_notes": "MIT TypeScript + Python debugpy helper; developer workstation tool only."
+    },
+    {
+      "id": "geometry-script",
+      "index": 5,
+      "category": "nodes_as_python",
+      "upstream": "https://github.com/carson-katri/geometry-script",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/geometry-script",
+      "commit": "f6ce0ff59f0cd1f074a6022171c7c1fb8d8f7895",
+      "spdx_license": "GPL-3.0-or-later",
+      "skills": [
+        "3d-model-design"
+      ],
+      "blender_versions": "5.2+ (verified register + agent.run @tree build on Blender 5.2.3 LTS)",
+      "purpose": "Typed Python DSL for Blender 5.2+ Geometry Nodes (@tree), Shaders (@shader/@material/@world), and Compositor (@compositor) with compact agent.run() error reporting and bundled skills/geometry-script/SKILL.md.",
+      "security_notes": "Authoring-only GPL-3.0-or-later Blender 5.2+ extension; zero binaries or unsafe checkpoints."
+    },
+    {
+      "id": "NodeToPython",
+      "index": 6,
+      "category": "nodes_as_python",
+      "upstream": "https://github.com/BrendanParmer/NodeToPython",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/NodeToPython",
+      "commit": "8515dd0558f9838f225481a60e910bd18d5d2b75",
+      "spdx_license": "GPL-3.0-or-later",
+      "skills": [
+        "3d-model-design"
+      ],
+      "blender_versions": "4.2+ / 5.2+ (verified register/unregister on Blender 5.2.3 LTS)",
+      "purpose": "Converts artist-authored Blender Geometry Node, Shader, and Compositor node groups into clean reproducible Python scripts/add-ons.",
+      "security_notes": "Authoring-only GPL-3.0-or-later Blender extension; zero binaries or unsafe checkpoints."
+    },
+    {
+      "id": "GarmentCode",
+      "index": 7,
+      "category": "cloth_and_topology",
+      "upstream": "https://github.com/maria-korosteleva/GarmentCode",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/GarmentCode",
+      "commit": "d449629979028123a5c4dc9e732a2ec19b7fce31",
+      "spdx_license": "MIT",
+      "skills": [
+        "3d-model-design",
+        "3d-rigging-animation"
+      ],
+      "blender_versions": "Standalone Python / Warp simulator -> Blender retopo & rig",
+      "purpose": "Parametric sewing-pattern Python framework (pygarment) with cloth draping simulation for robes, capes, sleeves, and layered outfits prior to quad retopology and bone/spring-bone rigging.",
+      "security_notes": "Code is MIT. Caveats: (1) assets/bodies/*smpl*.obj mannequins are CC-BY-4.0 (authoring-only draping dummies — NEVER ship SMPL body meshes in game/); (2) pygarment/pattern/cairo_dlls/ bundles 85 Windows Cairo/GTK DLLs for local SVG-to-PNG pattern export; zero unsafe pickle checkpoints.",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "garmentcode-cairo-dlls-lgpl3",
+          "path_globs": [
+            "pygarment/pattern/cairo_dlls/**"
+          ],
+          "spdx_license": "LGPL-3.0-only",
+          "risk_class": "weak_copyleft_lgpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "libcairo-2.dll",
+            "libcairo-gobject-2.dll",
+            "cairosvg_LICENSE.txt",
+            "libGraphicsMagick++-12.dll"
+          ],
+          "safe_staging_rule": "Use GarmentCode strictly offline for pattern drafting/simulation; export only user-authored garment meshes/textures to game/ and never copy pygarment/pattern/cairo_dlls/ into game/."
+        },
+        {
+          "id": "garmentcode-smpl-bodies-ccby4",
+          "path_globs": [
+            "assets/bodies/*smpl*",
+            "assets/bodies/smpl_vert_segmentation.json"
+          ],
+          "spdx_license": "CC-BY-4.0",
+          "risk_class": "attribution_or_tpm",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "f_smpl_average_A40.obj",
+            "m_smpl_average_A40.obj",
+            "smpl_vert_segmentation.json"
+          ],
+          "safe_staging_rule": "Use SMPL average mannequins strictly as offline draping dummies; never ship SMPL body meshes or vertex segmentations in game/ (CC-BY-4.0 console TPM & SMPL licensing restrictions)."
+        }
+      ]
+    },
+    {
+      "id": "QRemeshify",
+      "index": 8,
+      "category": "cloth_and_topology",
+      "upstream": "https://github.com/ksami/QRemeshify",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/QRemeshify",
+      "commit": "e5e567958b34cfaed373a102bb7aa56454d642aa",
+      "spdx_license": "GPL-3.0-or-later",
+      "skills": [
+        "3d-model-design",
+        "3d-rigging-animation"
+      ],
+      "blender_versions": "4.2+ / 5.2+ (verified live headless bpy.ops.qremeshify.remesh() on Blender 5.2.3 LTS with v1.1.0 QuadWild DLLs: 320 tris -> 4,506 pure quads)",
+      "purpose": "Blender extension wrapping QuadWild Bi-MDF to produce clean deformation-ready quad topology guided by seams, sharp edges, material boundaries, and face sets.",
+      "security_notes": "Authoring-only GPL-3.0-or-later extension. Git source tree contains the Python extension wrapper + JSON configs; platform native QuadWild Bi-MDF libraries (lib_quadwild.dll + lib_quadpatches.dll on Windows, ignored by upstream .gitignore) are installed into QRemeshify/lib/ from official GitHub Releases (v1.1.0) or compiled locally."
+    },
+    {
+      "id": "TexTools-Blender",
+      "index": 9,
+      "category": "cloth_and_topology",
+      "upstream": "https://github.com/franMarz/TexTools-Blender",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/TexTools-Blender",
+      "commit": "89cb4cfe486de1643263b2e4d69d47c4ba3d886b",
+      "spdx_license": "GPL-3.0-or-later",
+      "skills": [
+        "3d-model-design"
+      ],
+      "blender_versions": "2.80 - 5.2+ (legacy bl_info addon; register/unregister verified on Blender 5.2.3 LTS — audit individual baking/UV operators before headless batch use)",
+      "purpose": "Blender UV layout (Rectify, Align, Sort, Texel Density) and multi-map texture baking (Normal, AO, Curvature, Color ID, Cavity) add-on.",
+      "security_notes": "Authoring-only GPL-3.0-or-later add-on; zero binaries or unsafe checkpoints."
+    },
+    {
+      "id": "BlenderProc",
+      "index": 10,
+      "category": "render_and_check",
+      "upstream": "https://github.com/DLR-RM/BlenderProc",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/BlenderProc",
+      "commit": "76bd8b82ee19489843578ff045298642197bf883",
+      "spdx_license": "GPL-3.0-only",
+      "skills": [
+        "3d-model-design",
+        "3d-rigging-animation"
+      ],
+      "blender_versions": "Pins Blender 4.2.1 by default (set USE_EXTERNAL_BPY_MODULE=1 or --custom-blender-path for external builds)",
+      "purpose": "Procedural Blender Python rendering pipeline outputting multi-view color, depth, surface normals, and instance/category segmentation masks for silhouette & look-dev verification.",
+      "security_notes": "Authoring-only GPL-3.0 pipeline; pair with Blender-Launcher-V2 if keeping Blender 4.2.1 alongside Blender 5.2.3 LTS."
+    },
+    {
+      "id": "opencv",
+      "index": 11,
+      "category": "render_and_check",
+      "upstream": "https://github.com/opencv/opencv",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/opencv",
+      "commit": "fb09057c677c554d9fae3add688076a540a9c17d",
+      "spdx_license": "Apache-2.0",
+      "skills": [
+        "3d-model-design",
+        "3d-rigging-animation"
+      ],
+      "blender_versions": "N/A (official C++ source submodule + optional Python wheel: pip install opencv-python-headless)",
+      "purpose": "Official OpenCV C++ computer vision repository for orthographic render silhouette mask vs concept drawing alignment, contour/morphological analysis, and IoU fit scoring.",
+      "studio_integration": "Cloned as a shallow Git submodule at tools/3d-pipeline/opencv (official OpenCV.org Apache-2.0 C++ repository) and paired with zero-dependency studio CLI scripts/visual_pipeline.py audit-silhouette (pure-stdlib PNG decoder, area-footprint aspect-preserving resampling, optional --fill-holes exterior flood-fill for closed line-art sheets, optional --align-bbox, and IoU/Dice/precision/recall). Install prebuilt Python bindings via `pip install opencv-python-headless` if custom cv2 contour/morphological filters are needed without a local CMake/C++ build.",
+      "security_notes": "Apache-2.0 permissive license; authoring-time QA/CV tooling only, strictly outside game/.",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "opencv-bundled-ffmpeg-lgpl",
+          "path_globs": [
+            "3rdparty/ffmpeg/**"
+          ],
+          "spdx_license": "LGPL-2.1-or-later",
+          "risk_class": "weak_copyleft_lgpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "opencv_videoio_ffmpeg*.dll",
+            "opencv_ffmpeg*.dll"
+          ],
+          "required_build_opt_out_flags": [
+            "WITH_FFMPEG=OFF",
+            "WITH_FFMPEG=NO"
+          ],
+          "cmake_detect_tokens": [
+            "find_package(OpenCV",
+            "add_subdirectory(",
+            "opencv"
+          ],
+          "safe_staging_rule": "Keep OpenCV strictly offline for CV/silhouette QA. If ever linking OpenCV into a shipped game binary, build with -DWITH_FFMPEG=OFF (or obtain LGPL dynamic-linking legal clearance for non-console targets)."
+        }
+      ]
+    },
+    {
+      "id": "Blender-Launcher-V2",
+      "index": 12,
+      "category": "render_and_check",
+      "upstream": "https://github.com/Victor-IX/Blender-Launcher-V2",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/Blender-Launcher-V2",
+      "commit": "c44e7f2be3f9809553aa5fb1a392f13e7ead3447",
+      "spdx_license": "GPL-3.0-only",
+      "skills": [
+        "3d-model-design",
+        "3d-rigging-animation"
+      ],
+      "blender_versions": "Manages all Blender builds (e.g., pin 5.2.3 LTS + 4.2.1 LTS side-by-side)",
+      "purpose": "Standalone PySide6 desktop build manager to pin exact Blender releases so modeling, geometry-script, BlenderProc, and rigging scripts stay reproducible across workstation updates.",
+      "security_notes": "Authoring-only GPL-3.0 workstation utility; contains Windows build/run helpers (run.ps1, scripts/*.bat)."
+    },
+    {
+      "id": "ac9_cloth_sim",
+      "index": 13,
+      "category": "cloth_and_topology",
+      "upstream": "https://github.com/openfashion-labs/ac9_cloth_sim",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/ac9_cloth_sim",
+      "commit": "4c832e5e519ce8a8360b56ac28d1bd776b5e2722",
+      "spdx_license": "GPL-3.0-or-later",
+      "skills": [
+        "3d-model-design",
+        "3d-rigging-animation"
+      ],
+      "blender_versions": "5.2+ (Windows x64 + NVIDIA GeForce RTX 20/30/40/50 series; verified v0.6.0-full extension with bundled newton-1.6.0 & warp_lang-1.17.0)",
+      "purpose": "OpenFashion AC9 Blender extension bridging 2D garment sewing patterns (BOM.xml, DXF, or UV-seamed meshes) and 3D avatar draping via NVIDIA Newton (VBD) + NVIDIA Warp on GPU prior to quad retopology and separate garment skeletoning.",
+      "security_notes": "Authoring-only GPL-3.0-or-later Blender extension (modified Newton files Apache-2.0, bundled avatar CC0-1.0); alpha UI/schema caveats apply, so export clean standalone meshes outside game/."
+    },
+    {
+      "id": "newton-blender",
+      "index": 14,
+      "category": "cloth_and_topology",
+      "upstream": "https://github.com/LUKE-hyungjin/newton-blender",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/newton-blender",
+      "commit": "0620ab67383a316f9a399e4318eac91dcf896494",
+      "spdx_license": "Apache-2.0",
+      "skills": [
+        "3d-model-design",
+        "3d-rigging-animation"
+      ],
+      "blender_versions": "4.2+ / 5.2+ (external CUDA/WSL2 worker for NVIDIA NeDO + Newton VBD; Metal via NeDO-Metal on macOS)",
+      "purpose": "Bridges NVIDIA NeDO (Neural Deformable Optimizer, zhojyu/nedo Apache-2.0) and NVIDIA Newton VBD into Blender via a non-destructive .pc2 Mesh Cache worker for intersection-free stacked multi-layer cloth draping.",
+      "security_notes": "Worker/solver wrappers are Apache-2.0 while addon/newton_blender/ is GPL-3.0-or-later; requires closed colliders and separate worker venv (triton-windows or WSL2 on Windows NVIDIA GPUs).",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "newton-blender-addon-gpl3",
+          "path_globs": [
+            "addon/newton_blender/**"
+          ],
+          "spdx_license": "GPL-3.0-or-later",
+          "risk_class": "copyleft_gpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "newton_blender.zip"
+          ],
+          "safe_staging_rule": "Use newton-blender strictly offline in Blender for garment draping; bake or export clean standalone retopologized meshes/textures to game/ and never copy addon/newton_blender/ into game/."
+        }
+      ]
+    },
+    {
+      "id": "ppf-contact-solver",
+      "index": 15,
+      "category": "cloth_and_topology",
+      "upstream": "https://github.com/st-tech/ppf-contact-solver",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/ppf-contact-solver",
+      "commit": "fbe75375701c756544745bf130d7ffac4b0c51c1",
+      "spdx_license": "Apache-2.0",
+      "skills": [
+        "3d-model-design",
+        "3d-rigging-animation"
+      ],
+      "blender_versions": "5.0+ / 5.2+ (official Blender add-on client + MCP server connecting to CUDA 12.8 / ROCm / Metal / CPU backend)",
+      "purpose": "ZOZO SIGGRAPH Asia 2024 GPU FEM penetration-free, strictly strain-limited contact solver for cloth shells, hair/braid rods, solids, and deformable armature colliders.",
+      "security_notes": "Core solver is Apache-2.0 while blender_addon/, examples/blender/, and addon_host_tests/ are GPL-3.0-or-later per upstream LICENSING.md; never bundle GPL Blender client scripts into game/.",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "ppf-contact-solver-blender-addon-gpl3",
+          "path_globs": [
+            "blender_addon/**",
+            "examples/blender/**",
+            "addon_host_tests/**"
+          ],
+          "spdx_license": "GPL-3.0-or-later",
+          "risk_class": "copyleft_gpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "ppf_contact_solver*.zip"
+          ],
+          "safe_staging_rule": "Run ppf-contact-solver strictly offline for cloth/hair-rod contact simulation and export only clean user-authored meshes to game/; never copy blender_addon/, examples/blender/, or addon_host_tests/ into game/."
+        }
+      ]
+    }
+  ]
+}

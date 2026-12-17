@@ -1,0 +1,19 @@
+{
+  "root_cause": "Windows launch resolved the default workspace from the user profile, placing new games and recovery data on the system drive.",
+  "prevention": "Resolve the Windows start location beside the studio checkout. Exercise the real CMD entry point from a different directory with a separate user profile and check its persisted workspace.",
+  "scope": "Searched the launcher, command wrapper, tests and documentation for the Games default and workspace creation. One default selection site, with explicit paths, existing workspaces and non-Windows defaults preserved.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/new_game.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_new_game.py",
+    "command": "python -B -m unittest scripts.test_new_game.LaunchTests.test_double_click_with_cmd_shim",
+    "failure": "No workspace was found beside the studio. The CMD launcher created it in the user profile Games directory.",
+    "success": "The CMD test found one launch record and a matching game folder beside the studio. Explicit launch path test passed.",
+    "mutation": "Restored the old home-based default in an isolated copy. The test failed with 0 != 1 and passed after restoring the new selection.",
+    "sha256": "170f3804fd909a822f7a7068b200799c94b2d138b6cc9fd776dda1bd6cedb56b"
+  }
+}

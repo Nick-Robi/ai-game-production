@@ -1,0 +1,13 @@
+repos:
+  - repo: local
+    hooks:
+      - id: anti-slop-lint
+        name: Anti-Slop, Zero-Narration-Comment & Layer Guard
+        entry: python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json
+        language: system
+        pass_filenames: true
+      - id: comment-rules
+        name: Code Comment Rules (Strict)
+        entry: node scripts/comment_rules.ts --strict --staged
+        language: system
+        pass_filenames: false
