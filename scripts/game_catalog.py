@@ -10,8 +10,8 @@ from zipfile import ZipFile
 
 
 MODULES = (
-    "__init__", "studio_orchestrator", "game_knowledge", "mobile_audit_helpers", "contract_reader", "repository_discovery",
-    "repository_frontmatter", "grading_rubric", "model_efficiency", "colab_compute_guards",
+    "__init__", "studio_orchestrator", "skill_routing", "game_knowledge", "mobile_audit_helpers", "contract_reader",
+    "repository_discovery", "repository_frontmatter", "grading_rubric", "model_efficiency", "colab_compute_guards",
     "option1_3d_guards", "ue58_guards", "character_retopo_guards",
 )
 

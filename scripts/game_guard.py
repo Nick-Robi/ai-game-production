@@ -138,12 +138,15 @@ def check_install(root: Path, setup: bool = False) -> None:
             path = root / name
             if not path.is_file() or path.resolve() != path or digest(path) != expected:
                 raise ValueError(f"Missing or changed inheritance file {name}")
-    for role in roles:
+    available_skills = skills if setup else (skills | {p.parent.name for p in root.glob(".agents/skills/*/SKILL.md")})
+    active_roles = roles if setup else (roles | {p.stem for p in root.glob(".gemini/agents/*.md")})
+    for role in sorted(active_roles):
         text = (root / f".gemini/agents/{role}.md").read_text(encoding="utf-8")
         dependencies = re.findall(r"^  - ([a-z0-9-]+)$", text.split("skills:\n", 1)[1].split("tools:", 1)[0], re.M)
-        if role.replace("_", "-") not in dependencies or set(dependencies) - skills:
+        missing_primary = role in roles and role.replace("_", "-") not in dependencies
+        if missing_primary or (not setup and not dependencies) or (set(dependencies) - available_skills):
             raise ValueError(f"Unresolved skills for {role}")
-    for skill in skills:
+    for skill in available_skills:
         if not (root / ".agents/skills" / skill / "SKILL.md").is_file():
             raise ValueError(f"Missing skill {skill}")
     config = read(root, ".rehab-lint.json")

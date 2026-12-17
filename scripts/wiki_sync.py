@@ -41,7 +41,7 @@ SKILL_PATH_RE = re.compile(r"\.agents/skills/([a-z0-9-]+)/SKILL\.md")
 SCRIPT_FALLBACK_PURPOSE = {
     "check_repository.py": "Validate repository structure, agent/skill/roster parity, wiki indexes, CLI references, and studio governance invariants.",
 }
-LIBRARY_MODULES = frozenset({"asset_kit_retarget.py", "blender_character_worker.py", "character_face_wrap.py", "character_mesh_segment.py", "character_retopo_guards.py", "colab_compute_guards.py", "contract_reader.py", "mobile_audit_helpers.py", "option1_3d_guards.py", "reference_image_audit.py", "repository_discovery.py", "repository_frontmatter.py", "ue58_guards.py"})
+LIBRARY_MODULES = frozenset({"asset_kit_retarget.py", "blender_character_worker.py", "character_face_wrap.py", "character_mesh_segment.py", "character_retopo_guards.py", "colab_compute_guards.py", "contract_reader.py", "mobile_audit_helpers.py", "option1_3d_guards.py", "reference_image_audit.py", "repository_discovery.py", "repository_frontmatter.py", "skill_routing.py", "ue58_guards.py"})
 GITLAB_RESERVED_KEYS = frozenset({"variables", "workflow", "stages", "default", "include", "image", "services", "cache", "before_script", "after_script"})
 
 

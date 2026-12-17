@@ -3,7 +3,7 @@
 One-page lookup for **every way to invoke the studio**: Gemini CLI slash commands, `@agent` calls, skill loads, deterministic `scripts/` CLI subcommands, Node tooling, and CI entry points, each with its intended purpose.
 
 <!-- BEGIN GENERATED:counts -->
-**4** slash commands · **43** agent calls · **161** CLI commands · **75** skills
+**4** slash commands · **43** agent calls · **162** CLI commands · **75** skills
 <!-- END GENERATED:counts -->
 
 > **Keep it current:** the tables marked *generated* are rebuilt from `.gemini/commands/*.toml`, `.gemini/agents/*.md` frontmatter, `.agents/skills/*/SKILL.md` frontmatter, every script's argparse `help=` text, and the CI files by `python scripts/wiki_sync.py index`. CI fails on drift (`python scripts/wiki_sync.py index --check`), so edit the sources, not the generated rows. The hand-written sections (*Quick Intent Lookup*, *How Calls Work*, *Node Tooling*) are edited here directly.
@@ -12,14 +12,15 @@ One-page lookup for **every way to invoke the studio**: Gemini CLI slash command
 
 | I want to… | Call | Why this one |
 |---|---|---|
-| Start any request or find out who owns it | `/orchestrate` · `python scripts/studio_orchestrator.py route --prompt "<task>" --format markdown` | First-call triage: effort tier, owning specialists, waves, and tripwires. |
+| Start any request or find out who owns it | `/orchestrate` · `python scripts/studio_orchestrator.py route --prompt "<task>" --format markdown` | First-call triage: effort tier, skill-matched owning specialists, waves, and tripwires. |
+| Resolve specific skill(s) or task query to owning agent(s) | `python scripts/studio_orchestrator.py route-skill --skill <name(s)>` · `--query "<task>"` | Maps skills across Gemini/Claude/OpenAI, `/swarm`, `/boost`, and workflows to their bound owner(s) and `check-wave`. |
 | Do something no existing skill covers | `/skill-scout` · `python scripts/skill_scout.py discover "<keywords>"` | Checks local coverage first, then searches skills.sh with registry audits. |
 | Vet an external skill before reading or importing it | `python scripts/skill_scout.py inspect <owner/repo/skill>` | Quarantined fetch with license, static-safety, audit, and 7-day cooldown gates. |
 | Import a vetted external skill permanently | `python scripts/skill_scout.py vendor <owner/repo/skill> --commit <sha>` then `--apply` | Pinned copy with `NOTICE.md`; dry run by default, owner approval required. |
 | Lock vision, pillars, scope cuts, or a milestone Go/Hold/Kill | `@game_director` | Creative and stage-gate authority. |
 | Check agents, skills, models, MCPs, CI pins, and submodules for updates | `/studio-updates` · `python scripts/studio_curator.py check --online --format markdown` | Read-first freshness audit with P0–P3 triage and upgrade lanes. |
 | Run several agents in parallel without write collisions | `python scripts/studio_orchestrator.py check-wave --roles <r1,r2,...>` | Detects overlapping `write_globs` and computes conflict-free waves. |
-| Write a delegation prompt for a specialist | `python scripts/studio_orchestrator.py build-brief --role <role_id> --objective "<goal>"` | 7-part empirical brief with model, constraints, and reviewer. |
+| Write a delegation prompt for a specialist | `python scripts/studio_orchestrator.py build-brief --role <role_id> --objective "<goal>" --skills <s1,s2>` | 7-part empirical brief with model, activated skills, cross-harness tools, constraints, and reviewer. |
 | Accept or reject a specialist's handoff | `python scripts/studio_orchestrator.py validate-handoff <handoff.json> --require-pass` | Default-FAIL JSON handoff validation. |
 | See which model a role will run on | `python scripts/model_efficiency.py resolve --role <role_id>` | Resolves adaptive Gemini-first capability-tier routing and autonomous cross-family options. |
 | Grade an asset, UI, code, or spec critically | `python scripts/grading_rubric.py evaluate <grade.json>` | Market-calibrated 0–10 grading with `<3.0` critical caps and `<5.0` mandatory `DISCARD`. |
@@ -43,8 +44,8 @@ One-page lookup for **every way to invoke the studio**: Gemini CLI slash command
 | Call style | Syntax | What happens |
 |---|---|---|
 | **Slash command** | `/<command> [args]` in Gemini CLI | Loads the prompt in `.gemini/commands/<command>.toml`, which names the acting agent and the skills it loads. |
-| **Agent call** | `@<role_id>`, `invoke_subagent`, or `delegate_task` | Loads `.gemini/agents/<role_id>.md` (`model: inherit`, `capability_tier`, `thinking_level`, tools, `write_globs`) plus its primary skill. |
-| **Skill load** | Declared in an agent's YAML `skills:` list | Progressive disclosure: the agent reads `.agents/skills/<skill>/SKILL.md` only when the task needs it. Skills are never invoked standalone; call an agent or slash command that loads them. |
+| **Agent call** | `@<role_id>`, `invoke_subagent`, `delegate_task`, `/swarm`, `/boost`, or `run_workflow` | Resolves needed skills to owning specialist(s) first via `route`/`route-skill`, then loads `.gemini/agents/<role_id>.md` (`model: inherit`) and activated skills across Gemini, Claude, or OpenAI. |
+| **Skill load** | Declared in an agent's YAML `skills:` list (and resolved via `route-skill`) | Skills belong to bound agents so orchestrators/swarms/boosts delegate skill-matched jobs to owning agents and load `.agents/skills/<skill>/SKILL.md` on demand. |
 | **Deterministic CLI** | `python scripts/<script>.py <subcommand> [flags]` | Zero-dependency Python 3.12+ tools that produce raw evidence for handoffs. Run any with `--help` for flags. |
 | **Adaptive routing** | `gemini_first_adaptive` (default) | Defaults to available Google/Gemini models; head agents/orchestrators may autonomously select cross-family models (`claude`, `openai`, `xai`) at delegation boundaries unless `"gemini only"` is requested. |
 
@@ -332,6 +333,7 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/studio_curator.py check-repos` | Audit all linked repos in tools/*/manifest.json and .gitmodules |
 | `python scripts/studio_curator.py briefing` | Generate a ready-to-invoke @studio_curator dispatch packet with raw audit evidence |
 | `python scripts/studio_orchestrator.py route` | Route a user prompt to owning studio specialists, effort tier, waves, and tripwires. |
+| `python scripts/studio_orchestrator.py route-skill` | Resolve specific skill(s) or a task query to owning studio agent(s), waves, and multi-provider dispatch hints. |
 | `python scripts/studio_orchestrator.py check-wave` | Check write_globs overlaps and compute conflict-free execution waves. |
 | `python scripts/studio_orchestrator.py build-brief` | Generate a 7-part empirical delegation brief for a target studio role. |
 | `python scripts/studio_orchestrator.py validate-handoff` | Validate a Default-FAIL typed JSON handoff payload. |

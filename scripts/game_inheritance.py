@@ -27,7 +27,8 @@ KIT_FILES = {
 GUIDE = """
 ## Studio delegation
 Read PRODUCTION.md before work. M0 remains open until all discovery gates have owner approval.
-Start with production_orchestrator and .agents/skills/production-orchestrator/SKILL.md.
+Start with production_orchestrator and .agents/skills/production-orchestrator/SKILL.md across Gemini, Claude, OpenAI, swarms, and boosts.
+Route skill-matched work to the exact owning specialist via route/route-skill/build-brief; preserve model: inherit and independent review.
 Route creative decisions to game_director. Assign one writer per contract and an independent reviewer.
 Only production_orchestrator or qa_lead may grade, using studio/done_contract.json and Default-FAIL evidence.
 Load selected .gemini/agents profiles and .agents/skills on demand. Follow .agents/rules/code-comments.md.

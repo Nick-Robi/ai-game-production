@@ -67,10 +67,11 @@ Preparation returns HOLD and the submission digest. The assigned reviewer inspec
 | [`scripts/repository_frontmatter.py`](../scripts/repository_frontmatter.py) | Python 3.12+ *(library)* | 0 | 0 | 1 | [`scripts/test_check_repository.py`](../scripts/test_check_repository.py) |
 | [`scripts/rig_pipeline.py`](../scripts/rig_pipeline.py) | Python 3.12+ | 2 | 0 | 5 | [`scripts/test_rig_pipeline.py`](../scripts/test_rig_pipeline.py) |
 | [`scripts/shader_vfx_pipeline.py`](../scripts/shader_vfx_pipeline.py) | Python 3.12+ | 6 | 0 | 10 | [`scripts/test_shader_vfx_pipeline.py`](../scripts/test_shader_vfx_pipeline.py) |
+| [`scripts/skill_routing.py`](../scripts/skill_routing.py) | Python 3.12+ *(library)* | 0 | 0 | 7 | [`scripts/test_skill_routing.py`](../scripts/test_skill_routing.py) |
 | [`scripts/skill_scout.py`](../scripts/skill_scout.py) | Python 3.12+ | 4 | 0 | 25 | [`scripts/test_skill_scout.py`](../scripts/test_skill_scout.py) |
 | [`scripts/studio_benchmark.py`](../scripts/studio_benchmark.py) | Python 3.12+ | 0 | 2 | 17 | [`scripts/test_studio_benchmark.py`](../scripts/test_studio_benchmark.py) |
 | [`scripts/studio_curator.py`](../scripts/studio_curator.py) | Python 3.12+ | 5 | 0 | 21 | [`scripts/test_studio_curator.py`](../scripts/test_studio_curator.py) |
-| [`scripts/studio_orchestrator.py`](../scripts/studio_orchestrator.py) | Python 3.12+ | 8 | 1 | 24 | [`scripts/test_studio_orchestrator.py`](../scripts/test_studio_orchestrator.py) |
+| [`scripts/studio_orchestrator.py`](../scripts/studio_orchestrator.py) | Python 3.12+ | 9 | 1 | 24 | [`scripts/test_studio_orchestrator.py`](../scripts/test_studio_orchestrator.py) · [`scripts/test_skill_routing.py`](../scripts/test_skill_routing.py) |
 | [`scripts/telemetry_pipeline.py`](../scripts/telemetry_pipeline.py) | Python 3.12+ | 7 | 2 | 26 | [`scripts/test_telemetry_pipeline.py`](../scripts/test_telemetry_pipeline.py) |
 | [`scripts/ue58_guards.py`](../scripts/ue58_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_ue58_guards.py`](../scripts/test_ue58_guards.py) |
 | [`scripts/visual_pipeline.py`](../scripts/visual_pipeline.py) | Python 3.12+ | 10 | 1 | 20 | [`scripts/test_visual_pipeline.py`](../scripts/test_visual_pipeline.py) |
@@ -369,6 +370,12 @@ Shared modules: `scripts/repository_discovery.py` extracts CLI specifications fr
 - **Public Functions**: `parse_structured_frontmatter()`, `build_rigged_glb()`, `build_solid_png()`, `build_ppm()`, `build_wav_sine()`, `build_elf64_so()`, `build_sfnt_name_font()`, `build_cube_lut()`, `evaluate_d1()`, `evaluate_d2()`, `evaluate_d3()`, `evaluate_d4()`, `evaluate_d5()`, `run_benchmark()`, `format_human_scorecard()`, `build_parser()`, `main()`
 - **CLI Flags**: `--help`, `--json`, `--min-score`, `--output`, `--root`, `--strict`, `-h`
 
+## `scripts/skill_routing.py`
+
+- **File**: [`scripts/skill_routing.py`](../scripts/skill_routing.py) · **Tests**: [`scripts/test_skill_routing.py`](../scripts/test_skill_routing.py)
+- **Purpose**: Dynamic disk/catalog skill scanner (`local_skill`, `.agents/skills.json`, and `toolkit_catalog.json`), negative-clause (`Not for ...`) stripper, skill-to-owning-agent matcher, conflict-free wave planner integration, and multi-provider (`Gemini` / `Claude` / `OpenAI` / `/swarm` / `/boost` / `run_workflow`) dispatch brief resolver.
+- **Public Functions**: `strip_negative_clauses()`, `load_skill_index()`, `match_skills_for_prompt()`, `cross_harness_tool_map()`, `resolve_skill_owners()`, `resolve_brief_skills()`, `format_route_skill_markdown()`
+
 ## `scripts/skill_scout.py`
 
 - **File**: [`scripts/skill_scout.py`](../scripts/skill_scout.py) · **Tests**: [`scripts/test_skill_scout.py`](../scripts/test_skill_scout.py) · **Skill**: [`skill-scout`](../.agents/skills/skill-scout/SKILL.md)
@@ -397,7 +404,7 @@ Shared modules: `scripts/repository_discovery.py` extracts CLI specifications fr
 
 ## `scripts/studio_orchestrator.py`
 
-- **File**: [`scripts/studio_orchestrator.py`](../scripts/studio_orchestrator.py) · **Tests**: [`scripts/test_studio_orchestrator.py`](../scripts/test_studio_orchestrator.py)
+- **File**: [`scripts/studio_orchestrator.py`](../scripts/studio_orchestrator.py) · **Tests**: [`scripts/test_studio_orchestrator.py`](../scripts/test_studio_orchestrator.py) · [`scripts/test_skill_routing.py`](../scripts/test_skill_routing.py)
 - **Public Classes**: `AgentRecord`
 - **Public Functions**: `pod_for_role()`, `parse_roster_reviewers()`, `load_studio_agents()`, `globs_overlap()`, `find_write_conflicts()`, `schedule_wave()`, `load_toolkit_catalog()`, `select_toolkit_on_demand()`, `route_prompt()`, `build_delegation_brief()`, `validate_handoff_payload()`, `audit_studio_roster()`, `build_capability_map()`, `audit_pipelines()`, `route_pipeline()`, `format_capability_map_markdown()`, `format_audit_pipelines_markdown()`, `format_route_pipeline_markdown()`, `format_route_markdown()`, `format_wave_markdown()`, `format_brief_markdown()`, `format_audit_markdown()`, `build_parser()`, `main()`
 
@@ -405,11 +412,12 @@ Shared modules: `scripts/repository_discovery.py` extracts CLI specifications fr
 |---|---|
 | `audit-pipelines` | `--format`, `--project-root`, `--strict` |
 | `audit-roster` | `--format`, `--project-root` |
-| `build-brief` | `--allow-any-model`, `--commit-sha`, `--done-node`, `--effort-tier`, `--engine`, `--extra-constraints`, `--format`, `--objective`, `--project-root`, `--reviewer`, `--role` |
+| `build-brief` | `--allow-any-model`, `--commit-sha`, `--done-node`, `--effort-tier`, `--engine`, `--extra-constraints`, `--format`, `--locked-assets`, `--objective`, `--project-root`, `--reviewer`, `--role`, `--skills` |
 | `capability-map` | `--all`, `--format`, `--global-skills-dir`, `--include-global`, `--project-root`, `--verbose` |
 | `check-wave` | `--fail-on-conflict`, `--format`, `--project-root`, `--roles` |
-| `route` | `--allow-any-model`, `--engine`, `--format`, `--max-roles`, `--milestone`, `--project-root`, `--prompt`, `--prompt-file` |
+| `route` | `--allow-any-model`, `--engine`, `--format`, `--max-roles`, `--milestone`, `--project-root`, `--prompt`, `--prompt-file`, `--skills` |
 | `route-pipeline` | `--format`, `--pipeline`, `--project-root` |
+| `route-skill` | `--engine`, `--format`, `--project-root`, `--query`, `--skill` |
 | `validate-handoff` | `--allow-single-family`, `--expected-reviewer-model`, `--format`, `--pass-threshold`, `--project-root`, `--require-done-node`, `--require-grading`, `--require-pass` |
 
 ## `scripts/telemetry_pipeline.py`
