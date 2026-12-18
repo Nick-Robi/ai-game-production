@@ -13,7 +13,9 @@ permissions:
   contents: read
 jobs:
   verify-changes:
-    runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '"ubuntu-slim"') }}
+    # The owner runs this job locally with `python scripts/ci_local.py`; GitHub runs it for everyone else.
+    if: github.actor != github.repository_owner || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

@@ -154,6 +154,12 @@ Shared modules: `scripts/repository_discovery.py` extracts CLI specifications fr
 - **File**: [`scripts/check_repository.py`](../scripts/check_repository.py) · **Tests**: [`scripts/test_check_repository.py`](../scripts/test_check_repository.py)
 - **Public Functions**: `strip_fenced_code()`, `has_unrendered_template()`, `parse_markdown_sections_detailed()`, `parse_markdown_sections()`, `parse_frontmatter()`, `roster_entries()`, `validate_versions()`, `validate_3d_pipeline_manifest()`, `validate_gamedev_ecosystem_manifest()`, `validate_settings_json()`, `validate_commands_toml()`, `validate_model_catalog()`, `validate_wiki_docs()`, `validate()`
 
+## `scripts/ci_local.py`
+
+Runs the pull-request CI jobs from `.github/workflows` on the local machine by reading the workflow files directly, so local runs match GitHub. GitHub skips these jobs for the repository owner, who runs them here instead (Linux jobs from Linux/WSL/macOS, Windows jobs from PowerShell). Usage: `python scripts/ci_local.py [--list] [--job ID] [--base BRANCH] [--keep-going]`.
+
+Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
+
 ## `scripts/colab_compute_guards.py`
 
 - **File**: [`scripts/colab_compute_guards.py`](../scripts/colab_compute_guards.py) · **Tests**: [`scripts/test_studio_orchestrator.py`](../scripts/test_studio_orchestrator.py) · **Rule**: [`.agents/rules/colab-blackwell-compute.md`](../.agents/rules/colab-blackwell-compute.md)

@@ -3,7 +3,7 @@
 One-page lookup for **every way to invoke the studio**: Gemini CLI slash commands, `@agent` calls, skill loads, deterministic `scripts/` CLI subcommands, Node tooling, and CI entry points, each with its intended purpose.
 
 <!-- BEGIN GENERATED:counts -->
-**4** slash commands · **43** agent calls · **162** CLI commands · **75** skills
+**4** slash commands · **43** agent calls · **163** CLI commands · **75** skills
 <!-- END GENERATED:counts -->
 
 > **Keep it current:** the tables marked *generated* are rebuilt from `.gemini/commands/*.toml`, `.gemini/agents/*.md` frontmatter, `.agents/skills/*/SKILL.md` frontmatter, every script's argparse `help=` text, and the CI files by `python scripts/wiki_sync.py index`. CI fails on drift (`python scripts/wiki_sync.py index --check`), so edit the sources, not the generated rows. The hand-written sections (*Quick Intent Lookup*, *How Calls Work*, *Node Tooling*) are edited here directly.
@@ -240,6 +240,7 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/character_retopo_pipeline.py remap-uv1` | Non-destructively write TEXCOORD_1 via Thin-Plate Spline while keeping POSITION and TEXCOORD_0 byte-identical. |
 | `python scripts/character_retopo_pipeline.py audit` | Audit an existing GLB and optional model/weight list for commercial license and engine compatibility. |
 | `python scripts/check_repository.py` | Validate repository structure, agent/skill/roster parity, wiki indexes, CLI references, and studio governance invariants. |
+| `python scripts/ci_local.py` |  |
 | `python scripts/done_contract.py validate` | Validate the done tree schema, ownership, tree shape, docs sync, and headings. |
 | `python scripts/done_contract.py evaluate` | Grade a node (default: product root) with the recursive done formula. |
 | `python scripts/done_contract.py show` | Print one node's What Done Means, criteria, and ancestry. |
