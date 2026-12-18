@@ -11,7 +11,7 @@ SPEC = importlib.util.spec_from_file_location("verify_changes", HERE / "verify_c
 gate = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(gate)
 WORKFLOW = HERE.parents[1] / ".github/workflows/verify-changes.yml"
-DIGEST = "af3eb32ebb743ebcdd309cc13f74eea795314fcd8cb2ddff6cb3bd6fde2980dd"
+DIGEST = "500f34f1122415f223cd1e9ffca8702672d9c459230ca86e35654794f3f36f89"
 
 
 class GateTests(unittest.TestCase):

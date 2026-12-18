@@ -15,7 +15,7 @@ permissions:
 jobs:
   verify-model-efficiency:
     name: Model Efficiency, Freshness & Token Budget Gate
-    runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '"ubuntu-slim"') }}
+    runs-on: ubuntu-slim
     steps:
       - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
