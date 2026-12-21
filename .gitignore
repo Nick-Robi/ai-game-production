@@ -41,3 +41,5 @@ dist/
 .unslop-anything/
 .gemini/available_models.json
 *.ulf
+.spannercg/
+.spannercg-*/
