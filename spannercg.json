@@ -3,6 +3,8 @@
     ".agents/skills/**",
     ".archive/**",
     "artifacts/**",
+    "tools/3d-pipeline/**",
+    "tools/gamedev-ecosystem/**",
     "tools/rehab/**",
     "wiki/**"
   ]
