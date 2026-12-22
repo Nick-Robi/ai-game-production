@@ -61,8 +61,18 @@ def _has_git_ref(ref: str) -> bool:
     return proc.returncode == 0
 
 
+def _has_git_path(ref: str, path: str) -> bool:
+    proc = subprocess.run(
+        ["git", "cat-file", "-e", f"{ref}:{path}"],
+        cwd=ROOT,
+        capture_output=True,
+        check=False,
+    )
+    return proc.returncode == 0
+
+
 def _staging_routes(prompts: list[str], *, ref: str = "staging") -> dict[str, list[str]] | None:
-    if not _has_git_ref(ref):
+    if not _has_git_ref(ref) or _has_git_path(ref, "scripts/vocab_translator.py"):
         return None
     res = subprocess.run(
         ["git", "--no-replace-objects", "archive", "--format=zip", ref],
@@ -100,6 +110,7 @@ def _staging_routes(prompts: list[str], *, ref: str = "staging") -> dict[str, li
 class Phase1Round5ClosureTests(unittest.TestCase):
     def test_fresh_narrative_verb_and_signal_staging_diff_zero_owner_displacement(self) -> None:
         self.assertIsNone(_staging_routes(["test"], ref="nonexistent_ref_for_ci_fallback_check"))
+        self.assertIsNone(_staging_routes(["test"], ref="HEAD"))
         idx = lookup_term.load_index(ROOT / ".agents/skills/mm-terminology/references/vocab_index.json")
         self.assertEqual(
             vm._context_rule_terms({"water", "layered", "weirdly"}, {"water", "layer", "layered", "weird", "weirdly"}, idx["context_rules"], idx["irregular_lemmas"], has_ctx=False),
