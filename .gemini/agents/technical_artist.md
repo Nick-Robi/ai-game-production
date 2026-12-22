@@ -12,6 +12,7 @@ skills:
   - gamedev-toolkit-router
   - glsl-shader-toolkit
   - 3d-model-design
+  - ai-asset-benchmarking
   - hd2d-world-builder
   - web-threejs-vite-game
   - deep-research

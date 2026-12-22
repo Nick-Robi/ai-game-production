@@ -16,6 +16,7 @@ skills:
   - deep-research
   - webapp-testing
   - mcp-builder
+  - mcp-reliability-engineer
   - godot-gdscript-headless-testing
   - unity-build-pipeline
   - unreal-packaging

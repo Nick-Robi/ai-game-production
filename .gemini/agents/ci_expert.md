@@ -14,6 +14,7 @@ skills:
   - godot-export
   - unity-build-pipeline
   - unreal-packaging
+  - mcp-reliability-engineer
 tools:
   - read_file
   - edit_file

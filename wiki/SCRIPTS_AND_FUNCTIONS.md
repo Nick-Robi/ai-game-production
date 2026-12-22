@@ -39,6 +39,8 @@ Preparation returns HOLD and the submission digest. The assigned reviewer inspec
 
 | Script | Language | CLI Subcommands | Public Classes | Public Functions | Companion Test Suite |
 |---|---|---:|---:|---:|---|
+| [`scripts/ai_asset_benchmark.py`](../scripts/ai_asset_benchmark.py) | Python 3.12+ | 3 | 0 | 6 | [`scripts/test_ai_asset_benchmark.py`](../scripts/test_ai_asset_benchmark.py) |
+| [`scripts/ai_asset_metrics.py`](../scripts/ai_asset_metrics.py) | Python 3.12+ *(library)* | 0 | 0 | 11 | [`scripts/test_ai_asset_benchmark.py`](../scripts/test_ai_asset_benchmark.py) |
 | [`scripts/asset_kit_retarget.py`](../scripts/asset_kit_retarget.py) | Python 3.12+ *(library)* | 0 | 0 | 8 | [`scripts/test_asset_pipeline.py`](../scripts/test_asset_pipeline.py) |
 | [`scripts/asset_pipeline.py`](../scripts/asset_pipeline.py) | Python 3.12+ | 13 | 2 | 48 | [`scripts/test_asset_pipeline.py`](../scripts/test_asset_pipeline.py) |
 | [`scripts/blender_character_worker.py`](../scripts/blender_character_worker.py) | Python 3.12+ *(library / bpy)* | 0 | 0 | 6 | [`scripts/test_character_retopo_pipeline.py`](../scripts/test_character_retopo_pipeline.py) |
@@ -60,6 +62,8 @@ Preparation returns HOLD and the submission digest. The assigned reviewer inspec
 | [`scripts/game_bootstrap.py`](../scripts/game_bootstrap.py) | Python 3.12+ | 3 | 0 | 5 | [`scripts/test_game_bootstrap.py`](../scripts/test_game_bootstrap.py) |
 | [`scripts/grading_rubric.py`](../scripts/grading_rubric.py) | Python 3.12+ | 4 | 0 | 9 | [`scripts/test_grading_rubric.py`](../scripts/test_grading_rubric.py) |
 | [`scripts/hunyuan3d_pipeline.py`](../scripts/hunyuan3d_pipeline.py) | Python 3.12+ | 8 | 0 | 10 | [`scripts/test_hunyuan3d_pipeline.py`](../scripts/test_hunyuan3d_pipeline.py) |
+| [`scripts/mcp_fixtures.py`](../scripts/mcp_fixtures.py) | Python 3.12+ *(library)* | 0 | 0 | 5 | [`scripts/test_mcp_reliability.py`](../scripts/test_mcp_reliability.py) |
+| [`scripts/mcp_reliability.py`](../scripts/mcp_reliability.py) | Python 3.12+ | 4 | 0 | 7 | [`scripts/test_mcp_reliability.py`](../scripts/test_mcp_reliability.py) |
 | [`scripts/migrate_garments_to_base.py`](../scripts/migrate_garments_to_base.py) | Python 3.12+ | 1 | 0 | 5 | [`scripts/test_modular_garment_and_migration.py`](../scripts/test_modular_garment_and_migration.py) |
 | [`scripts/mobile_audit_helpers.py`](../scripts/mobile_audit_helpers.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_mobile_release_pipeline.py`](../scripts/test_mobile_release_pipeline.py) |
 | [`scripts/mobile_release_pipeline.py`](../scripts/mobile_release_pipeline.py) | Python 3.12+ | 6 | 0 | 5 | [`scripts/test_mobile_release_pipeline.py`](../scripts/test_mobile_release_pipeline.py) |
@@ -90,6 +94,7 @@ Preparation returns HOLD and the submission digest. The assigned reviewer inspec
 | [`scripts/studio_orchestrator.py`](../scripts/studio_orchestrator.py) | Python 3.12+ | 10 | 1 | 24 | [`scripts/test_studio_orchestrator.py`](../scripts/test_studio_orchestrator.py) · [`scripts/test_skill_routing.py`](../scripts/test_skill_routing.py) |
 | [`scripts/sync_terminology.py`](../scripts/sync_terminology.py) | Python 3.12+ | 0 | 0 | 5 | [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) · [`scripts/test_phase1_r3_fixes.py`](../scripts/test_phase1_r3_fixes.py) · [`scripts/test_phase1_r4_precision.py`](../scripts/test_phase1_r4_precision.py) · [`scripts/test_phase1_r5_closure.py`](../scripts/test_phase1_r5_closure.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) |
 | [`scripts/telemetry_pipeline.py`](../scripts/telemetry_pipeline.py) | Python 3.12+ | 7 | 2 | 26 | [`scripts/test_telemetry_pipeline.py`](../scripts/test_telemetry_pipeline.py) |
+| [`scripts/transitive_license_audit.py`](../scripts/transitive_license_audit.py) | Python 3.12+ | 2 | 0 | 4 | [`scripts/test_transitive_license_audit.py`](../scripts/test_transitive_license_audit.py) |
 | [`scripts/ue58_guards.py`](../scripts/ue58_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_ue58_guards.py`](../scripts/test_ue58_guards.py) |
 | [`scripts/ue_version_guards.py`](../scripts/ue_version_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 3 | [`scripts/test_ue59_and_research.py`](../scripts/test_ue59_and_research.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) |
 | [`scripts/visual_pipeline.py`](../scripts/visual_pipeline.py) | Python 3.12+ | 12 | 1 | 20 | [`scripts/test_visual_pipeline.py`](../scripts/test_visual_pipeline.py) |
@@ -105,6 +110,24 @@ Preparation returns HOLD and the submission digest. The assigned reviewer inspec
 | [`scripts/comment_rules.ts`](../scripts/comment_rules.ts) | Node 24 TypeScript | 0 (flags) | 0 | 4 exports | [`scripts/test_comment_rules.mjs`](../scripts/test_comment_rules.mjs) |
 | [`scripts/humanoit_cleanroom_bridge.mjs`](../scripts/humanoit_cleanroom_bridge.mjs) | Node 24 ESM | 6 | 0 | 10 exports | [`scripts/test_humanoit_cleanroom_bridge.mjs`](../scripts/test_humanoit_cleanroom_bridge.mjs) |
 | [`scripts/humanoit_rig_physics_bridge.mjs`](../scripts/humanoit_rig_physics_bridge.mjs) | Node 24 ESM | 8 | 0 | 7 exports | [`scripts/test_humanoit_rig_physics_bridge.mjs`](../scripts/test_humanoit_rig_physics_bridge.mjs) |
+
+## `scripts/ai_asset_benchmark.py`
+
+- **File**: [`scripts/ai_asset_benchmark.py`](../scripts/ai_asset_benchmark.py) · **Tests**: [`scripts/test_ai_asset_benchmark.py`](../scripts/test_ai_asset_benchmark.py)
+- **Purpose**: AI 3D, retopology, rigging, and motion benchmark CLI evaluating single runs and baseline/candidate comparisons against `studio/benchmarks/ai_3d_reference_suite.json`, hardware VRAM profiles (`local_rtx5080_16gb` vs `colab_g4_96gb`), 10 metric families, and SHA-256 hash-chained 12-stage `scripts/character_art.py` acceptance receipts.
+- **Public Functions**: `compute_receipt_digest()`, `verify_receipt()`, `evaluate_run()`, `compare_runs()`, `build_parser()`, `main()`
+
+| Subcommand | Accepted Flags |
+|---|---|
+| `compare` | `--baseline`, `--candidate`, `--format`, `--output`, `--suite` |
+| `evaluate-run` | `--format`, `--input`, `--output`, `--suite` |
+| `verify-receipt` | `--expected-stages`, `--format`, `--input` |
+
+## `scripts/ai_asset_metrics.py`
+
+- **File**: [`scripts/ai_asset_metrics.py`](../scripts/ai_asset_metrics.py) · **Tests**: [`scripts/test_ai_asset_benchmark.py`](../scripts/test_ai_asset_benchmark.py)
+- **Purpose**: Pure-stdlib evaluators for the 10 mandatory AI asset benchmark metric families (`silhouette_iou`, `chamfer_normal`, `atlasfield_topology`, `quadloom_retopo`, `uv_packing`, `relighting_delta`, `rig_lbs_weights`, `manybody_motion`, `engine_import`, `cost_per_accepted_asset`).
+- **Public Functions**: `evaluate_silhouette_iou()`, `evaluate_chamfer_normal()`, `evaluate_atlasfield_topology()`, `evaluate_quadloom_retopo()`, `evaluate_uv_packing()`, `evaluate_relighting_delta()`, `evaluate_rig_lbs_weights()`, `evaluate_manybody_motion()`, `evaluate_engine_import()`, `evaluate_cost_per_accepted_asset()`, `evaluate_all_metrics()`
 
 ## `scripts/asset_kit_retarget.py`
 
@@ -332,6 +355,25 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 | `register-asset` | `--as`, `--c2pa`, `--c2pa-signed`, `--category`, `--engine`, `--human-action`, `--id`, `--mode`, `--model`, `--project-root`, `--prompt`, `--seed` |
 | `versions` | `--help` |
 
+## `scripts/mcp_fixtures.py`
+
+- **File**: [`scripts/mcp_fixtures.py`](../scripts/mcp_fixtures.py) · **Tests**: [`scripts/test_mcp_reliability.py`](../scripts/test_mcp_reliability.py)
+- **Purpose**: Disposable per-engine project fixtures (`blender`, `web`, `godot`, `unity`, `unreal`), loopback-only mock MCP JSON-RPC subprocess fixtures (`healthy`, `fake_ok`, `stale_schema`, `cross_leak`, `timeout`, `bad_protocol`), and independent disk-state verification with symlink/reparse traversal guards.
+- **Public Functions**: `create_disposable_fixture()`, `verify_fixture_disk_state()`, `rpc_call()`, `start_mock_server_process()`, `stop_mock_server_process()`
+
+## `scripts/mcp_reliability.py`
+
+- **File**: [`scripts/mcp_reliability.py`](../scripts/mcp_reliability.py) · **Tests**: [`scripts/test_mcp_reliability.py`](../scripts/test_mcp_reliability.py)
+- **Purpose**: MCP registry auditor (`studio/mcp_registry.json` invariants, live config parity, `unity`/`unity_rql` split, `unreal_official` loopback precedence, hold gates), 8-stage reliability scorecard runner, scorecard history viewer, and capability claim verifier.
+- **Public Functions**: `load_registry()`, `audit_registry()`, `run_scorecard()`, `list_history()`, `verify_claim()`, `build_parser()`, `main()`
+
+| Subcommand | Accepted Flags |
+|---|---|
+| `audit-registry` | `--format`, `--registry`, `--repo-root`, `--today` |
+| `history` | `--format`, `--history-dir`, `--server` |
+| `run-scorecard` | `--format`, `--history-dir`, `--mode`, `--registry`, `--server`, `--timeout`, `--today` |
+| `verify-claim` | `--claim`, `--format`, `--history-dir`, `--max-age-days`, `--registry`, `--server`, `--today` |
+
 ## `scripts/migrate_garments_to_base.py`
 
 - **File**: [`scripts/migrate_garments_to_base.py`](../scripts/migrate_garments_to_base.py) · **Tests**: [`scripts/test_modular_garment_and_migration.py`](../scripts/test_modular_garment_and_migration.py)
@@ -510,15 +552,14 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 ## `scripts/skill_scout.py`
 
 - **File**: [`scripts/skill_scout.py`](../scripts/skill_scout.py) · **Tests**: [`scripts/test_skill_scout.py`](../scripts/test_skill_scout.py) · **Skill**: [`skill-scout`](../.agents/skills/skill-scout/SKILL.md)
-- **Registry endpoints** (public, unauthenticated): `https://skills.sh/api/search?q=&limit=` and `https://skills.sh/api/v1/skills/audit/<owner>/<repo>/<skill>`. Exit codes: `0` PASS, `3` HOLD, `4` FAIL, `2` error.
-- **Public Functions**: `tokenize()`, `http_get_json()`, `parse_skill_ref()`, `load_local_skills()`, `load_linked_skill_repos()`, `match_local_skills()`, `classify_local_coverage()`, `search_registry()`, `annotate_candidates()`, `summarize_audits()`, `fetch_audit()`, `discover()`, `fetch_quarantine()`, `locate_skill_dir()`, `detect_license_text()`, `detect_license()`, `scan_skill_dir()`, `decide_verdict()`, `inspect_skill()`, `build_notice_md()`, `vendor_skill()`, `format_discover_markdown()`, `format_inspect_markdown()`, `build_parser()`, `main()`
+- **Registry status**: External `skills.sh` registry API calls and `surge.sh` URLs are permanently disabled and blocked; `inspect` and `vendor` accept direct GitHub `owner/repo/skill` identifiers only. Exit codes: `0` PASS, `3` HOLD, `4` FAIL, `2` error.
+- **Public Functions**: `tokenize()`, `parse_skill_ref()`, `load_local_skills()`, `load_linked_skill_repos()`, `match_local_skills()`, `classify_local_coverage()`, `discover()`, `fetch_quarantine()`, `locate_skill_dir()`, `detect_license_text()`, `detect_license()`, `scan_skill_dir()`, `decide_verdict()`, `inspect_skill()`, `build_notice_md()`, `vendor_skill()`, `format_discover_markdown()`, `format_inspect_markdown()`, `build_parser()`, `main()`
 
 | Subcommand | Accepted Flags |
 |---|---|
-| `audit` | `--timeout` |
-| `discover` | `--audit-top`, `--format`, `--limit`, `--offline`, `--root`, `--timeout` |
-| `inspect` | `--dest`, `--format`, `--offline-audit`, `--ref`, `--timeout`, `--today` |
-| `vendor` | `--accept-hold`, `--apply`, `--commit`, `--format`, `--rename`, `--root`, `--timeout`, `--today` |
+| `discover` | `--format`, `--limit`, `--offline`, `--root` |
+| `inspect` | `--dest`, `--format`, `--ref`, `--today` |
+| `vendor` | `--accept-hold`, `--apply`, `--commit`, `--format`, `--rename`, `--root`, `--today` |
 
 ## `scripts/studio_curator.py`
 
@@ -567,6 +608,17 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 | `tombstone` | `--data-dir`, `--player-hash`, `--prune-older-than-days`, `--reason` |
 | `validate` | `--allow-c2s-economy` |
 | `verify-privacy` | `--manifest` |
+
+## `scripts/transitive_license_audit.py`
+
+- **File**: [`scripts/transitive_license_audit.py`](../scripts/transitive_license_audit.py) · **Tests**: [`scripts/test_transitive_license_audit.py`](../scripts/test_transitive_license_audit.py)
+- **Purpose**: Fail-closed transitive commercial license, zero-pickle weight format (`.pkl`/`.pickle`/`.pt`/`.pth`/`.ckpt` blocked; `.bin` ambiguous `HOLD`/`FLAG`), EU/UK/KR territorial guard, and Meta DINOv3 `§1(b)(v)` AUP auditor across all 8 3D asset pipeline stages.
+- **Public Functions**: `check_dependency()`, `audit_chain()`, `build_parser()`, `main()`
+
+| Subcommand | Accepted Flags |
+|---|---|
+| `audit-chain` | `--domain`, `--format`, `--input`, `--non-commercial`, `--territories` |
+| `check-dependency` | `--artifact`, `--domain`, `--format`, `--license`, `--name`, `--non-commercial`, `--territories` |
 
 ## `scripts/ue58_guards.py`
 
@@ -717,6 +769,7 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 
 ### Python Unit Test Suites (`python -m unittest discover -s scripts -p "test_*.py" -v`)
 
+- [`scripts/test_ai_asset_benchmark.py`](../scripts/test_ai_asset_benchmark.py)
 - [`scripts/test_asset_pipeline.py`](../scripts/test_asset_pipeline.py)
 - [`scripts/test_calibration_diff_oracle.py`](../scripts/test_calibration_diff_oracle.py)
 - [`scripts/test_canonical_base_and_cache.py`](../scripts/test_canonical_base_and_cache.py)
@@ -766,6 +819,7 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 - [`scripts/test_studio_curator.py`](../scripts/test_studio_curator.py)
 - [`scripts/test_studio_orchestrator.py`](../scripts/test_studio_orchestrator.py)
 - [`scripts/test_telemetry_pipeline.py`](../scripts/test_telemetry_pipeline.py)
+- [`scripts/test_transitive_license_audit.py`](../scripts/test_transitive_license_audit.py)
 - [`scripts/test_ue58_guards.py`](../scripts/test_ue58_guards.py)
 - [`scripts/test_ue59_and_research.py`](../scripts/test_ue59_and_research.py)
 - [`scripts/test_visual_pipeline.py`](../scripts/test_visual_pipeline.py)

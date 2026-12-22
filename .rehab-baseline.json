@@ -60,7 +60,7 @@
     "scripts/release_compliance_pipeline.py": 1199,
     "scripts/rig_pipeline.py": 758,
     "scripts/shader_vfx_pipeline.py": 1930,
-    "scripts/skill_scout.py": 814,
+    "scripts/skill_scout.py": 630,
     "scripts/studio_benchmark.py": 3531,
     "scripts/studio_curator.py": 3443,
     "scripts/studio_orchestrator.py": 2750,

@@ -14,7 +14,7 @@ MODULES = (
     "vocab_matcher", "vocab_translator", "routing_guards", "mobile_audit_helpers", "contract_reader",
     "repository_discovery", "repository_frontmatter", "grading_rubric", "model_efficiency", "colab_compute_guards",
     "option1_3d_guards", "extended_3d_guards", "ue58_guards", "ue_version_guards",
-    "character_retopo_guards", "modular_character_guards",
+    "character_retopo_guards", "modular_character_guards", "transitive_license_audit",
 )
 VOCAB_FILES = (
     "studio/game_knowledge.tsv",

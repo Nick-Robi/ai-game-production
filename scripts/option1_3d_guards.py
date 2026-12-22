@@ -7,11 +7,9 @@ from typing import Any, Callable
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.character_retopo_guards import (
-    CHARACTER_RETOPO_APPROVED_MODELS,
-    CHARACTER_RETOPO_BLOCKED_MODELS,
-)
+from scripts.character_retopo_guards import CHARACTER_RETOPO_APPROVED_MODELS, CHARACTER_RETOPO_BLOCKED_MODELS
 from scripts.extended_3d_guards import apply_extended_3d_guards
+from scripts.transitive_license_audit import BLOCKED_NC_COMPONENTS
 
 OPTION1_COMMERCIAL_MODELS: dict[str, dict[str, Any]] = {
     "pixal3d-cpp": {
@@ -183,6 +181,7 @@ OPTION1_BLOCKED_MODELS: dict[str, str] = {
     "qwen-image-2": "Qwen Research Non-Commercial license; use Apache-2.0 qwen-image-edit-2511 or flux.2-klein-4b.",
     "ic-light-v2": "IC-Light v2 (FLUX) weights are non-commercial only; use Apache-2.0 ic-light-v1 (SD 1.5) or paid Gemini API gemini-nano-banana-2.1.",
     "nvdiffrast": "NVIDIA Source Code License (1-Way Commercial) is non-commercial research/evaluation only; use raven38/pixal3d.cpp (MIT C++/GGML, zero nvdiffrast) instead of stock Python TRELLIS.2/Pixal3D.",
+    "nvdiffrec": BLOCKED_NC_COMPONENTS["nvdiffrec"]["reason"],
     "partfield": "NVIDIA License §3.3 prohibits commercial use (non-commercial research only); use Blender SLIM UV unwrap, TexTools-Blender, or MIT xatlas.",
     "partuv": "Embeds NVIDIA PartField (non-commercial §3.3) and fails on RTX 5080 sm_120; use Blender SLIM UV unwrap, TexTools-Blender, or MIT xatlas.",
     "hy-motion-1.0": "Tencent HY-Motion 1.0 Community License excludes EU, UK, and South Korea + 1M MAU cap (and requires 24 GB VRAM); use NVIDIA Kimodo (kimodo-soma) via colab CLI GPU burst / local CPU offload, CC0 Quaternius, or Blender 5.2+/5.3 Slotted Actions.",

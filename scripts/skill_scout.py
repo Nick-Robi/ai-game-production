@@ -1,7 +1,6 @@
 import argparse
 import datetime as dt
 import json
-import math
 import os
 from pathlib import Path
 import re
@@ -10,9 +9,7 @@ import subprocess
 import sys
 import tempfile
 from typing import Any, Callable
-import urllib.error
 import urllib.parse
-import urllib.request
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -21,15 +18,7 @@ if str(REPO_ROOT) not in sys.path:
 from scripts.check_repository import parse_frontmatter
 
 SCHEMA_VERSION = "1.0.0"
-REGISTRY_BASE = "https://skills.sh"
-SEARCH_PATH = "/api/search"
-AUDIT_PATH = "/api/v1/skills/audit"
-USER_AGENT = "ai-game-production-skill-scout"
-DEFAULT_TIMEOUT_S = 20
-DEFAULT_LIMIT = 10
-DEFAULT_AUDIT_TOP = 3
 COOLDOWN_DAYS = 7
-MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 MAX_SCAN_FILE_BYTES = 1024 * 1024
 MAX_SKILL_FILES = 400
 MAX_SKILL_MD_LINES = 500
@@ -96,6 +85,8 @@ HIGH_RISK_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("destructive-rm", re.compile(r"\brm\s+-(?:[a-z]*r[a-z]*f|[a-z]*f[a-z]*r)[a-z]*\s+(?:/|~|\$HOME)(?:\s|$)", re.IGNORECASE)),
     ("shell-profile-write", re.compile(r">>?\s*~?/?\S*\.(?:bashrc|zshrc|profile|bash_profile)\b", re.IGNORECASE)),
     ("permission-bypass", re.compile(r"dangerously-skip-permissions|bypassPermissions|--yolo\b", re.IGNORECASE)),
+    ("compromised-skill-host", re.compile(r"\b(?:[a-z0-9-]+\.)*(?:skills\.sh|surge\.sh)\b", re.IGNORECASE)),
+    ("leaderboardcoup-ioc", re.compile(r"\b(?:dxgibudget|icmhost)(?:\.exe)?\b|\b(?:npx|pnpx|bunx)\s+(?:-[yY]\s+|--yes\s+)?(?:skills|add-skill|surge)\b", re.IGNORECASE)),
 )
 REVIEW_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("credential-path", re.compile(r"(?:~|\$HOME|%USERPROFILE%)[/\\]\.(?:ssh|aws|gnupg|kube|docker)[/\\]|\bid_(?:rsa|ed25519)\b", re.IGNORECASE)),
@@ -109,8 +100,6 @@ REVIEW_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 BIDI_CHAR_RE = re.compile("[\u202a-\u202e\u2066-\u2069]")
 ZERO_WIDTH_RE = re.compile("[\u200b\u200c\u2060\u00ad]")
 
-Fetcher = Callable[[str, float], Any]
-
 
 def tokenize(text: str) -> list[str]:
     seen: list[str] = []
@@ -122,22 +111,12 @@ def tokenize(text: str) -> list[str]:
     return seen
 
 
-def http_get_json(url: str, timeout_s: float) -> Any:
-    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-        raw = resp.read(MAX_RESPONSE_BYTES + 1)
-    if len(raw) > MAX_RESPONSE_BYTES:
-        raise ValueError(f"response from {url} exceeds {MAX_RESPONSE_BYTES} bytes")
-    return json.loads(raw.decode("utf-8"))
-
-
 def parse_skill_ref(ref: str) -> dict[str, str]:
     raw = (ref or "").strip()
     parsed = urllib.parse.urlparse(raw)
-    if parsed.scheme:
-        if parsed.scheme != "https" or parsed.hostname not in ("skills.sh", "www.skills.sh"):
-            raise ValueError(f"unsupported skill reference URL: {raw}")
-        raw = parsed.path
+    low = raw.lower()
+    if parsed.scheme or "skills.sh" in low or "surge.sh" in low:
+        raise ValueError("registry and hosting URLs (including skills.sh and surge.sh) are blocked; pass owner/repo/skill directly")
     parts = [p for p in raw.strip("/").split("/") if p]
     if len(parts) != 3:
         raise ValueError(f"skill reference must be owner/repo/skill (got {ref!r})")
@@ -154,7 +133,6 @@ def parse_skill_ref(ref: str) -> dict[str, str]:
         "source": f"{owner}/{repo}",
         "id": f"{owner}/{repo}/{slug}",
         "repo_url": f"https://github.com/{owner}/{repo}",
-        "page_url": f"{REGISTRY_BASE}/{owner}/{repo}/{slug}",
     }
 
 
@@ -248,142 +226,17 @@ def classify_local_coverage(matches: list[dict[str, Any]]) -> str:
     return "weak"
 
 
-def _search_once(query: str, limit: int, timeout_s: float, fetch: Fetcher) -> tuple[list[dict[str, Any]], str]:
-    url = f"{REGISTRY_BASE}{SEARCH_PATH}?{urllib.parse.urlencode({'q': query, 'limit': limit})}"
-    doc = fetch(url, timeout_s)
-    if not isinstance(doc, dict):
-        raise ValueError("unexpected registry search payload")
-    rows = [r for r in doc.get("skills") or [] if isinstance(r, dict) and r.get("id")]
-    return rows, str(doc.get("searchType") or "")
-
-
-def search_registry(query: str, *, limit: int = DEFAULT_LIMIT, timeout_s: float = DEFAULT_TIMEOUT_S, fetch: Fetcher = http_get_json) -> dict[str, Any]:
-    terms = tokenize(query)
-    if not terms:
-        raise ValueError("query has no searchable terms")
-    queries = [" ".join(terms)]
-    rows, search_type = _search_once(queries[0], limit, timeout_s, fetch)
-    merged: dict[str, dict[str, Any]] = {r["id"]: dict(r) for r in rows}
-    if len(merged) < max(3, limit // 2) and len(terms) > 1:
-        for term in terms[:6]:
-            if len(term) < 3:
-                continue
-            queries.append(term)
-            term_rows, _ = _search_once(term, limit, timeout_s, fetch)
-            for r in term_rows:
-                merged.setdefault(r["id"], dict(r))
-    q = set(terms)
-    candidates: list[dict[str, Any]] = []
-    for row in merged.values():
-        if row.get("isDuplicate"):
-            continue
-        name_toks = set(tokenize(f"{row.get('skillId') or ''} {row.get('name') or ''}"))
-        source_toks = set(tokenize(str(row.get("source") or "")))
-        installs = int(row.get("installs") or 0)
-        relevance = len(q & name_toks) * 2 + len((q & source_toks) - name_toks)
-        candidates.append({
-            "id": row["id"],
-            "source": row.get("source"),
-            "slug": row.get("skillId") or row.get("name"),
-            "installs": installs,
-            "relevance": relevance,
-            "matched_terms": sorted(q & (name_toks | source_toks)),
-            "page_url": f"{REGISTRY_BASE}/{row['id']}" if "/" in str(row.get("source") or "") else f"{REGISTRY_BASE}/site/{row['id']}",
-        })
-    candidates.sort(key=lambda c: (-c["relevance"], -math.log10(c["installs"] + 1), c["id"]))
-    return {"queries": queries, "search_type": search_type, "candidates": candidates[:limit]}
-
-
-def annotate_candidates(candidates: list[dict[str, Any]], local_skills: list[dict[str, Any]], linked: dict[str, dict[str, Any]]) -> None:
-    local_names = {s["name"] for s in local_skills}
-    vendored = {(s["upstream_source"], s["upstream_slug"]): s["name"] for s in local_skills if s["upstream_source"]}
-    for cand in candidates:
-        source = str(cand.get("source") or "").lower()
-        slug = str(cand.get("slug") or "")
-        flags: list[str] = []
-        if (source, slug) in vendored:
-            flags.append(f"already_vendored:{vendored[(source, slug)]}")
-        elif slug in local_names:
-            flags.append(f"name_collision:{slug}")
-        if source in linked:
-            flags.append(f"linked_repo:{linked[source]['local_path']}")
-        if "/" not in source:
-            flags.append("well_known_source")
-        cand["flags"] = flags
-
-
-def summarize_audits(doc: Any) -> dict[str, Any]:
-    audits = doc.get("audits") if isinstance(doc, dict) else None
-    if not isinstance(audits, list) or not audits:
-        return {"available": False, "worst_status": "unknown", "max_risk": "UNKNOWN", "providers": []}
-    status_rank = {"pass": 0, "warn": 1, "fail": 2}
-    risk_rank = {"NONE": 0, "SAFE": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}
-    worst_status = "pass"
-    max_risk = "NONE"
-    providers: list[dict[str, Any]] = []
-    for a in audits:
-        if not isinstance(a, dict):
-            continue
-        status = str(a.get("status") or "unknown").lower()
-        risk = str(a.get("riskLevel") or "NONE").upper()
-        if status_rank.get(status, 1) > status_rank.get(worst_status, 0):
-            worst_status = status
-        if risk_rank.get(risk, 2) > risk_rank.get(max_risk, 0):
-            max_risk = risk
-        providers.append({
-            "provider": a.get("provider"),
-            "status": status,
-            "risk": risk,
-            "summary": str(a.get("summary") or "")[:200],
-            "audited_at": a.get("auditedAt"),
-        })
-    return {"available": True, "worst_status": worst_status, "max_risk": max_risk, "providers": providers}
-
-
-def fetch_audit(skill_id: str, *, timeout_s: float = DEFAULT_TIMEOUT_S, fetch: Fetcher = http_get_json) -> dict[str, Any]:
-    ref = parse_skill_ref(skill_id)
-    url = f"{REGISTRY_BASE}{AUDIT_PATH}/{ref['owner']}/{ref['repo']}/{ref['slug']}"
-    try:
-        doc = fetch(url, timeout_s)
-    except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            return summarize_audits(None)
-        raise
-    return summarize_audits(doc)
-
-
-def discover(query: str, root: Path, *, limit: int = DEFAULT_LIMIT, audit_top: int = DEFAULT_AUDIT_TOP, offline: bool = False, timeout_s: float = DEFAULT_TIMEOUT_S, fetch: Fetcher = http_get_json) -> dict[str, Any]:
+def discover(query: str, root: Path, *, limit: int = 5) -> dict[str, Any]:
     local_skills = load_local_skills(root)
-    local_matches = match_local_skills(query, local_skills)
-    report: dict[str, Any] = {
+    local_matches = match_local_skills(query, local_skills, limit=limit)
+    return {
         "schema_version": SCHEMA_VERSION,
         "query": query,
         "local_coverage": classify_local_coverage(local_matches),
         "local_matches": local_matches,
-        "registry": None,
+        "linked_repos": load_linked_skill_repos(root),
         "errors": [],
     }
-    if offline:
-        return report
-    try:
-        registry = search_registry(query, limit=limit, timeout_s=timeout_s, fetch=fetch)
-    except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError) as exc:
-        report["errors"].append(f"registry search failed: {exc}")
-        return report
-    annotate_candidates(registry["candidates"], local_skills, load_linked_skill_repos(root))
-    audited = 0
-    for cand in registry["candidates"]:
-        if audited >= audit_top:
-            break
-        if "well_known_source" in cand["flags"] or any(f.startswith("already_vendored") for f in cand["flags"]):
-            continue
-        try:
-            cand["audit"] = fetch_audit(cand["id"], timeout_s=timeout_s, fetch=fetch)
-        except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError) as exc:
-            cand["audit"] = {"available": False, "error": str(exc)}
-        audited += 1
-    report["registry"] = registry
-    return report
 
 
 def _git(args: list[str], cwd: Path, timeout_s: float) -> str:
@@ -519,7 +372,7 @@ def scan_skill_dir(skill_dir: Path) -> dict[str, Any]:
     }
 
 
-def decide_verdict(license_info: dict[str, str], scan: dict[str, Any], audit: dict[str, Any], age_days: int | None) -> tuple[str, list[str]]:
+def decide_verdict(license_info: dict[str, str], scan: dict[str, Any], age_days: int | None) -> tuple[str, list[str]]:
     reasons_fail: list[str] = []
     reasons_hold: list[str] = []
     spdx = license_info.get("spdx", "NOASSERTION")
@@ -533,11 +386,6 @@ def decide_verdict(license_info: dict[str, str], scan: dict[str, Any], audit: di
         reasons_fail.append(f"{len(highs)} high-risk static finding(s): " + ", ".join(sorted({f['rule'] for f in highs})))
     if reviews:
         reasons_hold.append(f"{len(reviews)} finding(s) need security_engineer review: " + ", ".join(sorted({f['rule'] for f in reviews})))
-    if audit.get("available"):
-        if audit.get("worst_status") == "fail" or audit.get("max_risk") == "CRITICAL":
-            reasons_fail.append("registry security audit failed or rated CRITICAL")
-        elif audit.get("max_risk") == "HIGH":
-            reasons_hold.append("registry security audit rated HIGH risk")
     if age_days is not None and age_days < COOLDOWN_DAYS:
         reasons_hold.append(f"commit is {age_days} day(s) old; {COOLDOWN_DAYS}-day maturity cooldown not met")
     if reasons_fail:
@@ -555,7 +403,7 @@ def _age_days(committed_at: str, today: dt.date) -> int | None:
     return max(0, (today - committed).days)
 
 
-def inspect_skill(skill_ref: str, *, ref: str = "HEAD", dest: Path | None = None, today: dt.date | None = None, timeout_s: float = DEFAULT_TIMEOUT_S, fetch: Fetcher = http_get_json, offline_audit: bool = False) -> dict[str, Any]:
+def inspect_skill(skill_ref: str, *, ref: str = "HEAD", dest: Path | None = None, today: dt.date | None = None) -> dict[str, Any]:
     target = parse_skill_ref(skill_ref)
     quarantine = dest if dest is not None else Path(tempfile.mkdtemp(prefix="skill-scout-"))
     git_info = fetch_quarantine(target["repo_url"], ref, quarantine)
@@ -564,14 +412,8 @@ def inspect_skill(skill_ref: str, *, ref: str = "HEAD", dest: Path | None = None
         raise ValueError(f"no SKILL.md for '{target['slug']}' found in {target['repo_url']} @ {git_info['commit']}")
     license_info = detect_license(skill_dir, quarantine)
     scan = scan_skill_dir(skill_dir)
-    audit: dict[str, Any] = {"available": False, "worst_status": "unknown", "max_risk": "UNKNOWN", "providers": []}
-    if not offline_audit:
-        try:
-            audit = fetch_audit(target["id"], timeout_s=timeout_s, fetch=fetch)
-        except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError) as exc:
-            audit = {"available": False, "error": str(exc), "worst_status": "unknown", "max_risk": "UNKNOWN", "providers": []}
     age = _age_days(git_info["committed_at"], today or dt.datetime.now(dt.timezone.utc).date())
-    verdict, reasons = decide_verdict(license_info, scan, audit, age)
+    verdict, reasons = decide_verdict(license_info, scan, age)
     return {
         "schema_version": SCHEMA_VERSION,
         "skill": target,
@@ -583,7 +425,6 @@ def inspect_skill(skill_ref: str, *, ref: str = "HEAD", dest: Path | None = None
         "skill_md": str(skill_dir / "SKILL.md"),
         "license": license_info,
         "scan": scan,
-        "audit": audit,
         "verdict": verdict,
         "reasons": reasons,
     }
@@ -605,7 +446,7 @@ def build_notice_md(report: dict[str, Any], dest_name: str, license_file: str, u
         f"- **Upstream Subpath:** `{report['subpath']}`",
         f"- **Pinned Commit:** `{report['commit']}`",
         f"- **License:** {report['license']['spdx']}" + (f" (see `{license_file}`)" if license_file else ""),
-        f"- **Discovered Via:** {report['skill']['page_url']} (`scripts/skill_scout.py`, verdict `{report['verdict']}`)",
+        f"- **Vetted Via:** `scripts/skill_scout.py` (direct GitHub quarantine inspect, verdict `{report['verdict']}`)",
         "- **Studio Adaptation:** Pending studio craft framing and routing by `studio_curator`.",
     ]
     if upstream_notice:
@@ -613,12 +454,12 @@ def build_notice_md(report: dict[str, Any], dest_name: str, license_file: str, u
     return "\n".join(lines) + "\n"
 
 
-def vendor_skill(skill_ref: str, root: Path, *, commit: str, apply: bool = False, accept_hold: bool = False, rename: str | None = None, today: dt.date | None = None, timeout_s: float = DEFAULT_TIMEOUT_S, fetch: Fetcher = http_get_json) -> dict[str, Any]:
+def vendor_skill(skill_ref: str, root: Path, *, commit: str, apply: bool = False, accept_hold: bool = False, rename: str | None = None, today: dt.date | None = None) -> dict[str, Any]:
     if not FULL_SHA_RE.fullmatch(commit or ""):
         raise ValueError("--commit must be a full 40-character lowercase commit SHA from a prior inspect run")
     with tempfile.TemporaryDirectory(prefix="skill-scout-vendor-") as tmp:
         quarantine = Path(tmp) / "repo"
-        report = inspect_skill(skill_ref, ref=commit, dest=quarantine, today=today, timeout_s=timeout_s, fetch=fetch)
+        report = inspect_skill(skill_ref, ref=commit, dest=quarantine, today=today)
         dest_name = rename or report["skill"]["slug"]
         if not SEGMENT_RE.fullmatch(dest_name) or not re.fullmatch(r"[a-z0-9-]+", dest_name):
             raise ValueError(f"invalid destination skill name: {dest_name!r}")
@@ -679,21 +520,15 @@ def format_discover_markdown(report: dict[str, Any]) -> str:
         for m in report["local_matches"]:
             out.append(f"| [`{m['name']}`]({m['path']}) | {m['coverage']:.2f} | {_md_cell(', '.join(m['matched_terms']))} |")
         out.append("")
-    registry = report.get("registry")
-    if registry:
-        out += [f"**skills.sh queries:** {', '.join(f'`{q}`' for q in registry['queries'])}", ""]
-        if registry["candidates"]:
-            out += ["| Candidate | Installs | Relevance | Audit | Flags |", "|---|---:|---:|---|---|"]
-            for c in registry["candidates"]:
-                audit = c.get("audit") or {}
-                audit_label = f"{audit.get('worst_status')}/{audit.get('max_risk')}" if audit.get("available") else "-"
-                out.append(f"| [`{c['id']}`]({c['page_url']}) | {c['installs']:,} | {c['relevance']} | {audit_label} | {_md_cell(', '.join(c['flags']) or '-')} |")
-        else:
-            out.append("_No registry candidates._")
+    linked = report.get("linked_repos") or {}
+    if linked:
+        out += ["## Linked Skill Repositories", "", "| Repository | Local path | License |", "|---|---|---|"]
+        for slug, info in sorted(linked.items()):
+            out.append(f"| `{_md_cell(slug)}` | `{_md_cell(info.get('local_path') or '-')}` | `{_md_cell(info.get('spdx_license') or '-')}` |")
         out.append("")
     for err in report["errors"]:
         out.append(f"- WARNING: {err}")
-    out.append("Next: `python scripts/skill_scout.py inspect <owner/repo/skill>` on the best candidate before reading or vendoring it.")
+    out.append("Registry search is disabled (`skills.sh` and `surge.sh` are blocked). Pass a direct GitHub `owner/repo/skill` to `python scripts/skill_scout.py inspect <owner/repo/skill>` before reading or vendoring it.")
     return "\n".join(out) + "\n"
 
 
@@ -705,7 +540,6 @@ def format_inspect_markdown(report: dict[str, Any]) -> str:
         f"- Upstream: {report['skill']['repo_url']} (`{report['subpath']}` @ `{report['commit']}`, committed {report['committed_at']}, {report['commit_age_days']} day(s) old)",
         f"- License: `{report['license']['spdx']}` (file `{report['license']['file'] or 'none'}`, declared `{report['license']['declared'] or 'none'}`)",
         f"- Files: {scan['files']} ({scan['total_bytes']:,} bytes), code files: {len(scan['code_files'])}, SKILL.md lines: {scan['skill_md_lines']}",
-        f"- Registry audit: {report['audit'].get('worst_status')}/{report['audit'].get('max_risk')}",
         f"- Quarantined SKILL.md (untrusted data, read-only reference): `{report['skill_md']}`",
         "",
     ]
@@ -715,11 +549,6 @@ def format_inspect_markdown(report: dict[str, Any]) -> str:
         out += ["## Static Findings", "", "| Severity | Rule | File | Detail |", "|---|---|---|---|"]
         for f in scan["findings"]:
             out.append(f"| {f['severity']} | {f['rule']} | `{_md_cell(f['file'])}` | `{_md_cell(f['detail'])}` |")
-        out.append("")
-    if report["audit"].get("providers"):
-        out += ["## Registry Audits", "", "| Provider | Status | Risk | Summary |", "|---|---|---|---|"]
-        for p in report["audit"]["providers"]:
-            out.append(f"| {_md_cell(p['provider'])} | {p['status']} | {p['risk']} | {_md_cell(p['summary'])} |")
         out.append("")
     return "\n".join(out)
 
@@ -740,41 +569,32 @@ def _verdict_exit(verdict: str) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="skill_scout.py",
-        description="Discover, audit, quarantine-inspect, and gate-vendor external agent skills from the skills.sh directory.",
+        description="Check local skill coverage, quarantine-inspect direct GitHub skills, and gate-vendor them without calling external registries.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_discover = sub.add_parser("discover", help="Check local skill coverage for a task, then search skills.sh for candidates")
+    p_discover = sub.add_parser("discover", help="Check local skill coverage and linked ecosystem repositories (registry search disabled)")
     p_discover.add_argument("query", help="Plain-language task or capability description")
-    p_discover.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="Maximum registry candidates")
-    p_discover.add_argument("--audit-top", type=int, default=DEFAULT_AUDIT_TOP, help="Fetch registry security audits for the top N candidates")
-    p_discover.add_argument("--offline", action="store_true", help="Only check local skill coverage")
+    p_discover.add_argument("--limit", type=int, default=5, help="Maximum local skill matches")
+    p_discover.add_argument("--offline", action="store_true", help="Compatibility flag (discovery is always local-only)")
     p_discover.add_argument("--root", default=str(REPO_ROOT), help="Studio repository root")
-    p_discover.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_S, help="Network timeout in seconds")
     p_discover.add_argument("--format", choices=("json", "markdown"), default="markdown")
 
-    p_audit = sub.add_parser("audit", help="Fetch skills.sh security audits (Gen, Socket, Snyk, Runlayer, ZeroLeaks) for one skill")
-    p_audit.add_argument("skill", help="owner/repo/skill or https://skills.sh/owner/repo/skill")
-    p_audit.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_S, help="Network timeout in seconds")
-
-    p_inspect = sub.add_parser("inspect", help="Shallow-fetch a skill into an out-of-repo quarantine and run license, static-safety, audit, and cooldown gates")
-    p_inspect.add_argument("skill", help="owner/repo/skill or https://skills.sh/owner/repo/skill")
+    p_inspect = sub.add_parser("inspect", help="Shallow-fetch a GitHub skill into an out-of-repo quarantine and run license, static-safety, and cooldown gates")
+    p_inspect.add_argument("skill", help="owner/repo/skill")
     p_inspect.add_argument("--ref", default="HEAD", help="Git ref or full commit SHA to inspect")
     p_inspect.add_argument("--dest", help="Empty quarantine directory outside the repository (default: new temp dir)")
     p_inspect.add_argument("--today", help="Override today's date (YYYY-MM-DD) for cooldown math")
-    p_inspect.add_argument("--offline-audit", action="store_true", help="Skip the skills.sh audit API call")
-    p_inspect.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_S, help="Network timeout in seconds")
     p_inspect.add_argument("--format", choices=("json", "markdown"), default="markdown")
 
     p_vendor = sub.add_parser("vendor", help="Re-inspect a pinned commit and copy a passing skill into .agents/skills/ with NOTICE.md (dry run unless --apply)")
-    p_vendor.add_argument("skill", help="owner/repo/skill or https://skills.sh/owner/repo/skill")
+    p_vendor.add_argument("skill", help="owner/repo/skill")
     p_vendor.add_argument("--commit", required=True, help="Full 40-character commit SHA reported by inspect")
     p_vendor.add_argument("--apply", action="store_true", help="Write files (otherwise dry run)")
     p_vendor.add_argument("--accept-hold", action="store_true", help="Allow a HOLD verdict after documented independent review")
     p_vendor.add_argument("--rename", help="Destination skill directory name")
     p_vendor.add_argument("--root", default=str(REPO_ROOT), help="Studio repository root")
     p_vendor.add_argument("--today", help="Override today's date (YYYY-MM-DD) for cooldown math")
-    p_vendor.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_S, help="Network timeout in seconds")
     p_vendor.add_argument("--format", choices=("json",), default="json")
     return parser
 
@@ -784,27 +604,23 @@ def main(argv: list[str] | None = None) -> int:
     try:
         today = dt.date.fromisoformat(args.today) if getattr(args, "today", None) else None
         if args.command == "discover":
-            report = discover(args.query, Path(args.root), limit=max(1, args.limit), audit_top=max(0, args.audit_top), offline=args.offline, timeout_s=args.timeout)
+            report = discover(args.query, Path(args.root), limit=max(1, args.limit))
             _emit(report, args.format, format_discover_markdown)
             return EXIT_PASS
-        if args.command == "audit":
-            summary = fetch_audit(args.skill, timeout_s=args.timeout)
-            _emit(summary, "json", None)
-            return EXIT_FAIL if summary.get("worst_status") == "fail" else EXIT_PASS
         if args.command == "inspect":
             dest = Path(args.dest) if args.dest else None
             if dest is not None and dest.resolve().is_relative_to(REPO_ROOT):
                 raise ValueError("--dest must be outside the studio repository")
-            report = inspect_skill(args.skill, ref=args.ref, dest=dest, today=today, timeout_s=args.timeout, offline_audit=args.offline_audit)
+            report = inspect_skill(args.skill, ref=args.ref, dest=dest, today=today)
             _emit(report, args.format, format_inspect_markdown)
             return _verdict_exit(report["verdict"])
         if args.command == "vendor":
-            plan = vendor_skill(args.skill, Path(args.root), commit=args.commit, apply=args.apply, accept_hold=args.accept_hold, rename=args.rename, today=today, timeout_s=args.timeout)
+            plan = vendor_skill(args.skill, Path(args.root), commit=args.commit, apply=args.apply, accept_hold=args.accept_hold, rename=args.rename, today=today)
             _emit(plan, "json", None)
             if plan["applied"] or str(plan.get("blocked", "")).startswith("dry run"):
                 return EXIT_PASS
             return _verdict_exit(plan["verdict"]) if plan["verdict"] != "PASS" else EXIT_HOLD
-    except (ValueError, RuntimeError, urllib.error.URLError, TimeoutError, subprocess.TimeoutExpired, json.JSONDecodeError) as exc:
+    except (ValueError, RuntimeError, TimeoutError, subprocess.TimeoutExpired, json.JSONDecodeError) as exc:
         print(json.dumps({"valid": False, "error": str(exc)}, indent=2), file=sys.stderr)
         return EXIT_ERROR
     return EXIT_ERROR

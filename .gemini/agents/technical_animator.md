@@ -9,6 +9,7 @@ read_only: false
 skills:
   - technical-animator
   - 3d-rigging-animation
+  - ai-asset-benchmarking
   - deep-research
 tools:
   - read_file
