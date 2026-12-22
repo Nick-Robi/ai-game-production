@@ -26,7 +26,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts import asset_kit_retarget as akr
-from scripts import option1_3d_guards as o1
+from scripts import modular_character_guards as mcg, option1_3d_guards as o1
 from scripts import visual_pipeline as vp
 
 USER_AGENT = "GameStudioAssetPipeline/1.0 (+https://github.com/ai-game-production; contact=studio)"
@@ -544,7 +544,7 @@ def compute_license_snapshot_sha256(
 
 
 def _canonical_model_id(raw: str) -> str:
-    return re.sub(r"[\s_\[\]()]+", "-", raw.strip().lower()).strip("-")
+    return vp.canonical_model_id(raw)
 
 
 def is_blocked_ai_generator(generator_model: str | None) -> bool:
@@ -2520,6 +2520,7 @@ def ingest_local_asset(
         filenames=all_fnames,
         readme_texts=readme_texts,
     )
+    rip_errs.extend(mcg.check_quarantine({"asset_id": asset_id, "source_path": str(source_path), "source_url": source_url, "generator_model": generator_model, "filenames": all_fnames, "readme_texts": readme_texts}, target_engine=engine, console_safe=console_safe))
     if rip_errs:
         raise ValueError(f"Tier 5 IP/Rip Red-List blocked '{asset_id}': {'; '.join(rip_errs)}")
 
@@ -2990,14 +2991,13 @@ def verify_manifest(
         )
         for hit in rip_hits:
             errors.append(f"{aid}: Tier 5 IP/Rip Red-List violation: {hit}")
+        errors.extend(f"{aid}: {h}" for h in mcg.check_quarantine(entry, target_engine=str(entry.get("target_engine") or "auto"), console_safe=console_safe))
         for t_err in validate_license_terms_sidecar(decision.spdx, entry.get("license_terms")):
             errors.append(f"{aid}: {t_err}")
         gen_model = str(entry.get("generator_model") or "")
         is_ai_entry = bool(entry.get("ai_generated")) or decision.spdx == "LicenseRef-Studio-AI-Generated" or bool(gen_model.strip())
         if gen_model and is_blocked_ai_generator(gen_model):
-            errors.append(
-                f"{aid}: blocked non-commercial/litigated AI generator '{gen_model}'"
-            )
+            errors.append(f"{aid}: blocked non-commercial/litigated AI generator '{gen_model}'")
         if is_ai_entry and not gen_model.strip():
             errors.append(
                 f"{aid}: ai_generated=true entry requires non-empty generator_model for commercial-safe AI provenance"

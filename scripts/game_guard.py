@@ -20,6 +20,11 @@ FEATURES = {
 }
 MODES = {"ai_first_autonomous", "hybrid_ai", "human_only"}
 MANIFEST = "studio/inheritance.json"
+NON_CODER_RULE = ".agents/rules/non-coder-translation.md"
+VOCAB_HOOK = "scripts/vocab_hook.py"
+VOCAB_GUARDS = "scripts/vocab_guards.py"
+VOCAB_RETRIEVAL = "scripts/vocab_retrieval.py"
+VOCAB_MATCHER = "scripts/vocab_matcher.py"
 MOBILE_RULE = ".agents/rules/mobile-game.md"
 MOBILE_SHIM = "scripts/mobile_release_pipeline.py"
 STOREFRONT = "game/compliance/mobile_storefront.json"
@@ -45,7 +50,7 @@ def selection(brief: dict) -> tuple[set[str], set[str]]:
     roles = {"production_orchestrator", "game_director", "game_programmer", "engine_harness_engineer", "qa_lead", "art_director"}
     roles.update(("systems_designer", "ui_designer", "ux_researcher", "audio_director"))
     roles.update(FEATURES[key] for key in FEATURES if key in brief["features"])
-    skills = {"planner", "gc-sweeper", "gamedev-toolkit-router", "deep-research", "game-data-architecture", "skill-scout"}
+    skills = {"planner", "gc-sweeper", "gamedev-toolkit-router", "deep-research", "game-data-architecture", "skill-scout", "mm-terminology"}
     skills.update(ENGINES[brief["engine"]][1])
     if is_mobile(brief):
         roles.update(MOBILE_ROLES)
@@ -130,6 +135,9 @@ def check_install(root: Path, setup: bool = False) -> None:
         check_mobile_files(root, manifest["files"])
     if setup:
         check_brief(root, brief)
+        for req in (NON_CODER_RULE, VOCAB_HOOK, VOCAB_GUARDS, VOCAB_RETRIEVAL, VOCAB_MATCHER):
+            if req not in manifest["files"] or not (root / req).is_file():
+                raise ValueError(f"Missing required translation file {req}")
         if {p.parent.name for p in root.glob(".agents/skills/*/SKILL.md")} != skills:
             raise ValueError("Incorrect skill selection")
         if {p.stem for p in root.glob(".gemini/agents/*.md")} != roles:

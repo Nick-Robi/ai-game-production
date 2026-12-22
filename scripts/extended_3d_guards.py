@@ -1,0 +1,183 @@
+from __future__ import annotations
+
+from typing import Any
+
+EXTENDED_3D_COMMERCIAL_MODELS: dict[str, dict[str, Any]] = {
+    "pixal3d.cpp": {
+        "runtime": "local_rtx5080",
+        "license": "MIT-with-Meta-DINOv3-AUP",
+        "domain": "image_to_3d_ggml",
+        "min_vram_gb": 10,
+        "recommended_vram_gb": 16,
+        "note": "Manifest ID alias for pixal3d-cpp (MIT C++/GGML runtime for TRELLIS.2-4B & 4-view Pixal3D, --webp off, zero nvdiffrast; Meta DINOv3 §1(b)(v) bars firearms/military assets)",
+    },
+    "rust-blender-mcp": {
+        "runtime": "local_cpu",
+        "license": "Apache-2.0-extension-in-GPL-bpy",
+        "domain": "blender_mcp_bridge",
+        "min_vram_gb": 0,
+        "note": "Mainlined Apache-2.0 EL4CTEO/rust-blender-mcp CLI/server (21 typed tools + 200-op atomic undo) strictly outside game/",
+    },
+    "humanoit-cleanroom": {
+        "runtime": "local_cpu",
+        "license": "MIT-and-Apache-2.0-cleanroom",
+        "domain": "modular_humanoid_rig_and_clothing",
+        "min_vram_gb": 0,
+        "note": "Clean-room MIT/Apache-2.0 v1.1.0 extraction of azakhary/humanoit via scripts/extract_humanoit_cleanroom.py (Epic/NC/GPL payloads stripped)",
+    },
+    "partcrafter": {
+        "runtime": "local_or_colab_gpu",
+        "license": "MIT",
+        "domain": "3d_multipart_geometry",
+        "min_vram_gb": 12,
+        "note": "MIT wgsxm/PartCrafter multi-part untextured geometry (.safetensors only, zero nvdiffrast); BAN stock scripts/inference_partcrafter.py (unconditionally imports BriaRMBG and downloads NC briaai/RMBG-1.4 .pth/.bin even without --rmbg); require a clean studio PartCrafterPipeline wrapper with allow_patterns=['*.json','*.safetensors'], MIT BiRefNet pre-matting, and explicit --num_parts (forbid --part_suggest and --style_transfer); texture via Blender/Material Maker/ArmorPaint/pixal3d.cpp",
+    },
+    "cadquery": {
+        "runtime": "local_cpu",
+        "license": "Apache-2.0",
+        "domain": "parametric_cad_brep",
+        "min_vram_gb": 0,
+        "note": "Apache-2.0 Python OCCT parametric CAD (cadquery==2.8.0) for precision mechanisms, hinges, clasps, weapons (not subject to Meta DINOv3 §1(b)(v); zero DINOv3 weights involved), and architectural hardware; tessellate into Blender 5.2+ for UV/weighted-normal/bake and keep OCP/OCCT binaries outside game/",
+    },
+    "text-to-cad": {
+        "runtime": "local_cpu",
+        "license": "MIT",
+        "domain": "parametric_cad_agent_cli",
+        "min_vram_gb": 0,
+        "note": "MIT earthtojake/text-to-cad model-agnostic build123d+OCCT CLI across all providers in studio/model_catalog.json; install pinned uv tool install cad==0.11.30 with auto-update disabled (forbid curl|sh and irm|iex plugin auto-installers), restrict strictly to skills/cad, and route exported STEP/GLB through Blender 5.2+ UV/bake QA",
+    },
+    "freecad": {
+        "runtime": "local_cpu",
+        "license": "LGPL-2.1-tool-unrestricted-output",
+        "domain": "parametric_cad_authoring",
+        "min_vram_gb": 0,
+        "note": "LGPL-2.1 headless freecadcmd authoring tool (26.3) strictly outside game/; export clean tessellated meshes through Blender 5.2+ before game/ staging",
+    },
+    "oidn": {
+        "runtime": "local_rtx5080",
+        "license": "Apache-2.0",
+        "domain": "render_denoising",
+        "min_vram_gb": 2,
+        "note": "Apache-2.0 Intel Open Image Denoise (v2.5.1; Blender Cycles OPENIMAGEDENOISE RGB_ALBEDO_NORMAL + standalone oidnDenoise / vork) strictly for Cycles beauty, turntable, and look-dev renders (NEVER apply OIDN to baked normal, ID, curvature, or linear ORM texture maps; verify or disable on macro detail close-ups)",
+    },
+    "material-maker": {
+        "runtime": "local_rtx5080",
+        "license": "MIT",
+        "domain": "pbr_material",
+        "min_vram_gb": 0,
+        "note": "Alias for MIT RodZill4/material-maker headless CLI (1.8; .ptex -> tileable sRGB albedo, tangent normal, linear ORM PBR maps) replacing NC CHORD",
+    },
+    "armorpaint": {
+        "runtime": "local_rtx5080",
+        "license": "Zlib",
+        "domain": "3d_texture_painting",
+        "min_vram_gb": 4,
+        "note": "Zlib armory3d/armory (/paint, 26.11) interactive 3D PBR texture painter strictly outside game/; export delighted [30-240 sRGB] PNG and linear ORM maps",
+    },
+    "armortools": {
+        "runtime": "local_rtx5080",
+        "license": "Zlib",
+        "domain": "3d_texture_painting",
+        "min_vram_gb": 4,
+        "note": "Alias for armorpaint (armory3d/armortools redirects to Zlib armory3d/armory /paint strictly outside game/)",
+    },
+    "armory": {
+        "runtime": "local_rtx5080",
+        "license": "Zlib",
+        "domain": "3d_texture_painting",
+        "min_vram_gb": 4,
+        "note": "Alias for armorpaint (Zlib armory3d/armory /paint strictly outside game/)",
+    },
+    "materialx": {
+        "runtime": "local_cpu",
+        "license": "Apache-2.0",
+        "domain": "material_interchange_standard",
+        "min_vram_gb": 0,
+        "note": "Apache-2.0 ASWF MaterialX (v1.39.6; .mtlx) cross-DCC/engine look-dev material exchange across Blender 5.2+/5.3 USD/MaterialX, OpenUSD, UE 5.8, and Three.js (Unity custom URP shaders do not import .mtlx directly)",
+    },
+    "three-gpu-pathtracer": {
+        "runtime": "local_rtx5080",
+        "license": "MIT",
+        "domain": "web_lookdev_pathtracing",
+        "min_vram_gb": 4,
+        "note": "MIT gkjohnson/three-gpu-pathtracer (v0.0.31) built on three-mesh-bvh for offline browser look-dev reference inspection; never enable in real-time mobile shipping render loops",
+    },
+    "colmap": {
+        "runtime": "local_rtx5080",
+        "license": "BSD-3-Clause-tool-unrestricted-output",
+        "domain": "photogrammetry_sfm_mvs",
+        "min_vram_gb": 4,
+        "note": "BSD-3-Clause COLMAP SfM/MVS (4.2.1) strictly offline outside game/ (watch optional GPL/LGPL build deps); require property/privacy release clearance for real-world scans",
+    },
+    "brush": {
+        "runtime": "local_rtx5080",
+        "license": "Apache-2.0",
+        "domain": "3d_gaussian_splatting_capture",
+        "min_vram_gb": 4,
+        "note": "Apache-2.0 ArthurBrussee/brush (v0.3.0) WebGPU/Burn 3DGS trainer for Route E reference/vista capture; raw .ply splats are not rigged/collidable game meshes",
+    },
+    "brush-3dgs": {
+        "runtime": "local_rtx5080",
+        "license": "Apache-2.0",
+        "domain": "3d_gaussian_splatting_capture",
+        "min_vram_gb": 4,
+        "note": "Alias for brush (Apache-2.0 ArthurBrussee/brush v0.3.0 WebGPU/Burn 3DGS trainer for Route E reference/vista capture strictly outside shipping meshes)",
+    },
+    "supersplat": {
+        "runtime": "local_cpu",
+        "license": "MIT",
+        "domain": "3dgs_cleanup_editor",
+        "min_vram_gb": 0,
+        "note": "MIT PlayCanvas SuperSplat (v3.10.2) browser cleaner/cropper for COLMAP+Brush 3DGS captures strictly outside shipping game/ meshes",
+    },
+    "model-viewer": {
+        "runtime": "local_cpu",
+        "license": "Apache-2.0",
+        "domain": "web_glb_inspection_viewer",
+        "min_vram_gb": 0,
+        "note": "Apache-2.0 google/model-viewer (v4.4.0) web component for self-hosted zero-server stakeholder .glb review sheets and mobile AR checks (never hotlink external CDNs)",
+    },
+    "mpfb2": {
+        "runtime": "local_cpu",
+        "license": "GPL-3.0-tool-CC0-1.0-output",
+        "domain": "blender_cc0_base_human",
+        "min_vram_gb": 0,
+        "note": "GPL-3.0 Blender addon (v2.0.18) strictly outside game/ emitting CC0-1.0 rigged realistic base humans; keep addon outside game/ and validate exported meshes via rig_pipeline.py",
+    },
+}
+
+EXTENDED_3D_BLOCKED_MODELS: dict[str, str] = {
+    "rmbg": "Non-commercial BRIA RMBG 1.4/2.0 open-weights trap (ships .pth/.bin pickles; blocks --rmbg in any argument order); use MIT BiRefNet or Bria commercial API instead.",
+    "rmbg-1.4": "Non-commercial BRIA RMBG 1.4 open-weights trap (ships .pth/.bin pickles); use MIT BiRefNet or Bria commercial API instead.",
+    "rmbg1.4": "Non-commercial BRIA RMBG 1.4 open-weights trap (ships .pth/.bin pickles); use MIT BiRefNet or Bria commercial API instead.",
+    "rmbg-v1.4": "Non-commercial BRIA RMBG 1.4 open-weights trap (ships .pth/.bin pickles); use MIT BiRefNet or Bria commercial API instead.",
+    "bria-rmbg-1.4": "Non-commercial BRIA RMBG 1.4 open-weights trap (ships .pth/.bin pickles); use MIT BiRefNet or Bria commercial API instead.",
+    "briaai/rmbg": "Non-commercial BRIA RMBG 1.4/2.0 HuggingFace repo; use MIT BiRefNet or Bria commercial API instead.",
+    "briaai/rmbg-1.4": "Non-commercial BRIA RMBG 1.4 HuggingFace repo with .pth/.bin pickle weights; use MIT BiRefNet or Bria commercial API instead.",
+    "rmbg-2.0": "Non-commercial BRIA RMBG 2.0 open-weights trap; use MIT BiRefNet or Bria commercial API instead.",
+    "rmbg2.0": "Non-commercial BRIA RMBG 2.0 open-weights trap; use MIT BiRefNet or Bria commercial API instead.",
+    "bria-rmbg-2.0": "Non-commercial BRIA RMBG 2.0 open-weights trap; use MIT BiRefNet or Bria commercial API instead.",
+    "briaai/rmbg-2.0": "Non-commercial BRIA RMBG 2.0 HuggingFace repo; use MIT BiRefNet or Bria commercial API instead.",
+    "bria-rmbg": "Non-commercial BRIA RMBG 1.4/2.0 open-weights trap; use MIT BiRefNet or Bria commercial API instead.",
+    "briarmbg": "Non-commercial BRIA RMBG 1.4/2.0 loader; use MIT BiRefNet instead.",
+    "part-suggest": "BLOCKED (PartCrafter --part_suggest sends locked concept art to external Gemini VLM APIs); pass explicit --num_parts instead.",
+    "style-transfer": "BLOCKED (PartCrafter --style_transfer generatively edits locked concept art via external Gemini image APIs, breaking style lock and provenance).",
+    "flux.1-kontext": "Non-commercial research license; use Apache-2.0 flux.2-klein-4b, flux.1-schnell, or paid Gemini API gemini-nano-banana-2.1.",
+    "ml-sharp": "BLOCKED (Apple LICENSE_MODEL restricts weights strictly to non-commercial Research Purposes and ships unsafe .pt pickle sharp_2572gikvuh.pt); use MIT pixal3d-cpp, MIT PartCrafter via clean PartCrafterPipeline wrapper, or BSD-3 COLMAP + Apache-2.0 Brush + MIT SuperSplat.",
+    "apple-sharp": "BLOCKED (alias for apple-aiml-research/ml-sharp: non-commercial Research Purposes LICENSE_MODEL + unsafe .pt pickle weights).",
+    "sharp-3d": "BLOCKED (alias for apple-aiml-research/ml-sharp: non-commercial Research Purposes LICENSE_MODEL + unsafe .pt pickle weights).",
+    "sam-3d-body": "BLOCKED (upstream HuggingFace checkpoints ship unsafe pickle files model.ckpt + assets/mhr_model.pt violating zero-pickle policy); use MIT humanoit-cleanroom, CC0 MPFB2, or MIT pixal3d-cpp.",
+    "sam3d-body": "BLOCKED (alias for facebookresearch/sam-3d-body: unsafe .ckpt/.pt pickle checkpoints violating zero-pickle policy).",
+    "partcrafter-bria-rmbg": "BLOCKED (stock scripts/inference_partcrafter.py unconditionally imports BriaRMBG and downloads non-commercial briaai/RMBG-1.4 .pth/.bin even without --rmbg); ban stock scripts/inference_partcrafter.py and call PartCrafterPipeline directly with MIT BiRefNet pre-matting and allow_patterns=['*.json','*.safetensors'].",
+    "partcrafter-rmbg": "BLOCKED (PartCrafter --rmbg / stock scripts/inference_partcrafter.py unconditionally loads non-commercial briaai/RMBG-1.4 .pth/.bin); use a clean PartCrafterPipeline wrapper with MIT BiRefNet pre-matting.",
+    "inference-partcrafter": "BLOCKED (stock wgsxm/PartCrafter scripts/inference_partcrafter.py unconditionally imports BriaRMBG and downloads non-commercial briaai/RMBG-1.4 .pth/.bin even without --rmbg); write a clean PartCrafterPipeline wrapper.",
+    "partcrafter-scene": "BLOCKED_COMMERCIAL_UNCLEAR_3DFRONT (wgsxm/PartCrafter-Scene was trained on 3D-FRONT, which carries academic/non-commercial dataset terms; held pending policy_analyst provenance clearance; use Route A Blender architecture or object-level MIT PartCrafter via clean PartCrafterPipeline wrapper).",
+}
+
+
+def apply_extended_3d_guards(
+    commercial_models: dict[str, dict[str, Any]],
+    blocked_models: dict[str, str],
+) -> None:
+    commercial_models.update(EXTENDED_3D_COMMERCIAL_MODELS)
+    blocked_models.update(EXTENDED_3D_BLOCKED_MODELS)

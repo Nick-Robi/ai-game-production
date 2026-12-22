@@ -17,16 +17,16 @@ TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_+#/-]{2,}")
 
 GENERIC_TOKENS = frozenset((
     "about across action actions add after against agent agents all always and any app apps are asset assets audit audits "
-    "bakery based before best better between billing build builds can cart character characters check checks checkout code "
-    "config control controls core create custom data default design docs does done each end engine engines ensure even every "
+    "bakery based before benchmark benchmarks best better between billing build builds can cart character characters check checks checkout code "
+    "config control controls core create custom data default design docs does done each end engine engines ensure evaluate evaluation even every "
     "file files first fix flow flows for format frame frames from full game games get guide guides have help how input inputs "
     "into issue issues its jump jumps keep landing level levels local login make main many mobile mode model models more most "
     "multi must need needs never new not online only other our out output outputs over own page pages part parts passkey "
-    "payment payments pipeline pipelines plan platform platforms player players please project projects real refund refunds "
-    "remote report reports review role roles run running same scene scenes script scripts see set setup shop should single "
+    "payment payments performance pipeline pipelines plan platform platforms player players please project projects real refund refunds "
+    "reliability remote report reports review role roles run running same scene scenes script scripts see set setup shop should single "
     "site sites skill skills source spec specs state step steps store studio such support supports system systems target "
     "targets team teams test tests testing than that the their them then there these they this through time tool tools under "
-    "until update updates use used user users uses using verify version via want wants way web what when where which while who "
+    "until update updates use used user users uses using verify version via vision want wants way web what when where which while who "
     "why will with without work workflow workflows working works world write writing you your"
 ).split())
 

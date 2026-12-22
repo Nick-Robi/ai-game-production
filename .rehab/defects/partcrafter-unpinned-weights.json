@@ -1,0 +1,19 @@
+{
+  "root_cause": "download-weights defaulted --revision to None and omitted it from snapshot_download, so an upstream push to the main branch of wgsxm/PartCrafter could silently change the downloaded weights.",
+  "prevention": "PINNED_WEIGHTS_REVISION (69a0ffc1, the published main commit of 2025-07-12) is the default for the function and CLI, and revision is always passed. An override still has to be a 40-character SHA and is recorded in the result.",
+  "scope": "Searched scripts, .agents, .github, wiki and studio for snapshot_download, hf_hub_download, from_pretrained and Hugging Face CLI calls. This is the only download call. hunyuan3d_pipeline.py only prints a from_pretrained help snippet for a removed legacy upstream loader and performs no download, so it is outside this invariant.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/partcrafter_clean_wrapper.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_partcrafter_clean_wrapper.py",
+    "command": "python -B -m unittest scripts.test_partcrafter_clean_wrapper.PartCrafterCleanWrapperTests.test_download_weights_enforces_safetensors_only_patterns",
+    "failure": "Before the repair: AssertionError: Regex didn't match: '^[0-9a-f]{40}$' not found in 'None'.",
+    "success": "All 6 tests in scripts.test_partcrafter_clean_wrapper pass after the repair.",
+    "mutation": "Removing revision from the snapshot_download arguments failed the test with the same regex assertion; restoring it passed.",
+    "sha256": "a3eaaf6c58aa1b817fa59817356b040b8bf718d8fdfd21f0fa1243863b07e0ed"
+  }
+}

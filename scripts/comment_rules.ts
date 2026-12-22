@@ -150,7 +150,7 @@ const IGNORED_SUBTREES = [
   ".agents/skills/glsl-shader-toolkit/",
   ".agents/skills/godot-export/",
   ".agents/skills/godot-gdscript-headless-testing/",
-  ".agents/skills/godot-multiplayer/",
+  ".agents/skills/godot-multiplayer/", ".agents/skills/hd2d-world-builder/",
   ".agents/skills/impeccable/",
   ".agents/skills/make-interfaces-feel-better/",
   ".agents/skills/mcp-builder/",

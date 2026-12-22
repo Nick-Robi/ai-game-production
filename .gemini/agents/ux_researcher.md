@@ -8,6 +8,7 @@ thinking_level: medium
 read_only: true
 skills:
   - ux-researcher
+  - mm-terminology
   - web-design-guidelines
   - unslop-anything
   - deep-research

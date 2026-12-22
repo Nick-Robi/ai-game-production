@@ -41,7 +41,7 @@ SKILL_PATH_RE = re.compile(r"\.agents/skills/([a-z0-9-]+)/SKILL\.md")
 SCRIPT_FALLBACK_PURPOSE = {
     "check_repository.py": "Validate repository structure, agent/skill/roster parity, wiki indexes, CLI references, and studio governance invariants.",
 }
-LIBRARY_MODULES = frozenset({"asset_kit_retarget.py", "blender_character_worker.py", "character_face_wrap.py", "character_mesh_segment.py", "character_retopo_guards.py", "colab_compute_guards.py", "contract_reader.py", "mobile_audit_helpers.py", "option1_3d_guards.py", "reference_image_audit.py", "repository_discovery.py", "repository_frontmatter.py", "skill_routing.py", "ue58_guards.py"})
+LIBRARY_MODULES = frozenset({"asset_kit_retarget.py", "blender_character_worker.py", "calibration_diff_oracle.py", "character_face_wrap.py", "character_mesh_segment.py", "character_retopo_guards.py", "colab_compute_guards.py", "contract_reader.py", "extended_3d_guards.py", "mobile_audit_helpers.py", "modular_character_guards.py", "modular_cloth_motion.py", "modular_garment_worker.py", "modular_hair_worker.py", "option1_3d_guards.py", "outline_and_material_baker.py", "parametric_3d_dsl.py", "reference_image_audit.py", "repository_discovery.py", "repository_frontmatter.py", "routing_guards.py", "skeleton_canonical_56.py", "skill_routing.py", "ue58_guards.py", "ue_version_guards.py", "vocab_guards.py", "vocab_hook.py", "vocab_matcher.py", "vocab_retrieval.py", "vocab_translator.py", "vrm1_rig_guards.py"})
 GITLAB_RESERVED_KEYS = frozenset({"variables", "workflow", "stages", "default", "include", "image", "services", "cache", "before_script", "after_script"})
 
 

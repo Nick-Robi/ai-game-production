@@ -15,7 +15,7 @@ Start with `New-Game.cmd` or [`scripts/new_game.py`](../scripts/new_game.py). Se
 
 ## Live and unattended Blender review
 
-Use the `scripts/character_studio/workflow.txt` and the `scripts/character_studio/fidelity.txt` and `scripts/character_studio/rigging.txt` research notes. The viewer reads geometry snapshots in publication order. Guided work writes replayable revisions. The batch commands fail on invalid measurements and preserve the source file.
+Use the `scripts/character_studio/workflow.txt` and the `scripts/character_studio/fidelity.txt` and `scripts/character_studio/rigging.txt` research notes. The viewer reads geometry snapshots in publication order. Guided work writes replayable revisions. The batch commands fail on invalid measurements and preserve the source file. Modular character studio helpers include `scripts/character_studio/canonical_base_fixture.py` (`build_cull_atlas_metadata`, `build_bone_specs`, `build_collision_capsules`, `build_canonical_base`), `scripts/character_studio/canonical_rig_preset.py` (`build_canonical_bone_layout`, `build_canonical_armature_in_blender`, `reset_pose`, `apply_rom_pose`), `scripts/character_studio/modular_rom_audit.py` (`audit_fit_envelope`, `audit_joint_volume`, `evaluate_multi_lod_rom`, `evaluate_dynamic_120_frames`, `run_blender_multi_lod_rom_audit`), `scripts/character_studio/rig_solvers.py` (`best_four_qp`, `reduce_vertex_weights_pose_aware`, `factor_skin_ldlt`, `solve_joint_translation_residuals`, `decompose_swing_twist`, `solve_swing_rbf_weights`, `drive_twist_swing_helper`, `solve_two_bone_limb_ik`, `mirror_quat_x`, `solve_foot_lock_lift`, `repair_degenerate_tangents`), and `scripts/character_studio/adversarial_visual_oracles.py` (`audit_zebra_curvature_flow`, `audit_16_angle_turntable`, `audit_material_and_ao_hygiene`, `build_swapped_vlm_grading_packet`, `aggregate_swapped_vlm_votes`, `render_adversarial_oracle_strips_in_blender`).
 
 [`scripts/test_character_review.py`](../scripts/test_character_review.py) covers launch modes, snapshots and source protection. [`scripts/test_character_fidelity.py`](../scripts/test_character_fidelity.py) and [`scripts/test_guided_rig.py`](../scripts/test_guided_rig.py) exercise Blender fixtures and destructive controls.
 
@@ -42,43 +42,69 @@ Preparation returns HOLD and the submission digest. The assigned reviewer inspec
 | [`scripts/asset_kit_retarget.py`](../scripts/asset_kit_retarget.py) | Python 3.12+ *(library)* | 0 | 0 | 8 | [`scripts/test_asset_pipeline.py`](../scripts/test_asset_pipeline.py) |
 | [`scripts/asset_pipeline.py`](../scripts/asset_pipeline.py) | Python 3.12+ | 13 | 2 | 48 | [`scripts/test_asset_pipeline.py`](../scripts/test_asset_pipeline.py) |
 | [`scripts/blender_character_worker.py`](../scripts/blender_character_worker.py) | Python 3.12+ *(library / bpy)* | 0 | 0 | 6 | [`scripts/test_character_retopo_pipeline.py`](../scripts/test_character_retopo_pipeline.py) |
+| [`scripts/calibration_diff_oracle.py`](../scripts/calibration_diff_oracle.py) | Python 3.12+ *(library)* | 0 | 0 | 10 | [`scripts/test_calibration_diff_oracle.py`](../scripts/test_calibration_diff_oracle.py) |
 | [`scripts/character_face_wrap.py`](../scripts/character_face_wrap.py) | Python 3.12+ *(library)* | 0 | 0 | 10 | [`scripts/test_character_face_wrap.py`](../scripts/test_character_face_wrap.py) |
 | [`scripts/character_mesh_segment.py`](../scripts/character_mesh_segment.py) | Python 3.12+ *(library)* | 0 | 0 | 5 | [`scripts/test_character_retopo_pipeline.py`](../scripts/test_character_retopo_pipeline.py) |
 | [`scripts/character_retopo_guards.py`](../scripts/character_retopo_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 3 | [`scripts/test_character_retopo_pipeline.py`](../scripts/test_character_retopo_pipeline.py) |
 | [`scripts/character_retopo_pipeline.py`](../scripts/character_retopo_pipeline.py) | Python 3.12+ | 7 | 0 | 5 | [`scripts/test_character_retopo_pipeline.py`](../scripts/test_character_retopo_pipeline.py) |
 | [`scripts/check_repository.py`](../scripts/check_repository.py) | Python 3.12+ | 0 | 0 | 14 | [`scripts/test_check_repository.py`](../scripts/test_check_repository.py) |
+| [`scripts/closed_loop_3d_driver.py`](../scripts/closed_loop_3d_driver.py) | Python 3.12+ | 2 | 1 | 4 | [`scripts/test_closed_loop_3d_driver.py`](../scripts/test_closed_loop_3d_driver.py) |
 | [`scripts/colab_compute_guards.py`](../scripts/colab_compute_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 3 | [`scripts/test_studio_orchestrator.py`](../scripts/test_studio_orchestrator.py) |
 | [`scripts/contract_reader.py`](../scripts/contract_reader.py) | Python 3.12+ *(library)* | 0 | 0 | 2 | [`scripts/test_done_contract.py`](../scripts/test_done_contract.py) |
 | [`scripts/done_contract.py`](../scripts/done_contract.py) | Python 3.12+ | 9 | 0 | 28 | [`scripts/test_done_contract.py`](../scripts/test_done_contract.py) |
 | [`scripts/economy_systems_harness.py`](../scripts/economy_systems_harness.py) | Python 3.12+ | 4 | 0 | 7 | [`scripts/test_economy_systems_harness.py`](../scripts/test_economy_systems_harness.py) |
 | [`scripts/engine_qa_pipeline.py`](../scripts/engine_qa_pipeline.py) | Python 3.12+ | 14 | 0 | 18 | [`scripts/test_engine_qa_pipeline.py`](../scripts/test_engine_qa_pipeline.py) |
 | [`scripts/engine_smoke_runner.py`](../scripts/engine_smoke_runner.py) | Python 3.12+ | 3 | 0 | 7 | [`scripts/test_engine_smoke_runner.py`](../scripts/test_engine_smoke_runner.py) |
+| [`scripts/extended_3d_guards.py`](../scripts/extended_3d_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 1 | [`scripts/test_option1_3d_guards.py`](../scripts/test_option1_3d_guards.py) |
+| [`scripts/extract_humanoit_cleanroom.py`](../scripts/extract_humanoit_cleanroom.py) | Python 3.12+ | 3 | 0 | 6 | [`scripts/test_modular_character_guards.py`](../scripts/test_modular_character_guards.py) |
 | [`scripts/game_bootstrap.py`](../scripts/game_bootstrap.py) | Python 3.12+ | 3 | 0 | 5 | [`scripts/test_game_bootstrap.py`](../scripts/test_game_bootstrap.py) |
 | [`scripts/grading_rubric.py`](../scripts/grading_rubric.py) | Python 3.12+ | 4 | 0 | 9 | [`scripts/test_grading_rubric.py`](../scripts/test_grading_rubric.py) |
 | [`scripts/hunyuan3d_pipeline.py`](../scripts/hunyuan3d_pipeline.py) | Python 3.12+ | 8 | 0 | 10 | [`scripts/test_hunyuan3d_pipeline.py`](../scripts/test_hunyuan3d_pipeline.py) |
+| [`scripts/migrate_garments_to_base.py`](../scripts/migrate_garments_to_base.py) | Python 3.12+ | 1 | 0 | 5 | [`scripts/test_modular_garment_and_migration.py`](../scripts/test_modular_garment_and_migration.py) |
 | [`scripts/mobile_audit_helpers.py`](../scripts/mobile_audit_helpers.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_mobile_release_pipeline.py`](../scripts/test_mobile_release_pipeline.py) |
 | [`scripts/mobile_release_pipeline.py`](../scripts/mobile_release_pipeline.py) | Python 3.12+ | 6 | 0 | 5 | [`scripts/test_mobile_release_pipeline.py`](../scripts/test_mobile_release_pipeline.py) |
 | [`scripts/model_efficiency.py`](../scripts/model_efficiency.py) | Python 3.12+ | 5 | 0 | 22 | [`scripts/test_model_efficiency.py`](../scripts/test_model_efficiency.py) |
+| [`scripts/modular_character_guards.py`](../scripts/modular_character_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 1 | [`scripts/test_modular_character_guards.py`](../scripts/test_modular_character_guards.py) |
+| [`scripts/modular_cloth_motion.py`](../scripts/modular_cloth_motion.py) | Python 3.12+ *(library)* | 0 | 0 | 7 | [`scripts/test_modular_cloth_motion.py`](../scripts/test_modular_cloth_motion.py) |
+| [`scripts/modular_garment_worker.py`](../scripts/modular_garment_worker.py) | Python 3.12+ *(library / bpy)* | 0 | 0 | 17 | [`scripts/test_modular_garment_and_migration.py`](../scripts/test_modular_garment_and_migration.py) |
+| [`scripts/modular_hair_worker.py`](../scripts/modular_hair_worker.py) | Python 3.12+ *(library / bpy)* | 0 | 0 | 12 | [`scripts/test_modular_hair_and_outline.py`](../scripts/test_modular_hair_and_outline.py) |
 | [`scripts/narrative_l10n_pipeline.py`](../scripts/narrative_l10n_pipeline.py) | Python 3.12+ | 5 | 0 | 7 | [`scripts/test_narrative_l10n_pipeline.py`](../scripts/test_narrative_l10n_pipeline.py) |
 | [`scripts/option1_3d_guards.py`](../scripts/option1_3d_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_option1_3d_guards.py`](../scripts/test_option1_3d_guards.py) |
+| [`scripts/outline_and_material_baker.py`](../scripts/outline_and_material_baker.py) | Python 3.12+ *(library / bpy)* | 0 | 0 | 12 | [`scripts/test_modular_hair_and_outline.py`](../scripts/test_modular_hair_and_outline.py) |
+| [`scripts/parametric_3d_dsl.py`](../scripts/parametric_3d_dsl.py) | Python 3.12+ *(library)* | 0 | 0 | 10 | [`scripts/test_closed_loop_3d_driver.py`](../scripts/test_closed_loop_3d_driver.py) |
+| [`scripts/partcrafter_clean_wrapper.py`](../scripts/partcrafter_clean_wrapper.py) | Python 3.12+ | 3 | 0 | 10 | [`scripts/test_partcrafter_clean_wrapper.py`](../scripts/test_partcrafter_clean_wrapper.py) |
+| [`scripts/pipeline_dag_cache.py`](../scripts/pipeline_dag_cache.py) | Python 3.12+ | 2 | 1 | 9 | [`scripts/test_canonical_base_and_cache.py`](../scripts/test_canonical_base_and_cache.py) |
 | [`scripts/reference_image_audit.py`](../scripts/reference_image_audit.py) | Python 3.12+ *(library)* | 0 | 0 | 2 | [`scripts/test_option1_3d_guards.py`](../scripts/test_option1_3d_guards.py) |
 | [`scripts/release_compliance_pipeline.py`](../scripts/release_compliance_pipeline.py) | Python 3.12+ | 7 | 0 | 9 | [`scripts/test_release_compliance_pipeline.py`](../scripts/test_release_compliance_pipeline.py) |
 | [`scripts/repository_discovery.py`](../scripts/repository_discovery.py) | Python 3.12+ *(library)* | 0 | 0 | 0 | [`scripts/test_check_repository.py`](../scripts/test_check_repository.py) |
 | [`scripts/repository_frontmatter.py`](../scripts/repository_frontmatter.py) | Python 3.12+ *(library)* | 0 | 0 | 1 | [`scripts/test_check_repository.py`](../scripts/test_check_repository.py) |
+| [`scripts/research_tracker.py`](../scripts/research_tracker.py) | Python 3.12+ | 3 | 0 | 6 | [`scripts/test_ue59_and_research.py`](../scripts/test_ue59_and_research.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) |
 | [`scripts/rig_pipeline.py`](../scripts/rig_pipeline.py) | Python 3.12+ | 2 | 0 | 5 | [`scripts/test_rig_pipeline.py`](../scripts/test_rig_pipeline.py) |
+| [`scripts/routing_guards.py`](../scripts/routing_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 8 | [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) · [`scripts/test_phase1_r3_fixes.py`](../scripts/test_phase1_r3_fixes.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) · [`scripts/test_phase1_r7_review_hardening.py`](../scripts/test_phase1_r7_review_hardening.py) · [`scripts/test_phase1_r8_closure.py`](../scripts/test_phase1_r8_closure.py) |
 | [`scripts/shader_vfx_pipeline.py`](../scripts/shader_vfx_pipeline.py) | Python 3.12+ | 6 | 0 | 10 | [`scripts/test_shader_vfx_pipeline.py`](../scripts/test_shader_vfx_pipeline.py) |
+| [`scripts/skeleton_canonical_56.py`](../scripts/skeleton_canonical_56.py) | Python 3.12+ *(library)* | 0 | 0 | 5 | [`scripts/test_skeleton_canonical_56.py`](../scripts/test_skeleton_canonical_56.py) |
 | [`scripts/skill_routing.py`](../scripts/skill_routing.py) | Python 3.12+ *(library)* | 0 | 0 | 7 | [`scripts/test_skill_routing.py`](../scripts/test_skill_routing.py) |
 | [`scripts/skill_scout.py`](../scripts/skill_scout.py) | Python 3.12+ | 4 | 0 | 25 | [`scripts/test_skill_scout.py`](../scripts/test_skill_scout.py) |
 | [`scripts/studio_benchmark.py`](../scripts/studio_benchmark.py) | Python 3.12+ | 0 | 2 | 17 | [`scripts/test_studio_benchmark.py`](../scripts/test_studio_benchmark.py) |
 | [`scripts/studio_curator.py`](../scripts/studio_curator.py) | Python 3.12+ | 5 | 0 | 21 | [`scripts/test_studio_curator.py`](../scripts/test_studio_curator.py) |
-| [`scripts/studio_orchestrator.py`](../scripts/studio_orchestrator.py) | Python 3.12+ | 9 | 1 | 24 | [`scripts/test_studio_orchestrator.py`](../scripts/test_studio_orchestrator.py) · [`scripts/test_skill_routing.py`](../scripts/test_skill_routing.py) |
+| [`scripts/studio_orchestrator.py`](../scripts/studio_orchestrator.py) | Python 3.12+ | 10 | 1 | 24 | [`scripts/test_studio_orchestrator.py`](../scripts/test_studio_orchestrator.py) · [`scripts/test_skill_routing.py`](../scripts/test_skill_routing.py) |
+| [`scripts/sync_terminology.py`](../scripts/sync_terminology.py) | Python 3.12+ | 0 | 0 | 5 | [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) · [`scripts/test_phase1_r3_fixes.py`](../scripts/test_phase1_r3_fixes.py) · [`scripts/test_phase1_r4_precision.py`](../scripts/test_phase1_r4_precision.py) · [`scripts/test_phase1_r5_closure.py`](../scripts/test_phase1_r5_closure.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) |
 | [`scripts/telemetry_pipeline.py`](../scripts/telemetry_pipeline.py) | Python 3.12+ | 7 | 2 | 26 | [`scripts/test_telemetry_pipeline.py`](../scripts/test_telemetry_pipeline.py) |
 | [`scripts/ue58_guards.py`](../scripts/ue58_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_ue58_guards.py`](../scripts/test_ue58_guards.py) |
-| [`scripts/visual_pipeline.py`](../scripts/visual_pipeline.py) | Python 3.12+ | 10 | 1 | 20 | [`scripts/test_visual_pipeline.py`](../scripts/test_visual_pipeline.py) |
+| [`scripts/ue_version_guards.py`](../scripts/ue_version_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 3 | [`scripts/test_ue59_and_research.py`](../scripts/test_ue59_and_research.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) |
+| [`scripts/visual_pipeline.py`](../scripts/visual_pipeline.py) | Python 3.12+ | 12 | 1 | 20 | [`scripts/test_visual_pipeline.py`](../scripts/test_visual_pipeline.py) |
+| [`scripts/vocab_guards.py`](../scripts/vocab_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 9 | [`scripts/test_phase1_r8_closure.py`](../scripts/test_phase1_r8_closure.py) · [`scripts/test_phase1_r8_adversarial.py`](../scripts/test_phase1_r8_adversarial.py) · [`scripts/test_phase1_r7_review_hardening.py`](../scripts/test_phase1_r7_review_hardening.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) |
+| [`scripts/vocab_hook.py`](../scripts/vocab_hook.py) | Python 3.12+ *(library)* | 0 | 0 | 3 | [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py) · [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) · [`scripts/test_phase1_r4_precision.py`](../scripts/test_phase1_r4_precision.py) · [`scripts/test_phase1_r5_closure.py`](../scripts/test_phase1_r5_closure.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) · [`scripts/test_phase1_r7_review_hardening.py`](../scripts/test_phase1_r7_review_hardening.py) · [`scripts/test_phase1_r8_closure.py`](../scripts/test_phase1_r8_closure.py) |
+| [`scripts/vocab_matcher.py`](../scripts/vocab_matcher.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) · [`scripts/test_phase1_r3_fixes.py`](../scripts/test_phase1_r3_fixes.py) · [`scripts/test_phase1_r4_precision.py`](../scripts/test_phase1_r4_precision.py) · [`scripts/test_phase1_r5_closure.py`](../scripts/test_phase1_r5_closure.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) · [`scripts/test_phase1_r8_closure.py`](../scripts/test_phase1_r8_closure.py) · [`scripts/test_phase1_r9_closure.py`](../scripts/test_phase1_r9_closure.py) |
+| [`scripts/vocab_retrieval.py`](../scripts/vocab_retrieval.py) | Python 3.12+ *(library)* | 0 | 0 | 8 | [`scripts/test_phase1_r9_closure.py`](../scripts/test_phase1_r9_closure.py) · [`scripts/test_phase1_r11_high_precision.py`](../scripts/test_phase1_r11_high_precision.py) |
+| [`scripts/vocab_translator.py`](../scripts/vocab_translator.py) | Python 3.12+ *(library)* | 0 | 0 | 5 | [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py) · [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) · [`scripts/test_phase1_r3_fixes.py`](../scripts/test_phase1_r3_fixes.py) · [`scripts/test_phase1_r4_precision.py`](../scripts/test_phase1_r4_precision.py) · [`scripts/test_phase1_r5_closure.py`](../scripts/test_phase1_r5_closure.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) · [`scripts/test_phase1_r7_review_hardening.py`](../scripts/test_phase1_r7_review_hardening.py) |
 | [`scripts/voice_audio_pipeline.py`](../scripts/voice_audio_pipeline.py) | Python 3.12+ | 8 | 1 | 13 | [`scripts/test_voice_audio_pipeline.py`](../scripts/test_voice_audio_pipeline.py) |
 | [`scripts/vork_pipeline.py`](../scripts/vork_pipeline.py) | Python 3.12+ | 9 | 0 | 15 | [`scripts/test_vork_pipeline.py`](../scripts/test_vork_pipeline.py) |
+| [`scripts/vrm1_rig_guards.py`](../scripts/vrm1_rig_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 4 | [`scripts/test_vrm1_rig_guards.py`](../scripts/test_vrm1_rig_guards.py) |
 | [`scripts/wiki_sync.py`](../scripts/wiki_sync.py) | Python 3.12+ | 5 | 0 | 25 | [`scripts/test_wiki_sync.py`](../scripts/test_wiki_sync.py) |
 | [`scripts/comment_rules.ts`](../scripts/comment_rules.ts) | Node 24 TypeScript | 0 (flags) | 0 | 4 exports | [`scripts/test_comment_rules.mjs`](../scripts/test_comment_rules.mjs) |
+| [`scripts/humanoit_cleanroom_bridge.mjs`](../scripts/humanoit_cleanroom_bridge.mjs) | Node 24 ESM | 6 | 0 | 10 exports | [`scripts/test_humanoit_cleanroom_bridge.mjs`](../scripts/test_humanoit_cleanroom_bridge.mjs) |
+| [`scripts/humanoit_rig_physics_bridge.mjs`](../scripts/humanoit_rig_physics_bridge.mjs) | Node 24 ESM | 8 | 0 | 7 exports | [`scripts/test_humanoit_rig_physics_bridge.mjs`](../scripts/test_humanoit_rig_physics_bridge.mjs) |
 
 ## `scripts/asset_kit_retarget.py`
 
@@ -112,6 +138,12 @@ Preparation returns HOLD and the submission digest. The assigned reviewer inspec
 - **File**: [`scripts/blender_character_worker.py`](../scripts/blender_character_worker.py) · **Tests**: [`scripts/test_character_retopo_pipeline.py`](../scripts/test_character_retopo_pipeline.py)
 - **Purpose**: Headless Blender `5.2+/5.3` execution worker running mandatory `bmesh` sanitization, semantic `.sculpt_face_set` tagging, `QRemeshify` (`Quadwild` Bi-MDF ctypes) with `quadriflow_remesh` (`use_mesh_symmetry`) + QEM decimation routing, `SHRINKWRAP` + `DATA_TRANSFER` custom normals, locked `TRIANGULATE`, and engine-safe PNG GLB export.
 - **Public Functions**: `resolve_qremeshify_dir()`, `build_quadriflow_kwargs()`, `build_export_kwargs()`, `execute_blender_job()`, `main()`
+
+## `scripts/calibration_diff_oracle.py`
+
+- **File**: [`scripts/calibration_diff_oracle.py`](../scripts/calibration_diff_oracle.py) · **Tests**: [`scripts/test_calibration_diff_oracle.py`](../scripts/test_calibration_diff_oracle.py)
+- **Purpose**: Pure-stdlib 8-view turnaround camera calibration, signed silhouette diff PNG emission, vertical-band IoU/chamfer metrics, and multimodal Sobel/depth/normal diff oracle wired into `scripts/visual_pipeline.py`.
+- **Public Functions**: `encode_png()`, `decode_png_rgba()`, `emit_signed_diff_map()`, `compute_band_metrics()`, `compute_chamfer_mm()`, `audit_multimodal_diff()`, `calibrate_eight_views()`, `enrich_silhouette_result()`, `register_oracle_subparsers()`, `run_oracle_command()`
 
 ## `scripts/character_face_wrap.py`
 
@@ -159,6 +191,18 @@ Shared modules: `scripts/repository_discovery.py` extracts CLI specifications fr
 Runs the pull-request CI jobs from `.github/workflows` on the local machine by reading the workflow files directly, so local runs match GitHub. GitHub skips these jobs for the repository owner, who runs them here instead (Linux jobs from Linux/WSL/macOS, Windows jobs from PowerShell). Usage: `python scripts/ci_local.py [--list] [--job ID] [--base BRANCH] [--keep-going]`.
 
 Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
+
+## `scripts/closed_loop_3d_driver.py`
+
+- **File**: [`scripts/closed_loop_3d_driver.py`](../scripts/closed_loop_3d_driver.py) · **Tests**: [`scripts/test_closed_loop_3d_driver.py`](../scripts/test_closed_loop_3d_driver.py)
+- **Purpose**: Deterministic batched CMA-ES closed-loop 3D parameter optimizer and DSL linter pairing `scripts/parametric_3d_dsl.py` with multi-view ortho/oblique silhouette diff scoring and DAG cache lookup.
+- **Public Classes**: `BatchedCMAES`
+- **Public Functions**: `render_mesh_view()`, `render_mesh_ortho_and_oblique()`, `optimize_component()`, `main()`
+
+| Subcommand | Accepted Flags |
+|---|---|
+| `lint-dsl` | `<recipe_path>` |
+| `optimize` | `--cache-dir`, `--out`, `--spec` |
 
 ## `scripts/colab_compute_guards.py`
 
@@ -230,6 +274,23 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 | `normalize-glb` | `--dry-run`, `--engine`, `--extra-flag`, `--input`, `--output`, `--timeout` |
 | `run-smoke` | `--cmd`, `--dry-run`, `--engine`, `--out-report`, `--project-dir`, `--screenshot-out`, `--script`, `--state-out`, `--timeout` |
 
+## `scripts/extended_3d_guards.py`
+
+- **File**: [`scripts/extended_3d_guards.py`](../scripts/extended_3d_guards.py) · **Tests**: [`scripts/test_option1_3d_guards.py`](../scripts/test_option1_3d_guards.py)
+- **Purpose**: Commercial-safe allowlist (`EXTENDED_3D_COMMERCIAL_MODELS`: manifest-ID parity entries `pixal3d.cpp`/`rust-blender-mcp`/`humanoit-cleanroom`, MIT `partcrafter`, Apache-2.0 `cadquery`, MIT `text-to-cad`, LGPL-2.1 `freecad`, Apache-2.0 `oidn`, MIT `material-maker`, Zlib `armorpaint`/`armortools`/`armory`, Apache-2.0 `materialx`, MIT `three-gpu-pathtracer`, BSD-3 `colmap`, Apache-2.0 `brush`/`brush-3dgs`, MIT `supersplat`, Apache-2.0 `model-viewer`, GPL-3.0/CC0-1.0 `mpfb2`), fail-closed red-list (`EXTENDED_3D_BLOCKED_MODELS`: NC/pickle `rmbg-1.4`/`bria-rmbg-1.4`/`briaai/rmbg-1.4`/`briarmbg`/`inference-partcrafter`/`partcrafter-rmbg`/`partcrafter-bria-rmbg`, 3D-FRONT `partcrafter-scene`, NC/pickle `ml-sharp`/`apple-sharp`/`sharp-3d`, and pickle-only `sam-3d-body`/`sam3d-body`), and `apply_extended_3d_guards()` merged into `scripts/option1_3d_guards.py` and `scripts/visual_pipeline.py`.
+
+## `scripts/extract_humanoit_cleanroom.py`
+
+- **File**: [`scripts/extract_humanoit_cleanroom.py`](../scripts/extract_humanoit_cleanroom.py) · **Tests**: [`scripts/test_modular_character_guards.py`](../scripts/test_modular_character_guards.py)
+- **Purpose**: Extracts and SHA-256 verifies the allowlisted MIT/Apache-2.0 `v1.1.0` subset of `azakhary/humanoit` (commit `29ef3b4d429ff6211194d36fe369158e784d0e1c`, including Apache-2.0 GroomLab curl math `lock-curl.js`, MIT eye/iris/lip/anime generators, CUDA-graph NeDO `garment_cuda.py`, and sanitized `src/clothing/export.js`) into `tools/3d-pipeline/humanoit-cleanroom/`, blocking Epic/MetaHuman, NC `SAFE-Hair`/`USC-HairSalon`/`face-parsing`, CC-BY `BodyParts3D`/`LipScan`, restricted addons/library (`Footsie 2`, `Lexi v1`, `public/thumbs/`), and GPL `nedo-blender` payloads, and emits an SPDX 3.0 SBOM.
+- **Public Functions**: `build_spdx3_sbom()`, `extract_cleanroom()`, `verify_cleanroom()`, `emit_sbom()`, `build_parser()`, `main()`
+
+| Subcommand | Accepted Flags |
+|---|---|
+| `extract` | `--allow-any-commit`, `--allowlist`, `--dest`, `--expected-commit`, `--source` |
+| `sbom` | `--dest`, `--out` |
+| `verify` | `--dest` |
+
 ## `scripts/game_bootstrap.py`
 
 - **File**: [`scripts/game_bootstrap.py`](../scripts/game_bootstrap.py) · **Tests**: [`scripts/test_game_bootstrap.py`](../scripts/test_game_bootstrap.py)
@@ -271,6 +332,16 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 | `register-asset` | `--as`, `--c2pa`, `--c2pa-signed`, `--category`, `--engine`, `--human-action`, `--id`, `--mode`, `--model`, `--project-root`, `--prompt`, `--seed` |
 | `versions` | `--help` |
 
+## `scripts/migrate_garments_to_base.py`
+
+- **File**: [`scripts/migrate_garments_to_base.py`](../scripts/migrate_garments_to_base.py) · **Tests**: [`scripts/test_modular_garment_and_migration.py`](../scripts/test_modular_garment_and_migration.py)
+- **Purpose**: Non-destructively migrates modular garment meshes between base-body versions via Green-coordinate / biharmonic RBF cage deformation, minimum clearance enforcement (`>= 1.5 mm`), barycentric weight transfer, and eroded body-cull mask rebaking.
+- **Public Functions**: `compute_surface_clearance_mm()`, `enforce_min_clearance()`, `migrate_garment_to_base_version()`, `migrate_garment_between_blends()`, `main()`
+
+| Subcommand | Accepted Flags |
+|---|---|
+| `migrate` | `--base-v0`, `--base-v1`, `--blender-bin`, `--erode-px`, `--garment`, `--out-dir`, `--target-clearance-mm` |
+
 ## `scripts/mobile_audit_helpers.py`
 
 - **File**: [`scripts/mobile_audit_helpers.py`](../scripts/mobile_audit_helpers.py) · **Tests**: [`scripts/test_mobile_release_pipeline.py`](../scripts/test_mobile_release_pipeline.py)
@@ -304,6 +375,30 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 | `sync-gemini` | `--apply`, `--catalog`, `--mock-response`, `--output`, `--pin-models`, `--root` |
 | `token-report` | `--catalog`, `--json`, `--max-agent-tokens`, `--max-gemini-md-tokens`, `--root` |
 
+## `scripts/modular_character_guards.py`
+
+- **File**: [`scripts/modular_character_guards.py`](../scripts/modular_character_guards.py) · **Tests**: [`scripts/test_modular_character_guards.py`](../scripts/test_modular_character_guards.py)
+- **Purpose**: License and quarantine guard scanning modular character trees and `humanoit-cleanroom` artifacts against blocked Epic/MetaHuman (`src/epic/*`, `face.bin`, `MetaHumanSpeech2Face`, `DataDefs.h`, `solver-data.js`), NC `SAFE-Hair`/`USC-HairSalon`/`face-parsing`, CC-BY `BodyParts3D`/`LipScan`, restricted addons/library (`Sora 05`, `Shadow Blonde`, `Footsie 2`, `Lexi v1`, `Starter v5`, `public/thumbs/`), AGPL-3.0 `qinglong-CPP3Dmodeling-skills`, and GPL-3.0 `nedo-blender`/`nedo_sim` paths/tokens.
+- **Public Functions**: `check_quarantine()`
+
+## `scripts/modular_cloth_motion.py`
+
+- **File**: [`scripts/modular_cloth_motion.py`](../scripts/modular_cloth_motion.py) · **Tests**: [`scripts/test_modular_cloth_motion.py`](../scripts/test_modular_cloth_motion.py)
+- **Purpose**: Pure-stdlib dynamic cloth and soft-tissue physics primitives: exact quartic Bernstein `swept_folds()` inter-frame cloth inversion detection (wired into `modular_rom_audit.py`), topology-index union-find `weld_index_seams()`, moving-frame inertial loop baking (`bake_moving_frame_inertia()`), MIT soft-tissue cuff indentation (`compute_cuff_band_indentation()`), CSR adjacency builder (`build_csr_adjacency_with_self_loops()`), and GPL-free CUDA-Graph NeDO config validation (`validate_cleanroom_cuda_graph_config()`).
+- **Public Functions**: `swept_folds()`, `audit_swept_folds_sequence()`, `weld_index_seams()`, `bake_moving_frame_inertia()`, `compute_cuff_band_indentation()`, `build_csr_adjacency_with_self_loops()`, `validate_cleanroom_cuda_graph_config()`
+
+## `scripts/modular_garment_worker.py`
+
+- **File**: [`scripts/modular_garment_worker.py`](../scripts/modular_garment_worker.py) · **Tests**: [`scripts/test_modular_garment_and_migration.py`](../scripts/test_modular_garment_and_migration.py)
+- **Purpose**: Modular garment draping, rim solidification validation, LOD clearance inflation, rigid-rivet accessory transforms, Green-coordinate / biharmonic RBF base transfer, barycentric skin-weight transfer, interaction-state resolution, and eroded body-cull mask baking.
+- **Public Functions**: `select_cloth_drape_backend()`, `validate_rim_solidify_mm()`, `find_boundary_rim_vertices()`, `compute_vertex_normals()`, `inflate_lod_clearance()`, `compute_rigid_rivet_transform()`, `apply_rigid_rivet_morph()`, `measure_dihedral_angles_deg()`, `measure_rigid_isometry()`, `compute_green_coordinates()`, `deform_with_green_coordinates()`, `deform_biharmonic_rbf()`, `closest_point_on_triangle()`, `transfer_skin_weights_barycentric()`, `resolve_interaction_states()`, `bake_eroded_body_cull_mask()`, `drape_garment_in_blender()`
+
+## `scripts/modular_hair_worker.py`
+
+- **File**: [`scripts/modular_hair_worker.py`](../scripts/modular_hair_worker.py) · **Tests**: [`scripts/test_modular_hair_and_outline.py`](../scripts/test_modular_hair_and_outline.py)
+- **Purpose**: Modular scalp-zone assignment, archetype hair profiles, hat-cavity SDF crown crush with side-volume preservation, rectified strip-UV validation, hair spring-bone metadata generation, `neck_seam_v1.json` boundary parity verification, and Blender hat-suppression packaging.
+- **Public Functions**: `load_neck_seam_contract()`, `get_archetype_hair_profile()`, `make_hat_cavity_sdf()`, `assign_scalp_zones()`, `build_cut_variant_indices()`, `apply_hat_cavity_sdf_crush()`, `compute_side_volume_preservation()`, `validate_rectified_strip_uvs()`, `build_hair_spring_metadata()`, `validate_neck_seam_parity()`, `package_hair_slots()`, `apply_hat_suppression_in_blender()`
+
 ## `scripts/narrative_l10n_pipeline.py`
 
 - **File**: [`scripts/narrative_l10n_pipeline.py`](../scripts/narrative_l10n_pipeline.py) · **Tests**: [`scripts/test_narrative_l10n_pipeline.py`](../scripts/test_narrative_l10n_pipeline.py)
@@ -322,6 +417,30 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 - **File**: [`scripts/option1_3d_guards.py`](../scripts/option1_3d_guards.py) · **Tests**: [`scripts/test_option1_3d_guards.py`](../scripts/test_option1_3d_guards.py)
 - **Purpose**: Shared Mainlined Option 1 (`pixal3d.cpp`, `SkinTokens`, `Kimodo SOMA`, `FLUX.2-klein-4B`) + Option 3 ON-HOLD (`Hi3D v3.0`, `Meshy 7.5 Pro`, `hy-3d-3.6`) model catalogs, blocked NC/geo-restricted rules (`nvdiffrast`, `PartField`/`PartUV`, `FLUX.2-klein-9B`, `Qwen-Image-2.1`, `IC-Light-v2`, `Kimodo SMPL-X`, `HY-Motion-1.0`, `Hunyuan3D-2.x`), unified `.gemini/settings.json` + `.agents/plugins/*` MCP loader, glTF `EXT_texture_webp`/`meshopt` engine extension guards, `3d_prop_environment` grading anchor, Meta `DINOv3 §1(b)(v)` weapon AUP check, and `stage0_canonical` ComfyUI workflow builder.
 - **Public Functions**: `build_stage0_canonical_workflow()`, `load_all_mcp_servers()`, `check_gltf_engine_extensions()`, `check_dinov3_weapon_advisory()`, `collect_provenance_records()`
+
+## `scripts/outline_and_material_baker.py`
+
+- **File**: [`scripts/outline_and_material_baker.py`](../scripts/outline_and_material_baker.py) · **Tests**: [`scripts/test_modular_hair_and_outline.py`](../scripts/test_modular_hair_and_outline.py)
+- **Purpose**: Welded smooth-normal computation for VRM/cel inverted-hull outlines, octahedral `TEXCOORD_2` outline-normal encoding/decoding with skinning-aware tangent transport, OKLCH MToon palette derivation, face SDF shadow map generation, and headless Blender outline-channel baking.
+- **Public Functions**: `compute_welded_smooth_normals()`, `bake_vrm_smooth_normals()`, `oct_encode()`, `oct_decode()`, `encode_texcoord2_octahedral_outlines()`, `decode_skinned_outline_normal()`, `skin_normal_and_tangent()`, `srgb_to_oklch()`, `oklch_to_srgb()`, `derive_mtoon_palette_oklch()`, `generate_face_sdf_map()`, `bake_outline_channel_in_blender()`
+
+## `scripts/parametric_3d_dsl.py`
+
+- **File**: [`scripts/parametric_3d_dsl.py`](../scripts/parametric_3d_dsl.py) · **Tests**: [`scripts/test_closed_loop_3d_driver.py`](../scripts/test_closed_loop_3d_driver.py)
+- **Purpose**: Safe AST-linted parametric 3D recipe DSL and manifold mesh primitive builders (`hair_lock`, `beret`, `eyelash_ribbon`, `strap_ribbon`, `accessory_box`) with manifold verification and optional Blender `bpy` export.
+- **Public Functions**: `lint_recipe_source()`, `validate_recipe_dict()`, `verify_manifold_mesh()`, `build_hair_lock()`, `build_beret()`, `build_eyelash_ribbon()`, `build_strap_ribbon()`, `build_accessory_box()`, `build_primitive()`, `export_mesh_to_bpy()`
+
+## `scripts/pipeline_dag_cache.py`
+
+- **File**: [`scripts/pipeline_dag_cache.py`](../scripts/pipeline_dag_cache.py) · **Tests**: [`scripts/test_canonical_base_and_cache.py`](../scripts/test_canonical_base_and_cache.py)
+- **Purpose**: Content-addressed 3D pipeline DAG cache keys and Morton-ordered canonical mesh hashing for bit-stable determinism verification across `.glb` and JSON mesh artifacts.
+- **Public Classes**: `CanonicalMesh`
+- **Public Functions**: `compute_stage_key()`, `cache_lookup()`, `cache_store()`, `quantize_coords()`, `morton3d()`, `canonicalize_mesh_order()`, `hash_canonical_mesh()`, `extract_glb_geometry()`, `main()`
+
+| Subcommand | Accepted Flags |
+|---|---|
+| `key` | `--input`, `--params-json`, `--schema-semver`, `--stage`, `--tool-semver` |
+| `verify-determinism` | `--mesh-a`, `--mesh-b`, `--step` |
 
 ## `scripts/reference_image_audit.py`
 
@@ -352,8 +471,8 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 
 | Subcommand | Accepted Flags |
 |---|---|
-| `inspect` | `--allow-helper-bones`, `--allow-split-actions`, `--allow-unverified-meshopt`, `--check-arkit52`, `--deform-only`, `--engine`, `--max-bones`, `--max-influences`, `--require-skin` |
-| `validate` | `--allow-helper-bones`, `--allow-split-actions`, `--allow-unverified-meshopt`, `--check-arkit52`, `--deform-only`, `--engine`, `--max-bones`, `--max-influences`, `--require-skin` |
+| `inspect` | `--allow-helper-bones`, `--allow-split-actions`, `--allow-unverified-meshopt`, `--check-arkit52`, `--check-outline-normals`, `--deform-only`, `--engine`, `--max-bones`, `--max-influences`, `--require-skin`, `--vrm1` |
+| `validate` | `--allow-helper-bones`, `--allow-split-actions`, `--allow-unverified-meshopt`, `--check-arkit52`, `--check-outline-normals`, `--deform-only`, `--engine`, `--max-bones`, `--max-influences`, `--require-skin`, `--vrm1` |
 
 ## `scripts/shader_vfx_pipeline.py`
 
@@ -368,6 +487,12 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 | `toolkit-assemble` | `--check`, `--compile`, `--define`, `--glslang-compat`, `--output`, `--pass`, `--print-source`, `--strip-version`, `--toolkit-root`, `--with-example` |
 | `toolkit-audit` | `--toolkit-root` |
 | `toolkit-search` | `--collection`, `--kind`, `--limit`, `--toolkit-root` |
+
+## `scripts/skeleton_canonical_56.py`
+
+- **File**: [`scripts/skeleton_canonical_56.py`](../scripts/skeleton_canonical_56.py) · **Tests**: [`scripts/test_skeleton_canonical_56.py`](../scripts/test_skeleton_canonical_56.py)
+- **Purpose**: Canonical 56-bone humanoid skeleton profile (`Godot SkeletonProfileHumanoid`, `Unity Humanoid`, `UE5`, `VRM 1.0`) with bijective `humanoit` 28-joint CAD mapping and secondary spring-bone chain classification.
+- **Public Functions**: `get_profile_bones()`, `get_humanoit_cad_28_mapping()`, `remap_bone_name()`, `validate_bijective_mapping()`, `classify_spring_bones()`
 
 ## `scripts/studio_benchmark.py`
 
@@ -424,6 +549,7 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 | `route` | `--allow-any-model`, `--engine`, `--format`, `--max-roles`, `--milestone`, `--project-root`, `--prompt`, `--prompt-file`, `--skills` |
 | `route-pipeline` | `--format`, `--pipeline`, `--project-root` |
 | `route-skill` | `--engine`, `--format`, `--project-root`, `--query`, `--skill` |
+| `translate` | `--audience`, `--format`, `--max-items`, `--project-root`, `--prompt`, `--prompt-file` |
 | `validate-handoff` | `--allow-single-family`, `--expected-reviewer-model`, `--format`, `--pass-threshold`, `--project-root`, `--require-done-node`, `--require-grading`, `--require-pass` |
 
 ## `scripts/telemetry_pipeline.py`
@@ -457,10 +583,12 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 |---|---|
 | `audit-image` | `--capsule-slot`, `--check-alpha-coverage`, `--check-contrast`, `--check-pbr-albedo`, `--check-pot`, `--emit-grading-flags`, `--min-alpha-coverage` |
 | `audit-lut` | `--help` |
+| `audit-multimodal-diff` | `--alpha-threshold`, `--bg-tolerance`, `--emit-diff-map`, `--landmarks-json`, `--mask-mode`, `--max-normal-error-deg`, `--max-weighted-loss`, `--mm-per-px`, `--ref-depth`, `--ref-normal`, `--ren-depth`, `--ren-normal`, `--sobel-threshold`, `--vertical-bands` |
 | `audit-palette` | `--help` |
 | `audit-reference` | `--emit-grading-flags`, `--generator`, `--max-bg-stddev`, `--max-fg-clipped-pct`, `--max-fg-crushed-pct`, `--max-fg-coverage`, `--max-interior-hole-pct`, `--min-fg-coverage`, `--min-margin-pct`, `--min-res`, `--require-alpha` |
-| `audit-silhouette` | `--align-bbox`, `--alpha-threshold`, `--bg-tolerance`, `--emit-grading-flags`, `--fill-holes`, `--grid-size`, `--mask-mode`, `--min-iou` |
+| `audit-silhouette` | `--align-bbox`, `--alpha-threshold`, `--bg-tolerance`, `--contour-chamfer-mm`, `--emit-diff-map`, `--emit-grading-flags`, `--fill-holes`, `--grid-size`, `--mask-mode`, `--min-iou`, `--vertical-bands` |
 | `audit-sprite` | `--allow-soft-alpha`, `--max-colors`, `--pixel-scale`, `--tile-size`, `--wang-edges` |
+| `calibrate-views` | `--out`, `--strict-schema` |
 | `check-model` | `--local-vram-gb`, `--weight-file` |
 | `emit-comfy-workflow` | `--height`, `--preset`, `--prompt`, `--seed`, `--width` *(presets: `concept`, `pbr_tile`, `sprite`, `stage0_canonical`)* |
 | `record-provenance` | `--asset-id`, `--asset-path`, `--c2pa-signed`, `--generator-model`, `--human-action`, `--mode`, `--project-root`, `--prompt`, `--seed`, `--shard-role`, `--weight-file` |
@@ -500,6 +628,12 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 | `plan-chunks` | `--format`, `--fps`, `--frames`, `--out`, `--profile`, `--vork-bin`, `--with-audio`, `--work-dir`, `--workers` |
 | `scaffold` | `--asset-file`, `--duration`, `--force`, `--format`, `--fps`, `--height`, `--language`, `--preset`, `--seed`, `--title`, `--width` |
 
+## `scripts/vrm1_rig_guards.py`
+
+- **File**: [`scripts/vrm1_rig_guards.py`](../scripts/vrm1_rig_guards.py) · **Tests**: [`scripts/test_vrm1_rig_guards.py`](../scripts/test_vrm1_rig_guards.py)
+- **Purpose**: VRM 1.0 (`VRMC_vrm`, `VRMC_springBone`, `VRMC_materials_mtoon`), octahedral `TEXCOORD_2` outline-normal, and `neck_seam_v1.json` glTF validation guards integrated with `scripts/rig_pipeline.py` (`--vrm1`, `--check-outline-normals`).
+- **Public Functions**: `validate_outline_normals()`, `validate_neck_seam_in_gltf()`, `validate_vrm1_extensions()`, `apply_vrm1_rig_guards()`
+
 ## `scripts/wiki_sync.py`
 
 - **File**: [`scripts/wiki_sync.py`](../scripts/wiki_sync.py) · **Tests**: [`scripts/test_wiki_sync.py`](../scripts/test_wiki_sync.py) · **Generates**: [Commands & Skill Calls Index](COMMANDS_AND_SKILL_CALLS.md)
@@ -523,6 +657,20 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 - **Exported Symbols**: `AuditContext`, `AnchorResolver`, `checkSource(filePath, source, strict?, context?, resolveAnchor?)`, `isCommitIssueOrMrPath`
 - **Enforced Rules**: `no-line-comment`, `no-block-comment`, `no-jsdoc`, `no-docstring`, `no-lint-suppression`, `no-ticket-comment`, plus typed-rationale rules `no-untyped-why`, `no-long-why`, `no-excuse-comment`, `no-hedged-why`, `no-unanchored-why`, `no-unresolved-why-anchor`, and (`--diff` only) `no-unjustified-why-removal` (with exemptions for shebangs including after a UTF-8 BOM, type directives, narrative signals, generated-file banners, `.gitignore`, and legal notices; skips vendored skills and generated files).
 - **WHY Review Output**: `--staged`/`--diff` print every added and removed `WHY(<kind>):` line (JSON: `why_added`, `why_removed`, `why_removal_trailers`).
+
+## `scripts/humanoit_cleanroom_bridge.mjs`
+
+- **File**: [`scripts/humanoit_cleanroom_bridge.mjs`](../scripts/humanoit_cleanroom_bridge.mjs) · **Tests**: [`scripts/test_humanoit_cleanroom_bridge.mjs`](../scripts/test_humanoit_cleanroom_bridge.mjs)
+- **Purpose**: Node 24 ESM clean-room bridge over `tools/3d-pipeline/humanoit-cleanroom/` verifying SHA-256 manifest/quarantine invariants, adapting canonical 28-joint bodies (`GAUGES_VERTEX_OFFSET = 24049`), running clothing CAD `fit-pattern` / `transfer-weights`, probing the Apache-2.0 AnyHair WASM `solve-hair` solver, and running deterministic `sample-face-motion` eye/iris/lip sampling.
+- **Exported Functions**: `verifyCleanroomTree()`, `probeCleanroomDeps()`, `inspectCleanroom()`, `adaptCanonicalBody()`, `fitPattern()`, `transferWeights()`, `solveHair()`, `sampleFaceMotion()`, `parseArgs()`, `runCli()`
+- **CLI Subcommands**: `inspect-cleanroom` (`--cleanroom-dir`, `--no-wasm-probe`), `adapt-body` (`--input`, `--out`), `fit-pattern` (`--cleanroom-dir`, `--body`, `--pattern`, `--out`), `transfer-weights` (`--cleanroom-dir`, `--body`, `--garment`, `--out`), `solve-hair` (`--cleanroom-dir`, `--mesh`, `--out-dir`).
+
+## `scripts/humanoit_rig_physics_bridge.mjs`
+
+- **File**: [`scripts/humanoit_rig_physics_bridge.mjs`](../scripts/humanoit_rig_physics_bridge.mjs) · **Tests**: [`scripts/test_humanoit_rig_physics_bridge.mjs`](../scripts/test_humanoit_rig_physics_bridge.mjs)
+- **Purpose**: Node 24 ESM clean-room bridge for Humanoit v1.1 rigging and physics (`src/rig/sparse.js` glTF sparse morph compaction, `src/rig/game.js` LOD bone collapse for `canonical_56_plus_8`, `src/posing/{ik,legs,translate}.js` two-link limb IK and mirroring, `src/dynamics/{plantar,toe-spring,traction}.js` soft-tissue/foot dynamics, and `src/hair-studio/{balance-pins,lock-curl,locks/motion}.js` hair secondary-motion chains).
+- **Exported Functions**: `inspectV11()`, `compactGlb()`, `reduceRig()`, `solveIk()`, `evalSoftTissue()`, `bakeHairGame()`, `runCli()`
+- **CLI Subcommands**: `inspect-v11`, `compact-glb`, `reduce-rig` / `collapse-lod-rig`, `solve-ik`, `eval-soft-tissue` / `solve-dynamics`, `bake-hair-game`.
 
 ## `.agents/skills/unslop-anything/scripts/detect.js`
 
@@ -551,6 +699,7 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 
 | Skill | Path | Purpose |
 |---|---|---|
+| `mm-terminology` | [`.agents/skills/mm-terminology/scripts/lookup_term.py`](../.agents/skills/mm-terminology/scripts/lookup_term.py) | Read-only deterministic concept & symptom lookup over `references/vocab_index.json` |
 | `steam-publish` | [`.agents/skills/steam-publish/scripts/check_steam_build.py`](../.agents/skills/steam-publish/scripts/check_steam_build.py) | Pre-upload SteamPipe depot/VDF/build sanity checks |
 | `unity-csharp-scripting` | [`.agents/skills/unity-csharp-scripting/scripts/check_unity_project.py`](../.agents/skills/unity-csharp-scripting/scripts/check_unity_project.py) | Unity `.cs` / `.meta` / GUID parity validator |
 | `webapp-testing` | [`.agents/skills/webapp-testing/scripts/with_server.py`](../.agents/skills/webapp-testing/scripts/with_server.py) | Managed dev-server lifecycle wrapper for Playwright tests |
@@ -558,18 +707,23 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 | `skill-creator` | [`.agents/skills/skill-creator/scripts/`](../.agents/skills/skill-creator/scripts/) | Skill eval runner, benchmark aggregator, and description optimizer |
 | `design-taste-frontend` | [`.agents/skills/design-taste-frontend/scripts/`](../.agents/skills/design-taste-frontend/scripts/) | `start.mjs`, `copy-lint.mjs`, `layout/deal.mjs`, and Chromium visual-consistency checker |
 | `unslop-anything` | [`.agents/skills/unslop-anything/scripts/detect.js`](../.agents/skills/unslop-anything/scripts/detect.js) | Zero-dependency offline 33-rule mobile & web anti-slop static detector (`rules`, `scan`, `scanSource`, `blankComments`, `isSlopHue`, `main`; `--json`, `--platform`, `--fail-on`, `--list-rules`) |
+| `hd2d-world-builder` | [`.agents/skills/hd2d-world-builder/scripts/`](../.agents/skills/hd2d-world-builder/scripts/) | Offline HD-2D blockout, layout, GLB, UV, and Blender clearance tools (`check-world.mjs`, `blockout.mjs`, `check-modeling.mjs`, `check-stage.mjs`, `audit-art.mjs`, `geometry.mjs`, `model.mjs`, `world.mjs`, `check-clearance.py`) plus `templates/{web,godot}/` |
 | `telemetry-analyst` | [`.agents/skills/telemetry-analyst/resources/`](../.agents/skills/telemetry-analyst/resources/) | Engine clients (`godot_telemetry_client.gd`, `unity_telemetry_client.cs`, `custom_telemetry_client.h`, `web_telemetry_client.mjs`), `cloudflare_worker.mjs`, `telemetry_envelope.schema.json`, `privacy_manifest.template.json` |
 | `qa-lead` | [`.agents/skills/qa-lead/resources/playtest_report.schema.json`](../.agents/skills/qa-lead/resources/playtest_report.schema.json) | Canonical JSON Schema for all 5 read-only playtester persona reports |
 | `autonomous-qa-engineer` | [`.agents/skills/autonomous-qa-engineer/resources/milestone_gate.schema.json`](../.agents/skills/autonomous-qa-engineer/resources/milestone_gate.schema.json) | Canonical JSON Schema for Default-FAIL milestone gate artifacts |
+| `character-artist` | [`.agents/skills/character-artist/resources/`](../.agents/skills/character-artist/resources/) | Modular character schemas (`modular_character.schema.json`, `eight_view_calibration.schema.json`, `neck_seam_v1.json`), Humanoit v1.1 clean-room allowlist (`humanoit_v11_allowlist.json`), and cross-engine runtime assemblers (`runtime/godot_modular_assembler.gd`, `runtime/UnityModularCharacterAssembler.cs`, `runtime/unreal_mutable_spec.json`, `runtime/web_modular_vrm_assembler.ts`) |
 
 ## Automated Test Suites
 
 ### Python Unit Test Suites (`python -m unittest discover -s scripts -p "test_*.py" -v`)
 
 - [`scripts/test_asset_pipeline.py`](../scripts/test_asset_pipeline.py)
+- [`scripts/test_calibration_diff_oracle.py`](../scripts/test_calibration_diff_oracle.py)
+- [`scripts/test_canonical_base_and_cache.py`](../scripts/test_canonical_base_and_cache.py)
 - [`scripts/test_character_face_wrap.py`](../scripts/test_character_face_wrap.py)
 - [`scripts/test_character_retopo_pipeline.py`](../scripts/test_character_retopo_pipeline.py)
 - [`scripts/test_check_repository.py`](../scripts/test_check_repository.py)
+- [`scripts/test_closed_loop_3d_driver.py`](../scripts/test_closed_loop_3d_driver.py)
 - [`scripts/test_done_contract.py`](../scripts/test_done_contract.py)
 - [`scripts/test_economy_systems_harness.py`](../scripts/test_economy_systems_harness.py)
 - [`scripts/test_engine_qa_pipeline.py`](../scripts/test_engine_qa_pipeline.py)
@@ -578,25 +732,56 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 - [`scripts/test_grading_rubric.py`](../scripts/test_grading_rubric.py)
 - [`scripts/test_hunyuan3d_pipeline.py`](../scripts/test_hunyuan3d_pipeline.py)
 - [`scripts/test_model_efficiency.py`](../scripts/test_model_efficiency.py)
+- [`scripts/test_modular_character_guards.py`](../scripts/test_modular_character_guards.py)
+- [`scripts/test_modular_character_schemas.py`](../scripts/test_modular_character_schemas.py)
+- [`scripts/test_modular_cloth_motion.py`](../scripts/test_modular_cloth_motion.py)
+- [`scripts/test_modular_garment_and_migration.py`](../scripts/test_modular_garment_and_migration.py)
+- [`scripts/test_modular_hair_and_outline.py`](../scripts/test_modular_hair_and_outline.py)
 - [`scripts/test_narrative_l10n_pipeline.py`](../scripts/test_narrative_l10n_pipeline.py)
 - [`scripts/test_option1_3d_guards.py`](../scripts/test_option1_3d_guards.py)
+- [`scripts/test_oracle_adversarial.py`](../scripts/test_oracle_adversarial.py)
+- [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py)
+- [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py)
+- [`scripts/test_phase1_r3_fixes.py`](../scripts/test_phase1_r3_fixes.py)
+- [`scripts/test_phase1_r4_precision.py`](../scripts/test_phase1_r4_precision.py)
+- [`scripts/test_phase1_r5_closure.py`](../scripts/test_phase1_r5_closure.py)
+- [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py)
+- [`scripts/test_phase1_r7_review_hardening.py`](../scripts/test_phase1_r7_review_hardening.py)
+- [`scripts/test_phase1_r8_adversarial.py`](../scripts/test_phase1_r8_adversarial.py)
+- [`scripts/test_phase1_r8_closure.py`](../scripts/test_phase1_r8_closure.py)
+- [`scripts/test_phase1_r9_adversarial.py`](../scripts/test_phase1_r9_adversarial.py)
+- [`scripts/test_phase1_r9_closure.py`](../scripts/test_phase1_r9_closure.py)
+- [`scripts/test_phase1_r10_adversarial.py`](../scripts/test_phase1_r10_adversarial.py)
+- [`scripts/test_phase1_r10_closure.py`](../scripts/test_phase1_r10_closure.py)
+- [`scripts/test_phase1_r11_high_precision.py`](../scripts/test_phase1_r11_high_precision.py)
 - [`scripts/test_release_compliance_pipeline.py`](../scripts/test_release_compliance_pipeline.py)
 - [`scripts/test_rig_pipeline.py`](../scripts/test_rig_pipeline.py)
+- [`scripts/test_rig_solvers.py`](../scripts/test_rig_solvers.py)
+- [`scripts/test_runtime_templates.py`](../scripts/test_runtime_templates.py)
 - [`scripts/test_shader_vfx_pipeline.py`](../scripts/test_shader_vfx_pipeline.py)
+- [`scripts/test_skeleton_canonical_56.py`](../scripts/test_skeleton_canonical_56.py)
+- [`scripts/test_skill_routing.py`](../scripts/test_skill_routing.py)
 - [`scripts/test_skill_scout.py`](../scripts/test_skill_scout.py)
 - [`scripts/test_studio_benchmark.py`](../scripts/test_studio_benchmark.py)
 - [`scripts/test_studio_curator.py`](../scripts/test_studio_curator.py)
 - [`scripts/test_studio_orchestrator.py`](../scripts/test_studio_orchestrator.py)
 - [`scripts/test_telemetry_pipeline.py`](../scripts/test_telemetry_pipeline.py)
 - [`scripts/test_ue58_guards.py`](../scripts/test_ue58_guards.py)
+- [`scripts/test_ue59_and_research.py`](../scripts/test_ue59_and_research.py)
 - [`scripts/test_visual_pipeline.py`](../scripts/test_visual_pipeline.py)
+- [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py)
+- [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py)
 - [`scripts/test_voice_audio_pipeline.py`](../scripts/test_voice_audio_pipeline.py)
 - [`scripts/test_vork_pipeline.py`](../scripts/test_vork_pipeline.py)
+- [`scripts/test_vrm1_rig_guards.py`](../scripts/test_vrm1_rig_guards.py)
 - [`scripts/test_wiki_sync.py`](../scripts/test_wiki_sync.py)
 
 ### Node 24 Test Suites (`node --test scripts/test_*.mjs`)
 
 - [`scripts/test_comment_rules.mjs`](../scripts/test_comment_rules.mjs)
 - [`scripts/test_design_taste_frontend.mjs`](../scripts/test_design_taste_frontend.mjs)
+- [`scripts/test_hd2d_world_builder.mjs`](../scripts/test_hd2d_world_builder.mjs) — offline `hd2d-world-builder` integrity, syntax/safety, blockout, GLB modeling/stage/UV audit, and negative-route regression tests.
+- [`scripts/test_humanoit_cleanroom_bridge.mjs`](../scripts/test_humanoit_cleanroom_bridge.mjs)
+- [`scripts/test_humanoit_rig_physics_bridge.mjs`](../scripts/test_humanoit_rig_physics_bridge.mjs)
 - [`scripts/test_telemetry_web_worker.mjs`](../scripts/test_telemetry_web_worker.mjs)
 - [`scripts/test_unslop_anything.mjs`](../scripts/test_unslop_anything.mjs)

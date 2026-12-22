@@ -34,6 +34,7 @@ Stop on a digest error. Restore the reviewed skill from version control. For an 
 
 - Read the restored README for solver design. Its repository maintenance commands and original absolute paths refer to the source checkout. The restored shaders live in `unity/Assets/NedoCloth/Resources/Shaders/`.
 - Expect 113,574 parameters, flags 1 and 454,360 bytes. For experiments use approved local safetensors and convert into a separate file. Never fetch or deserialize pickle checkpoints, copy GPL wrappers or overwrite the baseline weights.
+- For offline CUDA-Graph NeDO authoring inspired by Humanoit v1.1 (`garment_cuda.py`), decouple completely from GPL-3.0 `nedo_sim` (`nedo-blender`): build CSR adjacency with `build_csr_adjacency_with_self_loops()` and gate every run via `validate_cleanroom_cuda_graph_config()` in `scripts/modular_cloth_motion.py` (enforcing FP32 `float32_matmul_precision == "highest"`, exact 3 graphs `("forces", "initial", "recording")`, Apache-2.0/MIT weights, and zero GPL tokens), and audit dynamic sequences with `swept_folds()`.
 - Open the restored `unity` project in Unity 6000.3.29f1 with URP 17.3.0. Run EditMode tests with graphics enabled. Inspect compute shader compilation, garment collisions, teleport resets and low-tier fallback before proposing runtime changes. Unity requires separate editor and package availability. Offline Python checks do not test GPU execution.
 
 ## External Ground-Truth Oracles

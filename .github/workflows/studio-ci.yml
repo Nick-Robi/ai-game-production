@@ -189,7 +189,7 @@ jobs:
         run: |
           node --check .agents/skills/telemetry-analyst/resources/cloudflare_worker.mjs
           node scripts/comment_rules.ts --strict .
-          node --test scripts/test_telemetry_web_worker.mjs scripts/test_design_taste_frontend.mjs scripts/test_unslop_anything.mjs scripts/test_comment_rules.mjs
+          node --test scripts/test_telemetry_web_worker.mjs scripts/test_design_taste_frontend.mjs scripts/test_unslop_anything.mjs scripts/test_comment_rules.mjs scripts/test_hd2d_world_builder.mjs
 
       - name: Fetch target branch history without blobs
         if: github.event_name == 'pull_request'

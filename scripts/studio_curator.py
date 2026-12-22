@@ -30,6 +30,7 @@ from scripts.check_repository import (
     validate as validate_repository,
 )
 from scripts.option1_3d_guards import load_all_mcp_servers
+from scripts.research_tracker import LEDGER_RELPATH, audit_research_ledger
 from scripts.model_efficiency import (
     audit_model_efficiency,
     build_token_report,
@@ -3143,30 +3144,19 @@ def run_curator_audit(
         all_findings.extend(sec_skills["findings"])
 
     if run_repos:
-        sec_repos = audit_linked_repos(
-            root,
-            online=online,
-            workers=workers,
-            timeout_s=timeout_s,
-            mock_remotes=mock_remotes,
-            remote_cache=shared_git_cache,
-        )
+        sec_repos = audit_linked_repos(root, online=online, workers=workers, timeout_s=timeout_s, mock_remotes=mock_remotes, remote_cache=shared_git_cache)
         sections["repos"] = sec_repos
         all_findings.extend(sec_repos["findings"])
 
     if run_mcp or run_ci:
-        sec_mcp_ci = audit_mcp_and_ci(
-            root,
-            online=online,
-            workers=workers,
-            timeout_s=timeout_s,
-            mock_remotes=mock_remotes,
-            include_mcp=run_mcp,
-            include_ci=run_ci,
-            remote_cache=shared_git_cache,
-        )
+        sec_mcp_ci = audit_mcp_and_ci(root, online=online, workers=workers, timeout_s=timeout_s, mock_remotes=mock_remotes, include_mcp=run_mcp, include_ci=run_ci, remote_cache=shared_git_cache)
         sections["mcp_and_ci"] = sec_mcp_ci
         all_findings.extend(sec_mcp_ci["findings"])
+
+    if scope == "all" and (root / LEDGER_RELPATH).is_file():
+        sec_research = audit_research_ledger(root, today=today)
+        sections["research"] = sec_research
+        all_findings.extend(sec_research["findings"])
 
     sev_rank = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
     all_findings.sort(key=lambda f: (sev_rank.get(f["severity"], 9), f["surface"], f["target"], f["status"]))

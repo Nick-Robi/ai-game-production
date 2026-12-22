@@ -243,7 +243,7 @@ def verify_unreal_project(project_dir: Path) -> dict[str, Any]:
         if vm and not _SEMVER_RE.match(vm.group(1)):
             errors.append(f"Config/DefaultGame.ini: invalid semver ProjectVersion '{vm.group(1)}'")
 
-    ext_errs, ext_warns, ext_sum = audit_unreal_ue58_extensions(project_dir, enabled_plugins, module_names, de_text)
+    ext_errs, ext_warns, ext_sum = audit_unreal_ue58_extensions(project_dir, enabled_plugins, module_names, de_text, engine_assoc)
     errors.extend(ext_errs)
     warnings.extend(ext_warns)
 

@@ -10,9 +10,18 @@ from zipfile import ZipFile
 
 
 MODULES = (
-    "__init__", "studio_orchestrator", "skill_routing", "game_knowledge", "mobile_audit_helpers", "contract_reader",
+    "__init__", "studio_orchestrator", "skill_routing", "game_knowledge", "vocab_guards", "vocab_retrieval",
+    "vocab_matcher", "vocab_translator", "routing_guards", "mobile_audit_helpers", "contract_reader",
     "repository_discovery", "repository_frontmatter", "grading_rubric", "model_efficiency", "colab_compute_guards",
-    "option1_3d_guards", "ue58_guards", "character_retopo_guards",
+    "option1_3d_guards", "extended_3d_guards", "ue58_guards", "ue_version_guards",
+    "character_retopo_guards", "modular_character_guards",
+)
+VOCAB_FILES = (
+    "studio/game_knowledge.tsv",
+    "studio/vocabulary/core_gamedev_ext.tsv",
+    "studio/vocabulary/production_engineering.tsv",
+    "studio/vocabulary/symptom_patterns.json",
+    "studio/vocabulary/vocab_index.json",
 )
 
 
@@ -40,12 +49,12 @@ def main(entry: str = "studio_orchestrator.py") -> int:
     orchestrator = entry == "studio_orchestrator.py"
     modules = MODULES
     if entry == "character_art.py":
-        modules += ("character_art", "visual_pipeline", "reference_image_audit")
+        modules += ("character_art", "visual_pipeline", "reference_image_audit", "calibration_diff_oracle")
     elif entry == "mobile_release_pipeline.py":
         modules = ("__init__", "mobile_audit_helpers", "mobile_release_pipeline", "engine_smoke_runner")
     files = [f"scripts/{name}.py" for name in modules]
     if orchestrator:
-        files.append("studio/game_knowledge.tsv")
+        files.extend(VOCAB_FILES)
     try:
         data = snapshot(Path(source), pin["sha"], files)
     except (ValueError, OSError) as error:
@@ -60,7 +69,7 @@ def main(entry: str = "studio_orchestrator.py") -> int:
         runtime.mkdir()
         for path in files:
             target = Path(directory) / path
-            target.parent.mkdir(exist_ok=True)
+            target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data[path])
         return subprocess.call([sys.executable, "-B", str(runtime / entry), *args], cwd=root)
 

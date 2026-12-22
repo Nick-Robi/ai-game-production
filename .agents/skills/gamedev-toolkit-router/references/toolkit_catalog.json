@@ -8103,6 +8103,25 @@
       "api_gate": "none"
     },
     {
+      "id": "studio:ue59-acp-mcp-workflow",
+      "name": "ue59-acp-mcp-workflow",
+      "engine": "unreal",
+      "relative_path": ".agents/skills/engine-harness-engineer/references/ue59-acp-mcp-workflow.md",
+      "when_to_use": "On-demand UE 5.9 (Dec 10, 2026) version-gated workflow covering opt-in ACP external agents, expanded native Editor MCP, Unreal Insights MCP, World Partition/Data Layers, Viewport screenshots, MCP Resources, and commandlet startup caveats.",
+      "roles": [
+        "autonomous_qa_engineer",
+        "ci_expert",
+        "engine_harness_engineer",
+        "game_programmer",
+        "level_designer",
+        "qa_lead",
+        "release_engineer",
+        "technical_artist",
+        "vfx_artist"
+      ],
+      "api_gate": "none"
+    },
+    {
       "id": "studio:option1-ai-3d-pipeline",
       "name": "option1-ai-3d-pipeline",
       "engine": "all",
@@ -8126,7 +8145,7 @@
       "name": "unreal-5.8-official-mcp",
       "engine": "unreal",
       "relative_path": "tools/gamedev-ecosystem/manifest.json",
-      "when_to_use": "Epic UE 5.8 built-in HTTP MCP (ModelContextProtocol + Editor Toolset + scoped domain toolsets at http://127.0.0.1:8000/mcp); also pairs with EpicGames/unreal-engine-skills-for-claude-code-plugin (MIT, create-toolset).",
+      "when_to_use": "Epic UE 5.8 / UE 5.9 built-in HTTP MCP (ModelContextProtocol + Editor Toolset + Unreal Insights MCP + scoped domain toolsets at http://127.0.0.1:8000/mcp); also pairs with EpicGames/unreal-engine-skills-for-claude-code-plugin (MIT, create-toolset).",
       "roles": [
         "autonomous_qa_engineer",
         "engine_harness_engineer",

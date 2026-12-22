@@ -1,0 +1,5 @@
+{
+  "minVertices": 100,
+  "minPrimitives": 5,
+  "prefixes": { "Floor_": 7, "Roof_": 1 }
+}

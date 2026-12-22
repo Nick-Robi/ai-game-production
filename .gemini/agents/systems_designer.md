@@ -8,6 +8,7 @@ thinking_level: medium
 read_only: false
 skills:
   - systems-designer
+  - mm-terminology
   - game-data-architecture
   - deep-research
 tools:

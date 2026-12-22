@@ -145,13 +145,14 @@ Say which of these you ran.
 
 ## Version notes
 
-Last verified: 2026-11-11.
+Last verified: 2026-12-20.
 
-- Current release: UE 5.8 (5.8.4 hotfix, October 2026); UE 5.9 is in Preview.
+- Current releases: **UE 5.9 (released December 10, 2026)** and **UE 5.8 (5.8.4 hotfix, October 2026)**.
 - 5.8: new Spawn By Trigger module, Random Jitter and Ramp In/Out dynamic inputs, GPU bitonic
   sort for small particle counts, and a `FiltersEnabled=` option for the debug HUD command.
-- 5.9 Preview: the Unreal Animation Framework gains a Play Niagara Effect notify handler, and
-  AVBOIT order-independent transparency changes how overlapping translucent particles blend.
-- Sources: [UE 5.8 release notes](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-8-release-notes?application_version=5.8),
-  [UE 5.9 Preview release notes](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes),
+- 5.9: ships the Unreal Animation Framework **Play Niagara Effect** notify handler, **AVBOIT**
+  order-independent transparency for overlapping translucent particles, and expanded native
+  Editor MCP / **Unreal Insights MCP** GPU particle profiling (keep Niagara toolsets lazily scoped).
+- Sources: [UE 5.9 release notes](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-5-9-release-notes?application_version=5.9),
+  [UE 5.8 release notes](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-8-release-notes?application_version=5.8),
   [Niagara Debugger](https://dev.epicgames.com/documentation/unreal-engine/niagara-debugger-for-unreal-engine).

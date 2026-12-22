@@ -15,6 +15,7 @@ from typing import Any
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.option1_3d_guards import check_gltf_engine_extensions
+from scripts.vrm1_rig_guards import apply_vrm1_rig_guards
 
 GLB_MAGIC = 0x46546C67
 CHUNK_JSON = 0x4E4F534A
@@ -77,7 +78,7 @@ def load_gltf_container(path: Path) -> tuple[dict[str, Any], list[bytes]]:
     ext = path.suffix.lower()
     bin_chunk: bytes | None = None
 
-    if ext == ".glb" or (len(raw) >= 12 and struct.unpack_from("<I", raw, 0)[0] == GLB_MAGIC):
+    if ext in {".glb", ".vrm"} or (len(raw) >= 12 and struct.unpack_from("<I", raw, 0)[0] == GLB_MAGIC):
         if len(raw) < 20:
             raise ValueError(f"{path.name}: truncated GLB header (< 20 bytes)")
         magic, version, total_len = struct.unpack_from("<III", raw, 0)
@@ -305,6 +306,7 @@ def inspect_rig(
     weight_tolerance: float = 2e-3,
     allow_unverified_meshopt: bool = False,
     allow_split_actions: bool = False,
+    vrm1: bool = False, check_outline_normals: bool = False,
 ) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -653,7 +655,7 @@ def inspect_rig(
         else:
             errors.append(msg)
 
-    return {
+    report = {
         "path": str(path),
         "valid": len(errors) == 0,
         "errors": errors,
@@ -670,6 +672,7 @@ def inspect_rig(
             "unverified_checks": unverified_checks,
         },
     }
+    return apply_vrm1_rig_guards(report, doc, buffers, path, {"vrm1": vrm1, "check_outline_normals": check_outline_normals, "engine": engine})
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -706,16 +709,10 @@ def build_parser() -> argparse.ArgumentParser:
             default="any",
             help="Enforce target engine glTF extension & skinning compatibility (godot|unity|unreal|web|custom)",
         )
-        sp.add_argument(
-            "--allow-unverified-meshopt",
-            action="store_true",
-            help="Downgrade unverified EXT_meshopt_compression skeletal/anim buffers from error to warning",
-        )
-        sp.add_argument(
-            "--allow-split-actions",
-            action="store_true",
-            help="Downgrade Blender Slotted-Action .001 split animation clips from error to warning",
-        )
+        sp.add_argument("--allow-unverified-meshopt", action="store_true", help="Downgrade unverified EXT_meshopt_compression skeletal/anim buffers from error to warning")
+        sp.add_argument("--allow-split-actions", action="store_true", help="Downgrade Blender Slotted-Action .001 split animation clips from error to warning")
+        sp.add_argument("--vrm1", action="store_true", help="Enforce VRM 1.0 (VRMC_vrm/MToon/SpringBone) & gltfpack guard")
+        sp.add_argument("--check-outline-normals", action="store_true", help="Enforce TEXCOORD_2 octahedral outline normal continuity")
     return p
 
 
@@ -723,7 +720,7 @@ def _collect_targets(target: Path) -> list[Path]:
     if target.is_file():
         return [target]
     if target.is_dir():
-        return sorted([p for p in target.rglob("*") if p.suffix.lower() in {".glb", ".gltf"}])
+        return sorted([p for p in target.rglob("*") if p.suffix.lower() in {".glb", ".gltf", ".vrm"}])
     raise FileNotFoundError(f"Target not found: {target}")
 
 
@@ -731,7 +728,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     files = _collect_targets(args.target)
     if not files:
-        print(f"No .glb/.gltf files found under {args.target}", file=sys.stderr)
+        print(f"No .glb/.gltf/.vrm files found under {args.target}", file=sys.stderr)
         return 1
 
     results = [
@@ -745,6 +742,7 @@ def main(argv: list[str] | None = None) -> int:
             engine=args.engine,
             allow_unverified_meshopt=args.allow_unverified_meshopt,
             allow_split_actions=args.allow_split_actions,
+            vrm1=args.vrm1, check_outline_normals=args.check_outline_normals,
         )
         for f in files
     ]

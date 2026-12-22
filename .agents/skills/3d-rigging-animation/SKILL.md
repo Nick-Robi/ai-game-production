@@ -97,40 +97,21 @@ def enforce_game_skin_hygiene(arm_obj: bpy.types.Object, mesh_objs: list[bpy.typ
 
 
 def bake_and_pair_nla_clip(
-    arm_obj: bpy.types.Object,
-    mesh_obj: bpy.types.Object | None,
-    clip_name: str,
-    frame_start: int,
-    frame_end: int,
+    arm_obj: bpy.types.Object, mesh_obj: bpy.types.Object | None, clip_name: str, frame_start: int, frame_end: int
 ) -> None:
-    """Bake IK/CTRL constraints onto deform bones (Blender 4.x & 5.2+ PoseBone.select) and pair Slotted NLA tracks."""
+    """Bake deform bones (Blender 4.x/5.2+ PoseBone.select) and pair Slotted NLA tracks."""
     bpy.context.view_layer.objects.active = arm_obj
     bpy.ops.object.mode_set(mode="POSE")
     for pb in arm_obj.pose.bones:
-        # Blender 5.0+ moved selection from Bone.select onto PoseBone.select
-        if hasattr(pb, "select"):
-            pb.select = pb.bone.use_deform
-        else:
-            pb.bone.select = pb.bone.use_deform
+        setattr(pb if hasattr(pb, "select") else pb.bone, "select", pb.bone.use_deform)
     bpy.ops.nla.bake(
-        frame_start=frame_start,
-        frame_end=frame_end,
-        step=1,
-        only_selected=True,
-        visual_keying=True,
-        clear_constraints=True,
-        clear_parents=False,
-        use_current_action=True,
-        clean_curves=False,
-        bake_types={"POSE"},
+        frame_start=frame_start, frame_end=frame_end, step=1, only_selected=True,
+        visual_keying=True, clear_constraints=True, clear_parents=False,
+        use_current_action=True, clean_curves=False, bake_types={"POSE"},
     )
     bpy.ops.object.mode_set(mode="OBJECT")
-
-    # Push Armature + ShapeKey Slotted Actions onto matching NLA track names so glTF merges bone + morph channels
-    for anim_holder in [
-        arm_obj.animation_data,
-        mesh_obj.data.shape_keys.animation_data if (mesh_obj and mesh_obj.data.shape_keys) else None,
-    ]:
+    sk_anim = mesh_obj.data.shape_keys.animation_data if (mesh_obj and mesh_obj.data.shape_keys) else None
+    for anim_holder in (arm_obj.animation_data, sk_anim):
         if anim_holder and anim_holder.action:
             act = anim_holder.action
             trk = anim_holder.nla_tracks.new()
@@ -144,44 +125,22 @@ def bake_and_pair_nla_clip(
 def export_game_rig_glb(filepath: str, has_shape_keys: bool) -> None:
     """Export clean deform-only .glb with sampled animations and preserved morphs."""
     bpy.ops.export_scene.gltf(
-        filepath=filepath,
-        export_format="GLB",
-        use_selection=True,
-        export_yup=True,
-        export_apply=not has_shape_keys,
-        export_def_bones=True,
-        export_skins=True,
-        export_all_influences=False,
-        export_morph=True,
-        export_morph_normal=True,
-        export_animations=True,
-        export_animation_mode="NLA_TRACKS",
-        export_force_sampling=True,
+        filepath=filepath, export_format="GLB", use_selection=True, export_yup=True,
+        export_apply=not has_shape_keys, export_def_bones=True, export_skins=True,
+        export_all_influences=False, export_morph=True, export_morph_normal=True,
+        export_animations=True, export_animation_mode="NLA_TRACKS", export_force_sampling=True,
     )
 
 
 def export_game_rig_fbx(filepath: str, unreal_cm_scale: bool = False) -> None:
-    """Export leaf-bone-free .fbx for Unity Humanoid or Unreal Interchange.
-
-    Keep bake_space_transform=False (Blender's experimental Apply Transform breaks armatures);
-    transforms must already be identity via enforce_game_skin_hygiene().
-    """
+    """Export leaf-bone-free .fbx (keep bake_space_transform=False; transforms pre-applied)."""
     bpy.ops.export_scene.fbx(
-        filepath=filepath,
-        use_selection=True,
-        object_types={"ARMATURE", "MESH"},
-        global_scale=100.0 if unreal_cm_scale else 1.0,
-        apply_scale_options="FBX_SCALE_ALL",
-        bake_space_transform=False,
-        axis_forward="-Z",
-        axis_up="Y",
-        use_armature_deform_only=True,
-        add_leaf_bones=False,
-        bake_anim=True,
-        bake_anim_use_nla_strips=True,
-        bake_anim_use_all_actions=False,
-        bake_anim_force_startend_keying=True,
-        mesh_smooth_type="FACE",
+        filepath=filepath, use_selection=True, object_types={"ARMATURE", "MESH"},
+        global_scale=100.0 if unreal_cm_scale else 1.0, apply_scale_options="FBX_SCALE_ALL",
+        bake_space_transform=False, axis_forward="-Z", axis_up="Y",
+        use_armature_deform_only=True, add_leaf_bones=False, bake_anim=True,
+        bake_anim_use_nla_strips=True, bake_anim_use_all_actions=False,
+        bake_anim_force_startend_keying=True, mesh_smooth_type="FACE",
     )
 ```
 
@@ -200,4 +159,6 @@ Mark a rigged or animated deliverable **`CLEAR`** only when all six gates pass:
 - [ ] **6. Quiet Runtime & Provenance Gate**: Active test scene runs with zero import/shader/script warnings, worker-thread CPU/GPU skinning stays inside `technical_artist` frame budgets, and any external base mesh/mocap passes `python scripts/asset_pipeline.py verify`.
 - [ ] **7. Pre-Handoff Blender QA & Market-Calibrated Grading Gate**: Run global **`blender-asset-qa`** (`qa_check.py --json`) and pipe output into **`python scripts/grading_rubric.py audit-qa-json <qa.json> --domain realistic_3d_humanoid`** (or `stylized_3d_character`) plus independent cross-family **`python scripts/grading_rubric.py evaluate <grade.json> --require-cross-family`**. Any `< 3.0/10` broken-skin-weights/UV/normal cap or `< 5.0/10` score triggers mandatory **`DISCARD`** + **`$deep-research`** redesign.
 
-- **Pinned Ecosystem Extensions (`tools/gamedev-ecosystem/manifest.json`)**: `tools/gamedev-ecosystem/acl` (MIT Animation Compression Library), `tools/gamedev-ecosystem/ozz-animation` (MIT C++17 skeletal animation runtime & glTF/FBX converter), `tools/gamedev-ecosystem/glTF-Validator` (Apache-2.0), `tools/gamedev-ecosystem/GameFactory-3A` (Apache-2.0; commercial-safe weights only), and `tools/gamedev-ecosystem/rhubarb-lip-sync` (MIT).
+- **Modular Character Rigging, VRM 1.0 & Oracles**: `.agents/skills/character-artist/resources/{modular_character.schema.json, eight_view_calibration.schema.json, neck_seam_v1.json, runtime/*}` · `scripts/extract_humanoit_cleanroom.py` + `scripts/humanoit_cleanroom_bridge.mjs` + `scripts/modular_character_guards.py` · `scripts/calibration_diff_oracle.py` + `scripts/parametric_3d_dsl.py` + `scripts/closed_loop_3d_driver.py` · `scripts/skeleton_canonical_56.py` + `scripts/modular_garment_worker.py` + `scripts/modular_hair_worker.py` + `scripts/outline_and_material_baker.py` + `scripts/migrate_garments_to_base.py` · `scripts/vrm1_rig_guards.py` + `scripts/character_studio/{canonical_base_fixture.py, canonical_rig_preset.py, modular_rom_audit.py, adversarial_visual_oracles.py}`.
+- **Humanoit v1.1 Rigging & Physics**: [Humanoit v1.1 Clean-Room Rigging & Physics](references/humanoit-v11-cleanroom-rigging.md).
+- **Pinned Ecosystem Extensions (`tools/gamedev-ecosystem/manifest.json`)**: `acl` (MIT), `ozz-animation` (MIT), `glTF-Validator` (Apache-2.0), `GameFactory-3A` (Apache-2.0; commercial-safe weights only), `rhubarb-lip-sync` (MIT).

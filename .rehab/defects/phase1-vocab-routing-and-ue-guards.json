@@ -1,0 +1,28 @@
+{
+  "root_cause": "Vocabulary translation in inherited child repos failed when vocab_translator resolved only root/studio/vocabulary without falling back to its snapshotted studio runtime directory; comma-splitting prose symptoms in production_engineering.tsv created single-word false-positive triggers; vocab_hook and lookup_term omitted five disambiguation guards while panning included pan in audio_tokens; core_enrichment aliases were skipped; trailing empty TSV tabs broke git diff --check; and UE version guards accepted non-loopback LAN bind addresses or missing EngineAssociation when MCP was enabled.",
+  "prevention": "Added _resolve_vocab_dir runtime fallback, unified all six disambiguation guards across vocab_translator, vocab_hook, and lookup_term, removed prose commas from production_engineering.tsv symptoms with multi-word symptom filtering, placed non-empty source as the final TSV column, enabled core_enrichment aliases with L230-L231 swap suppression, hardened policy_analyst reservation, and enforced loopback-only DefaultBindAddress plus empty-association HOLD in ue_version_guards.",
+  "scope": "Audited all Phase 1 vocabulary packs, symptom patterns, translator/hook/lookup entrypoints, routing guards, child-repo inheritance paths, UE 5.8/5.9 guards, and research tracker scripts across scripts/, studio/vocabulary/, and .agents/skills/mm-terminology/.",
+  "found": 11,
+  "fixed": 11,
+  "paths": [
+    "scripts/vocab_translator.py",
+    "scripts/vocab_hook.py",
+    "scripts/sync_terminology.py",
+    "scripts/routing_guards.py",
+    "scripts/ue_version_guards.py",
+    "scripts/research_tracker.py",
+    ".agents/skills/mm-terminology/scripts/lookup_term.py",
+    "studio/vocabulary/core_gamedev_ext.tsv",
+    "studio/vocabulary/production_engineering.tsv",
+    "studio/vocabulary/symptom_patterns.json"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_vocab_translator.py",
+    "command": "python -m unittest scripts/test_vocab_translator.py scripts/test_ue59_and_research.py -v",
+    "failure": "Before fixes, live child-repo routing returned detected_concepts=[] and roles=['game_director'], menu buttons routed ai_pipeline_artist via Detached Sub-Shell, frying pan triggered audio Panning, and git diff --check exited 2 on trailing TSV tabs.",
+    "success": "All 11 tests across test_vocab_translator.py and test_ue59_and_research.py passed with exit 0, including live inherited child-repo routing/hook subprocess checks, 3-engine disambiguation parity, and zero trailing whitespace.",
+    "mutation": "Reverted _resolve_vocab_dir fallback to return candidate only and ran test_inherited_child_repo_propagates_vocab_hook_and_mm_terminology, confirming exit 1 assertion failure (0 detected concepts); reversed the single edit and re-ran with exit 0.",
+    "sha256": "584eaf87dc4b952f4fce82327ae8eab326d45d6985727b7d22efb33c6e3ba524"
+  }
+}

@@ -1,0 +1,561 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://studio.local/schemas/modular_character.schema.json",
+  "title": "Modular 3D Character Asset Contract",
+  "description": "Strict Default-FAIL contract for modular 3D character parts supporting both stylized_anime_vrm (<12K-35K tris, 24-vert neck seam, MToon + 2D Face SDF + bang stencil) and realistic_mhr (45K-65K tris, 32-vert neck seam, PBR + AnyHair 3-LOD cards).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "archetype",
+    "base_mesh_version",
+    "skeleton_profile",
+    "neck_seam_contract",
+    "slot_id",
+    "rigidity_class",
+    "deformation_solver",
+    "interaction_zones",
+    "body_cull_mask",
+    "lod_clearance_mm",
+    "spring_bone_chains",
+    "texture_layout",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "archetype": {
+      "$ref": "#/$defs/archetype"
+    },
+    "base_mesh_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$",
+      "description": "CanonicalDomain v1 semver string."
+    },
+    "skeleton_profile": {
+      "type": "string",
+      "const": "canonical_56_plus_8"
+    },
+    "neck_seam_contract": {
+      "type": "string",
+      "const": "neck_seam_v1"
+    },
+    "slot_id": {
+      "$ref": "#/$defs/slot_id"
+    },
+    "rigidity_class": {
+      "$ref": "#/$defs/rigidity_class"
+    },
+    "barycentric_rivet": {
+      "$ref": "#/$defs/barycentric_rivet"
+    },
+    "deformation_solver": {
+      "$ref": "#/$defs/deformation_solver"
+    },
+    "interaction_zones": {
+      "$ref": "#/$defs/interaction_zones"
+    },
+    "hair_hat_suppression": {
+      "$ref": "#/$defs/hair_hat_suppression"
+    },
+    "body_cull_mask": {
+      "$ref": "#/$defs/body_cull_mask"
+    },
+    "lod_clearance_mm": {
+      "$ref": "#/$defs/lod_clearance_mm"
+    },
+    "spring_bone_chains": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/spring_bone_chain"
+      }
+    },
+    "texture_layout": {
+      "$ref": "#/$defs/texture_layout"
+    },
+    "triangle_budget": {
+      "$ref": "#/$defs/triangle_budget"
+    },
+    "provenance": {
+      "$ref": "#/$defs/provenance"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "slot_id": {
+            "const": "headgear"
+          }
+        },
+        "required": ["slot_id"]
+      },
+      "then": {
+        "required": ["hair_hat_suppression"],
+        "properties": {
+          "hair_hat_suppression": {
+            "required": ["hat_cavity_sdf"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "deformation_solver": {
+            "const": "rigid_rivet"
+          }
+        },
+        "required": ["deformation_solver"]
+      },
+      "then": {
+        "required": ["barycentric_rivet"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "archetype": {
+            "const": "stylized_anime_vrm"
+          }
+        },
+        "required": ["archetype"]
+      },
+      "then": {
+        "properties": {
+          "triangle_budget": {
+            "properties": {
+              "character_max_tris": {
+                "maximum": 35000
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "archetype": {
+            "const": "realistic_mhr"
+          }
+        },
+        "required": ["archetype"]
+      },
+      "then": {
+        "properties": {
+          "triangle_budget": {
+            "properties": {
+              "character_min_tris": {
+                "minimum": 45000
+              },
+              "character_max_tris": {
+                "maximum": 65000
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "archetype": {
+      "type": "string",
+      "enum": ["stylized_anime_vrm", "realistic_mhr"]
+    },
+    "slot_id": {
+      "type": "string",
+      "enum": [
+        "body",
+        "head",
+        "hair_base_cap",
+        "hair_crown",
+        "hair_bangs",
+        "hair_sides",
+        "hair_back",
+        "hair_tail",
+        "innerwear",
+        "top",
+        "bottom",
+        "dress",
+        "outerwear",
+        "footwear",
+        "gloves",
+        "headgear",
+        "accessory_left",
+        "accessory_right",
+        "accessory_back"
+      ]
+    },
+    "rigidity_class": {
+      "type": "string",
+      "enum": ["deformable_fabric", "semi_rigid_trim", "rigid_hardware"]
+    },
+    "deformation_solver": {
+      "type": "string",
+      "enum": ["green_coordinates_cage", "biharmonic_rbf", "rigid_rivet"]
+    },
+    "barycentric_rivet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["anchor_mesh", "triangle_index", "barycentric_uvw", "single_bone"],
+      "properties": {
+        "anchor_mesh": {
+          "type": "string",
+          "minLength": 1
+        },
+        "triangle_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "barycentric_uvw": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0
+          }
+        },
+        "single_bone": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "cull_plane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "normal_xyz", "offset_m"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "normal_xyz": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -1.0,
+            "maximum": 1.0
+          }
+        },
+        "offset_m": {
+          "type": "number"
+        }
+      }
+    },
+    "interaction_zone_spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowed_states", "shrink_morph_names", "cull_planes"],
+      "properties": {
+        "allowed_states": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "shrink_morph_names": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "cull_planes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cull_plane"
+          }
+        }
+      }
+    },
+    "interaction_zones": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "waist_hem": { "$ref": "#/$defs/interaction_zone_spec" },
+        "ankle_cuff": { "$ref": "#/$defs/interaction_zone_spec" },
+        "wrist_cuff": { "$ref": "#/$defs/interaction_zone_spec" },
+        "collar_neck": { "$ref": "#/$defs/interaction_zone_spec" },
+        "front_placket": { "$ref": "#/$defs/interaction_zone_spec" },
+        "thigh_pocket": { "$ref": "#/$defs/interaction_zone_spec" }
+      }
+    },
+    "hat_cavity_sdf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["matrix_inv_4x4", "radii_xyz_m", "falloff_mm"],
+      "properties": {
+        "matrix_inv_4x4": {
+          "type": "array",
+          "minItems": 16,
+          "maxItems": 16,
+          "items": {
+            "type": "number"
+          }
+        },
+        "radii_xyz_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0.0
+          }
+        },
+        "falloff_mm": {
+          "type": "number",
+          "minimum": 0.0
+        }
+      }
+    },
+    "hair_hat_suppression": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cut_variants", "scalp_zones"],
+      "properties": {
+        "cut_variants": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["full", "crown_cut", "low_cap"]
+          }
+        },
+        "scalp_zones": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "zone_crown_L",
+              "zone_crown_R",
+              "zone_top",
+              "zone_occiput_back",
+              "zone_temples"
+            ]
+          }
+        },
+        "hat_cavity_sdf": {
+          "$ref": "#/$defs/hat_cavity_sdf"
+        }
+      }
+    },
+    "body_cull_mask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bitmask_32", "uv_mask_path", "erode_px"],
+      "properties": {
+        "bitmask_32": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "uv_mask_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "erode_px": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64
+        }
+      }
+    },
+    "lod_clearance_mm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lod0", "lod1", "lod2", "lod3"],
+      "properties": {
+        "lod0": { "type": "number", "minimum": 0.0 },
+        "lod1": { "type": "number", "minimum": 0.0 },
+        "lod2": { "type": "number", "minimum": 0.0 },
+        "lod3": { "type": "number", "minimum": 0.0 }
+      }
+    },
+    "spring_bone_chain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chain_id", "root_bone", "bones", "leaf_bone"],
+      "properties": {
+        "chain_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "root_bone": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!.*_end$).+$"
+        },
+        "bones": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!.*_end$).+$"
+          }
+        },
+        "leaf_bone": {
+          "type": "string",
+          "minLength": 5,
+          "pattern": "^(?!.*_end$).+_Tip$"
+        },
+        "stiffness": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 4.0
+        },
+        "drag": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "gravity_power": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 4.0
+        },
+        "hit_radius_m": {
+          "type": "number",
+          "minimum": 0.0
+        }
+      }
+    },
+    "texture_layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outline_channel", "shader_profile", "oklch_dual_materials"],
+      "properties": {
+        "atlas_quadrant": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["quadrant_index", "uv_scale", "uv_offset", "resolution_px"],
+          "properties": {
+            "quadrant_index": { "type": "integer", "minimum": 0, "maximum": 3 },
+            "uv_scale": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": { "type": "number", "exclusiveMinimum": 0.0, "maximum": 1.0 }
+            },
+            "uv_offset": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+            },
+            "resolution_px": { "type": "integer", "minimum": 256, "maximum": 4096 }
+          }
+        },
+        "texture_array_slice": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["slice_index", "array_layers", "resolution_px"],
+          "properties": {
+            "slice_index": { "type": "integer", "minimum": 0 },
+            "array_layers": { "type": "integer", "minimum": 1, "maximum": 256 },
+            "resolution_px": { "type": "integer", "minimum": 256, "maximum": 4096 }
+          }
+        },
+        "outline_channel": {
+          "type": "string",
+          "enum": ["vrm_smooth_normal", "texcoord2_octahedral"]
+        },
+        "shader_profile": {
+          "type": "string",
+          "enum": ["mtoon_stylized", "pbr_realistic"]
+        },
+        "oklch_dual_materials": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pbr_albedo_oklch", "mtoon_lit_oklch", "mtoon_shade_oklch"],
+          "properties": {
+            "pbr_albedo_oklch": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": { "type": "number" }
+            },
+            "mtoon_lit_oklch": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": { "type": "number" }
+            },
+            "mtoon_shade_oklch": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": { "type": "number" }
+            }
+          }
+        },
+        "face_sdf_map": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bang_stencil_enabled": {
+          "type": "boolean"
+        },
+        "anyhair_lod_cards": {
+          "type": "integer",
+          "const": 3
+        }
+      },
+      "oneOf": [
+        {
+          "required": ["atlas_quadrant"],
+          "not": { "required": ["texture_array_slice"] }
+        },
+        {
+          "required": ["texture_array_slice"],
+          "not": { "required": ["atlas_quadrant"] }
+        }
+      ]
+    },
+    "triangle_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["character_min_tris", "character_max_tris", "part_tris"],
+      "properties": {
+        "character_min_tris": { "type": "integer", "minimum": 1000 },
+        "character_max_tris": { "type": "integer", "minimum": 1000 },
+        "part_tris": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spdx_license", "clean_room_verified", "source_sha256"],
+      "properties": {
+        "spdx_license": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clean_room_verified": {
+          "type": "boolean",
+          "const": true
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}

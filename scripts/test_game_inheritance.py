@@ -1,3 +1,4 @@
+import ast
 import json
 import os
 from pathlib import Path
@@ -10,6 +11,7 @@ from unittest.mock import patch
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from scripts import game_catalog as catalog
 from scripts import game_guard as guard
 from scripts import game_inheritance as inheritance
 
@@ -81,6 +83,7 @@ class GameInheritanceTests(TestCase):
             folder = f".agents/skills/{name}"
             self.assertIn(f"{folder}/references/character-review.md", paths)
             self.assertLessEqual((self.root / folder / "SKILL.md").stat().st_size, 24000)
+        self.assertIn(".agents/skills/3d-model-design/references/export-presets-and-prompt.md", paths)
         for role in ("character_artist", "technical_artist", "technical_animator", "gameplay_animator"):
             self.assertIn(f".gemini/agents/{role}.md", paths)
         git(self.root, "config", "--local", "studio.source", str(inheritance.SOURCE))
@@ -179,3 +182,27 @@ class GameInheritanceTests(TestCase):
             inheritance.verify(clone)
         subprocess.run([sys.executable, "-IB", "scripts/game_guard.py"], cwd=clone, check=True)
         self.assertEqual(git(clone, "status", "--porcelain"), "")
+
+    def test_game_catalog_modules_cover_internal_imports(self):
+        listed = set(catalog.MODULES)
+        scripts_dir = inheritance.SOURCE / "scripts"
+        missing: list[str] = []
+        for mod in catalog.MODULES:
+            tree = ast.parse((scripts_dir / f"{mod}.py").read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ImportFrom) and node.module:
+                    if node.module == "scripts":
+                        for alias in node.names:
+                            if (scripts_dir / f"{alias.name}.py").is_file() and alias.name not in listed:
+                                missing.append(f"{mod} -> {alias.name}")
+                    elif node.module.startswith("scripts."):
+                        target = node.module.split(".", 2)[1]
+                        if (scripts_dir / f"{target}.py").is_file() and target not in listed:
+                            missing.append(f"{mod} -> {target}")
+                elif isinstance(node, ast.Import):
+                    for alias in node.names:
+                        if alias.name.startswith("scripts."):
+                            target = alias.name.split(".", 2)[1]
+                            if (scripts_dir / f"{target}.py").is_file() and target not in listed:
+                                missing.append(f"{mod} -> {target}")
+        self.assertEqual(missing, [], f"game_catalog.MODULES missing transitive imports: {missing}")

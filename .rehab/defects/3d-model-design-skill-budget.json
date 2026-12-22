@@ -1,0 +1,20 @@
+{
+  "root_cause": "Commit cd0e15a expanded .agents/skills/3d-model-design/SKILL.md to 25,231 bytes (LF), exceeding the 24,000-byte SKILL-001 new-project skill limit enforced by anti_slop_lint and test_game_inheritance.py.",
+  "prevention": "Moved the five per-engine gltfpack v1.3 presets and reusable Gemini dispatch prompt template into .agents/skills/3d-model-design/references/export-presets-and-prompt.md so SKILL.md stays at 22,813 bytes LF (1,187 B headroom below 24,000 B) with all critical safety rules linked inline. Extended scripts/test_game_inheritance.py to assert the companion reference survives portable game inheritance installs.",
+  "scope": "Audited all SKILL.md sizes under .agents/skills/ on archive/staging: among skills installed into generated games, 3d-model-design (25,231 B) was the sole file exceeding 24,000 B (next largest is 3d-rigging-animation at 23,769 B). skill-creator, design-taste-frontend, and emil-design-eng are not inherited by game repos.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/3d-model-design/SKILL.md",
+    ".agents/skills/3d-model-design/references/export-presets-and-prompt.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_game_inheritance.py",
+    "command": "python -B -m unittest scripts.test_game_inheritance",
+    "failure": "Pre-fix on archive/staging 0fbcb83: FAILED (failures=1, errors=3) \u2014 test_player_language_and_art_reviews_survive_install failed with AssertionError: 25231 not less than or equal to 24000 and test_real_kit_inheritance (web, custom, unreal) failed with [SKILL-001] .agents/skills/3d-model-design/SKILL.md is 25231 bytes (limit: 24000 B).",
+    "success": "After split (SKILL.md = 22,813 B LF): Ran 5 tests in 64.563s \u2014 OK (including test_real_kit_inheritance with REHAB_KIT_DIR across all 5 engines); all 15 studio governance/pipeline checks (check_repository, done_contract, wiki_sync, model_efficiency, studio_orchestrator, grading_rubric, studio_curator, shader_vfx_pipeline, release_compliance_pipeline, studio_benchmark --strict, anti_slop_lint, comment_rules --strict) exited 0.",
+    "mutation": "Temporarily committed archive/staging SKILL.md (25,231 B) over 6bb465b and ran test_player_language_and_art_reviews_survive_install: exited 1 (AssertionError: 25231 not less than or equal to 24000). Reset hard back to 6bb465b.",
+    "sha256": "393fdaff2bfe728d29d0528221a6bad42b236313490a2d7b75eadc7156ea97ef"
+  }
+}

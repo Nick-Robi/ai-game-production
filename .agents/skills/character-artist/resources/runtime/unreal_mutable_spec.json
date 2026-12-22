@@ -1,0 +1,256 @@
+{
+  "schema_version": "1.0.0",
+  "engine": "Unreal Engine 5.8",
+  "pipeline": "Interchange_And_Mutable",
+  "verification_scope": "static_contract_only",
+  "runtime_execution_claimed": false,
+  "skeleton": {
+    "profile": "canonical_56_plus_8",
+    "base_skeleton": "SKEL_Mannequin",
+    "base_skeleton_asset": "/Game/Characters/Common/SKEL_Mannequin.SKEL_Mannequin",
+    "ik_retargeter_asset": "/Game/Characters/Common/RTG_Canonical56Plus8_To_Mannequin.RTG_Canonical56Plus8_To_Mannequin",
+    "core_bone_count": 56,
+    "twist_bone_count": 8,
+    "total_bone_count": 64,
+    "reject_end_bone_leaks": true,
+    "require_tip_leaf_bones": true,
+    "canonical_to_mannequin_map": {
+      "root": "root",
+      "hips": "pelvis",
+      "spine": "spine_01",
+      "chest": "spine_03",
+      "upperChest": "spine_05",
+      "neck": "neck_01",
+      "head": "head",
+      "jaw": "jaw",
+      "leftEye": "eye_l",
+      "rightEye": "eye_r",
+      "leftShoulder": "clavicle_l",
+      "leftUpperArm": "upperarm_l",
+      "leftLowerArm": "lowerarm_l",
+      "leftHand": "hand_l",
+      "leftThumbMetacarpal": "thumb_01_l",
+      "leftThumbProximal": "thumb_02_l",
+      "leftThumbDistal": "thumb_03_l",
+      "leftIndexProximal": "index_01_l",
+      "leftIndexIntermediate": "index_02_l",
+      "leftIndexDistal": "index_03_l",
+      "leftMiddleProximal": "middle_01_l",
+      "leftMiddleIntermediate": "middle_02_l",
+      "leftMiddleDistal": "middle_03_l",
+      "leftRingProximal": "ring_01_l",
+      "leftRingIntermediate": "ring_02_l",
+      "leftRingDistal": "ring_03_l",
+      "leftLittleProximal": "pinky_01_l",
+      "leftLittleIntermediate": "pinky_02_l",
+      "leftLittleDistal": "pinky_03_l",
+      "rightShoulder": "clavicle_r",
+      "rightUpperArm": "upperarm_r",
+      "rightLowerArm": "lowerarm_r",
+      "rightHand": "hand_r",
+      "rightThumbMetacarpal": "thumb_01_r",
+      "rightThumbProximal": "thumb_02_r",
+      "rightThumbDistal": "thumb_03_r",
+      "rightIndexProximal": "index_01_r",
+      "rightIndexIntermediate": "index_02_r",
+      "rightIndexDistal": "index_03_r",
+      "rightMiddleProximal": "middle_01_r",
+      "rightMiddleIntermediate": "middle_02_r",
+      "rightMiddleDistal": "middle_03_r",
+      "rightRingProximal": "ring_01_r",
+      "rightRingIntermediate": "ring_02_r",
+      "rightRingDistal": "ring_03_r",
+      "rightLittleProximal": "pinky_01_r",
+      "rightLittleIntermediate": "pinky_02_r",
+      "rightLittleDistal": "pinky_03_r",
+      "leftUpperLeg": "thigh_l",
+      "leftLowerLeg": "calf_l",
+      "leftFoot": "foot_l",
+      "leftToes": "ball_l",
+      "rightUpperLeg": "thigh_r",
+      "rightLowerLeg": "calf_r",
+      "rightFoot": "foot_r",
+      "rightToes": "ball_r",
+      "leftUpperArmTwist": "upperarm_twist_01_l",
+      "leftLowerArmTwist": "lowerarm_twist_01_l",
+      "rightUpperArmTwist": "upperarm_twist_01_r",
+      "rightLowerArmTwist": "lowerarm_twist_01_r",
+      "leftUpperLegTwist": "thigh_twist_01_l",
+      "leftLowerLegTwist": "calf_twist_01_l",
+      "rightUpperLegTwist": "thigh_twist_01_r",
+      "rightLowerLegTwist": "calf_twist_01_r"
+    }
+  },
+  "neck_seam_v1": {
+    "contract_id": "neck_seam_v1",
+    "weld_rules_5pt": {
+      "max_position_delta_m": 1e-05,
+      "min_normal_dot": 0.99995,
+      "max_weight_linf_delta": 1e-05,
+      "min_uv_dilation_px": 16,
+      "max_grazing_luminance_delta_pct": 1.5
+    },
+    "shared_skin_lut_required": true,
+    "winding_order": "clockwise_top_down",
+    "archetype_ring_vertices": {
+      "stylized_anime_vrm": 24,
+      "realistic_mhr": 32
+    }
+  },
+  "mutable_assembly": {
+    "body_cull_operator": "Clip with UV Mask",
+    "body_cull_mask": {
+      "erode_px_range": [2, 4],
+      "default_erode_px": 3,
+      "regions_count": 24,
+      "bitmask_width_bits": 32,
+      "mask_param": "u_body_cull_mask"
+    },
+    "interaction_zones": {
+      "waist_hem": {
+        "mutable_enum_param": "Zone_WaistHem",
+        "allowed_states": ["untucked", "tucked", "half_tuck"],
+        "morph_targets": ["waist_hem_tuck_shrink", "waist_hem_half_tuck_shrink", "waist_hem_untuck_flare", "waistband_tuck_flare", "waistband_under_top_shrink"],
+        "cull_planes": ["waist_below_belt_plane", "waist_front_half_plane"]
+      },
+      "ankle_cuff": {
+        "mutable_enum_param": "Zone_AnkleCuff",
+        "allowed_states": ["over_pants", "under_pants"],
+        "morph_targets": ["ankle_cuff_under_boot_shrink", "boot_cuff_over_pants_flare", "boot_shaft_under_pants_shrink", "hem_over_boot_flare"],
+        "cull_planes": ["shin_inside_boot_cavity", "boot_upper_shaft_plane"]
+      },
+      "wrist_cuff": {
+        "mutable_enum_param": "Zone_WristCuff",
+        "allowed_states": ["over_gloves", "under_gloves", "rolled"],
+        "morph_targets": ["glove_wrist_under_sleeve_shrink", "sleeve_cuff_over_glove_flare", "sleeve_cuff_under_glove_shrink", "glove_gauntlet_flare", "sleeve_cuff_rolled"],
+        "cull_planes": ["wrist_inside_glove_gauntlet"]
+      },
+      "collar_neck": {
+        "mutable_enum_param": "Zone_CollarNeck",
+        "allowed_states": ["open", "closed", "folded"],
+        "morph_targets": ["collar_closed", "collar_folded"],
+        "cull_planes": []
+      },
+      "front_placket": {
+        "mutable_enum_param": "Zone_FrontPlacket",
+        "allowed_states": ["open", "closed"],
+        "morph_targets": ["placket_open_spread", "placket_closed", "chest_under_jacket_shrink"],
+        "cull_planes": ["chest_hidden_under_closed_jacket"]
+      },
+      "thigh_pocket": {
+        "mutable_enum_param": "Zone_ThighPocket",
+        "allowed_states": ["flush", "cargo_expanded", "under_skirt"],
+        "morph_targets": ["thigh_pocket_flatten", "thigh_pocket_expand"],
+        "cull_planes": []
+      }
+    },
+    "hair_hat_suppression": {
+      "cut_variants": ["full", "crown_cut", "low_cap"],
+      "scalp_zones": ["zone_crown_L", "zone_crown_R", "zone_top", "zone_occiput_back", "zone_temples"],
+      "hat_cavity_sdf_uniforms": {
+        "matrix_inv_4x4": "u_hat_cavity_inv",
+        "radii_xyz_m": "u_hat_cavity_radii",
+        "falloff_mm": "u_hat_falloff_mm",
+        "inset_mm": "u_hat_inset_mm",
+        "default_falloff_mm": 12.0,
+        "default_inset_mm": 2.5
+      }
+    }
+  },
+  "texture_layout": {
+    "dual_tier_modes": ["prepartitioned_4096_quadrants", "texture_2d_array_virtual_texture"],
+    "atlas_resolution_px": 4096,
+    "max_gpu_sub_blit_ms": 0.3,
+    "virtual_texture_enabled": true,
+    "texture_2d_array": {
+      "enabled": true,
+      "max_slices": 16,
+      "slice_uniform": "u_tex_array_slice"
+    },
+    "quadrants": {
+      "Q0_head_face": { "uv_rect": [0.0, 0.5, 0.5, 1.0], "px_rect": [0, 2048, 2048, 4096], "slots": ["head", "face", "eyes", "mouth"] },
+      "Q1_torso_body": { "uv_rect": [0.5, 0.5, 1.0, 1.0], "px_rect": [2048, 2048, 4096, 4096], "slots": ["neck", "torso", "pelvis"] },
+      "Q2_limbs_hands": { "uv_rect": [0.0, 0.0, 0.5, 0.5], "px_rect": [0, 0, 2048, 2048], "slots": ["arms", "hands", "legs", "feet"] },
+      "Q3_garment_acc": { "uv_rect": [0.5, 0.0, 1.0, 0.5], "px_rect": [2048, 0, 4096, 2048], "slots": ["hair", "garments", "accessories"] }
+    }
+  },
+  "archetypes": {
+    "stylized_anime_vrm": {
+      "shader_profile": "mtoon_stylized",
+      "geometry_mode": "opaque_ribbon_tubes",
+      "material_graph": "/Game/Characters/Materials/M_Char_Stylized_MToon_FaceSDF.M_Char_Stylized_MToon_FaceSDF",
+      "face_sdf": {
+        "enabled": true,
+        "texture_param": "u_face_sdf_map",
+        "head_forward_param": "u_head_forward_ws"
+      },
+      "outline": {
+        "channel": "texcoord2_octahedral",
+        "attribute": "TEXCOORD_2",
+        "uv_channel_index": 2,
+        "encoding": "octahedral_tangent_space_float32",
+        "forbidden_channels": ["COLOR_0"],
+        "custom_hlsl_decode": "oct_decode_tangent_space"
+      },
+      "bang_stencil_4pass": [
+        { "pass_index": 1, "name": "Face", "custom_depth_stencil_value": 1, "op": "replace" },
+        { "pass_index": 2, "name": "BrowsLashesIris", "custom_depth_stencil_value": 2, "op": "replace" },
+        { "pass_index": 3, "name": "FrontBangs", "custom_depth_stencil_value": 3, "compare_ref": 2, "eye_reveal_alpha": 0.35 },
+        { "pass_index": 4, "name": "HairVolumeAndOutline", "custom_depth_stencil_value": 0, "cull_mode": "back" }
+      ],
+      "triangle_budget": { "character_min_tris": 12000, "character_max_tris": 35000 }
+    },
+    "realistic_mhr": {
+      "shader_profile": "pbr_realistic",
+      "geometry_mode": "anyhair_3lod_cards",
+      "material_graph": "/Game/Characters/Materials/M_Char_Realistic_Substrate_PBR.M_Char_Realistic_Substrate_PBR",
+      "substrate_pbr": true,
+      "gtao_enabled": true,
+      "capsule_contact_shadows": true,
+      "anyhair_hair_pipeline": {
+        "anyhair_lod_cards": 3,
+        "groom_binding_lod0": true,
+        "depth_prepass": true,
+        "msaa_alpha_to_coverage": true,
+        "blue_noise_dither_taa": true,
+        "lod_card_budgets": { "lod0_max_tris": 18000, "lod1_max_tris": 9000, "lod2_max_tris": 3500 }
+      },
+      "triangle_budget": { "character_min_tris": 45000, "character_max_tris": 65000 }
+    }
+  },
+  "lod_sync": {
+    "master_root_sync": true,
+    "levels": ["LOD0", "LOD1", "LOD2", "LOD3"],
+    "progressive_clearance_mm": {
+      "lod0": 0.0,
+      "lod1": 0.5,
+      "lod2": 1.2,
+      "lod3": 2.5
+    },
+    "synchronized_slots": [
+      "body", "head", "hair_base_cap", "hair_crown", "hair_bangs",
+      "hair_sides", "hair_back", "hair_tail", "innerwear", "top",
+      "bottom", "dress", "outerwear", "footwear", "gloves", "headgear"
+    ]
+  },
+  "dynamics": {
+    "kawaii_physics": {
+      "enabled": true,
+      "max_chains_lod0": 16,
+      "max_chains_lod1": 6,
+      "max_chains_lod2": 0,
+      "max_chains_lod3": 0,
+      "max_dynamic_joints_lod0": 64,
+      "fixed_substep_hz": 60,
+      "reset_method": "ResetDynamics",
+      "reset_triggers": ["teleport", "camera_cut", "loadout_swap"]
+    },
+    "chaos_ml_cloth": {
+      "enabled": true,
+      "dataflow_asset": "/Game/Characters/Cloth/DF_ModularGarment_MLCloth.DF_ModularGarment_MLCloth",
+      "active_lods": ["LOD0", "LOD1"],
+      "fallback_skinning_lods": ["LOD2", "LOD3"],
+      "reset_on_teleport": true
+    }
+  }
+}

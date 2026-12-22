@@ -5,7 +5,7 @@
   "boundary_policy": {
     "scope": "authoring_time_dcc_tooling_only",
     "never_ship_in_game": true,
-    "rationale": "All 16 projects are offline DCC authoring, physics simulation, AI 3D reconstruction, MCP orchestration, static typing, rendering, or QA verification tools living strictly outside game/. Authoring-only GPL/Apache/MIT tools never ship into game/; generated/exported .glb/.fbx/.png art outputs are user-authored assets and must pass scripts/asset_pipeline.py, scripts/visual_pipeline.py, and scripts/rig_pipeline.py before entering game/."
+    "rationale": "All 31 projects (14 Git submodules + 17 pinned external/package tools) are offline DCC authoring, parametric CAD, physics simulation, AI 3D reconstruction, 3DGS reference capture, material/look-dev, MCP orchestration, static typing, rendering, or QA verification tools living strictly outside game/. Authoring-only GPL/LGPL/Apache/MIT/BSD/Zlib tools never ship into game/; generated/exported .glb/.fbx/.png art outputs are user-authored assets and must pass scripts/asset_pipeline.py, scripts/visual_pipeline.py, and scripts/rig_pipeline.py before entering game/."
   },
   "submodules_init_command": "git submodule update --init --depth 1",
   "repositories": [
@@ -57,7 +57,7 @@
       ],
       "blender_versions": "Standalone C++/GGML CLI -> Blender 5.2+/5.3 retopo/UV/Cycles bake",
       "purpose": "Mainlined Option 1 $0 worldwide-clean C++/GGML 3D generator running both 1-view TRELLIS.2-4B and 4-view canonical Pixal3D on 16 GB RTX 5080 (Vulkan/CUDA) or colab CLI Linux GPU burst, using MIT BiRefNet + MIT xatlas with ZERO NC nvdiffrast or BRIA RMBG 2.0. Always invoke with --webp off and run Blender Stage 6 Cycles baking (outputs baseColor + metallicRoughness only).",
-      "security_notes": "Code and weights are MIT except the Meta DINOv3 encoder (LICENSE.md Aug 2025): exported .glb/.png assets are not DINO Materials (no UI/700M MAU notice), but §1(b)(v) prohibits military/warfare and firearms/illegal weapons — author weapons via Blender Geometry Script or Option 3 on-hold paid APIs."
+      "security_notes": "Code and weights are MIT except the Meta DINOv3 encoder (LICENSE.md Aug 2025): exported .glb/.png assets are not DINO Materials (no UI/700M MAU notice), but \u00a71(b)(v) prohibits military/warfare and firearms/illegal weapons \u2014 author weapons via Blender Geometry Script or Option 3 on-hold paid APIs."
     },
     {
       "id": "blender-mcp",
@@ -157,7 +157,7 @@
       ],
       "blender_versions": "Standalone Python / Warp simulator -> Blender retopo & rig",
       "purpose": "Parametric sewing-pattern Python framework (pygarment) with cloth draping simulation for robes, capes, sleeves, and layered outfits prior to quad retopology and bone/spring-bone rigging.",
-      "security_notes": "Code is MIT. Caveats: (1) assets/bodies/*smpl*.obj mannequins are CC-BY-4.0 (authoring-only draping dummies — NEVER ship SMPL body meshes in game/); (2) pygarment/pattern/cairo_dlls/ bundles 85 Windows Cairo/GTK DLLs for local SVG-to-PNG pattern export; zero unsafe pickle checkpoints.",
+      "security_notes": "Code is MIT. Caveats: (1) assets/bodies/*smpl*.obj mannequins are CC-BY-4.0 (authoring-only draping dummies \u2014 NEVER ship SMPL body meshes in game/); (2) pygarment/pattern/cairo_dlls/ bundles 85 Windows Cairo/GTK DLLs for local SVG-to-PNG pattern export; zero unsafe pickle checkpoints.",
       "embedded_subcomponent_guards": [
         {
           "id": "garmentcode-cairo-dlls-lgpl3",
@@ -222,7 +222,7 @@
       "skills": [
         "3d-model-design"
       ],
-      "blender_versions": "2.80 - 5.2+ (legacy bl_info addon; register/unregister verified on Blender 5.2.3 LTS — audit individual baking/UV operators before headless batch use)",
+      "blender_versions": "2.80 - 5.2+ (legacy bl_info addon; register/unregister verified on Blender 5.2.3 LTS \u2014 audit individual baking/UV operators before headless batch use)",
       "purpose": "Blender UV layout (Rectify, Align, Sort, Texel Density) and multi-map texture baking (Normal, AO, Curvature, Color ID, Cavity) add-on.",
       "security_notes": "Authoring-only GPL-3.0-or-later add-on; zero binaries or unsafe checkpoints."
     },
@@ -385,6 +385,488 @@
           "safe_staging_rule": "Run ppf-contact-solver strictly offline for cloth/hair-rod contact simulation and export only clean user-authored meshes to game/; never copy blender_addon/, examples/blender/, or addon_host_tests/ into game/."
         }
       ]
+    },
+    {
+      "id": "humanoit-cleanroom",
+      "index": 17,
+      "category": "cloth_and_topology",
+      "upstream": "https://github.com/azakhary/humanoit",
+      "clone_mode": "external_repo",
+      "spdx_license": "MIT",
+      "commit": "29ef3b4d429ff6211194d36fe369158e784d0e1c",
+      "skills": [
+        "3d-model-design",
+        "3d-rigging-animation",
+        "character-artist"
+      ],
+      "blender_versions": "Standalone Node 24 / WASM clean-room bridge (scripts/extract_humanoit_cleanroom.py + scripts/humanoit_rig_physics_bridge.mjs) -> Blender 5.2+/5.3 -> Godot/Unity/UE5/Web",
+      "purpose": "Clean-room MIT/Apache-2.0 v1.1.0 subset extracted from azakhary/humanoit via .agents/skills/character-artist/resources/humanoit_v11_allowlist.json: MIT rigging & posing (sparse.js, game.js, influences.js, math/mesh.js, posing/ik.js, legs.js, translate.js) + Apache-2.0 Meta MHR body rig, MIT soft-tissue & foot dynamics (11 zero-Epic src/dynamics/* modules + clean src/extremities/* helpers; bake.js excluded), MIT clothing CAD + CLO3D .zmod/.zfab + sanitized garmentBinder/importBinder + GPL-free CUDA-graph garment_cuda.py, MIT procedural eye/iris/lip/anime modules, Apache-2.0 AnyHair WASM + Apache-2.0 GroomLab lock-curl.js + MIT hair dynamics/balance-pins/game-rig.js, and 51-tool interactive workstation MCP governance.",
+      "security_notes": "Upstream mixes MIT/Apache-2.0 code with UE 5.9 MetaHuman assets (body_model.dna, SKM_Face.dna, face.bin, MetaHumanSpeech2Face, DataDefs.h, solver-data.js), triple-NC SAFE-Hair/USC-HairSalon/face-parsing, CC-BY BodyParts3D/LipScan, pending-review Addons/stockings, private Addons/textiles, non-MIT Content Library assets (Sora 05, Shadow Blonde, Footsie 2, Lexi v1, Starter v5, public/thumbs/), and GPL-3.0 nedo-blender/nedo_sim. Always extract strictly via scripts/extract_humanoit_cleanroom.py and guard via scripts/modular_character_guards.py.",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "humanoit-ue-metahuman-proprietary",
+          "path_globs": [
+            "src/epic/**",
+            "Runtime/epic/**",
+            "services/epic-grooms.json",
+            "src/posing/solver-data.js",
+            "src/head/archive.js"
+          ],
+          "spdx_license": "LicenseRef-Unreal-Engine-EULA",
+          "risk_class": "proprietary_sdk",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "body_model.dna",
+            "SKM_Face.dna",
+            "face.bin",
+            "solver-data.js",
+            "MetaHumanSpeech2Face*",
+            "DataDefs.h",
+            "PA_MetaHuman_ARKit_Mapping.uasset",
+            "oo2core*.dll"
+          ],
+          "safe_staging_rule": "UE 5.9 MetaHuman assets are usable strictly inside Unreal Engine 5 via official Fab/UE EULA; hard-blocked from clean-room extraction and non-Unreal game/ trees."
+        },
+        {
+          "id": "humanoit-safe-hair-triple-nc",
+          "path_globs": [
+            "public/licenses/SAFE-Hair.txt",
+            "services/safe-hair/**"
+          ],
+          "spdx_license": "LicenseRef-SAFE-Hair-NC",
+          "risk_class": "non_commercial",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "SAFE-Hair*",
+            "*USC-HairSalon*",
+            "*face-parsing*"
+          ],
+          "safe_staging_rule": "SAFE-Hair, USC-HairSalon, and jonathandinu/face-parsing are triple-NC research-only datasets/models; never extract or ship in any commercial build."
+        },
+        {
+          "id": "humanoit-anatomy-ccby",
+          "path_globs": [
+            "public/licenses/BodyParts3D.txt",
+            "public/licenses/LipScan.txt"
+          ],
+          "spdx_license": "CC-BY-4.0 AND CC-BY-3.0",
+          "risk_class": "attribution_or_tpm",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "*BodyParts3D*",
+            "*LipScan*"
+          ],
+          "safe_staging_rule": "BodyParts3D (CC-BY-4.0) and Infinite 3D Head Scan / LipScan (CC-BY-3.0) are excluded from clean-room extraction; usable only on non-DRM PC/Steam/Web with attribution and modification notice."
+        },
+        {
+          "id": "humanoit-nedo-blender-gpl3",
+          "path_globs": [
+            "**/nedo-blender/**",
+            "**/nedo_sim/**"
+          ],
+          "spdx_license": "GPL-3.0-or-later",
+          "risk_class": "copyleft_gpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "nedo-blender*.zip",
+            "nedo_blender*.py",
+            "nedo_sim*"
+          ],
+          "safe_staging_rule": "Use GPL-3.0 nedo-blender strictly out-of-process during offline Blender authoring to emit clean vertex caches; never bundle scripts or binaries into game/."
+        },
+        {
+          "id": "humanoit-restricted-addons-and-library",
+          "path_globs": [
+            "Addons/stockings/**",
+            "Addons/textiles/**",
+            "public/thumbs/**"
+          ],
+          "spdx_license": "LicenseRef-Humanoit-Restricted-Content",
+          "risk_class": "non_open_source",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "Wazi_Normal_Tension.psd",
+            "*Sora_05*",
+            "*Shadow_Blonde*",
+            "*Footsie*",
+            "*Lexi*",
+            "*Starter_v5*"
+          ],
+          "safe_staging_rule": "Pending-review Addons/stockings, private Addons/textiles, and non-MIT Humanoit Content Library assets (Sora 05, Shadow Blonde, Footsie 2, Lexi v1, public/thumbs/ artwork) are strictly excluded from extraction and shipping."
+        }
+      ]
+    },
+    {
+      "id": "oidn",
+      "index": 18,
+      "category": "render_and_check",
+      "upstream": "https://github.com/RenderKit/oidn",
+      "clone_mode": "external_binary",
+      "spdx_license": "Apache-2.0",
+      "version": "v2.5.1",
+      "commit": "6602ee2ca38a1a2a02135beed8f6e68eed630180",
+      "skills": [
+        "technical-artist",
+        "ai-pipeline-artist",
+        "3d-model-design"
+      ],
+      "blender_versions": "Built into Blender 5.2+/5.3 Cycles (OPENIMAGEDENOISE) + standalone oidnDenoise CLI / vork",
+      "purpose": "Intel Open Image Denoise library strictly for clean 16-32 spp Cycles beauty, turntable, and look-dev denoising via RGB_ALBEDO_NORMAL auxiliary passes (NEVER apply OIDN to baked normal, ID, curvature, or linear ORM texture maps; verify or disable on macro detail close-ups).",
+      "security_notes": "Apache-2.0 offline rendering/denoising library; never bundle denoiser binaries into shipping game/ builds."
+    },
+    {
+      "id": "three-gpu-pathtracer",
+      "index": 19,
+      "category": "render_and_check",
+      "upstream": "https://github.com/gkjohnson/three-gpu-pathtracer",
+      "clone_mode": "npm_package",
+      "spdx_license": "MIT",
+      "version": "v0.0.31",
+      "commit": "398074a75a0c3ea91d87579c518eb99082c49d4b",
+      "skills": [
+        "technical-artist",
+        "web-threejs-vite-game",
+        "3d-model-design"
+      ],
+      "blender_versions": "N/A (Three.js r187 + three-mesh-bvh offline look-dev renderer; npm three-gpu-pathtracer@0.0.31)",
+      "purpose": "Physically based GPU path-tracing look-dev renderer for Three.js built on top of vendored three-mesh-bvh for inspecting glass refraction, metallic bounce, and studio light in browser dev previews.",
+      "security_notes": "MIT package; restrict strictly to offline/dev look-dev inspection and never enable in real-time mobile shipping loops."
+    },
+    {
+      "id": "partcrafter",
+      "index": 20,
+      "category": "ai_3d_generation",
+      "upstream": "https://github.com/wgsxm/PartCrafter",
+      "clone_mode": "external_repo",
+      "spdx_license": "MIT",
+      "version": "untagged-main-2026-04-16",
+      "commit": "3d773bf02fad51c7ab31a5615573fec93b287b30",
+      "skills": [
+        "ai-pipeline-artist",
+        "3d-model-design",
+        "environment-artist"
+      ],
+      "blender_versions": "Standalone Python clean studio wrapper scripts/partcrafter_clean_wrapper.py (.safetensors) -> Blender 5.2+/5.3 retopo/UV/PBR texture bake",
+      "purpose": "MIT single-image compositional multi-part 3D geometry generator (.safetensors weights, zero nvdiffrast) for decomposing non-enterable props, furniture, and sculptural ornaments into separate sub-meshes.",
+      "security_notes": "Upstream publishes 0 release tags; pinned to verified main commit 3d773bf0 (2026-04-16T18:41:43Z). BAN stock scripts/inference_partcrafter.py: line 20 unconditionally imports src.models.briarmbg.BriaRMBG and main() unconditionally calls snapshot_download('briaai/RMBG-1.4') pulling non-commercial model.pth/pytorch_model.bin even when --rmbg is omitted. Always invoke via scripts/partcrafter_clean_wrapper.py (PartCrafterPipeline directly, allow_patterns=['*.json','*.safetensors'], MIT BiRefNet RGBA pre-matting, explicit --num-parts; forbids --rmbg, --part_suggest, --style_transfer). PartCrafter-Scene (3D-FRONT) is blocked pending policy_analyst provenance review.",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "partcrafter-bria-rmbg-nc",
+          "path_globs": [
+            "src/models/briarmbg.py",
+            "scripts/inference_partcrafter.py",
+            "pretrained_weights/RMBG-1.4/**"
+          ],
+          "spdx_license": "LicenseRef-BRIA-RMBG-1.4-NC",
+          "risk_class": "non_commercial",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "briarmbg.py",
+            "inference_partcrafter.py"
+          ],
+          "safe_staging_rule": "BAN stock scripts/inference_partcrafter.py (it downloads NC briaai/RMBG-1.4 .pth/.bin even with --rmbg off); call PartCrafterPipeline directly from a studio wrapper with allow_patterns=['*.json','*.safetensors'], MIT BiRefNet pre-matting, and explicit --num_parts (never --part_suggest/--style_transfer)."
+        }
+      ]
+    },
+    {
+      "id": "text-to-cad",
+      "index": 21,
+      "category": "parametric_cad",
+      "upstream": "https://github.com/earthtojake/text-to-cad",
+      "clone_mode": "pypi_package",
+      "spdx_license": "MIT",
+      "version": "v0.11.30",
+      "commit": "5ee29e3b846ac38c213a012f77926c92edc8de8a",
+      "skills": [
+        "3d-model-design",
+        "environment-artist",
+        "ai-pipeline-artist"
+      ],
+      "blender_versions": "Model-agnostic PyPI cad==0.11.30 CLI (build123d==0.15.0 + OCCT) -> STEP/GLB -> Blender 5.2+/5.3 UV/bake",
+      "purpose": "Model-agnostic MIT parametric CAD agent workflow (works identically across all providers in studio/model_catalog.json) generating millimeter-accurate articulated mechanisms, hinges, weapons, and hardware as Python build123d scripts.",
+      "security_notes": "NEVER run upstream curl|sh or irm|iex quickstart scripts (they mutate agent harness configs and enable auto-updates). Install pinned uv tool install cad==0.11.30 with auto-update disabled, restrict strictly to skills/cad (excluding KiCad/CalculiX/fabrication-upload skills), keep OCCT/OCP binaries strictly outside game/, and pass exported meshes through Blender 5.2+/5.3 UV/bake QA.",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "text-to-cad-occt-lgpl21",
+          "path_globs": [
+            "**/OCP*.pyd",
+            "**/OCP*.so",
+            "**/OCP*.dylib",
+            "**/TK*.dll",
+            "**/libTK*.so*"
+          ],
+          "spdx_license": "LGPL-2.1-only",
+          "risk_class": "weak_copyleft_lgpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "OCP*.pyd",
+            "OCP*.so",
+            "OCP*.dylib",
+            "TK*.dll",
+            "libTK*.so*",
+            "libTK*.dylib"
+          ],
+          "safe_staging_rule": "Install cad==0.11.30 strictly in offline authoring tool venvs with auto-update disabled, restrict to skills/cad, and never copy OCCT/OCP binaries into game/."
+        }
+      ]
+    },
+    {
+      "id": "freecad",
+      "index": 22,
+      "category": "parametric_cad",
+      "upstream": "https://github.com/FreeCAD/FreeCAD",
+      "clone_mode": "external_binary",
+      "spdx_license": "LGPL-2.1-or-later",
+      "version": "26.3",
+      "commit": "bdfd04f951df2520c80ef7229a83e37b1d89d4a2",
+      "skills": [
+        "3d-model-design",
+        "environment-artist"
+      ],
+      "blender_versions": "Headless freecadcmd -> STEP/GLB -> Blender 5.2+/5.3 UV/bake",
+      "purpose": "Parametric B-Rep CAD modeler and headless freecadcmd Python engine for real-scale mechanical assemblies, architectural joinery, hinges, and precision props.",
+      "security_notes": "Authoring-only LGPL-2.1 binary strictly outside game/; export clean user-authored meshes through Blender 5.2+/5.3.",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "freecad-lgpl21-binaries",
+          "path_globs": [
+            "bin/FreeCAD*",
+            "lib/FreeCAD*"
+          ],
+          "spdx_license": "LGPL-2.1-or-later",
+          "risk_class": "weak_copyleft_lgpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "FreeCAD*",
+            "freecadcmd*",
+            "TK*.dll",
+            "libTK*.so*",
+            "libTK*.dylib"
+          ],
+          "safe_staging_rule": "Run FreeCAD strictly offline as an authoring CAD tool and never copy FreeCAD or OCCT libraries into game/."
+        }
+      ]
+    },
+    {
+      "id": "cadquery",
+      "index": 23,
+      "category": "parametric_cad",
+      "upstream": "https://github.com/CadQuery/cadquery",
+      "clone_mode": "pypi_package",
+      "spdx_license": "Apache-2.0",
+      "version": "v2.8.0",
+      "commit": "fb4c6d41863aee270c46ab64397f0d2675e74be0",
+      "skills": [
+        "3d-model-design",
+        "environment-artist",
+        "ai-pipeline-artist"
+      ],
+      "blender_versions": "Python OCCT library (cadquery==2.8.0) -> STEP/GLB/STL -> Blender 5.2+/5.3 UV/bake",
+      "purpose": "Deterministic Apache-2.0 Python parametric B-Rep CAD scripting library (OpenCASCADE) for version-controlled hinges, clasps, weapons (not subject to Meta DINOv3 §1(b)(v); zero DINOv3 weights involved), architectural brackets, and precision props.",
+      "security_notes": "Apache-2.0 Python wrapper over LGPL-2.1 OCCT runtime; keep strictly in offline authoring venvs outside game/ and route exported meshes through Blender 5.2+/5.3 QA.",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "cadquery-occt-lgpl21",
+          "path_globs": [
+            "**/OCP*.pyd",
+            "**/OCP*.so",
+            "**/OCP*.dylib",
+            "**/TK*.dll",
+            "**/libTK*.so*"
+          ],
+          "spdx_license": "LGPL-2.1-only",
+          "risk_class": "weak_copyleft_lgpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "OCP*.pyd",
+            "OCP*.so",
+            "OCP*.dylib",
+            "TK*.dll",
+            "libTK*.so*",
+            "libTK*.dylib"
+          ],
+          "safe_staging_rule": "Run CadQuery strictly in offline authoring venvs and never copy OCCT/OCP native binaries into game/."
+        }
+      ]
+    },
+    {
+      "id": "mpfb2",
+      "index": 24,
+      "category": "cloth_and_topology",
+      "upstream": "https://github.com/makehumancommunity/mpfb2",
+      "clone_mode": "external_repo",
+      "spdx_license": "GPL-3.0-only",
+      "version": "v2.0.18",
+      "commit": "d0a32e57a7f915cb2f2b95410e2117648c7bbb7e",
+      "skills": [
+        "3d-model-design",
+        "character-artist",
+        "asset-scraper",
+        "ai-pipeline-artist"
+      ],
+      "blender_versions": "Blender 4.2+ / 5.2+ / 5.3 extension (CC0-1.0 output meshes)",
+      "purpose": "Free open-source Blender human generator emitting CC0-1.0 rigged realistic base humans for rapid realistic humanoid blockout, proportion verification, and garment draping inside Blender.",
+      "security_notes": "Addon source code is GPL-3.0-only while bundled human assets and generated outputs are CC0-1.0 per upstream LICENSE.md; keep addon scripts strictly outside game/ and validate exported meshes via rig_pipeline.py.",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "mpfb2-blender-addon-gpl3",
+          "path_globs": [
+            "src/mpfb/**"
+          ],
+          "spdx_license": "GPL-3.0-only",
+          "risk_class": "copyleft_gpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "mpfb2.zip",
+            "mpfb_addon.py"
+          ],
+          "safe_staging_rule": "Keep GPL-3.0 MPFB2 Blender addon code strictly outside game/; exported CC0-1.0 meshes must pass rig_pipeline.py and asset_pipeline.py provenance logging before entering game/."
+        }
+      ]
+    },
+    {
+      "id": "material-maker",
+      "index": 25,
+      "category": "materials_and_texturing",
+      "upstream": "https://github.com/RodZill4/material-maker",
+      "clone_mode": "external_binary",
+      "spdx_license": "MIT",
+      "version": "1.8",
+      "commit": "7d6daae3c74c09720afe4138ce09699ab3591ce1",
+      "skills": [
+        "ai-pipeline-artist",
+        "environment-artist",
+        "technical-artist"
+      ],
+      "blender_versions": "Headless CLI (.ptex -> PNG/ORM PBR) -> Blender 5.2+/5.3 / Godot / Unity / UE 5.8 / Web",
+      "purpose": "MIT procedural PBR material graph and trim-sheet authoring tool (headless CLI export) replacing non-commercial CHORD; outputs tileable delighted [30-240 sRGB] albedo, tangent normal, and linear ORM maps.",
+      "security_notes": "MIT standalone Godot-based authoring tool quarantined outside game/; validate exported textures via visual_pipeline.py audit-image --check-pbr-albedo --check-pot."
+    },
+    {
+      "id": "armorpaint",
+      "index": 26,
+      "category": "materials_and_texturing",
+      "upstream": "https://github.com/armory3d/armory",
+      "clone_mode": "external_binary",
+      "spdx_license": "Zlib",
+      "version": "26.11",
+      "commit": "4ee0896ae5956deac93aa6d83cb805dee9454953",
+      "skills": [
+        "ai-pipeline-artist",
+        "environment-artist",
+        "technical-artist",
+        "3d-model-design"
+      ],
+      "blender_versions": "Standalone 3D PBR texture painter (/paint in armory3d/armory) -> PNG/ORM",
+      "purpose": "Zlib commercial-safe interactive 3D PBR texture painter (Substance Painter alternative) for hero patina, enamel detailing, seam cleanup, and localized wear masks.",
+      "security_notes": "Zlib authoring application strictly outside game/ (armory3d/armortools redirects to armory3d/armory /paint); export delighted [30-240 sRGB] PNG and linear ORM maps."
+    },
+    {
+      "id": "materialx",
+      "index": 27,
+      "category": "materials_and_texturing",
+      "upstream": "https://github.com/AcademySoftwareFoundation/MaterialX",
+      "clone_mode": "external_repo",
+      "spdx_license": "Apache-2.0",
+      "version": "v1.39.6",
+      "commit": "670d0928feb760bdc7c52f86690aa0837afe35cd",
+      "skills": [
+        "technical-artist",
+        "environment-artist",
+        "ai-pipeline-artist",
+        "3d-model-design"
+      ],
+      "blender_versions": "Open standard (.mtlx) supported by Blender 5.2+/5.3 USD/MaterialX, OpenUSD, UE 5.8, and Three.js",
+      "purpose": "Academy Software Foundation open standard for portable PBR/look-dev material graphs (.mtlx) across Blender/USD, UE 5.8, and Three.js without vendor shader lock-in (Unity custom URP shaders do not import .mtlx directly).",
+      "security_notes": "Apache-2.0 open material interchange standard; keep authoring SDKs outside game/ and validate compiled target shaders via shader_vfx_pipeline.py audit-shader."
+    },
+    {
+      "id": "colmap",
+      "index": 28,
+      "category": "capture_and_3dgs",
+      "upstream": "https://github.com/colmap/colmap",
+      "clone_mode": "external_binary",
+      "spdx_license": "BSD-3-Clause",
+      "version": "4.2.1",
+      "commit": "bd1fcf654d2dd8fefa1466999c190a246f83f4b9",
+      "skills": [
+        "ai-pipeline-artist",
+        "environment-artist",
+        "3d-model-design"
+      ],
+      "blender_versions": "Standalone CLI / pycolmap -> Brush 3DGS or Blender photogrammetry reference",
+      "purpose": "Structure-from-Motion (SfM) and Multi-View Stereo (MVS) camera calibration and 3D scene reconstruction from real-world photo sets for Route E reference/vista capture.",
+      "security_notes": "COLMAP core is BSD-3-Clause while optional source-build dependencies may carry GPL/LGPL terms; keep strictly offline outside game/ and obtain property/privacy release clearance for real-world scans.",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "colmap-optional-copyleft-deps",
+          "path_globs": [
+            "bin/colmap*"
+          ],
+          "spdx_license": "BSD-3-Clause (optional GPL/LGPL build deps)",
+          "risk_class": "weak_copyleft_lgpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "colmap*",
+            "libcolmap*"
+          ],
+          "safe_staging_rule": "Run COLMAP strictly offline for SfM/MVS reference capture and never bundle COLMAP binaries or libraries into game/."
+        }
+      ]
+    },
+    {
+      "id": "brush",
+      "index": 29,
+      "category": "capture_and_3dgs",
+      "upstream": "https://github.com/ArthurBrussee/brush",
+      "clone_mode": "external_binary",
+      "spdx_license": "Apache-2.0",
+      "version": "v0.3.0",
+      "commit": "3edecbb2fe79d3e2c87eeab85b15e0b1dd10d486",
+      "skills": [
+        "ai-pipeline-artist",
+        "environment-artist",
+        "3d-model-design"
+      ],
+      "blender_versions": "Standalone Rust/Burn/WebGPU CLI & app (COLMAP -> .ply 3DGS)",
+      "purpose": "Cross-platform Apache-2.0 3D Gaussian Splatting trainer (Windows/macOS/Linux/Android/WebGPU without CUDA bloat) turning COLMAP photo sets into interactive Route E 3DGS captures.",
+      "security_notes": "Apache-2.0 offline capture/viewer tool strictly outside game/; raw .ply splats are not rigged/collidable game meshes and require dedicated runtime/vista budgeting if ever shipped."
+    },
+    {
+      "id": "supersplat",
+      "index": 30,
+      "category": "capture_and_3dgs",
+      "upstream": "https://github.com/playcanvas/supersplat",
+      "clone_mode": "external_repo",
+      "spdx_license": "MIT",
+      "version": "v3.10.2",
+      "commit": "ad944eb8aca6eb0eff8c8e9f0e1848b269761b13",
+      "skills": [
+        "ai-pipeline-artist",
+        "environment-artist",
+        "3d-model-design"
+      ],
+      "blender_versions": "Browser/local editor for .ply / .sog 3DGS cleanup",
+      "purpose": "MIT browser editor for cropping, trimming floaters, aligning, and compressing 3D Gaussian Splat scans produced by COLMAP + Brush.",
+      "security_notes": "MIT offline/browser editing tool strictly outside game/."
+    },
+    {
+      "id": "model-viewer",
+      "index": 31,
+      "category": "render_and_check",
+      "upstream": "https://github.com/google/model-viewer",
+      "clone_mode": "npm_package",
+      "spdx_license": "Apache-2.0",
+      "version": "v4.4.0",
+      "commit": "adc877c66f97e1498d8b19a8850976aee3d0197f",
+      "skills": [
+        "technical-artist",
+        "web-threejs-vite-game",
+        "3d-model-design"
+      ],
+      "blender_versions": "N/A (Web component @google/model-viewer@4.4.0 for .glb review & AR)",
+      "purpose": "Apache-2.0 zero-server HTML web component for interactive 360-degree owner/stakeholder .glb review sheets, Playwright visual verification, and mobile AR scale previews.",
+      "security_notes": "Apache-2.0 web component; self-host bundled JS locally for offline/CI review sheets and never hotlink external CDNs."
     }
   ]
 }

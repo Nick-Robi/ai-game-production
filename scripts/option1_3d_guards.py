@@ -11,6 +11,7 @@ from scripts.character_retopo_guards import (
     CHARACTER_RETOPO_APPROVED_MODELS,
     CHARACTER_RETOPO_BLOCKED_MODELS,
 )
+from scripts.extended_3d_guards import apply_extended_3d_guards
 
 OPTION1_COMMERCIAL_MODELS: dict[str, dict[str, Any]] = {
     "pixal3d-cpp": {
@@ -195,10 +196,16 @@ OPTION1_BLOCKED_MODELS: dict[str, str] = {
     "hunyuan3d-2mv": "Regional commercial license exclusions (EU, UK, South Korea) & 1M MAU cap under Community License; use mainlined Option 1 MIT pixal3d-cpp or Option 3 on-hold hy-3d-3.6 for worldwide shipping.",
     "hunyuan3d-2mini": "Regional commercial license exclusions (EU, UK, South Korea) & 1M MAU cap under Community License; use mainlined Option 1 MIT pixal3d-cpp or Option 3 on-hold hy-3d-3.6 for worldwide shipping.",
     "hunyuan3d-2": "Regional commercial license exclusions (EU, UK, South Korea) & 1M MAU cap under Community License; use mainlined Option 1 MIT pixal3d-cpp (TRELLIS.2/Pixal3D) or Option 3 on-hold hy-3d-3.6 (Tencent Cloud TokenHub commercial API) for worldwide shipping.",
+    "kiln": "Paper-only (arXiv:2611.37349, CC BY-NC-ND 4.0) with no released code, weights, or commercial API; static non-character architectural watchlist only once commercial-safe .safetensors/API ships (never deforming characters); use Blender 5.2+ QRemeshify / QuadriFlow + Geometry Script.",
+    "lato.2": "BLOCKED (ships unsafe .pt pickle weights vflow.pt/offset_head.pt and requires NC nvdiffrast); use Blender 5.2+ QRemeshify / QuadriFlow + Geometry Script.",
+    "lato-2": "BLOCKED (alias for LATO.2: ships unsafe .pt pickle weights and requires NC nvdiffrast); use Blender 5.2+ QRemeshify / QuadriFlow + Geometry Script.",
+    "squadgen": "BLOCKED (ships unsafe .pth pickle weights sqvae_geomae.pth/sqdiffuse.pth and depends on NC nvdiffrast); use Blender 5.2+ QRemeshify / QuadriFlow + Geometry Script.",
+    "meshflow": "BLOCKED (ships unsafe .pth pickle weights model.pth); use Blender 5.2+ QRemeshify / QuadriFlow + Geometry Script.",
 }
 
 OPTION1_COMMERCIAL_MODELS.update(CHARACTER_RETOPO_APPROVED_MODELS)
 OPTION1_BLOCKED_MODELS.update(CHARACTER_RETOPO_BLOCKED_MODELS)
+apply_extended_3d_guards(OPTION1_COMMERCIAL_MODELS, OPTION1_BLOCKED_MODELS)
 
 PROP_ENV_GRADING_ANCHOR: dict[str, Any] = {
     "label": "3D Hero Prop, Hard-Surface & Modular Environment Kit",
@@ -366,7 +373,7 @@ def check_gltf_engine_extensions(
 
 def check_dinov3_weapon_advisory(generator_model: str, canonicalizer: Callable[[str], str]) -> tuple[str | None, str | None]:
     gen_norm = canonicalizer(generator_model) if generator_model else ""
-    if gen_norm in ("pixal3d-cpp", "pixal3d", "trellis.2"):
+    if gen_norm in ("pixal3d-cpp", "pixal3d.cpp", "pixal3d", "trellis.2"):
         return (
             "Meta DINOv3 §1(b)(v) AUP: Do NOT use pixal3d-cpp/TRELLIS.2 for firearms, illegal weapons, or military/warfare assets (author weapons via Blender Geometry Script or Option 3 paid APIs).",
             f"Meta DINOv3 §1(b)(v) firearms/military AUP check required for '{generator_model}'",

@@ -7,6 +7,7 @@ from typing import Any
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts.modular_character_guards import MODULAR_GRADING_HARD_CAPS
 from scripts.option1_3d_guards import PROP_ENV_GRADING_ANCHOR
 
 SCHEMA_VERSION = "1.0.0"
@@ -137,27 +138,22 @@ HARD_CAP_DEFECTS: dict[str, float] = {
     "cwv_budget_fail": 4.9,
     "ai_cliche_filler": 4.9,
     "dead_or_redundant_code": 6.9,
+    **MODULAR_GRADING_HARD_CAPS,
 }
 
 DEFECT_HARD_CAPS = HARD_CAP_DEFECTS
 
 _COMMON_3D_CRITICAL_CAP_FLAGS: tuple[str, ...] = (
-    "improper_texture_mapping",
-    "uv_stretch_or_overlap",
-    "inverted_or_broken_normals",
-    "z_fighting",
-    "floating_or_detached_parts",
-    "broken_skin_weights",
-    "unverified_evidence",
-    "placeholder_or_stub_artifact",
+    "improper_texture_mapping", "uv_stretch_or_overlap", "inverted_or_broken_normals",
+    "z_fighting", "floating_or_detached_parts", "broken_skin_weights",
+    "garment_poke_through_in_rom", "modular_seam_crack", "rigid_hardware_warp",
+    "license_quarantine_violation", "unverified_evidence", "placeholder_or_stub_artifact",
     "critical_contract_violation",
 )
 _COMMON_3D_OTHER_CAP_FLAGS: tuple[str, ...] = (
-    "retro_low_poly_sm64_tier",
-    "raw_ai_triangle_soup",
-    "non_manifold_or_open_holes",
-    "baked_lighting_in_albedo",
-    "silhouette_mismatch",
+    "retro_low_poly_sm64_tier", "raw_ai_triangle_soup", "non_manifold_or_open_holes",
+    "outline_normal_crack", "marshmallow_fit_violation", "baked_lighting_in_albedo",
+    "silhouette_mismatch", "unmerged_modular_drawcall_budget",
 )
 
 DOMAIN_ANCHORS: dict[str, dict[str, Any]] = {

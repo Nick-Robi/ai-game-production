@@ -9,6 +9,8 @@ read_only: false
 skills:
   - game-director
   - gamedev-toolkit-router
+  - gamedev-research-intelligence
+  - mm-terminology
   - deep-research
   - skill-creator
 tools:

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HD-2D · 白模试走</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#bdd0d8;color:#173546;font:14px/1.45 system-ui,"PingFang SC",sans-serif}
+canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+nav,aside,footer,#pad,#message{position:fixed;z-index:2;background:#fffdf6f0;border:1px solid #fff9;box-shadow:0 3px 16px #24384616;border-radius:14px}
+nav,aside,footer{display:flex;align-items:center;gap:6px;padding:6px}
+aside{left:18px;top:18px;padding:10px 16px;gap:12px}
+strong{font-size:17px;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#where{font-size:13px;border-left:1px solid #a9bbc1;padding-left:12px}
+nav{right:18px;top:18px}
+button,select{border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-weight:600;padding:9px 13px;cursor:pointer}
+select{max-width:145px}button:hover,select:hover{background:#e2eaec}button.on{background:#1f4251;color:#fff}
+#route{color:#aa461e}#route.on{background:#c8532a;color:white}
+footer{left:18px;bottom:18px;padding:10px 16px;font-size:13px;gap:15px}
+#message{left:50%;bottom:80px;transform:translateX(-50%);padding:10px 18px}
+#pad{display:none;touch-action:none;bottom:32px;left:24px;width:106px;height:106px;border-radius:50%;background:#fff9}
+#pad b{display:block;width:40px;height:40px;margin:32px;background:#20404eef;border-radius:50%}
+@media(pointer:coarse){#pad{display:block}footer{display:none}}
+@media(max-width:800px){nav{left:10px;top:68px;right:auto;max-width:96vw;padding:4px;gap:0}aside{top:10px;left:10px;max-width:96vw}
+button,select{font-size:13px;padding:9px 8px}select{max-width:28vw}footer{display:none}#pad{display:block}#message{bottom:12px;max-width:90vw}}
+</style></head><body>
+<aside><strong id="name"></strong><span id="where"></span></aside>
+<nav><button id="overview">鸟瞰</button><button id="walk">试走</button><button id="route">沿路走</button><select id="places" aria-label="选择地点"></select><button id="home">复位</button></nav>
+<footer><span>WASD / 方向键 移动</span><span>Shift 跑步</span><span>拖动旋转 · 滚轮缩放</span><span>空格 切换视角</span></footer>
+<div id="pad"><b></b></div><div id="message">载入白模中…</div>
+<script>/*THREE*/</script><script type="application/json" id="payload">/*MAP*/</script><script type="module">/*APP*/</script>
+</body></html>
