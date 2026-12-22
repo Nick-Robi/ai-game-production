@@ -1,0 +1,19 @@
+{
+  "root_cause": "_quat_angle_rad in scripts/test_rig_solvers.py computed 2 * math.acos(abs(dot)), which suffers catastrophic precision loss near dot = 1 - 1 ULP on Linux libm (sqrt(2 * eps) ~= 2.98e-8 rad), failing the 1e-12 rad involution check.",
+  "prevention": "Replaced 2 * math.acos(dot) with the half-angle chord formula 2 * math.atan2(norm(a - b), norm(a + b)) after hemisphere alignment, maintaining full float64 precision (~1e-16 rad) across Linux, Windows, and macOS.",
+  "scope": "Searched scripts/*.py and scripts/character_studio/*.py for math.acos quaternion angle computations. Found 1 unguarded near-zero quaternion angle comparison in scripts/test_rig_solvers.py; slerp in scripts/character_studio/rig_solvers.py already branches to lerp for dot > 0.9995 and the geodesic RBF kernel is non-singular.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/test_rig_solvers.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_rig_solvers.py",
+    "command": "python -B -m unittest scripts.test_rig_solvers.TestRigSolvers.test_two_bone_ik_foot_lock_and_mirror",
+    "failure": "Linux CI (Governance, Studio & UI Suites) failed test_two_bone_ik_foot_lock_and_mirror with AssertionError: 2.9802322387695312e-08 not less than 1e-12.",
+    "success": "All 7 tests in scripts.test_rig_solvers pass (0.001s) with < 1e-15 rad involution residual using the atan2 chord formula.",
+    "mutation": "Evaluating 2.0 * math.acos(1.0 - 2.220446049250313e-16) reproduces 2.9802322387695312e-08 (> 1e-12), while the restored atan2 formula yields 0.0 / < 1e-15 and passes test_two_bone_ik_foot_lock_and_mirror.",
+    "sha256": "efa40071b73bea291aeca63b8fd7bbb414a6e9cd889ddf87ed23f6fed951aad6"
+  }
+}

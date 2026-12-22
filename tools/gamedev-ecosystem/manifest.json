@@ -9,12 +9,14 @@
   "engine_builtin_plugins": [
     {
       "id": "unreal-5.8-official-mcp",
-      "engine": "Unreal Engine 5.8+",
+      "engine": "Unreal Engine 5.8 / 5.9+",
       "status": "confirmed_official_experimental",
       "plugin_names": [
         "Unreal MCP (ModelContextProtocol)",
         "Editor Toolset",
-        "Scoped domain toolsets (or All Toolsets with lazy Tool Search)"
+        "Scoped domain toolsets (or All Toolsets with lazy Tool Search)",
+        "Unreal Insights MCP (UE 5.9+)",
+        "World Partition & Data Layers MCP (UE 5.9+)"
       ],
       "endpoint": "http://127.0.0.1:8000/mcp",
       "startup_commands": [
@@ -28,10 +30,10 @@
         "commercial_use": "governed_by_unreal_engine_eula",
         "shipping_boundary": "editor_only_plugin",
         "conditions": [
-          "Confirmed official Epic Games first-party experimental plugin built directly into Unreal Engine 5.8.",
-          "Requires manual installation of Unreal Engine 5.8 via Epic Games Launcher (or linked GitHub EpicGames/UnrealEngine source access) under the Unreal Engine EULA.",
+          "Confirmed official Epic Games first-party plugin built into Unreal Engine 5.8 LTS and expanded in released Unreal Engine 5.9 (Dec 10, 2026).",
+          "Requires manual installation of Unreal Engine 5.8 or 5.9 via Epic Games Launcher (or linked GitHub EpicGames/UnrealEngine source access) under the Unreal Engine EULA.",
           "Resolve 2-vs-3 plugin ambiguity with the highest-quality 3-plugin scoped config: enable 'Unreal MCP' (ModelContextProtocol) + 'Editor Toolset' + task-domain toolsets (or 'All Toolsets' strictly with lazy Tool Search: list_toolsets -> single-domain describe_toolset; never bulk-describe Niagara ~250k or Materials 2k-26k schemas outside VFX/Material tasks) plus custom coarse-grained macros via Epic MIT create-toolset + ModelContextProtocol.RefreshTools.",
-          "Enable Auto Start Server (bAutoStartServer) in Editor Preferences > General > Model Context Protocol, keep binding strictly 127.0.0.1 loopback-only (server has zero auth; never set DefaultBindAddress=0.0.0.0), allow parallel read-only queries, strictly serialize all asset/level/Blueprint writes per asset, and ban all writes during active PIE."
+          "Enable Auto Start Server (bAutoStartServer) in Editor Preferences > General > Model Context Protocol, keep binding strictly 127.0.0.1 loopback-only (server has zero auth; never set DefaultBindAddress=0.0.0.0), allow parallel read-only queries, strictly serialize all asset/level/Blueprint writes per asset, account for commandlet vs editor startup differences, and ban all writes during active PIE."
         ]
       },
       "skills": [
@@ -47,7 +49,39 @@
         "level_designer",
         "autonomous_qa_engineer"
       ],
-      "purpose": "Epic Games official in-editor HTTP MCP server (http://127.0.0.1:8000/mcp) exposing actors, Blueprints, UMG, Materials, Niagara, PCG, MetaSounds, Sequencer, automation/PIE hooks, screenshots, Output Log inspection, and profiling. Note: PIE hooks trigger automated probes/captures but cannot playtest 3Cs game feel (hands-on human PIE verification remains mandatory)."
+      "purpose": "Epic Games official in-editor HTTP MCP server (http://127.0.0.1:8000/mcp) for UE 5.8 and released UE 5.9 exposing actors, Blueprints, UMG, Materials, Niagara, PCG, MetaSounds, Sequencer, Unreal Insights MCP, World Partition/Data Layers, Viewport screenshots, MCP Resources, automation/PIE hooks, and Output Log inspection."
+    },
+    {
+      "id": "unreal-5.9-acp-external-agents",
+      "engine": "Unreal Engine 5.9+",
+      "status": "confirmed_official_opt_in",
+      "plugin_names": [
+        "Unreal Assistant Panel External Agents (ACP)"
+      ],
+      "endpoint": "local-acp-stdio",
+      "startup_commands": [
+        "Unreal Assistant Panel -> Enable External Agents (ACP, opt-in)"
+      ],
+      "spdx_license": "LicenseRef-Unreal-Engine-EULA",
+      "license_conditions": {
+        "commercial_use": "governed_by_unreal_engine_eula",
+        "shipping_boundary": "editor_only_plugin",
+        "conditions": [
+          "Released with Unreal Engine 5.9 (Dec 10, 2026); external agents via Agent Client Protocol (ACP) are strictly opt-in.",
+          "Keep local loopback isolation, human tool approvals, pre-session VCS checkpoints, and serialized asset writes enabled."
+        ]
+      },
+      "skills": [
+        "engine-harness-engineer",
+        "unreal-cpp-gameplay",
+        "unreal-packaging"
+      ],
+      "agents": [
+        "engine_harness_engineer",
+        "game_programmer",
+        "studio_curator"
+      ],
+      "purpose": "UE 5.9 opt-in Agent Client Protocol (ACP) integration connecting Claude Code, Codex, and Gemini external agents cleanly inside Unreal Editor."
     }
   ],
   "repositories": [
@@ -127,6 +161,38 @@
       "purpose": "Selective Apache-2.0 vendoring of webapp-testing (Playwright verification for Three.js/web builds), mcp-builder (authoring/auditing Unreal/Godot/Unity/custom MCP servers), and skill-creator (trigger & benchmark evaluation for studio skills).",
       "security_notes": "Not cloned as a full Git submodule specifically to exclude upstream proprietary non-open-source skill folders.",
       "index": 2
+    },
+    {
+      "id": "monkeymode",
+      "category": "agent_skills",
+      "source_group": "biggest_gaps",
+      "upstream": "https://github.com/AidenKim923/MonkeyMode",
+      "clone_mode": "selective_mit_vendored_skills",
+      "local_path": null,
+      "commit": "baeef399c3458b7f649ca6ca3064479f9925c598",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_and_agent_instructions_only",
+        "conditions": [
+          "MIT-licensed mm-terminology vendored and expanded under .agents/skills/mm-terminology/ with verbatim LICENSE and NOTICE.md.",
+          "Explicitly exclude MonkeyMode NO_COMMENT guardrail hook (conflicts with scripts/comment_rules.ts), setup_project.py, mm-agents/*, and mm-concept-art bypassing C2PA/legal-brief."
+        ]
+      },
+      "skills": [
+        "mm-terminology"
+      ],
+      "agents": [
+        "studio_curator",
+        "production_orchestrator",
+        "game_director",
+        "ux_researcher",
+        "systems_designer",
+        "art_director"
+      ],
+      "purpose": "Selective MIT vendoring of MonkeyMode mm-terminology upgraded for autonomous non-coder symptom decoding (481 verbatim terms + 143 preserved studio-unique core terms + 224 Astra production-engineering concepts).",
+      "security_notes": "Selectively vendored to exclude conflicting hooks, persona duplicates, and unverified concept-art scripts.",
+      "index": 55
     },
     {
       "id": "playwright-mcp",
@@ -1999,6 +2065,24 @@
       "original_rejection_reason": "Ubisoft Machine Learning License (Research-Only - Copyleft) forbids commercial use.",
       "disposition": "BLOCKED_RESEARCH_ONLY_NC",
       "free_license_assessment": "Hard-blocked in scripts/visual_pipeline.py; replaced by MIT Material Maker CLI and MIT MatFuse."
+    },
+    {
+      "name": "apple-aiml-research/ml-sharp (SHARP)",
+      "original_rejection_reason": "Apple LICENSE_MODEL restricts weights strictly to non-commercial Research Purposes and ships unsafe .pt pickle (sharp_2572gikvuh.pt).",
+      "disposition": "HARD_BLOCKED_NC_PICKLE",
+      "free_license_assessment": "Hard-blocked in scripts/extended_3d_guards.py & scripts/visual_pipeline.py; replaced by MIT pixal3d.cpp, MIT PartCrafter (via clean PartCrafterPipeline wrapper), or BSD-3 COLMAP + Apache-2.0 Brush + MIT SuperSplat."
+    },
+    {
+      "name": "facebookresearch/sam-3d-body (SAM 3D Body)",
+      "original_rejection_reason": "Upstream HuggingFace repos ship ONLY unsafe .ckpt/.pt pickles (model.ckpt + assets/mhr_model.pt) violating zero-pickle policy.",
+      "disposition": "BLOCKED_UNTIL_SAFETENSORS",
+      "free_license_assessment": "Hard-blocked in scripts/extended_3d_guards.py until safe commercial .safetensors weights ship; replaced by MIT humanoit-cleanroom, CC0-1.0 MPFB2, or MIT pixal3d.cpp."
+    },
+    {
+      "name": "wgsxm/PartCrafter-Scene",
+      "original_rejection_reason": "Upstream README documents training on 3D-FRONT, which carries academic/non-commercial dataset terms.",
+      "disposition": "BLOCKED_COMMERCIAL_UNCLEAR_3DFRONT",
+      "free_license_assessment": "Held pending policy_analyst provenance review of 3D-FRONT training terms; use Route A Blender architecture or object-level MIT PartCrafter via clean PartCrafterPipeline wrapper."
     }
   ],
   "manual_setup_and_license_actions": {

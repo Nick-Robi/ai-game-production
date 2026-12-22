@@ -15,7 +15,9 @@ from scripts import repository_discovery as cr
 from scripts import grading_rubric as gr
 from scripts import game_knowledge
 from scripts import model_efficiency as me
+from scripts import routing_guards as rg
 from scripts import skill_routing as sr
+from scripts import vocab_translator as vt
 from scripts.colab_compute_guards import COLAB_BLACKWELL_CAPABILITY, colab_compute_for_pipeline, format_colab_compute_markdown_lines, get_colab_blackwell_directive
 from scripts.mobile_audit_helpers import mobile_pipeline_stages
 from scripts.option1_3d_guards import load_all_mcp_servers
@@ -796,10 +798,12 @@ def route_prompt(
 
     scores: list[tuple[int, str, list[str]]] = []
     knowledge = game_knowledge.recommendations(prompt_clean)
+    translation = vt.translate(prompt_clean, root=root)
+    eff_keywords = rg.effective_role_keywords(ROLE_KEYWORDS, prompt_lower)
     for role_id in sorted(agents):
         if role_id == "production_orchestrator":
             continue
-        kw_hits = _keyword_hits(prompt_lower, ROLE_KEYWORDS.get(role_id, ()))
+        kw_hits = _keyword_hits(prompt_lower, eff_keywords.get(role_id, ()))
         score = len(kw_hits) * 4
         if role_id in prompt_lower or role_id.replace("_", " ") in prompt_lower:
             score += 12
@@ -814,6 +818,10 @@ def route_prompt(
             if relevant:
                 score += max(10 - item["roles"].index(role_id) * 2 for item in relevant)
                 kw_hits.extend(item["term"] for item in relevant)
+            v_boost, v_hits = rg.vocabulary_role_boost(role_id, translation, is_studio_meta=is_studio_meta, is_m0_discovery=is_m0_discovery, role_skill_boosts=skill_match["role_boosts"], known_roles=ROLE_KEYWORDS.keys())
+            if v_boost:
+                score += v_boost
+                kw_hits.extend(v_hits)
         if is_studio_meta and role_id == "studio_curator":
             score += 15
         if is_studio_meta and role_id not in {"studio_curator", "security_engineer", "policy_analyst", "ci_expert", "qa_lead", "game_director"}:
@@ -853,9 +861,12 @@ def route_prompt(
     if is_m0_discovery and "game_director" in agents and "game_director" not in selected_roles:
         selected_roles = (["game_director"] + selected_roles)[: max(1, max_roles)]
         rationale_by_role["game_director"] = ["M0_discovery_gate"]
+    if not wants_full_playtest:
+        if not rg.apply_non_game_role_fallback(selected_roles, rationale_by_role, agents, prompt_lower=prompt_lower, is_studio_meta=is_studio_meta, translation=translation, prompt_raw=prompt_clean):
+            rg.reserve_policy_analyst_slot(selected_roles, rationale_by_role, scores, agents, prompt_lower=prompt_lower, is_studio_meta=is_studio_meta, max_roles=max_roles, prompt_raw=prompt_clean)
 
     tripwires: list[dict[str, str]] = []
-    if any(tok in prompt_lower for tok in ASSET_LEGAL_TRIGGERS) and not is_studio_meta:
+    if rg.has_trigger_hit(prompt_lower, rg.all_asset_legal_triggers(ASSET_LEGAL_TRIGGERS)) and not is_studio_meta:
         tripwires.append(
             {
                 "trigger": "external_or_ai_asset_legal_gate",
@@ -871,7 +882,7 @@ def route_prompt(
                 "action": "Pair independent read-only security_engineer audit (STRIDE / zero-trust / secret hygiene).",
             }
         )
-    if any(tok in prompt_lower for tok in OWNER_ESCALATION_TRIGGERS):
+    if rg.has_trigger_hit(prompt_lower, rg.all_owner_escalation_triggers(OWNER_ESCALATION_TRIGGERS)):
         tripwires.append(
             {
                 "trigger": "owner_authority_escalation",
@@ -957,6 +968,8 @@ def route_prompt(
         "prompt": prompt_clean,
         "matched_skills": skill_match["matched_skills"],
         "game_knowledge": knowledge,
+        "vocabulary_translation": translation,
+        "reference_packs_to_load": translation["reference_packs_to_load"],
         "engine": engine,
         "milestone": milestone,
         "orchestration_gear": "prototype_lean" if milestone in {"M0", "M1"} else "production_centralized",
@@ -1072,6 +1085,7 @@ def build_delegation_brief(
         )
     if cb_dir := get_colab_blackwell_directive(role_id):
         part_4["colab_blackwell_compute"] = cb_dir
+    part_4.update(rg.build_brief_vocabulary_fields(root, objective))
 
     return {
         "schema_version": SCHEMA_VERSION,
@@ -2503,6 +2517,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_route.add_argument("--skills", default=None)
     p_route.add_argument("--format", choices=("json", "markdown"), default="json")
 
+    p_trans = sub.add_parser("translate", help="Translate plain-English non-coder gameplay/production symptoms into canonical studio concepts and reference packs.")
+    p_trans.add_argument("--project-root", type=Path, default=REPO_ROOT)
+    p_trans.add_argument("--prompt", type=str, default="")
+    p_trans.add_argument("--prompt-file", type=Path, default=None)
+    p_trans.add_argument("--audience", choices=("non_coder", "cannot_read_code", "technical"), default="cannot_read_code")
+    p_trans.add_argument("--limit", type=int, default=8)
+    p_trans.add_argument("--format", choices=("json", "markdown"), default="markdown")
+
     p_rskill = sub.add_parser("route-skill", help="Resolve specific skill(s) or a task query to owning studio agent(s), waves, and multi-provider dispatch hints.")
     p_rskill.add_argument("--project-root", type=Path, default=REPO_ROOT)
     p_rskill.add_argument("--skill", default="")
@@ -2588,6 +2610,15 @@ def main(argv: list[str] | None = None) -> int:
             skills=[x.strip() for x in args.skills.split(",") if x.strip()] if args.skills else None,
         )
         print(format_route_markdown(result) if args.format == "markdown" else json.dumps(result, indent=2))
+        return 0
+
+    if args.command == "translate":
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        prompt_text = args.prompt_file.read_text(encoding="utf-8") if args.prompt_file is not None else (args.prompt or ("" if sys.stdin.isatty() else sys.stdin.read()))
+        aud = "cannot_read_code" if args.audience in ("non_coder", "cannot_read_code") else "technical"
+        res = vt.translate(prompt_text, root=root, audience=aud, limit=args.limit)
+        print(vt.format_translation_markdown(res) if args.format == "markdown" else json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 
     if args.command == "route-skill":

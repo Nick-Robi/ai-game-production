@@ -12,6 +12,7 @@ from typing import Any
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts.calibration_diff_oracle import enrich_silhouette_result, register_oracle_subparsers, run_oracle_command
 from scripts.option1_3d_guards import OPTION1_BLOCKED_MODELS, OPTION1_COMMERCIAL_MODELS, STAGE0_CANONICAL_WORKFLOW_BUILDER
 from scripts.reference_image_audit import audit_reference_impl, extract_reference_grading_flags
 from scripts.ue58_guards import TRIPO_BLOCKED_MODELS, TRIPO_FREE_MODEL
@@ -75,7 +76,7 @@ UNSAFE_CHECKPOINT_SUFFIXES = (".pkl", ".pickle", ".ckpt", ".pt", ".pth", ".bin")
 
 
 def canonical_model_id(raw: str) -> str:
-    return re.sub(r"[\s_\[\]()]+", "-", raw.strip().lower()).strip("-")
+    return re.sub(r"[\s_\[\]()-]+", "-", raw.strip().lower()).strip("-")
 
 
 @dataclass(frozen=True)
@@ -951,6 +952,7 @@ def audit_silhouette(
     align_bbox: bool = False,
     fill_holes: bool = False,
     grid_size: int = 128,
+    emit_diff_map: Path | None = None, vertical_bands: int = 0, contour_chamfer_mm: float | None = None,
 ) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -1092,7 +1094,7 @@ def audit_silhouette(
     if iou < min_iou:
         errors.append(f"Silhouette IoU {iou:.4f} below minimum threshold {min_iou:.4f}")
 
-    return {
+    res = {
         "candidate": str(candidate_path),
         "reference": str(reference_path),
         "format": "silhouette_iou",
@@ -1120,6 +1122,7 @@ def audit_silhouette(
             "min_iou": round(float(min_iou), 4),
         },
     }
+    return enrich_silhouette_result(res, cmp_ref, cmp_cand, comparison_grid[0], comparison_grid[1], emit_diff_map=emit_diff_map, vertical_bands=vertical_bands, contour_chamfer_mm=contour_chamfer_mm)
 
 
 def audit_cube_lut(path: Path) -> dict[str, Any]:
@@ -1572,6 +1575,9 @@ def build_parser() -> argparse.ArgumentParser:
     asil.add_argument("--align-bbox", action="store_true")
     asil.add_argument("--fill-holes", action="store_true")
     asil.add_argument("--grid-size", type=int, default=128)
+    asil.add_argument("--emit-diff-map", type=Path, default=None)
+    asil.add_argument("--vertical-bands", type=int, default=0)
+    asil.add_argument("--contour-chamfer-mm", nargs="?", const=1.0, type=float, default=None)
     asil.add_argument("--emit-grading-flags", action="store_true")
 
     ar = sub.add_parser(
@@ -1625,6 +1631,7 @@ def build_parser() -> argparse.ArgumentParser:
     vf.add_argument("--project-root", type=Path, default=Path("."))
     vf.add_argument("--require-c2pa", action="store_true")
     vf.add_argument("--mode", choices=("ai_first_autonomous", "hybrid_ai", "human_only"), default="ai_first_autonomous")
+    register_oracle_subparsers(sub)
     return p
 
 
@@ -1645,34 +1652,21 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(res, indent=2))
         return 0 if res["valid"] else 1
     if args.command == "audit-sprite":
-        res = audit_sprite(
-            args.path, allow_soft_alpha=args.allow_soft_alpha, max_colors=args.max_colors,
-            pixel_scale=args.pixel_scale, tile_size=args.tile_size, wang_edges=args.wang_edges,
-        )
+        res = audit_sprite(args.path, allow_soft_alpha=args.allow_soft_alpha, max_colors=args.max_colors, pixel_scale=args.pixel_scale, tile_size=args.tile_size, wang_edges=args.wang_edges)
         print(json.dumps(res, indent=2))
         return 0 if res["valid"] else 1
     if args.command == "audit-silhouette":
-        res = audit_silhouette(
-            args.candidate, args.reference, min_iou=args.min_iou, mask_mode=args.mask_mode,
-            alpha_threshold=args.alpha_threshold, bg_tolerance=args.bg_tolerance,
-            align_bbox=args.align_bbox, fill_holes=args.fill_holes, grid_size=args.grid_size,
-        )
+        res = audit_silhouette(args.candidate, args.reference, min_iou=args.min_iou, mask_mode=args.mask_mode, alpha_threshold=args.alpha_threshold, bg_tolerance=args.bg_tolerance, align_bbox=args.align_bbox, fill_holes=args.fill_holes, grid_size=args.grid_size, emit_diff_map=args.emit_diff_map, vertical_bands=args.vertical_bands, contour_chamfer_mm=args.contour_chamfer_mm)
         if args.emit_grading_flags:
             res["grading_defect_flags"] = extract_grading_defect_flags(res)
         print(json.dumps(res, indent=2))
         return 0 if res["valid"] else 1
     if args.command == "audit-reference":
         res = audit_reference(
-            args.path,
-            generator=args.generator,
-            require_alpha=args.require_alpha,
-            min_res=args.min_res,
-            min_margin_pct=args.min_margin_pct,
-            max_bg_stddev=args.max_bg_stddev,
-            max_fg_crushed_pct=args.max_fg_crushed_pct,
-            max_fg_clipped_pct=args.max_fg_clipped_pct,
-            min_fg_coverage=args.min_fg_coverage,
-            max_fg_coverage=args.max_fg_coverage,
+            args.path, generator=args.generator, require_alpha=args.require_alpha, min_res=args.min_res,
+            min_margin_pct=args.min_margin_pct, max_bg_stddev=args.max_bg_stddev,
+            max_fg_crushed_pct=args.max_fg_crushed_pct, max_fg_clipped_pct=args.max_fg_clipped_pct,
+            min_fg_coverage=args.min_fg_coverage, max_fg_coverage=args.max_fg_coverage,
             max_interior_hole_pct=args.max_interior_hole_pct,
         )
         if args.emit_grading_flags:
@@ -1708,7 +1702,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print("OK: visual_provenance.json verified.")
         return 0
-    return 2
+    oracle_rc = run_oracle_command(args)
+    return 2 if oracle_rc is None else oracle_rc
 
 
 if __name__ == "__main__":

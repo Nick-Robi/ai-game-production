@@ -56,13 +56,96 @@ class Option1GuardsAndStage0Tests(unittest.TestCase):
             "zero123++",
             "meshy-6",
             "HY-Motion 1.0",
+            "Kiln",
+            "LATO.2",
+            "LATO-2",
+            "SQuadGen",
+            "MeshFlow",
         ):
             res = vp.check_visual_model(blocked_id)
             self.assertFalse(res.allowed, blocked_id)
 
+        self.assertIn("2611.37349", vp.check_visual_model("Kiln").reason)
+        self.assertIn(".pt", vp.check_visual_model("LATO.2").reason)
+        self.assertIn(".pth", vp.check_visual_model("SQuadGen").reason)
+        self.assertIn(".pth", vp.check_visual_model("MeshFlow").reason)
+
         hy_blocked = vp.check_visual_model("hy-motion-1.0")
         self.assertIn("EU", hy_blocked.reason)
         self.assertIn("24 GB VRAM", hy_blocked.reason)
+
+    def test_extended_3d_tooling_allow_and_block_gates(self) -> None:
+        manifest = json.loads((REPO_ROOT / "tools/3d-pipeline/manifest.json").read_text(encoding="utf-8"))
+        external_ids = [r["id"] for r in manifest["repositories"] if r.get("clone_mode") != "git_submodule"]
+        for allowed_id in (
+            *external_ids,
+            "brush-3dgs",
+            "armortools",
+            "armory",
+        ):
+            res = vp.check_visual_model(allowed_id)
+            self.assertTrue(res.allowed, f"{allowed_id}: {res.reason}")
+            self.assertFalse(ap.is_blocked_ai_generator(allowed_id), f"Did not expect asset_pipeline to block {allowed_id}")
+
+        self.assertFalse(vp.check_visual_model("partcrafter", weight_file="model.ckpt").allowed)
+
+        blocked_probes = (
+            "ml-sharp",
+            "ml_sharp",
+            "apple-sharp",
+            "sharp-3d",
+            "sam-3d-body",
+            "sam_3d_body",
+            "sam3d-body",
+            "partcrafter-bria-rmbg",
+            "partcrafter --rmbg",
+            "partcrafter --num_parts 4 --rmbg",
+            "--rmbg",
+            "rmbg1.4",
+            "rmbg_v1.4",
+            "rmbg-2.0",
+            "briaai/RMBG-2.0",
+            "partcrafter --part_suggest",
+            "partcrafter --style_transfer",
+            "inference_partcrafter.py",
+            "scripts/inference_partcrafter.py",
+            "briarmbg.py",
+            "rmbg-1.4",
+            "bria-rmbg-1.4",
+            "briaai/RMBG-1.4",
+            "partcrafter-scene",
+        )
+        for blocked_id in blocked_probes:
+            res = vp.check_visual_model(blocked_id)
+            self.assertFalse(res.allowed, blocked_id)
+            self.assertEqual(res.runtime, "blocked", f"Expected {blocked_id} runtime=blocked, got {res.runtime}")
+            self.assertEqual(res.license, "NON_COMMERCIAL_BLOCKED", f"Expected {blocked_id} blocked, got {res.license}")
+            self.assertTrue(ap.is_blocked_ai_generator(blocked_id), f"Expected asset_pipeline to block {blocked_id}")
+
+    def test_occt_freecad_and_colmap_wildcard_guards_enforce_in_game(self) -> None:
+        from scripts import release_compliance_pipeline as rcp
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools/3d-pipeline").mkdir(parents=True)
+            (root / "tools/3d-pipeline/manifest.json").write_text(
+                (REPO_ROOT / "tools/3d-pipeline/manifest.json").read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            (root / "game/bin").mkdir(parents=True)
+            samples = ("OCP.cp312-win_amd64.pyd", "OCP.cpython-312-x86_64-linux-gnu.so", "TKernel.dll", "libTKernel.so.7.8", "FreeCADCmd.exe", "colmap.exe", "libcolmap_scene.so")
+            for name in samples:
+                (root / "game/bin" / name).write_bytes(b"bin")
+            res = rcp.audit_third_party_compliance(root, target="pc", public_share=True)
+            self.assertFalse(res["valid"])
+            joined = "\n".join(res["errors"])
+            for name in samples:
+                self.assertIn(name, joined)
+
+        self.assertIn("Research Purposes", vp.check_visual_model("ml-sharp").reason)
+        self.assertIn("model.ckpt", vp.check_visual_model("sam-3d-body").reason)
+        self.assertIn("BiRefNet", vp.check_visual_model("partcrafter-bria-rmbg").reason)
+        self.assertIn("3D-FRONT", vp.check_visual_model("partcrafter-scene").reason)
 
     def test_audit_reference_and_stage0_comfy_preset(self) -> None:
         wf_s0 = vp.emit_comfy_workflow("stage0_canonical", prompt="A-pose knight", seed=11)

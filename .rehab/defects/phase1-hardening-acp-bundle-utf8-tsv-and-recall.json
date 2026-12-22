@@ -1,0 +1,29 @@
+{
+  "root_cause": "Seven residual Phase 1 defects survived commit 573f22b: PLUGIN_TOKEN_RE in ue_version_guards.py used \\b which dropped uppercase ACP before underscores or digits (ACP_Bridge, ACP2) and _extract_bind_host was missing (accepting unterminated quotes while rejecting // comments and host:port); vocab_hook.py omitted exported-bundle index paths (silently returning {}) while lookup_term.py indexed SKILL_DIR.parents[2] unsafely; lookup_term.py and studio_orchestrator.py translate emitted CP1252 bytes on Windows without UTF-8 stdout reconfiguration; 119 core_gamedev_ext.tsv test cells, 22 example_prompts, 11 math formulas, and all 224 production_engineering.tsv test cells carried mechanical guidance copies, truncated ellipses, first-person prose, or broken fragments; EXTRA_ASSET_LEGAL_TRIGGERS fired on bare scraping while omitting litigated Suno/Udio/F5-TTS/MMAudio; short game acronyms (GI/IK/FK/AA/AO/HUD), combat/cosmetic context, and 9 everyday symptoms failed recall while core_hits remained dead plumbing; and research_tracker.py crashed with ValueError on impossible calendar dates like 2026-02-31.",
+  "prevention": "Fixed PLUGIN_TOKEN_RE boundary and added balanced-quote/comment/port-aware _extract_bind_host; added bundle paths to vocab_hook.py, safe parent slicing to lookup_term.py, and UTF-8 stdout reconfigure to lookup_term.py and studio_orchestrator.py translate; rewrote all defective core_gamedev_ext.tsv and all 224 production_engineering.tsv test cells per concept and restored 11 stripped multiplication operators; narrowed scraping triggers and added Suno/Udio/F5-TTS/MMAudio legal triggers; added context-gated short_context_acronyms, expanded game context and 9 symptom rules, removed dead core_hits plumbing and unmatchable blooming light token; added _parse_iso_date validation in research_tracker.py; and gated every invariant in scripts/test_phase1_hardening.py.",
+  "scope": "Adversarially audited all Phase 1 scripts, export bundles, Windows default-encoding CLI paths, UE 5.8/5.9 INI/plugin guards, research_tracker date handling, routing regressions vs staging, and every cell of core_gamedev_ext.tsv (479 rows), production_engineering.tsv (224 rows), and symptom_patterns.json.",
+  "found": 7,
+  "fixed": 7,
+  "paths": [
+    "scripts/ue_version_guards.py",
+    "scripts/research_tracker.py",
+    "scripts/vocab_hook.py",
+    ".agents/skills/mm-terminology/scripts/lookup_term.py",
+    "scripts/vocab_matcher.py",
+    "scripts/vocab_translator.py",
+    "scripts/routing_guards.py",
+    "scripts/studio_orchestrator.py",
+    "studio/vocabulary/core_gamedev_ext.tsv",
+    "studio/vocabulary/production_engineering.tsv",
+    "studio/vocabulary/symptom_patterns.json"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_phase1_hardening.py",
+    "command": "python -B -m unittest scripts.test_phase1_hardening -v",
+    "failure": "Before repair, ACP_Bridge and ACP2 bypassed UE 5.8 guards, DefaultBindAddress=\"127.0.0.1\" // comment failed while unterminated \"127.0.0.1 passed, exported vocab_hook.py returned {}, Windows CLI stdout failed UTF-8 decode on 0x97, 224/224 PE tests copied guidance verbatim alongside 119 defective ext tests and 11 corrupted formulas, scraping swords fired the legal gate, GI/IK/FK/AA/AO/HUD and 9 complaints missed recall, and 2026-02-31 crashed research_tracker.py with ValueError.",
+    "success": "All 6 hardening tests pass (exit 0), confirming ACP underscore/digit blocking, balanced bind-host parsing, working export-bundle hook/lookup without parents[2], UTF-8 Windows CLI stdout without PYTHONUTF8, zero mechanical/corrupted TSV cells across 703 rows, 17/17 positive and 7/7 negative acronym/context/recall parity across all 3 engines, clean routing triggers without dead core_hits, and graceful invalid-date rejection.",
+    "mutation": "Three isolated mutations confirmed test sensitivity: reverting PLUGIN_TOKEN_RE to \\b failed test_ue_acp_underscore_digit_tokens_and_bind_address_hardening (ACP_Bridge -> False); removing exported bundle paths from vocab_hook._load_index failed test_export_bundle_vocab_hook_lookup_and_shallow_path_safe (KeyError hookSpecificOutput); removing try/except ValueError in research_tracker._parse_iso_date failed test_research_tracker_rejects_invalid_calendar_dates_without_crashing (ValueError). All three reversed cleanly to exit 0.",
+    "sha256": "b381e0a3dbd5b740da079c5337e0940b7e1c2be7785d0f91c9083678adafa922"
+  }
+}

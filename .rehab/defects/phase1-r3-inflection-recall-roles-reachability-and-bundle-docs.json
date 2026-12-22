@@ -1,0 +1,25 @@
+{
+  "root_cause": "Round 3 cross-family audit identified six defects: (1) ungated verb/participle stemming in scripts/vocab_matcher.py (_verb_stem/_ed_base/_stem_phrase) and broad instanced/glare/tunneling/everyday-word aliases mapped narrative verbs (instanced, batched, skinned, streamed, bloomed, lights flickered, tunneling mole) and non-game AWS/glasses prompts onto rendering/animation/netcode roles; (2) narrow symptom regexes missed general plain-English categories while ctx_transparency_sorting_order misclassified hair clipping through shoulders and sym_unresponsive_jump misclassified floaty jumps as Coyote Time, and HELD_OUT_RECALL_CORPUS mislabeled a regression set; (3) release_engineer remained on all 45 G02 rendering rows in core_gamedev_ext.tsv; (4) garbage collection, game-context area of interest, 12 unambiguous game-only single-word terms, and vs./acronym/sub-pixel sub-phrases failed to reach their parent entries; (5) vocabulary_role_boost capped boosts on an unnamed, untested inline check; and (6) sync_terminology.export_bundle copied repo-only paths and commands verbatim into exported SKILL.md and non-coder-translation.md.",
+  "prevention": "Replaced ungated verb/ed/phrase stemming with data-driven verb_inflection_guards in symptom_patterns.json and vocab_matcher._active_verb_stems/_stem_token, added instanced/bloom/glare/tunneling/area_of_interest disambiguation guards and Forward+ normalization, narrowed everyday aliases (STUN/Iris/ProMotion/DOTS/Tracy), expanded plural-aware compositional context_rules with exclude_any guards and split floaty jump gravity from Coyote Time, renamed REGRESSION_RECALL_CORPUS honestly, removed release_engineer from all 45 G02 rows and SKILL.md table, added garbage collection/telegraph aliases and vs./acronym/paren decomposition in vocab_translator.py, extracted named should_cap_vocab_for_custom_specialist in routing_guards.py, added _rewrite_bundle_docs in sync_terminology.py, and locked all six invariants in scripts/test_phase1_r3_fixes.py.",
+  "scope": "Audited scripts/vocab_matcher.py, scripts/vocab_translator.py, scripts/routing_guards.py, scripts/sync_terminology.py, studio/vocabulary/{core_gamedev_ext.tsv,symptom_patterns.json}, .agents/skills/mm-terminology/SKILL.md, .agents/rules/non-coder-translation.md, all 238 unambiguous single-word index signals, all 45 G02 rendering rows, all 846 self-reachability and sub-phrase decompositions, and staging-vs-HEAD routing across narrative and rendering prompts.",
+  "found": 6,
+  "fixed": 6,
+  "paths": [
+    "scripts/vocab_matcher.py",
+    "scripts/vocab_translator.py",
+    "scripts/routing_guards.py",
+    "scripts/sync_terminology.py",
+    "studio/vocabulary/core_gamedev_ext.tsv",
+    "studio/vocabulary/symptom_patterns.json",
+    ".agents/skills/mm-terminology/SKILL.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_phase1_r3_fixes.py",
+    "command": "python -B -m unittest scripts.test_phase1_r3_fixes -v",
+    "failure": "Before repair, narrative inflected prompts (wizard instanced, merchant batched, skinned rabbits, streamed on Twitch, bard song bloomed, mole tunneling) hijacked staging's game_director owner; hair through shoulders returned Alpha Blending and jump feels floaty returned Coyote Time; 6/6 pure rendering prompts pulled release_engineer; garbage collection, game-context area of interest, knockback/telegraph/foley/hotfix, and 26 vs./acronym sub-phrases missed; vocabulary_role_boost cap was unnamed/untested; and exported bundle docs referenced missing .agents/skills/ and studio_orchestrator.py paths.",
+    "success": "All 6 tests in scripts/test_phase1_r3_fixes.py pass (exit 0): 0/25 narrative diffs vs staging, instanced dungeon raid routes Sharding/Instancing without rendering roles, 0/7 fresh non-game FPs, 23/23 compositional symptom probes match with exact 3-engine parity and zero misclassifications, 45/45 G02 rows and 6/6 rendering prompts exclude release_engineer, garbage collection/AOI/14 single-word/20 sub-phrase probes resolve cleanly, should_cap_vocab_for_custom_specialist passes isolated branch tests, and exported bundle docs contain zero broken repo paths with all 4 documented CLI commands exiting 0 under python -B -I.",
+    "mutation": "Three isolated 1-line mutations verified test sensitivity: (1) bypassing active_stems in vocab_matcher._stem_token failed test_inflected_narrative_and_everyday_alias_no_hijack (merchant batched potions -> Static Batching); (2) returning False in routing_guards.should_cap_vocab_for_custom_specialist failed test_custom_specialist_vocab_boost_cap_predicate_isolated (AssertionError: False is not true); (3) skipping _rewrite_bundle_docs in sync_terminology.export_bundle failed test_exported_bundle_docs_use_valid_bundle_paths_and_working_commands (leaked .agents/skills/). Each mutation was reversed cleanly by exact inverse edit and re-verified passing.",
+    "sha256": "801a85be12f7266206d5b3451a17c862952a2fceb7e634a37db3fa7b768d45be"
+  }
+}

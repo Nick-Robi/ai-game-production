@@ -1,0 +1,188 @@
+{
+  "schema_version": "1.1.0",
+  "upstream_repo": "https://github.com/azakhary/humanoit",
+  "pinned_commit": "29ef3b4d429ff6211194d36fe369158e784d0e1c",
+  "allowed_licenses": [
+    "MIT",
+    "Apache-2.0"
+  ],
+  "mit_files": [
+    "AUTHORS",
+    "LICENSE",
+    "scripts/cloth-bake/garment_cuda.py",
+    "scripts/clothing-cards/form.mjs",
+    "src/clothing/cloth-contact.js",
+    "src/clothing/definitions.js",
+    "src/clothing/export.js",
+    "src/clothing/layers.js",
+    "src/clothing/pattern-fit.js",
+    "src/clothing/pattern-gathers.js",
+    "src/clothing/pattern-mesh.js",
+    "src/clothing/pattern-pleats.js",
+    "src/clothing/pattern-tacks.js",
+    "src/clothing/pattern-weld.js",
+    "src/clothing/pattern.js",
+    "src/clothing/pleat-physics.js",
+    "src/clothing/seated-pleats.js",
+    "src/clothing/wardrobe-zfab.js",
+    "src/clothing/wardrobe-zmod.js",
+    "src/dynamics/air-toes.js",
+    "src/dynamics/cache.js",
+    "src/dynamics/contact.js",
+    "src/dynamics/engine.js",
+    "src/dynamics/loads.js",
+    "src/dynamics/local-loads.js",
+    "src/dynamics/plantar.js",
+    "src/dynamics/pressure.js",
+    "src/dynamics/refine.js",
+    "src/dynamics/toe-spring.js",
+    "src/dynamics/traction.js",
+    "src/extremities/controls.js",
+    "src/extremities/foot-contact.js",
+    "src/extremities/foot-response.js",
+    "src/extremities/foot-shape-controls.js",
+    "src/extremities/foot-shape-distance.js",
+    "src/extremities/local-normals.js",
+    "src/extremities/nail-controls.js",
+    "src/extremities/relax.js",
+    "src/extremities/rest-profile.js",
+    "src/hair-studio/anime-motion.js",
+    "src/hair-studio/balance-pins.js",
+    "src/hair-studio/cascade.js",
+    "src/hair-studio/contact.js",
+    "src/hair-studio/curves.js",
+    "src/hair-studio/dynamics.js",
+    "src/hair-studio/guide-width.js",
+    "src/hair-studio/headwear.js",
+    "src/hair-studio/line-field.js",
+    "src/hair-studio/lock-refine.js",
+    "src/hair-studio/locks/cards-atlas.js",
+    "src/hair-studio/locks/cards.js",
+    "src/hair-studio/locks/contact-bends.js",
+    "src/hair-studio/locks/frames.js",
+    "src/hair-studio/locks/friction.js",
+    "src/hair-studio/locks/game-core.js",
+    "src/hair-studio/locks/game-glb.js",
+    "src/hair-studio/locks/game-portrait.js",
+    "src/hair-studio/locks/game-rig.js",
+    "src/hair-studio/locks/game.js",
+    "src/hair-studio/locks/motion-contact.js",
+    "src/hair-studio/locks/motion.js",
+    "src/hair-studio/locks/optics-sheen.js",
+    "src/hair-studio/locks/optics.js",
+    "src/hair-studio/locks/portrait-bake.js",
+    "src/hair-studio/locks/portrait-player.js",
+    "src/hair-studio/locks/portrait-pose.js",
+    "src/hair-studio/locks/portrait-programs.js",
+    "src/hair-studio/locks/portrait-strands.js",
+    "src/hair-studio/locks/render-geometry.js",
+    "src/hair-studio/locks/render-shaders.js",
+    "src/hair-studio/locks/support.js",
+    "src/hair-studio/locks/view-bins.js",
+    "src/hair-studio/root-pigment.js",
+    "src/hair-studio/scalp-field.js",
+    "src/hair-studio/settle.js",
+    "src/hair-studio/shape-stroke.js",
+    "src/lips/map.js",
+    "src/math/mesh.js",
+    "src/portrait/anime-eyes.js",
+    "src/portrait/anime-mouth.js",
+    "src/portrait/anime-outline.js",
+    "src/portrait/anime-surface.js",
+    "src/portrait/eye-motion.js",
+    "src/portrait/iris-fibres.js",
+    "src/portrait/lip-relief.js",
+    "src/portrait/scalp.js",
+    "src/portrait/surface.js",
+    "src/posing/ik.js",
+    "src/posing/legs.js",
+    "src/posing/translate.js",
+    "src/rig/game.js",
+    "src/rig/influences.js",
+    "src/rig/sparse.js"
+  ],
+  "apache_files": [
+    {
+      "path": "public/body/LICENSE.txt",
+      "package": "meta-mhr-body-rig"
+    },
+    {
+      "path": "public/body/NOTICE.txt",
+      "package": "meta-mhr-body-rig"
+    },
+    {
+      "path": "public/licenses/GroomLab-LICENSE.txt",
+      "package": "groomlab-curl-math"
+    },
+    {
+      "path": "public/licenses/GroomLab-NOTICE.txt",
+      "package": "groomlab-curl-math"
+    },
+    {
+      "path": "src/hair-studio/alembicExport.ts",
+      "package": "anyhair-wasm-solver"
+    },
+    {
+      "path": "src/hair-studio/lock-curl.js",
+      "package": "groomlab-curl-math"
+    },
+    {
+      "path": "src/hair-studio/types.ts",
+      "package": "anyhair-wasm-solver"
+    }
+  ],
+  "dir_prefixes": [
+    {
+      "prefix": "public/hair-solver",
+      "spdx_license": "Apache-2.0",
+      "package": "anyhair-wasm-solver"
+    },
+    {
+      "prefix": "src/body",
+      "spdx_license": "Apache-2.0",
+      "package": "meta-mhr-body-rig"
+    }
+  ],
+  "sanitized_files": [
+    "src/hair-studio/curves.js",
+    "src/clothing/export.js"
+  ],
+  "generated_shims": [
+    "src/hair-studio/export-terms.js",
+    "humanoit-bridge/package.json"
+  ],
+  "excluded_tainted_modules": [
+    {
+      "path": "src/dynamics/bake.js",
+      "reason": "Imports ../motion/frame.js -> ../epic/soft-body.js and ../posing/solver-data.js (Epic MetaHuman / non-MIT content catalog taint); omitted so Tier 1 dynamics stay 100% clean."
+    },
+    {
+      "path": "src/posing/solver-data.js",
+      "reason": "MetaHuman RBF corrective solver table derived from proprietary Epic RigLogic assets."
+    },
+    {
+      "path": "src/posing/correctives.js",
+      "reason": "Imports ./solver-data.js."
+    },
+    {
+      "path": "src/posing/skin.js",
+      "reason": "Imports ../epic/package-reader.js."
+    },
+    {
+      "path": "src/head/archive.js",
+      "reason": "Loads proprietary MetaHuman face.bin / SKM_Face.dna archives."
+    },
+    {
+      "path": "src/epic/**",
+      "reason": "Proprietary UE 5.9 MetaHuman / Epic RigLogic integration; strictly quarantined outside Unreal Engine."
+    },
+    {
+      "path": "public/thumbs/**",
+      "reason": "Non-MIT Humanoit Content Library preview artwork (features, faces, bodies, garments)."
+    },
+    {
+      "path": "services/**",
+      "reason": "Content catalog referencing non-MIT packs (Sora 05, Shadow Blonde, Footsie 2, Lexi v1, Starter v5) and Epic grooms."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "root_cause": "Substring trigger checks in routing_guards.py and studio_orchestrator.py falsely matched audio via udio, Brian/Gabriela via bria, and gameplay AI via bare territorial; negative_non_game_patterns ignored game context and collapsed in-game store prompts inside reserve_policy_analyst_slot; vocab_translator, vocab_hook, and lookup_term duplicated disambiguation and ranking with 9/51 divergences and hard-coded L230-L231 alias swaps; core_gamedev_ext.tsv used 12 group-level test strings, mechanical example_prompts, dangling guidance dashes, semicolon-substituted symptoms, mixed Rubber-Banding symptoms, and 13 alias collisions; plain-English recall missed common complaints; and translate --audience technical produced identical output to non_coder.",
+  "prevention": "Enforced word-boundary trigger matching via routing_guards.has_trigger_hit and removed bare territorial; made non-game filtering skip when game-context tokens are present and split apply_non_game_role_fallback out of reserve_policy_analyst_slot; extracted one canonical pure-stdlib matcher in scripts/vocab_matcher.py imported by vocab_translator, vocab_hook, and lookup_term with data-driven swapped_core_alias_overrides; regenerated all 479 core_gamedev_ext.tsv and 224 production_engineering.tsv rows per concept with zero alias collisions or artifacts; expanded plain-English symptom rules; implemented distinct technical vs non_coder translate JSON/Markdown output; and gated all invariants in scripts/test_vocab_parity_and_quality.py.",
+  "scope": "Audited all trigger matchers in scripts/routing_guards.py and scripts/studio_orchestrator.py, all three matching engines (scripts/vocab_translator.py, scripts/vocab_hook.py, .agents/skills/mm-terminology/scripts/lookup_term.py), scripts/sync_terminology.py, child-repo inheritance (scripts/game_catalog.py, scripts/game_guard.py, scripts/game_inheritance.py), and all 703 rows across studio/vocabulary/{core_gamedev_ext.tsv,production_engineering.tsv,symptom_patterns.json}.",
+  "found": 7,
+  "fixed": 7,
+  "paths": [
+    "scripts/routing_guards.py",
+    "scripts/studio_orchestrator.py",
+    "scripts/vocab_matcher.py",
+    "scripts/vocab_translator.py",
+    "scripts/vocab_hook.py",
+    "scripts/sync_terminology.py",
+    "scripts/game_catalog.py",
+    "scripts/game_guard.py",
+    "scripts/game_inheritance.py",
+    ".agents/skills/mm-terminology/scripts/lookup_term.py",
+    "studio/vocabulary/core_gamedev_ext.tsv",
+    "studio/vocabulary/production_engineering.tsv",
+    "studio/vocabulary/symptom_patterns.json"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_vocab_parity_and_quality.py",
+    "command": "python -B -m unittest scripts.test_vocab_parity_and_quality -v",
+    "failure": "Before repair, audio/Brian/territorial prompts routed policy_analyst and legal tripwires, in-game checkout flow collapsed to game_director, 3 engines diverged on instancing/LOD/rubber-banding, core_gamedev_ext.tsv had 12 unique test strings and 13 alias collisions, 4 core plain-English complaints returned 0 concepts, and --audience technical matched non_coder.",
+    "success": "All 7 tests in test_vocab_parity_and_quality.py pass (exit 0), confirming word-boundary triggers, context-aware non-game filtering, 107/107 exact ordered 3-engine parity, 479/479 and 224/224 unique TSV tests/prompts with 0 alias collisions, 100% recall across 30 plain-English complaints with 0% FPR on 10 non-game controls, data-driven swapped-alias overrides, and distinct technical audience output.",
+    "mutation": "Three isolated mutations confirmed test sensitivity: reverting trigger_hits to bare substring failed test_word_boundary_triggers_block_substring_regressions (ux_researcher evicted by policy_analyst); removing game_ctx skip in vocab_matcher.is_non_game_prompt failed test_context_aware_non_game_filter_and_explicit_fallback (non_game_filtered=True); disabling swapped alias check in vocab_matcher.match_prompt failed test_data_driven_swapped_core_alias_override (Mipmapping not suppressed). All three reversed cleanly to exit 0.",
+    "sha256": "0bb8eeb4a16232bef8797b3b7a98fd04144a9ee5eecc6705087bce0b998f7839"
+  }
+}

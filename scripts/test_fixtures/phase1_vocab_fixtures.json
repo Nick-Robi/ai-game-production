@@ -1,0 +1,5427 @@
+{
+  "r3_narrative_inflection_no_hijack": [
+    [
+      "the wizard instanced a copy of himself during combat",
+      [
+        "game_director"
+      ]
+    ],
+    [
+      "the merchant batched his potions into crates in the game",
+      [
+        "game_director"
+      ]
+    ],
+    [
+      "skinned rabbits hang in the hunter's cabin in our game",
+      [
+        "game_director"
+      ]
+    ],
+    [
+      "I streamed my game on Twitch last night",
+      [
+        "game_director"
+      ]
+    ],
+    [
+      "the bard's song bloomed across the battlefield in our game",
+      [
+        "game_director"
+      ]
+    ],
+    [
+      "The mole enemy is tunneling under the arena",
+      [
+        "game_director"
+      ]
+    ],
+    [
+      "The tavern lights flickered during the storm in our game",
+      [
+        "game_director"
+      ]
+    ],
+    [
+      "The baker baked bread in the village tavern in our game",
+      [
+        "game_director"
+      ]
+    ],
+    [
+      "The hero pooled his coins with party members in the game",
+      [
+        "game_director"
+      ]
+    ],
+    [
+      "The king culled the rebel army in our game",
+      [
+        "game_director"
+      ]
+    ],
+    [
+      "Press W to move forward in our game",
+      [
+        "game_director"
+      ]
+    ],
+    [
+      "Add a stun spell for the mage in our game",
+      [
+        "game_director"
+      ]
+    ],
+    [
+      "Iris walks through the castle courtyard in our game",
+      [
+        "game_director"
+      ]
+    ],
+    [
+      "Tracy wants new inventory icons",
+      [
+        "game_director"
+      ]
+    ]
+  ],
+  "r3_fresh_non_game_zero_fp": [
+    "Our team instanced a new AWS server for the website",
+    "My glasses lenses have a weird glare at night",
+    "When is curbside garbage collection in our neighborhood?",
+    "I read the Daily Telegraph newspaper on the train",
+    "Our marketing promotion starts tomorrow",
+    "Choose an area of interest for your college major",
+    "My car headlights glare on wet asphalt while driving"
+  ],
+  "r3_compositional_symptom_probes": [
+    [
+      "hair goes through her shoulders",
+      [
+        "Secondary Motion (Cloth, Hair, Jiggle/Spring Bones)",
+        "Skinning / Weight Painting"
+      ],
+      [
+        "Alpha Blending",
+        "Order-Independent Transparency (OIT)",
+        "Alpha Clipping / Alpha Test"
+      ]
+    ],
+    [
+      "jump feels floaty",
+      [
+        "Apex Gravity Modifier / Hang Time",
+        "Variable Jump Height",
+        "Fast fall",
+        "Air Control"
+      ],
+      [
+        "Coyote Time",
+        "Jump Buffering"
+      ]
+    ],
+    [
+      "edges shimmer and crawl when the camera moves",
+      [
+        "Anti-Aliasing (AA)",
+        "TAA (Temporal Anti-Aliasing)",
+        "Specular aliasing"
+      ],
+      []
+    ],
+    [
+      "voices are too quiet compared to the explosions",
+      [
+        "Sidechain Compression / Ducking",
+        "Audio Buses / Mixers"
+      ],
+      []
+    ],
+    [
+      "cheaters are flying around the map",
+      [
+        "Anti-Cheat (Server-side validation, Kernel-level)",
+        "Authoritative Server"
+      ],
+      []
+    ],
+    [
+      "the walk cycle looks robotic",
+      [
+        "Blend Tree / Blend Space",
+        "Procedural Animation",
+        "Anticipation & Follow-Through"
+      ],
+      []
+    ],
+    [
+      "gold becomes worthless late in the game",
+      [
+        "Economy Sinks & Faucets",
+        "Mudflation & Sink-Starvation Spiral"
+      ],
+      []
+    ],
+    [
+      "game runs out of VRAM on high textures",
+      [
+        "Texture Streaming Mip Budget",
+        "GPU VRAM Occupancy & Ceiling (RTX 5080 16 GB)",
+        "Mipmapping"
+      ],
+      []
+    ],
+    [
+      "textures turn blurry when graphics memory pool overflows",
+      [
+        "Texture Streaming Mip Budget",
+        "GPU VRAM Occupancy & Ceiling (RTX 5080 16 GB)",
+        "Virtual Texturing / Megatexture"
+      ],
+      []
+    ],
+    [
+      "bright neon lights are blinding my eyes on screen",
+      [
+        "Bloom",
+        "Tone Mapping (ACES, Filmic, Reinhard, AgX)",
+        "Exposure"
+      ],
+      []
+    ],
+    [
+      "indoor rooms look flat and lifeless with no shadow contrast",
+      [
+        "Global Illumination (GI)",
+        "Ambient Occlusion (AO) Map",
+        "Bounce Light"
+      ],
+      []
+    ],
+    [
+      "invisible walls are blocking me around rocks",
+      [
+        "Convex Hull",
+        "Collision Layers & Masks"
+      ],
+      []
+    ],
+    [
+      "camera snaps violently when turning behind the player",
+      [
+        "Camera Damping / Smooth Follow",
+        "Camera Deadzone"
+      ],
+      []
+    ],
+    [
+      "cant navigate the pause menu with a gamepad",
+      [
+        "Focus states / controller navigation"
+      ],
+      []
+    ],
+    [
+      "Japanese labels spill outside the dialog box",
+      [
+        "Localization (i18n / l10n)",
+        "Nine-Slice (9-Slice) Scaling"
+      ],
+      []
+    ],
+    [
+      "getting shot around the corner in online pvp",
+      [
+        "Lag Compensation (Hitbox Rewind)",
+        "Server Reconciliation"
+      ],
+      []
+    ],
+    [
+      "gunshots behind solid walls sound way too loud",
+      [
+        "Audio Occlusion & Obstruction",
+        "Spatial / 3D Audio"
+      ],
+      []
+    ],
+    [
+      "screen looks way too dark when walking into a building from bright daylight",
+      [
+        "Auto-Exposure (Eye Adaptation)",
+        "Exposure"
+      ],
+      []
+    ],
+    [
+      "grass and dirt terrain transitions have harsh abrupt lines",
+      [
+        "Splat Map (Terrain Blending)",
+        "Vertex Painting"
+      ],
+      []
+    ],
+    [
+      "furniture props look like they are floating without shadows underneath",
+      [
+        "Contact Shadows",
+        "Ambient Occlusion (AO) Map"
+      ],
+      []
+    ],
+    [
+      "thrown balls bounce forever and never stop",
+      [
+        "Restitution (Bounciness)",
+        "Rigid Body"
+      ],
+      []
+    ],
+    [
+      "my character keeps getting pulled back to a previous position",
+      [
+        "Server Reconciliation",
+        "Rubber-banding (network)"
+      ],
+      []
+    ],
+    [
+      "guards run in circles trying to reach me through the hallway",
+      [
+        "NavMesh (Navigation Mesh)",
+        "A* (A-Star) Pathfinding",
+        "Local Avoidance (RVO / ORCA)"
+      ],
+      []
+    ]
+  ],
+  "r3_pure_rendering_no_release_eng": [
+    "Use PBR materials for the knight armor",
+    "Disable backface culling on thin foliage leaves",
+    "Fix alpha blending sorting on stained glass windows",
+    "Reduce draw calls in the courtyard scene",
+    "Configure LOD distances for pine trees",
+    "Enable ray tracing reflections in the palace"
+  ],
+  "r3_unambiguous_single_word_reachability": [
+    [
+      "add knockback when the hammer hits",
+      "Knockback"
+    ],
+    [
+      "the boss telegraph is too hard to see",
+      "Telegraphing"
+    ],
+    [
+      "what is Knockback?",
+      "Knockback"
+    ],
+    [
+      "what is Telegraphing?",
+      "Telegraphing"
+    ],
+    [
+      "what is Foley?",
+      "Foley"
+    ],
+    [
+      "what is Hotfix?",
+      "Hotfix"
+    ],
+    [
+      "what is Caustics?",
+      "Caustics"
+    ],
+    [
+      "what is Dithering?",
+      "Dithering"
+    ],
+    [
+      "what is Halftone?",
+      "Halftone"
+    ],
+    [
+      "what is Scanlines?",
+      "Scanlines"
+    ],
+    [
+      "what is Desync?",
+      "Desync"
+    ],
+    [
+      "what is Penumbra?",
+      "Penumbra"
+    ],
+    [
+      "what is Umbra?",
+      "Umbra"
+    ],
+    [
+      "what is Singleton?",
+      "Singleton"
+    ]
+  ],
+  "r3_subphrase_reachability": [
+    [
+      "Lerp",
+      "Lerp (Linear Interpolation)"
+    ],
+    [
+      "LUT",
+      "LUT (Look-Up Table)"
+    ],
+    [
+      "OBB",
+      "OBB (Oriented Bounding Box)"
+    ],
+    [
+      "RPC",
+      "RPC (Remote Procedure Call)"
+    ],
+    [
+      "SFX",
+      "SFX (Sound Effects)"
+    ],
+    [
+      "Back Lighting",
+      "Key / Fill / Back (Three-Point) Lighting"
+    ],
+    [
+      "Sub-pixel animation",
+      "Pixel Art (Sub-pixel animation, Pixel-perfect scaling)"
+    ],
+    [
+      "Soft Edges",
+      "Hard vs. Soft Edges"
+    ],
+    [
+      "In-Place Animation",
+      "Root Motion vs. In-Place Animation"
+    ],
+    [
+      "Struct of Arrays",
+      "Struct of Arrays (SoA) vs. Array of Structs (AoS)"
+    ],
+    [
+      "Array of Structs",
+      "Struct of Arrays (SoA) vs. Array of Structs (AoS)"
+    ],
+    [
+      "Non-Diegetic Audio",
+      "Diegetic vs. Non-Diegetic Audio"
+    ],
+    [
+      "Editor Startup",
+      "Commandlet vs Editor Startup"
+    ],
+    [
+      "Third-Party MCP Precedence",
+      "Native vs Third-Party MCP Precedence"
+    ],
+    [
+      "Physical-GPU Scope Partition",
+      "Software-Rasterizer vs Physical-GPU Scope Partition"
+    ],
+    [
+      "Authoritative Match",
+      "Authoritative Match vs Distributed World Split (Nakama)"
+    ],
+    [
+      "Distributed World Split",
+      "Authoritative Match vs Distributed World Split (Nakama)"
+    ],
+    [
+      "Prompt-Turn Cost",
+      "Prompt-Turn Cost vs Manual 5-Minute Heuristic"
+    ],
+    [
+      "Manual 5-Minute Heuristic",
+      "Prompt-Turn Cost vs Manual 5-Minute Heuristic"
+    ],
+    [
+      "Pacing",
+      "Pacing (Sawtooth Wave: Tension & Release)"
+    ]
+  ],
+  "r5_narrative_verb_and_signal_no_hijack": [
+    "Flowers bloomed under the bright sun in our farming game",
+    "The bloom of the cherry trees lit up the scene in our game",
+    "The hunter skinned the deer and cut it at the joints in our game",
+    "The trapper is skinning pelts by the campfire in our game",
+    "Fans streamed the music from the concert in our game",
+    "The river streamed across the world map in our game",
+    "The bard is streaming his lute ballad live to townsfolk in our game",
+    "The sniper sharpened his focus on the camera in our game",
+    "The blacksmith sharpened the iron blade in the dark scene in our game",
+    "The thief tunneled under the walls of the bank in our game",
+    "Prisoners are tunneling beneath the stone courtyard in our game",
+    "The pirates dithered about where to sail while the colors flew in our game",
+    "The council is dithering over the royal banner colors in our game",
+    "The merchant batched his static goods into crates in our game",
+    "Workers are batching barrels of apples in the barn in our game",
+    "The general instanced a new campaign of war on the overflow of refugees in our game",
+    "The ranger culled the wild herd from a safe distance in the forest scene in our game",
+    "The potter baked clay pots in the warm light of the courtyard in our game",
+    "Soldiers pooled their spare supplies and objects in the camp in our game",
+    "Tourists flocked to watch the strange NPC behavior in the tavern in our game",
+    "The villain ghosted down the misty trail in the dark frame of the story in our game",
+    "The captain weathered the fierce storm across the salty mask of the sea in our game",
+    "The monk denoised his troubled path through quiet reflection in our game",
+    "The scout reflected sunlight off her shield to signal the army in our game",
+    "The general sent a signal to retreat in our war game",
+    "The spy was a listener at the council door in our game",
+    "Royal delegates arrived at the throne hall in our strategy game",
+    "A silent observer watched the tournament from the balcony in our game",
+    "The sailor climbed the tall rig of the galleon in our pirate game",
+    "The wizard swore a binding oath before the guild in our RPG game",
+    "Mix two red berries with honey in the alchemy cauldron in our game",
+    "Clear the fallen log obstruction across the dirt road in our game",
+    "The alpha wolf led the pack through the snowy pine valley in our game",
+    "Flowers bloomed by the wooden post in our farming game",
+    "Vines bloomed across the stone threshold of the temple in our game",
+    "The magic lotus bloomed with a soft glow in our RPG",
+    "The lantern bloomed with a warm glow in the cozy village game",
+    "The general sent a signal during the festival event in our game",
+    "Add a rogue class with stealth signals in our RPG",
+    "Check your inventory for the flare signal in our survival game",
+    "The radio broadcast sent emergency signals across the city in our game",
+    "The king dispatched royal delegates to the peace event in our strategy game",
+    "A silent observer watched the tournament event from the balcony in our game",
+    "The alpha wolf boarded the pirate ship to steal gold in our game",
+    "Defeat the alpha boss in phase two of the stage in our game",
+    "Build a fortress against the alpha beast in our game",
+    "The beta tester NPC sells gold potions on the ship in our game",
+    "The hero can draw his sword and cull the goblin horde in our game",
+    "The player can draw and batch cards in our card game",
+    "The queen can distinguish the red and blue banners of the rival team in our game",
+    "The ninja vanished behind the back of the wooden wall in our game",
+    "The whole world turned blue after the frost king cast his winter curse in our game",
+    "The whole kingdom was cast in cold grey fog in our dark fantasy game",
+    "Restart the ritual to wipe the dark curse from the cursed item in our RPG",
+    "Quit the guild to lose your faction rank and gold in our game",
+    "Two rival clans fight over the same road in our strategy game",
+    "The hero lost his memories as the curse grew stronger over time in our RPG",
+    "Slow down time while dozens of enemies rush across the room in our action game",
+    "The patch of grass broke under the heavy wagon after the rain in our game",
+    "The hero broke the royal seal after someone stole the update scroll in our RPG",
+    "A test of courage fails randomly when the hero opens the cursed chest in our game",
+    "The dungeon has a trap door that leads to a dead end room in our roguelike",
+    "Everyone rushed to the castle gate at once when the alarm rang in our game",
+    "The undercover agent reported that the rebel base had changed in our spy game",
+    "The hero switched zones to trade gold items with the caravan in our RPG",
+    "The quest ends with a reconciliation between the two kingdoms in our game",
+    "The tavern sells apple juice and bread in our cozy game",
+    "Giant wasps shoot venomous stingers in our RPG",
+    "The war caused mass displacement of villagers in our RPG",
+    "Survive cold exposure on the frozen mountain in our survival game"
+  ],
+  "r5_fresh_non_game_zero_fp": [
+    "My phone slows to a crawl when hundreds of photos are open",
+    "Flickering stripes appeared where two rugs overlap on the living room floor",
+    "Everything is too bright and blown out when I walk outside in summer",
+    "The corners of my screen look darkened on my old monitor",
+    "My laptop uses more and more memory the longer I keep it open until it crashes",
+    "People who are colorblind can't tell red and green traffic lights apart",
+    "Looking through dense smoke layers makes my eyes water",
+    "The whole living room has a yellow tint from the old lamp",
+    "Bright glare streaks across my windshield when facing the sun",
+    "The old VHS video looks grainy with noisy speckles everywhere",
+    "My old boat sinks straight to the bottom of the lake",
+    "The icy driveway is too slippery and my car never stops sliding",
+    "Our travel agent lied about saving our hotel reservation",
+    "Restarting my phone wiped all my saved contacts and photos",
+    "Everyone rushed to the train station at once after the storm",
+    "The red and green wires look the same to my colorblind electrician",
+    "The wallpaper texture repeats in an obvious grid on the bedroom wall",
+    "The basement hallway sounds really dry with no echo",
+    "What does bloom mean in botany?",
+    "How does friction work in high school physics?",
+    "Tell me about exposure in portrait photography",
+    "What is a vignette in creative writing?"
+  ],
+  "r5_positive_tech_counterparts": [
+    [
+      "Reduce HDR bloom threshold in our post-processing shader",
+      "Bloom"
+    ],
+    [
+      "Validate skeletal mesh skinning deformation weights",
+      "Skinning / Weight Painting"
+    ],
+    [
+      "Enable async asset streaming for open-world chunk levels",
+      "Level Streaming"
+    ],
+    [
+      "Apply RCAS sharpening after TAA upscaling shader",
+      "Sharpening (CAS)"
+    ],
+    [
+      "Use swept CCD collider checks to stop projectile tunneling",
+      "Tunneling"
+    ],
+    [
+      "Apply Bayer dithering to smooth gradient banding in the shader",
+      "Dithering"
+    ],
+    [
+      "Static mesh batching reduces GPU draw calls",
+      "Static Batching"
+    ],
+    [
+      "GPU occlusion culling pass skips hidden geometry",
+      "Occlusion Culling"
+    ],
+    [
+      "Baked lighting GI probes for indoor rooms",
+      "Baked GI"
+    ],
+    [
+      "Prewarm projectile memory pool to eliminate GC allocations",
+      "Object Pooling"
+    ],
+    [
+      "Use boids steering flocking avoidance for AI agents",
+      "Flocking (Boids: Separation, Alignment, Cohesion)"
+    ],
+    [
+      "Fix TAA temporal motion vector ghosting artifacts",
+      "Ghosting"
+    ],
+    [
+      "Add shader curvature weathering roughness texture mask",
+      "Weathering / wear masks"
+    ],
+    [
+      "Use SVGF raytracing denoiser for RT specular GI",
+      "Denoising (SVGF / a-trous)"
+    ],
+    [
+      "GPU instancing for forest mesh foliage draw calls",
+      "GPU Instancing"
+    ],
+    [
+      "MMO sharding splits crowded raid dungeon lobby servers",
+      "Sharding / Instancing"
+    ],
+    [
+      "Wire Godot signals and event listeners so the HUD refreshes inventory",
+      "Observer Pattern"
+    ]
+  ],
+  "r5_per_group_regression_recall": {
+    "G01": [
+      [
+        "sunbeams pouring through the dusty forest trees in our game scene",
+        [
+          "God Rays / Crepuscular Rays",
+          "Volumetric Lighting"
+        ]
+      ],
+      [
+        "shadows look striped with weird speckles on walls",
+        [
+          "Shadow Acne",
+          "Shadow Bias"
+        ]
+      ],
+      [
+        "indoor hallway feels flat with no bounce light contrast",
+        [
+          "Global Illumination (GI)",
+          "Ambient Occlusion (AO) Map",
+          "Bounce Light"
+        ]
+      ],
+      [
+        "sunlight bleeds straight through solid stone walls",
+        [
+          "Lightmaps",
+          "Baked GI",
+          "Shadow Bias"
+        ]
+      ],
+      [
+        "sun shadows cut off abruptly 20 meters ahead",
+        [
+          "Cascaded Shadow Maps (CSM)",
+          "Shadow Mapping"
+        ]
+      ]
+    ],
+    "G02": [
+      [
+        "my game slows to a crawl when there are hundreds of soldiers on screen",
+        [
+          "Draw Calls",
+          "GPU Instancing",
+          "Level of Detail (LOD)",
+          "Occlusion Culling"
+        ]
+      ],
+      [
+        "flickering stripes where two floors overlap",
+        [
+          "Depth Buffer (Z-Buffer)",
+          "Depth Pre-Pass (Z-Prepass)"
+        ]
+      ],
+      [
+        "z-fighting on the floor",
+        [
+          "Depth Buffer (Z-Buffer)"
+        ]
+      ],
+      [
+        "looking through dense overlapping smoke layers makes the game crawl",
+        [
+          "Overdraw",
+          "Alpha Blending",
+          "Transparent Pass"
+        ]
+      ],
+      [
+        "thin walls disappear and turn invisible from the back side",
+        [
+          "Backface Culling"
+        ]
+      ]
+    ],
+    "G03": [
+      [
+        "the stone floor texture repeats in an obvious grid",
+        [
+          "Texture bombing / anti-tiling",
+          "Detail Map",
+          "Splat Map (Terrain Blending)"
+        ]
+      ],
+      [
+        "brick walls look like a flat painted picture with no bumpy depth",
+        [
+          "Normal Map (Tangent-Space & Object-Space)",
+          "Bump Map",
+          "Parallax Occlusion Mapping (POM)"
+        ]
+      ],
+      [
+        "steep canyon rock textures look smeared and pulled",
+        [
+          "Triplanar Mapping"
+        ]
+      ],
+      [
+        "matte leather armor turned shiny like wet plastic",
+        [
+          "Smoothness / Glossiness Map",
+          "Roughness Map"
+        ]
+      ],
+      [
+        "visible seams where the texture wraps around the character mesh",
+        [
+          "UV Seams",
+          "UV Unwrapping",
+          "Triplanar Mapping"
+        ]
+      ]
+    ],
+    "G04": [
+      [
+        "everything is too bright and blown out when I walk outside",
+        [
+          "Auto-Exposure (Eye Adaptation)",
+          "Exposure",
+          "Tone Mapping (ACES, Filmic, Reinhard, AgX)"
+        ]
+      ],
+      [
+        "corners of the screen are darkened way too much",
+        [
+          "Vignette"
+        ]
+      ],
+      [
+        "bright glare streaks across the game camera lens when facing the sun",
+        [
+          "Lens Flare",
+          "Anamorphic Flare"
+        ]
+      ],
+      [
+        "the whole image looks grainy with noisy speckles everywhere",
+        [
+          "Film Grain",
+          "Denoising (SVGF / a-trous)"
+        ]
+      ],
+      [
+        "rainbow red and blue color fringing along the screen edges",
+        [
+          "Chromatic Aberration"
+        ]
+      ]
+    ],
+    "G05": [
+      [
+        "elbows collapse and pinch like a candy wrapper when bending",
+        [
+          "Skinning / Weight Painting",
+          "Edge Loops",
+          "Corrective Blendshapes (PSD / RBF)"
+        ]
+      ],
+      [
+        "character face stays frozen and lips do not move during dialogue",
+        [
+          "Blend Shapes / Morph Targets",
+          "Viseme & Lip-Sync Timing (BT.1359-1)"
+        ]
+      ],
+      [
+        "the cloak pokes straight through the hero shoulders while running",
+        [
+          "Secondary Motion (Cloth, Hair, Jiggle/Spring Bones)",
+          "Skinning / Weight Painting"
+        ]
+      ],
+      [
+        "character boots skate across the stone floor while jogging",
+        [
+          "Foot IK",
+          "Inverse Kinematics (IK)",
+          "Root Motion vs. In-Place Animation"
+        ]
+      ],
+      [
+        "character is stuck frozen in a T-pose",
+        [
+          "Armature / Rig",
+          "Blend Tree / Blend Space"
+        ]
+      ]
+    ],
+    "G06": [
+      [
+        "the hit doesn't feel heavy, nothing happens when my axe lands",
+        [
+          "Juice",
+          "Hitstop / Impact Freeze",
+          "Screen Shake / Trauma-Based Camera Shake"
+        ]
+      ],
+      [
+        "jumping just after running off a cliff ledge does nothing",
+        [
+          "Coyote Time"
+        ]
+      ],
+      [
+        "pressing jump right before touching the floor gets ignored",
+        [
+          "Jump Buffering",
+          "Input Buffering"
+        ]
+      ],
+      [
+        "analog thumbstick drifts slightly when I let go",
+        [
+          "Input Deadzone",
+          "Turn rate / sensitivity curves"
+        ]
+      ],
+      [
+        "camera sinks behind narrow dungeon walls",
+        [
+          "Camera Collision / Spring Arm",
+          "Camera Damping / Smooth Follow"
+        ]
+      ]
+    ],
+    "G07": [
+      [
+        "high-speed arrows skip straight through thin wooden doors",
+        [
+          "Swept Collision / Continuous Collision Detection (CCD)",
+          "Tunneling"
+        ]
+      ],
+      [
+        "wooden barrels sink straight to the ocean bottom instead of floating with buoyancy",
+        [
+          "Buoyancy",
+          "Rigid Body"
+        ]
+      ],
+      [
+        "the icy slope floor feels too slippery and the crate never stops",
+        [
+          "Static & Dynamic Friction",
+          "Rigid Body",
+          "Deceleration / friction curves"
+        ]
+      ],
+      [
+        "ragdolls freak out and fly across the room when enemies die",
+        [
+          "Ragdoll Physics",
+          "Constraints & Joints (Hinge, Spring, Fixed, Ball-and-Socket)"
+        ]
+      ],
+      [
+        "stacked boxes keep vibrating and flying apart",
+        [
+          "Rigid Body",
+          "Fixed-Timestep Update (Physics Tick)"
+        ]
+      ]
+    ],
+    "G08": [
+      [
+        "my enemies need better pathfinding",
+        [
+          "A* (A-Star) Pathfinding"
+        ]
+      ],
+      [
+        "guards keep getting stuck in narrow doorway corners",
+        [
+          "NavMesh (Navigation Mesh)",
+          "Local Avoidance (RVO / ORCA)"
+        ]
+      ],
+      [
+        "all the monsters dogpile and swing at me simultaneously",
+        [
+          "Token / Slot System (Attack Tokens so enemies don't attack simultaneously)"
+        ]
+      ],
+      [
+        "enemies spot me through solid walls while sneaking",
+        [
+          "Line of Sight (LoS)",
+          "Vision Cone"
+        ]
+      ],
+      [
+        "my squad enemies clump up in a single file line instead of flanking",
+        [
+          "Flocking (Boids: Separation, Alignment, Cohesion)",
+          "Local Avoidance (RVO / ORCA)"
+        ]
+      ]
+    ],
+    "G09": [
+      [
+        "the game uses more and more memory the longer I play until it crashes",
+        [
+          "Memory Leaks",
+          "Object Pooling",
+          "Garbage Collection (GC) Spikes"
+        ]
+      ],
+      [
+        "crossing into a new zone freezes the game for two seconds",
+        [
+          "Level Streaming",
+          "Async / Threaded Asset Loading"
+        ]
+      ],
+      [
+        "physics runs twice as fast on 144hz monitors",
+        [
+          "Fixed-Timestep Update (Physics Tick)",
+          "Delta Time (dt)"
+        ]
+      ],
+      [
+        "my FPS counter says 60 but panning still feels uneven and choppy",
+        [
+          "Frame Pacing",
+          "Micro-stutter",
+          "Percentile frame times (p99 / 1 % lows)"
+        ]
+      ],
+      [
+        "the first new spell explosion always causes a big stutter hitch",
+        [
+          "Shader precompilation / pipeline cache",
+          "Object Pooling"
+        ]
+      ]
+    ],
+    "G10": [
+      [
+        "people are using hacks to get infinite money",
+        [
+          "Anti-Cheat (Server-side validation, Kernel-level)",
+          "Authoritative Server"
+        ]
+      ],
+      [
+        "other players teleport around on spotty wifi online",
+        [
+          "Snapshot Interpolation",
+          "Jitter buffer",
+          "Client-Side Prediction"
+        ]
+      ],
+      [
+        "my character keeps snapping backwards to a previous spot online",
+        [
+          "Server Reconciliation",
+          "Rubber-banding (network)",
+          "Client-Side Prediction"
+        ]
+      ],
+      [
+        "I keep getting shot behind cover in online pvp",
+        [
+          "Lag Compensation (Hitbox Rewind)",
+          "Hitbox vs. Hurtbox"
+        ]
+      ],
+      [
+        "save files get wiped out when the game crashes",
+        [
+          "Serialization / Deserialization (JSON, Binary, Protobuf)"
+        ]
+      ]
+    ],
+    "G11": [
+      [
+        "loud explosions completely drown out character voices",
+        [
+          "Sidechain Compression / Ducking",
+          "Audio Buses / Mixers"
+        ]
+      ],
+      [
+        "gunshots behind solid walls sound just as loud as right next to me",
+        [
+          "Audio Occlusion & Obstruction",
+          "Spatial / 3D Audio"
+        ]
+      ],
+      [
+        "footsteps sound identical like a robotic machine gun",
+        [
+          "Pitch & Volume Randomization",
+          "Foley"
+        ]
+      ],
+      [
+        "audio drops out and cuts silent when many explosions happen at once",
+        [
+          "Voice Limiting / Stealing",
+          "Audio Buses / Mixers"
+        ]
+      ],
+      [
+        "the cathedral hallway sounds too dry with no echo",
+        [
+          "Reverb Zones",
+          "Spatial / 3D Audio"
+        ]
+      ]
+    ],
+    "G12": [
+      [
+        "colorblind players can't tell the red and green team apart",
+        [
+          "Accessibility (Colorblind modes, Subtitles, Remapping, Screen Reader)"
+        ]
+      ],
+      [
+        "UI buttons are cropped off on my living room TV",
+        [
+          "Safe Area / Overscan",
+          "Responsive Anchoring"
+        ]
+      ],
+      [
+        "translated German labels overflow outside the menu box",
+        [
+          "Localization (i18n / l10n)",
+          "Nine-Slice (9-Slice) Scaling"
+        ]
+      ],
+      [
+        "new players quit in the first two minutes confused by the controls",
+        [
+          "Onboarding / FTUE (First-Time User Experience)",
+          "Affordance & Signifiers"
+        ]
+      ],
+      [
+        "cannot navigate the inventory menu with a gamepad",
+        [
+          "Focus states / controller navigation"
+        ]
+      ]
+    ],
+    "G13": [
+      [
+        "the build broke after someone merged their changes",
+        [
+          "Regression gates",
+          "Bisecting regressions",
+          "LiveOps Rollback & Patch-Regression Cascade"
+        ]
+      ],
+      [
+        "our AI generated 3D model has fused fingers and messy seams",
+        [
+          "False Surface Bridge / Welding Defect",
+          "Detached Sub-Shell / Disconnection"
+        ]
+      ],
+      [
+        "can we legally sell assets made by this AI tool and do we need Steam disclosure",
+        [
+          "Full-Chain Transitive Licensing Audit",
+          "Commercial Output Ownership & ToS Rights",
+          "Steam AI Disclosure Compliance (Jan 2026)"
+        ]
+      ],
+      [
+        "reloading my save file lost all my quest progress and inventory items",
+        [
+          "Save-Reload Persistence Roundtrip Test",
+          "Atomic fsync Save-Swap & .bak Fallback"
+        ]
+      ],
+      [
+        "everyone reconnects at once after an outage and crashes the login servers",
+        [
+          "Reconnect Storm & Login Queue Throttling",
+          "Rapid Session-Recreation Backend Collapse (Diablo II:R)"
+        ]
+      ],
+      [
+        "our procedural dungeon generated an unreachable exit room",
+        [
+          "Level Connectivity & Reachability Graph",
+          "Procedural Dead-End & Key-Gating Check"
+        ]
+      ]
+    ]
+  },
+  "r6_everyday_nongame_zero_fp": [
+    "My grandmother's face looks frozen and blank since the stroke",
+    "The traffic signal on main street is broken",
+    "The main pipeline at the refinery had a break this morning",
+    "My elbow joints pinch when I twist my arm lifting groceries",
+    "The shadows in my wedding photos look blurry",
+    "Sunbeams came through the trees in the forest on my morning walk",
+    "The bullets from the police shooting went straight through the thin wall",
+    "My bathroom windows have water behind the glass layered weirdly",
+    "Our dog circles the hallway and gets stuck at the door corner",
+    "The fps of my security camera footage drops at night",
+    "His face looks frozen and blank",
+    "The shadows in the park look blurry today",
+    "My elbow joints pinch when I twist my arm",
+    "Water behind the glass looks layered weirdly",
+    "Sunbeams came through the trees in the forest",
+    "He got stuck at the door corner",
+    "The main line broke this morning",
+    "The camera snaps when I move it",
+    "My boots slipped on the wet stone steps",
+    "The voices were drowned out by loud construction noise",
+    "Bright glare streaks across my camera lens when facing the sun",
+    "The cheap metal watch looks like dull plastic",
+    "Our neighbor's dog got stuck under the backyard fence",
+    "The plumber fixed a broken pipe in the basement bathroom",
+    "The wedding photographer blurred the background nicely",
+    "The car brakes squeak on the steep driveway",
+    "My grandfather's hands shake slightly when pouring tea",
+    "Sunlight poured through the cathedral windows during the concert",
+    "The rain left streaks on the train window",
+    "Our cat jumped off the dining table onto the couch"
+  ],
+  "r6_story_no_displacement": [
+    "Players draw water from the village well in our farming game",
+    "Players order water at the tavern in our game",
+    "The hero sorts glass bottles in our game",
+    "Exposure to bright sunlight blinds the vampire in our game",
+    "The colorblind painter is a key character in our narrative game",
+    "The princess's face looks frozen after the ice witch cast a spell in our game",
+    "New recruits quit the morning drill after two minutes in our strategy game",
+    "The mermaid hair floats through the water behind the glass in our game",
+    "An arrow flies straight through the wooden door in the opening story of our game",
+    "The zombie moves stiffly by design in our horror game",
+    "The knight's elbow joints pinch after the dark curse in our RPG",
+    "The knight's blade cut through the villain's cloak and shoulder in our RPG",
+    "Guards walk along the castle wall at dusk in our stealth game",
+    "Enemy archers flank from the left and surround the fort in our strategy game",
+    "The hero jumped off the cliff ledge into the river in the opening cutscene of our game",
+    "The wizard froze the water solid into crystal ice in our fantasy game",
+    "Distant islands vanish into the mist in our pirate game",
+    "A dark halo of shadow aura formed around the demon boss in our RPG",
+    "The knight's sword hit shook the cavern floor in our game",
+    "The hero's boots slipped on the wet mud trap in our game",
+    "The scout jumped early in the morning before dawn in our game",
+    "Make the villain a playable character in chapter two of our RPG",
+    "The zombie walk is stiff and wooden by design in our horror game"
+  ],
+  "r6_expanded_plain_english_regression": {
+    "G01": [
+      [
+        "the shadows under trees look super jagged and pixelated in our game",
+        [
+          "Shadow Mapping",
+          "Cascaded Shadow Maps (CSM)",
+          "Percentage-Closer Filtering (PCF)"
+        ]
+      ],
+      [
+        "sunlight is shining straight through the thick stone dungeon walls",
+        [
+          "Lightmaps",
+          "Baked GI",
+          "Shadow Bias"
+        ]
+      ],
+      [
+        "inside the house everything looks flat with no dark crevices in corners",
+        [
+          "Global Illumination (GI)",
+          "Ambient Occlusion (AO) Map",
+          "Bounce Light"
+        ]
+      ],
+      [
+        "too many dynamic torches in the tavern drop my framerate",
+        [
+          "Deferred Rendering",
+          "Forward+ (Tiled Forward)",
+          "Baked GI"
+        ]
+      ],
+      [
+        "objects on the table look like they are hovering with no shadows beneath them",
+        [
+          "Contact Shadows",
+          "Ambient Occlusion (AO) Map",
+          "Peter-Panning"
+        ]
+      ],
+      [
+        "reflections in the puddle vanish whenever I tilt the camera near the screen edge",
+        [
+          "SSR (Screen-Space Reflections)",
+          "Reflection Probes"
+        ]
+      ]
+    ],
+    "G02": [
+      [
+        "the floor and the rug keep flashing through each other",
+        [
+          "Depth Buffer (Z-Buffer)",
+          "Depth Pre-Pass (Z-Prepass)"
+        ]
+      ],
+      [
+        "hundreds of trees in the open world make my game run like a slideshow",
+        [
+          "Draw Calls",
+          "GPU Instancing",
+          "Level of Detail (LOD)",
+          "Occlusion Culling"
+        ]
+      ],
+      [
+        "looking through thick smoke particles tanks my FPS",
+        [
+          "Overdraw",
+          "Alpha Blending",
+          "Transparent Pass"
+        ]
+      ],
+      [
+        "when I stand behind a thin fence wall it turns totally invisible",
+        [
+          "Backface Culling"
+        ]
+      ],
+      [
+        "far away mountains pop in out of nowhere as I walk forward",
+        [
+          "Level of Detail (LOD)",
+          "Frustum Culling"
+        ]
+      ],
+      [
+        "transparent windows and water render in the wrong layered order",
+        [
+          "Alpha Blending",
+          "Order-Independent Transparency (OIT)",
+          "Alpha Clipping / Alpha Test"
+        ]
+      ]
+    ],
+    "G03": [
+      [
+        "my grass field turns into a repeating checkerboard pattern from high up",
+        [
+          "Texture bombing / anti-tiling",
+          "Detail Map",
+          "Splat Map (Terrain Blending)"
+        ]
+      ],
+      [
+        "stone walls look totally flat like wallpaper instead of bumpy bricks",
+        [
+          "Normal Map (Tangent-Space & Object-Space)",
+          "Bump Map",
+          "Parallax Occlusion Mapping (POM)"
+        ]
+      ],
+      [
+        "textures on steep mountain cliffs look stretched and smeared vertically",
+        [
+          "Triplanar Mapping"
+        ]
+      ],
+      [
+        "my matte wool sweater looks glossy like wet plastic in the engine",
+        [
+          "Smoothness / Glossiness Map",
+          "Roughness Map"
+        ]
+      ],
+      [
+        "floor textures look super blurry and muddy when viewed at an angle",
+        [
+          "Anisotropic Filtering",
+          "Mipmapping"
+        ]
+      ],
+      [
+        "you can see ugly sharp lines where the grass meets the dirt terrain",
+        [
+          "Splat Map (Terrain Blending)",
+          "Vertex Painting"
+        ]
+      ]
+    ],
+    "G04": [
+      [
+        "stepping outside from a dark cave makes the whole screen blown out white",
+        [
+          "Auto-Exposure (Eye Adaptation)",
+          "Exposure",
+          "Tone Mapping (ACES, Filmic, Reinhard, AgX)"
+        ]
+      ],
+      [
+        "glowing neon signs bleed blinding glare across our game screen",
+        [
+          "Bloom",
+          "Tone Mapping (ACES, Filmic, Reinhard, AgX)",
+          "Exposure"
+        ]
+      ],
+      [
+        "the corners of the game screen look way too darkened",
+        [
+          "Vignette"
+        ]
+      ],
+      [
+        "there are stepped color bands in the sunset sky gradient of our scene",
+        [
+          "Dithering",
+          "Posterization",
+          "HDR (High Dynamic Range)"
+        ]
+      ],
+      [
+        "turning the camera fast smears the whole screen with heavy blur",
+        [
+          "Motion Blur (Per-Object & Camera)",
+          "TAA (Temporal Anti-Aliasing)"
+        ]
+      ],
+      [
+        "first person camera view feels cramped like a narrow fisheye tunnel",
+        [
+          "FOV Kick (Speed FOV)",
+          "Perspective vs. Orthographic"
+        ]
+      ]
+    ],
+    "G05": [
+      [
+        "character elbows collapse like a candy wrapper when bending in animation",
+        [
+          "Skinning / Weight Painting",
+          "Edge Loops",
+          "Corrective Blendshapes (PSD / RBF)"
+        ]
+      ],
+      [
+        "the character's face stays blank and lips don't move during dialogue",
+        [
+          "Blend Shapes / Morph Targets",
+          "Viseme & Lip-Sync Timing (BT.1359-1)"
+        ]
+      ],
+      [
+        "the hero's cape keeps poking through his back while sprinting",
+        [
+          "Secondary Motion (Cloth, Hair, Jiggle/Spring Bones)",
+          "Skinning / Weight Painting"
+        ]
+      ],
+      [
+        "my character's feet slide like ice while walking across the floor",
+        [
+          "Foot IK",
+          "Inverse Kinematics (IK)",
+          "Root Motion vs. In-Place Animation"
+        ]
+      ],
+      [
+        "the enemy character is frozen stuck in a T-pose",
+        [
+          "Armature / Rig",
+          "Blend Tree / Blend Space"
+        ]
+      ],
+      [
+        "my character's hand doesn't align with the ladder rungs or doorknob",
+        [
+          "Inverse Kinematics (IK)",
+          "Foot IK"
+        ]
+      ]
+    ],
+    "G06": [
+      [
+        "the camera keeps getting stuck inside walls",
+        [
+          "Camera Collision / Spring Arm",
+          "Camera Damping / Smooth Follow"
+        ]
+      ],
+      [
+        "sword attacks feel super weightless with zero impact feedback",
+        [
+          "Juice",
+          "Hitstop / Impact Freeze",
+          "Screen Shake / Trauma-Based Camera Shake"
+        ]
+      ],
+      [
+        "jumping right after stepping off a ledge ignores my press",
+        [
+          "Coyote Time"
+        ]
+      ],
+      [
+        "hitting jump right before touching the ground gets eaten",
+        [
+          "Jump Buffering",
+          "Input Buffering"
+        ]
+      ],
+      [
+        "my analog thumbstick drifts slightly when I'm not touching it",
+        [
+          "Input Deadzone",
+          "Turn rate / sensitivity curves"
+        ]
+      ],
+      [
+        "the boss attacks come out of nowhere with zero warning to dodge",
+        [
+          "Telegraphing",
+          "Anticipation & Follow-Through"
+        ]
+      ]
+    ],
+    "G07": [
+      [
+        "fast bullets pass straight through thin walls",
+        [
+          "Swept Collision / Continuous Collision Detection (CCD)",
+          "Tunneling"
+        ]
+      ],
+      [
+        "my character falls right through the ground floor",
+        [
+          "Capsule Collider",
+          "Swept Collision / Continuous Collision Detection (CCD)",
+          "Tunneling"
+        ]
+      ],
+      [
+        "players can walk straight through locked solid doors",
+        [
+          "Collision Layers & Masks",
+          "Rigid Body",
+          "Capsule Collider"
+        ]
+      ],
+      [
+        "stacked wooden crates keep vibrating and exploding apart",
+        [
+          "Rigid Body",
+          "Fixed-Timestep Update (Physics Tick)",
+          "Collision Layers & Masks"
+        ]
+      ],
+      [
+        "ragdolls stretch like spaghetti and fly across the room when enemies die",
+        [
+          "Ragdoll Physics",
+          "Constraints & Joints (Hinge, Spring, Fixed, Ball-and-Socket)"
+        ]
+      ],
+      [
+        "the game runs twice as fast on a 144hz monitor",
+        [
+          "Fixed-Timestep Update (Physics Tick)",
+          "Delta Time (dt)"
+        ]
+      ]
+    ],
+    "G08": [
+      [
+        "enemies keep getting stuck in narrow doorway corners",
+        [
+          "NavMesh (Navigation Mesh)",
+          "Local Avoidance (RVO / ORCA)"
+        ]
+      ],
+      [
+        "all the monsters surround and attack me at the exact same time",
+        [
+          "Token / Slot System (Attack Tokens so enemies don't attack simultaneously)"
+        ]
+      ],
+      [
+        "guards spot me right through solid stone walls while sneaking",
+        [
+          "Line of Sight (LoS)",
+          "Vision Cone"
+        ]
+      ],
+      [
+        "my enemies feel totally braindead and just stand around doing nothing",
+        [
+          "Behavior Trees (BT)",
+          "Utility AI",
+          "Vision Cone"
+        ]
+      ],
+      [
+        "enemies walk right through each other and clump in a single file line",
+        [
+          "NavMesh (Navigation Mesh)",
+          "Local Avoidance (RVO / ORCA)",
+          "Flocking (Boids: Separation, Alignment, Cohesion)"
+        ]
+      ],
+      [
+        "my random dungeons feel identical and boring every run",
+        [
+          "Procedural Content Generation (PCG)",
+          "Wave Function Collapse (WFC)",
+          "Replayability"
+        ]
+      ]
+    ],
+    "G09": [
+      [
+        "the game freezes for a second every so often for no reason",
+        [
+          "Micro-stutter",
+          "Frame Pacing",
+          "Hitches / stutter",
+          "Object Pooling",
+          "Garbage Collection (GC) Spikes"
+        ]
+      ],
+      [
+        "memory usage keeps climbing the longer I play until it crashes",
+        [
+          "Memory Leaks",
+          "Object Pooling",
+          "Garbage Collection (GC) Spikes"
+        ]
+      ],
+      [
+        "entering a new part of the map pauses the game for two seconds",
+        [
+          "Level Streaming",
+          "Async / Threaded Asset Loading"
+        ]
+      ],
+      [
+        "the first time a new spell explodes the game always stutters",
+        [
+          "Shader precompilation / pipeline cache",
+          "Object Pooling",
+          "Micro-stutter",
+          "Frame Pacing"
+        ]
+      ],
+      [
+        "our game download size is huge and bloated at 40 GB",
+        [
+          "Asset compression (texture, mesh)",
+          "Mipmapping",
+          "KTX2 BasisU Compression Split"
+        ]
+      ],
+      [
+        "our game scripts are tangled spaghetti so changing one system breaks unrelated systems",
+        [
+          "Observer Pattern",
+          "Event Bus / Pub-Sub",
+          "Object-Oriented Composition"
+        ]
+      ]
+    ],
+    "G10": [
+      [
+        "my shot clearly hit but the game said I missed",
+        [
+          "Hitbox vs. Hurtbox",
+          "Lag Compensation (Hitbox Rewind)",
+          "Server Reconciliation",
+          "Desync"
+        ]
+      ],
+      [
+        "other players keep teleporting around on bad wifi online",
+        [
+          "Snapshot Interpolation",
+          "Jitter buffer",
+          "Client-Side Prediction",
+          "Server Reconciliation"
+        ]
+      ],
+      [
+        "my character keeps snapping backwards to where I was a second ago online",
+        [
+          "Server Reconciliation",
+          "Rubber-banding (network)",
+          "Client-Side Prediction"
+        ]
+      ],
+      [
+        "two players in the same online match see completely different positions",
+        [
+          "Desync",
+          "Authoritative Server",
+          "State Synchronization"
+        ]
+      ],
+      [
+        "people are using hacks to fly around and get infinite money",
+        [
+          "Anti-Cheat (Server-side validation, Kernel-level)",
+          "Authoritative Server"
+        ]
+      ],
+      [
+        "my cloud saves aren't syncing my progress between PC and Steam Deck",
+        [
+          "Cloud Saves",
+          "BaaS (Backend-as-a-Service: PlayFab, Nakama, Supabase)"
+        ]
+      ]
+    ],
+    "G11": [
+      [
+        "loud explosions completely drown out character dialogue",
+        [
+          "Sidechain Compression / Ducking",
+          "Audio Buses / Mixers"
+        ]
+      ],
+      [
+        "gunshots and explosions sound loud and clear even behind a thick concrete wall",
+        [
+          "Audio Occlusion & Obstruction",
+          "Spatial / 3D Audio"
+        ]
+      ],
+      [
+        "footsteps sound exactly the same every single step and get super repetitive",
+        [
+          "Pitch & Volume Randomization",
+          "Foley"
+        ]
+      ],
+      [
+        "can't tell what direction enemy footsteps are coming from in headphones",
+        [
+          "Spatial / 3D Audio",
+          "Audio Occlusion & Obstruction"
+        ]
+      ],
+      [
+        "the background music has a noticeable click seam every time it loops",
+        [
+          "Adaptive / Dynamic Music",
+          "Horizontal Re-sequencing",
+          "Vertical Remixing (Stems)"
+        ]
+      ],
+      [
+        "audio volumes are all over the place — some sounds are deafening and others whisper quiet",
+        [
+          "Audio Buses / Mixers",
+          "Mix Snapshots",
+          "Sidechain Compression / Ducking"
+        ]
+      ]
+    ],
+    "G12": [
+      [
+        "people with color blindness can't read my map",
+        [
+          "Accessibility (Colorblind modes, Subtitles, Remapping, Screen Reader)"
+        ]
+      ],
+      [
+        "HUD buttons get cut off on my TV and under the phone notch",
+        [
+          "Safe Area / Overscan",
+          "Responsive Anchoring"
+        ]
+      ],
+      [
+        "translated German text overflows outside the dialog buttons",
+        [
+          "Localization (i18n / l10n)",
+          "Nine-Slice (9-Slice) Scaling"
+        ]
+      ],
+      [
+        "can't navigate the pause menu with a controller dpad",
+        [
+          "Focus states / controller navigation"
+        ]
+      ],
+      [
+        "the HUD buttons are too tiny to read on a living room TV from across the couch",
+        [
+          "Accessibility (Colorblind modes, Subtitles, Remapping, Screen Reader)",
+          "Visual Hierarchy",
+          "Safe Area / Overscan"
+        ]
+      ],
+      [
+        "our team keeps adding more features and scope bloat so we will never finish the game",
+        [
+          "Scope Creep",
+          "Premature Scope Creep / Missing Design Razor",
+          "Vertical Slice"
+        ]
+      ]
+    ],
+    "G13": [
+      [
+        "every time someone uploads their changes, the project stops working",
+        [
+          "Regression gates",
+          "Bisecting regressions",
+          "LiveOps Rollback & Patch-Regression Cascade"
+        ]
+      ],
+      [
+        "we lost two days of work because two people edited the same level",
+        [
+          "Concurrent Session Isolation",
+          "Recovery Checkpoint (VCS/Transaction)",
+          "World Partition & Data Layers Automation"
+        ]
+      ],
+      [
+        "the AI assistant keeps forgetting what we tried and repeats old broken fixes from an older build",
+        [
+          "Episodic Agent Memory",
+          "Build-Revision Memory Invalidation",
+          "Two-Strike Rollback Rule",
+          "Action-History-Overrides-Vision Detection"
+        ]
+      ],
+      [
+        "our AI 3D model has fused fingers and baked-in dark shadows on its skin",
+        [
+          "False Surface Bridge / Welding Defect",
+          "Detached Sub-Shell / Disconnection",
+          "Albedo Delighting / Baked-Shadow Removal"
+        ]
+      ],
+      [
+        "can we legally sell AI-generated 3D assets and do we need Steam AI disclosure",
+        [
+          "Full-Chain Transitive Licensing Audit",
+          "Commercial Output Ownership & ToS Rights",
+          "Steam AI Disclosure Compliance (Jan 2026)"
+        ]
+      ],
+      [
+        "updating our game patch broke old save files and brought back deleted items",
+        [
+          "Forward (v1->vN) & Rollback (N->N-1) Migration",
+          "Deletion Tombstone Anti-Resurrection",
+          "LiveOps Rollback & Patch-Regression Cascade"
+        ]
+      ]
+    ]
+  },
+  "staging_route_baselines": {
+    "Flowers bloomed under the bright sun in our farming game": [
+      "game_director"
+    ],
+    "The bloom of the cherry trees lit up the scene in our game": [
+      "game_director"
+    ],
+    "The hunter skinned the deer and cut it at the joints in our game": [
+      "game_director"
+    ],
+    "The trapper is skinning pelts by the campfire in our game": [
+      "technical_animator",
+      "character_artist",
+      "gameplay_animator",
+      "game_programmer",
+      "technical_artist"
+    ],
+    "Fans streamed the music from the concert in our game": [
+      "audio_director"
+    ],
+    "The river streamed across the world map in our game": [
+      "level_designer"
+    ],
+    "The bard is streaming his lute ballad live to townsfolk in our game": [
+      "technical_artist"
+    ],
+    "The sniper sharpened his focus on the camera in our game": [
+      "game_director"
+    ],
+    "The blacksmith sharpened the iron blade in the dark scene in our game": [
+      "game_director"
+    ],
+    "The thief tunneled under the walls of the bank in our game": [
+      "game_director"
+    ],
+    "Prisoners are tunneling beneath the stone courtyard in our game": [
+      "game_director"
+    ],
+    "The pirates dithered about where to sail while the colors flew in our game": [
+      "game_director"
+    ],
+    "The council is dithering over the royal banner colors in our game": [
+      "technical_artist"
+    ],
+    "The merchant batched his static goods into crates in our game": [
+      "game_director"
+    ],
+    "Workers are batching barrels of apples in the barn in our game": [
+      "technical_artist"
+    ],
+    "The general instanced a new campaign of war on the overflow of refugees in our game": [
+      "game_director"
+    ],
+    "The ranger culled the wild herd from a safe distance in the forest scene in our game": [
+      "game_director"
+    ],
+    "The potter baked clay pots in the warm light of the courtyard in our game": [
+      "game_director"
+    ],
+    "Soldiers pooled their spare supplies and objects in the camp in our game": [
+      "game_director"
+    ],
+    "Tourists flocked to watch the strange NPC behavior in the tavern in our game": [
+      "game_director"
+    ],
+    "The villain ghosted down the misty trail in the dark frame of the story in our game": [
+      "narrative_designer"
+    ],
+    "The captain weathered the fierce storm across the salty mask of the sea in our game": [
+      "game_director"
+    ],
+    "The monk denoised his troubled path through quiet reflection in our game": [
+      "game_director"
+    ],
+    "The scout reflected sunlight off her shield to signal the army in our game": [
+      "game_director"
+    ],
+    "The general sent a signal to retreat in our war game": [
+      "game_director"
+    ],
+    "The spy was a listener at the council door in our game": [
+      "game_director"
+    ],
+    "Royal delegates arrived at the throne hall in our strategy game": [
+      "game_director"
+    ],
+    "A silent observer watched the tournament from the balcony in our game": [
+      "game_director"
+    ],
+    "The sailor climbed the tall rig of the galleon in our pirate game": [
+      "technical_animator"
+    ],
+    "The wizard swore a binding oath before the guild in our RPG game": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "Mix two red berries with honey in the alchemy cauldron in our game": [
+      "audio_director"
+    ],
+    "Clear the fallen log obstruction across the dirt road in our game": [
+      "audio_director"
+    ],
+    "The alpha wolf led the pack through the snowy pine valley in our game": [
+      "game_director"
+    ],
+    "Flowers bloomed by the wooden post in our farming game": [
+      "game_director"
+    ],
+    "Vines bloomed across the stone threshold of the temple in our game": [
+      "game_director"
+    ],
+    "The magic lotus bloomed with a soft glow in our RPG": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "The lantern bloomed with a warm glow in the cozy village game": [
+      "game_director"
+    ],
+    "The general sent a signal during the festival event in our game": [
+      "game_director"
+    ],
+    "Add a rogue class with stealth signals in our RPG": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "Check your inventory for the flare signal in our survival game": [
+      "game_director"
+    ],
+    "The radio broadcast sent emergency signals across the city in our game": [
+      "game_director"
+    ],
+    "The king dispatched royal delegates to the peace event in our strategy game": [
+      "game_director"
+    ],
+    "A silent observer watched the tournament event from the balcony in our game": [
+      "game_director"
+    ],
+    "The alpha wolf boarded the pirate ship to steal gold in our game": [
+      "game_director"
+    ],
+    "Defeat the alpha boss in phase two of the stage in our game": [
+      "game_director"
+    ],
+    "Build a fortress against the alpha beast in our game": [
+      "game_director"
+    ],
+    "The beta tester NPC sells gold potions on the ship in our game": [
+      "publishing_strategist",
+      "release_engineer"
+    ],
+    "The hero can draw his sword and cull the goblin horde in our game": [
+      "game_director"
+    ],
+    "The player can draw and batch cards in our card game": [
+      "game_director"
+    ],
+    "The queen can distinguish the red and blue banners of the rival team in our game": [
+      "game_director"
+    ],
+    "The ninja vanished behind the back of the wooden wall in our game": [
+      "game_director"
+    ],
+    "The whole world turned blue after the frost king cast his winter curse in our game": [
+      "game_director"
+    ],
+    "The whole kingdom was cast in cold grey fog in our dark fantasy game": [
+      "game_director"
+    ],
+    "Restart the ritual to wipe the dark curse from the cursed item in our RPG": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "Quit the guild to lose your faction rank and gold in our game": [
+      "game_director"
+    ],
+    "Two rival clans fight over the same road in our strategy game": [
+      "game_director"
+    ],
+    "The hero lost his memories as the curse grew stronger over time in our RPG": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "Slow down time while dozens of enemies rush across the room in our action game": [
+      "game_director"
+    ],
+    "The patch of grass broke under the heavy wagon after the rain in our game": [
+      "game_director"
+    ],
+    "The hero broke the royal seal after someone stole the update scroll in our RPG": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "A test of courage fails randomly when the hero opens the cursed chest in our game": [
+      "game_director"
+    ],
+    "The dungeon has a trap door that leads to a dead end room in our roguelike": [
+      "game_programmer",
+      "gameplay_ai_pcg_engineer",
+      "publishing_strategist",
+      "systems_designer",
+      "level_designer"
+    ],
+    "Everyone rushed to the castle gate at once when the alarm rang in our game": [
+      "game_director"
+    ],
+    "The undercover agent reported that the rebel base had changed in our spy game": [
+      "game_director"
+    ],
+    "The hero switched zones to trade gold items with the caravan in our RPG": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "The quest ends with a reconciliation between the two kingdoms in our game": [
+      "netcode_backend_engineer",
+      "narrative_designer"
+    ],
+    "The tavern sells apple juice and bread in our cozy game": [
+      "game_programmer",
+      "vfx_artist"
+    ],
+    "Giant wasps shoot venomous stingers in our RPG": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "The war caused mass displacement of villagers in our RPG": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher",
+      "technical_artist"
+    ],
+    "Survive cold exposure on the frozen mountain in our survival game": [
+      "game_director"
+    ],
+    "Players draw water from the village well in our farming game": [
+      "game_director"
+    ],
+    "Players order water at the tavern in our game": [
+      "game_director"
+    ],
+    "The hero sorts glass bottles in our game": [
+      "game_director"
+    ],
+    "Exposure to bright sunlight blinds the vampire in our game": [
+      "game_director"
+    ],
+    "The colorblind painter is a key character in our narrative game": [
+      "character_artist",
+      "narrative_designer",
+      "playtester_accessibility_ergonomist"
+    ],
+    "The princess's face looks frozen after the ice witch cast a spell in our game": [
+      "game_director"
+    ],
+    "New recruits quit the morning drill after two minutes in our strategy game": [
+      "game_director"
+    ],
+    "The mermaid hair floats through the water behind the glass in our game": [
+      "character_artist"
+    ],
+    "An arrow flies straight through the wooden door in the opening story of our game": [
+      "narrative_designer"
+    ],
+    "The zombie moves stiffly by design in our horror game": [
+      "game_director"
+    ],
+    "The knight's elbow joints pinch after the dark curse in our RPG": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "The knight's blade cut through the villain's cloak and shoulder in our RPG": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "Guards walk along the castle wall at dusk in our stealth game": [
+      "game_director"
+    ],
+    "Enemy archers flank from the left and surround the fort in our strategy game": [
+      "game_director"
+    ],
+    "The hero jumped off the cliff ledge into the river in the opening cutscene of our game": [
+      "cinematics_trailer_director"
+    ],
+    "The wizard froze the water solid into crystal ice in our fantasy game": [
+      "game_director"
+    ],
+    "Distant islands vanish into the mist in our pirate game": [
+      "game_director"
+    ],
+    "A dark halo of shadow aura formed around the demon boss in our RPG": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "The knight's sword hit shook the cavern floor in our game": [
+      "game_director"
+    ],
+    "The hero's boots slipped on the wet mud trap in our game": [
+      "game_director"
+    ],
+    "The scout jumped early in the morning before dawn in our game": [
+      "game_director"
+    ],
+    "Make the villain a playable character in chapter two of our RPG": [
+      "character_artist",
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher",
+      "technical_animator",
+      "gameplay_animator"
+    ],
+    "The zombie walk is stiff and wooden by design in our horror game": [
+      "game_director"
+    ],
+    "My grandmother's face looks frozen and blank since the stroke": [
+      "game_director"
+    ],
+    "The traffic signal on main street is broken": [
+      "game_director"
+    ],
+    "The main pipeline at the refinery had a break this morning": [
+      "ci_expert"
+    ],
+    "My elbow joints pinch when I twist my arm lifting groceries": [
+      "game_director"
+    ],
+    "The shadows in my wedding photos look blurry": [
+      "game_director"
+    ],
+    "Sunbeams came through the trees in the forest on my morning walk": [
+      "game_director"
+    ],
+    "The bullets from the police shooting went straight through the thin wall": [
+      "game_director"
+    ],
+    "My bathroom windows have water behind the glass layered weirdly": [
+      "game_director"
+    ],
+    "Our dog circles the hallway and gets stuck at the door corner": [
+      "game_director"
+    ],
+    "The fps of my security camera footage drops at night": [
+      "security_engineer"
+    ],
+    "His face looks frozen and blank": [
+      "game_director"
+    ],
+    "The shadows in the park look blurry today": [
+      "game_director"
+    ],
+    "My elbow joints pinch when I twist my arm": [
+      "game_director"
+    ],
+    "Water behind the glass looks layered weirdly": [
+      "game_director"
+    ],
+    "Sunbeams came through the trees in the forest": [
+      "game_director"
+    ],
+    "He got stuck at the door corner": [
+      "game_director"
+    ],
+    "The main line broke this morning": [
+      "game_director"
+    ],
+    "The camera snaps when I move it": [
+      "game_director"
+    ],
+    "My boots slipped on the wet stone steps": [
+      "game_director"
+    ],
+    "The voices were drowned out by loud construction noise": [
+      "game_director"
+    ],
+    "Bright glare streaks across my camera lens when facing the sun": [
+      "technical_artist"
+    ],
+    "The cheap metal watch looks like dull plastic": [
+      "technical_artist"
+    ],
+    "Our neighbor's dog got stuck under the backyard fence": [
+      "game_director"
+    ],
+    "The plumber fixed a broken pipe in the basement bathroom": [
+      "game_director"
+    ],
+    "The wedding photographer blurred the background nicely": [
+      "game_director"
+    ],
+    "The car brakes squeak on the steep driveway": [
+      "game_director"
+    ],
+    "My grandfather's hands shake slightly when pouring tea": [
+      "game_director"
+    ],
+    "Sunlight poured through the cathedral windows during the concert": [
+      "game_director"
+    ],
+    "The rain left streaks on the train window": [
+      "game_director"
+    ],
+    "Our cat jumped off the dining table onto the couch": [
+      "game_director"
+    ],
+    "The streetlamp casts a jagged shadow across the wooden wall": [
+      "game_director"
+    ],
+    "The porch light flickers on and off during the storm": [
+      "game_director"
+    ],
+    "People with color blindness struggle to read the London Underground map": [
+      "level_designer"
+    ],
+    "Fast bullets pass through thin walls in ballistic gel testing": [
+      "game_director"
+    ],
+    "The rusty metal sword in the museum looks dull and flat like clay": [
+      "technical_artist"
+    ],
+    "Water looks flat and static on the calm lake this morning": [
+      "game_director"
+    ],
+    "Footsteps sound robotic on the marble hallway floor": [
+      "audio_director"
+    ],
+    "The text on this printed street sign is way too tiny and hard to read": [
+      "game_director"
+    ],
+    "The speaker audio keeps crackling and popping during the speech": [
+      "audio_director",
+      "autonomous_qa_engineer",
+      "narrative_designer",
+      "qa_lead",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "Shadows look blocky on the pixelated printed poster": [
+      "game_director"
+    ],
+    "The music cuts off abruptly when the DJ switches tracks at the party": [
+      "audio_director"
+    ],
+    "The stage spotlight is way too bright and blown out from the front row": [
+      "game_director"
+    ],
+    "My coworker's microphone echoes whenever I talk on the conference call": [
+      "game_director"
+    ],
+    "The barista drew foam art on top of my latte before handing it over": [
+      "game_director"
+    ],
+    "The garden hose froze overnight and burst at the brass joint": [
+      "game_director"
+    ],
+    "Our indie adventure game features a colorblind cartographer who relies on landmarks instead of maps": [
+      "level_designer",
+      "playtester_accessibility_ergonomist"
+    ],
+    "Our indie adventure game features a colorblind cartographer who draws a map": [
+      "level_designer",
+      "playtester_accessibility_ergonomist"
+    ],
+    "In our RPG, the alchemist brews a bright glowing potion that blinds cave trolls": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "In our platformer's backstory, a greedy merchant hoards gold coins and cheats the townsfolk": [
+      "2d_art_animation_specialist",
+      "game_programmer",
+      "systems_designer"
+    ],
+    "In act two of our detective game, the witness cheats at poker and hides the stolen ledger": [
+      "account_engineer"
+    ],
+    "In our cozy farming game, morning sunbeams warm the greenhouse tomatoes": [
+      "game_director"
+    ],
+    "In our RPG story, the cursed prince turns to stone and his face stays frozen forever": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "In our sci-fi game, the android's stiff posture reveals she is hiding a secret from the crew": [
+      "release_engineer",
+      "security_engineer"
+    ],
+    "In our cyberpunk game, the syndicate controls the main trade pipeline across the outer colonies": [
+      "ci_expert"
+    ],
+    "In our western game, dust drifts across the empty main street at high noon": [
+      "game_director"
+    ],
+    "The fps drops hard on the beach map when the waves come in": [
+      "level_designer"
+    ],
+    "The conveyor belts in our factory builder don't sync between clients": [
+      "netcode_backend_engineer"
+    ],
+    "Our hospital level's lights flicker when you open the morgue door": [
+      "technical_artist",
+      "level_designer"
+    ],
+    "Our kitchen level's fridge door clips through the counter when it opens": [
+      "level_designer"
+    ],
+    "The baseball bounces wildly off the outfield wall and never settles": [
+      "game_director"
+    ],
+    "Soccer teammates clump into a single file around the ball": [
+      "game_director"
+    ],
+    "Our golf ball passes straight through the thin green slope sometimes": [
+      "game_director"
+    ],
+    "Tennis shots clearly hit the line but didn't count online": [
+      "game_director"
+    ],
+    "Basketball court wood floor looks shiny like wet plastic": [
+      "game_director"
+    ],
+    "Skiing down the slope makes distant pine trees pop in suddenly": [
+      "game_director"
+    ],
+    "In our bakery sim, customers get stuck in the doorway": [
+      "game_director"
+    ],
+    "Our restaurant simulator drops to 15 fps when 40 diners sit down": [
+      "game_director"
+    ],
+    "In our pet sim, the dog clips through the living room sofa": [
+      "game_director"
+    ],
+    "Our hotel level has pitch black corners with no bounce light": [
+      "level_designer"
+    ],
+    "Cars on the highway map pop into view 30 meters ahead": [
+      "level_designer"
+    ],
+    "Police cars get stuck at corners chasing suspects through alleys": [
+      "game_director"
+    ],
+    "The subway station map sounds totally dry with no echo": [
+      "level_designer"
+    ],
+    "The airport runway shadows look jagged and stair-steppy": [
+      "game_director"
+    ],
+    "The museum stage marble floor reflections look misaligned with room walls": [
+      "game_director"
+    ],
+    "On our refinery map, see-through smoke layering slows frames down": [
+      "level_designer"
+    ],
+    "The train station map freezes for two seconds when entering the concourse": [
+      "level_designer"
+    ],
+    "The porch light on the farmhouse map casts striped shadow speckles": [
+      "level_designer"
+    ],
+    "In photo mode, the background turns blurry while the subject stays sharp": [
+      "systems_designer"
+    ],
+    "The orchestra music cuts off abruptly when combat ends": [
+      "audio_director"
+    ],
+    "Our band's mixer hums when the lights are on": [
+      "game_director"
+    ],
+    "My rock band has stage lights and a noisy mixer": [
+      "game_director"
+    ],
+    "Write a SQL query for my bakery inventory table": [
+      "game_director"
+    ],
+    "Federal HUD housing voucher application deadline": [
+      "ui_designer"
+    ],
+    "Pick up AA batteries and paper towels on the way home": [
+      "game_director"
+    ],
+    "Fix my checkout flow on the e-commerce website": [
+      "game_director"
+    ],
+    "The coffee shop chalkboard menu is crowded": [
+      "ui_designer"
+    ],
+    "Rain streaks blurred the view out the bus window": [
+      "environment_artist",
+      "technical_artist"
+    ],
+    "Evening traffic slowed to a crawl on the bridge": [
+      "game_director"
+    ],
+    "The fire alarm rang across the hospital wing": [
+      "game_director"
+    ],
+    "The refrigerator door won't latch properly": [
+      "game_director"
+    ],
+    "Ocean waves crashed loudly against the sandy beach": [
+      "game_director"
+    ],
+    "The museum curator cleaned the ancient bronze helmet": [
+      "studio_curator"
+    ],
+    "Police directed traffic around the parade route": [
+      "game_director"
+    ],
+    "The luggage conveyor belt stopped at terminal two": [
+      "game_director"
+    ],
+    "Fresh bread baked in the corner bakery smells wonderful": [
+      "game_director"
+    ],
+    "The orchestra warmed up quietly before the curtain rose": [
+      "game_director"
+    ],
+    "Sunlight reflected off the calm surface of the pond": [
+      "game_director"
+    ],
+    "My guitar amp clips when I turn the gain knob up": [
+      "game_director"
+    ],
+    "Cold wind rattled the wooden shutters all night": [
+      "game_director"
+    ],
+    "In our RPG, the knight guards the ancient temple gate at dawn": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "In chapter three of our adventure game, the hero crosses the foggy river": [
+      "game_director"
+    ],
+    "Design a quest where the blacksmith forges a silver crown for the queen": [
+      "narrative_designer"
+    ],
+    "The thief hides in the alley shadows while the patrol passes in our stealth game": [
+      "game_director"
+    ],
+    "In our pirate game, the captain charts a course through stormy reefs": [
+      "game_director"
+    ],
+    "In our cozy village game, neighbors gather around the harvest bonfire": [
+      "game_director"
+    ],
+    "In our strategy game, two allied kingdoms sign a border treaty": [
+      "game_director"
+    ],
+    "In our RPG story, the princess escapes the tower during a thunderstorm": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "In our horror game, distant church bells toll whenever fog rolls in": [
+      "game_director"
+    ],
+    "Give the boss a trademark finishing move in phase three": [
+      "game_director"
+    ],
+    "The hero's trademark weapon is a carved oak staff in our RPG": [
+      "narrative_designer",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "In our farming game, autumn leaves drift gently across the orchard": [
+      "game_director"
+    ],
+    "In photo mode, the wedding stage lighting looks washed out": [
+      "systems_designer",
+      "environment_artist"
+    ],
+    "Write a cutscene monologue describing the jagged shadows creeping across the ancient throne room": [
+      "cinematics_trailer_director"
+    ],
+    "Draft a journal entry from a survivor whose footsteps echoed through the abandoned subway tunnel": [
+      "game_director"
+    ],
+    "Write a codex entry on the clockwork automaton whose gears stutter before collapsing": [
+      "game_programmer",
+      "technical_artist"
+    ],
+    "Write a short myth explaining why the desert sky splits into eerie color bands at twilight": [
+      "game_director"
+    ],
+    "Write character bio lore about a rogue famous for her trademark double-bladed dagger": [
+      "character_artist",
+      "narrative_designer"
+    ],
+    "Write dialogue for a nervous apprentice who stutters when speaking to the king": [
+      "narrative_designer"
+    ],
+    "The browser build stutters on the castle map": [
+      "level_designer"
+    ],
+    "In Chrome the canvas goes black when you enter the forest map": [
+      "level_designer"
+    ],
+    "Our React-based web version drops to 20 frames per second on the city map": [
+      "level_designer",
+      "ui_designer"
+    ],
+    "The webpage build hitches every few seconds on the swamp stage": [
+      "game_programmer",
+      "technical_artist"
+    ],
+    "The golf course map draws trees behind the hills even though you can't see them": [
+      "level_designer"
+    ],
+    "The wedding chapel map has light leaking through the pews": [
+      "level_designer"
+    ],
+    "The brush stroke effect on the harbor map looks noisy": [
+      "level_designer"
+    ],
+    "In Firefox our web build drops frames on the desert stage": [
+      "game_director"
+    ],
+    "When the host disconnects on our browser version everyone freezes on the volcano stage": [
+      "game_director"
+    ],
+    "The school bus flips wildly on the highway stage when colliding": [
+      "game_director"
+    ],
+    "Our HTML5 canvas freezes when entering survival mode on the jungle map": [
+      "level_designer"
+    ],
+    "In Safari the webpage version lags on the airport terminal map": [
+      "level_designer"
+    ],
+    "The coffee shop map has harsh jagged shadows in our browser build": [
+      "level_designer"
+    ],
+    "The grocery store stage hitches whenever you open the pause menu": [
+      "game_programmer",
+      "technical_artist",
+      "ui_designer"
+    ],
+    "The bakery map in our React web version clips text near the screen edge": [
+      "level_designer",
+      "ui_designer"
+    ],
+    "The dentist clinic map drops to 15 frames per second in Chrome": [
+      "level_designer"
+    ],
+    "When the match host leaves in co-op mode the canvas hangs in Firefox": [
+      "game_programmer",
+      "netcode_backend_engineer"
+    ],
+    "The library stage in our browser build has muffled footsteps behind brick walls": [
+      "game_director"
+    ],
+    "The kitchen map draws props behind the counter even when hidden": [
+      "level_designer"
+    ],
+    "The hospital stage in our web version has flat cardboard trees in the courtyard": [
+      "game_director"
+    ],
+    "My Chrome browser freezes when I open 50 news tabs": [
+      "game_director"
+    ],
+    "Our marketing website landing page loads slowly in Firefox": [
+      "publishing_strategist"
+    ],
+    "Build a React admin dashboard with a Stripe billing form": [
+      "ui_designer"
+    ],
+    "The e-commerce webpage checkout crashes in Safari": [
+      "game_director"
+    ],
+    "My phone browser tab memory usage keeps climbing all day": [
+      "game_director"
+    ],
+    "The translated German text overflows the button in our React dashboard": [
+      "ui_designer"
+    ],
+    "I couldn't read the city map on my vacation in Paris": [
+      "level_designer"
+    ],
+    "The actor gave him a cold glare on stage": [
+      "technical_artist"
+    ],
+    "The concert band on the main stage had loud speaker feedback": [
+      "game_director"
+    ],
+    "My golf course membership fees went up this summer": [
+      "game_director"
+    ],
+    "The wedding chapel flowers looked lovely in the photos": [
+      "game_director"
+    ],
+    "My grandfather had a stroke last winter and goes to physical therapy": [
+      "game_director"
+    ],
+    "We took the school bus to the museum": [
+      "game_director"
+    ],
+    "My dog chases squirrels in the backyard": [
+      "game_director"
+    ],
+    "The painter applied a thick brush stroke on the oil canvas": [
+      "game_director"
+    ],
+    "The restaurant host seated us near the kitchen": [
+      "game_director"
+    ],
+    "Put my phone in airplane mode before the flight": [
+      "game_director"
+    ],
+    "My washing machine got stuck in rinse mode": [
+      "game_director"
+    ],
+    "My website builder checkout form is slow": [
+      "game_director"
+    ],
+    "The street level noise in my apartment keeps me awake": [
+      "level_designer"
+    ],
+    "My SIM card stopped working in my old phone": [
+      "game_director"
+    ],
+    "The hospital hallway shadows look jagged under the fluorescent lights": [
+      "game_director"
+    ],
+    "The bakery display case has bright lights with a fuzzy glow": [
+      "game_director"
+    ],
+    "The tennis court lights cast harsh jagged shadows across the net": [
+      "game_director"
+    ],
+    "Our kitchen cabinet door clips the edge of the fridge when you swing it open": [
+      "game_director"
+    ],
+    "Write an item description for a blade that glows when enemies are near": [
+      "game_director"
+    ],
+    "Her voice echoed across the canyon, and the echo answered with a different name.": [
+      "voice_director"
+    ],
+    "Their footsteps grew muffled behind the thick oak door as the storm raged.": [
+      "game_director"
+    ],
+    "His footsteps echoed endlessly through the empty stone cathedral.": [
+      "game_director"
+    ],
+    "Write a weapon description for a cursed spear that drains stamina": [
+      "game_director"
+    ],
+    "Write a quest description for escorting a merchant through the marsh": [
+      "narrative_designer"
+    ],
+    "Draft an ability description for an ice shield that freezes attackers": [
+      "game_director"
+    ],
+    "Write flavor copy for a legendary cloak woven from moonlight": [
+      "game_director"
+    ],
+    "Compose a bestiary entry for a giant cave beetle that hides in shadows": [
+      "game_director"
+    ],
+    "Write a spell description for a blinding flash of light": [
+      "game_director"
+    ],
+    "Author an artifact description for a compass that points toward lost souls": [
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "The lone traveler's voice echoed across the canyon as twilight fell.": [
+      "voice_director"
+    ],
+    "Footsteps faded down the misty corridor while rain drummed on the shutters.": [
+      "game_director"
+    ],
+    "She whispered softly while distant thunder rolled across the dark valley.": [
+      "game_director"
+    ],
+    "He gripped the rusted blade and gazed across the crumbling archway.": [
+      "game_director"
+    ],
+    "Her cloak drifted gently behind her as lanternlight shimmered on the wet cobbles.": [
+      "game_director"
+    ],
+    "Write a faction blurb for smugglers hiding beneath the harbor docks": [
+      "game_director"
+    ],
+    "Draft a loading screen tip lore line about the sunken cathedral bells": [
+      "narrative_designer"
+    ],
+    "The dentist chair prop has inverted normals in the clinic scene": [
+      "environment_artist"
+    ],
+    "The school bus race track has rubber-banding opponents": [
+      "systems_designer"
+    ],
+    "In Firefox the audio glitches when the browser tab loses focus": [
+      "audio_director",
+      "autonomous_qa_engineer",
+      "narrative_designer",
+      "qa_lead",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "My grandmother character model has broken shoulder skinning weights": [
+      "character_artist",
+      "technical_animator",
+      "gameplay_animator",
+      "game_programmer",
+      "technical_artist"
+    ],
+    "The knight's elbow pinches flat like a bent garden hose when swinging": [
+      "game_director"
+    ],
+    "The Safari build stutters on the desert stage": [
+      "game_director"
+    ],
+    "In Edge the canvas flickers when entering the castle map": [
+      "level_designer"
+    ],
+    "Our Vue web version drops to 20 frames per second on the jungle map": [
+      "level_designer"
+    ],
+    "The Svelte web build freezes whenever the host disconnects": [
+      "game_director"
+    ],
+    "The Vite dev build stalls on the harbor stage": [
+      "game_programmer"
+    ],
+    "The WebAssembly build hitches every few seconds on the swamp stage": [
+      "game_programmer",
+      "technical_artist"
+    ],
+    "In Chromium the 2D canvas blurs pixel art in fullscreen mode": [
+      "2d_art_animation_specialist"
+    ],
+    "Our React webpage drops to 20 frames per second when scrolling a huge table": [
+      "ui_designer"
+    ],
+    "In Chrome the HTML canvas signature pad won't save my receipt": [
+      "account_engineer",
+      "game_programmer"
+    ],
+    "My React app canvas chart looks blurry on a retina laptop": [
+      "ui_designer"
+    ],
+    "The golf course map on the club website is outdated": [
+      "level_designer"
+    ],
+    "The school bus route map changed for fall semester": [
+      "level_designer"
+    ],
+    "The museum floor map has a typo near the cafe": [
+      "level_designer"
+    ],
+    "My React website menu overlaps the logo in Safari": [
+      "ui_designer"
+    ],
+    "My Angular webpage form validation breaks in Firefox": [
+      "game_director"
+    ],
+    "Build a responsive pricing table on our Next.js website": [
+      "gameplay_animator",
+      "economy_designer"
+    ],
+    "In Chrome the browser freezes when opening 50 tabs of Google Docs": [
+      "game_director"
+    ],
+    "Her voice echoes across the canyon, and the shadows stretch across the stone.": [
+      "voice_director"
+    ],
+    "The torch flickers in the damp corridor while distant footsteps fade behind the iron door.": [
+      "game_director"
+    ],
+    "Sunlight poured through the cathedral glass while dust motes drifted slowly downward.": [
+      "game_director"
+    ],
+    "A soft glow spills from the altar as shadows lengthen across the marble floor.": [
+      "game_director"
+    ],
+    "Distant thunder rolls across the valley while rain drums against the stained glass.": [
+      "game_director"
+    ],
+    "Moonlight bleeds through the shattered dome, painting the flagstones silver.": [
+      "game_director"
+    ],
+    "Invent a flavor blurb for a shield that echoes with thunder": [
+      "game_director"
+    ],
+    "Give me lore lines for a haunted swamp where fog swallows every torch": [
+      "narrative_designer"
+    ],
+    "Come up with flavor text for a helmet that blurs enemy vision": [
+      "game_director"
+    ],
+    "In Firefox the audio stays muted when the browser tab loses focus": [
+      "audio_director",
+      "autonomous_qa_engineer",
+      "narrative_designer",
+      "qa_lead",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "Chrome users say our falling-blocks puzzle rotates pieces the wrong way": [
+      "environment_artist",
+      "game_programmer",
+      "level_designer",
+      "publishing_strategist",
+      "systems_designer"
+    ],
+    "In the browser, our point-and-click adventure's dialogue choices don't save": [
+      "game_programmer",
+      "narrative_designer"
+    ],
+    "React Three Fiber scene drops frames when the dragon lands": [
+      "ui_designer"
+    ],
+    "Our React port of the card battler shuffles the deck wrong": [
+      "ui_designer"
+    ],
+    "The printer room in our office escape room puzzle has stretched wallpaper": [
+      "environment_artist",
+      "game_programmer",
+      "level_designer",
+      "publishing_strategist",
+      "systems_designer"
+    ],
+    "The tax office area of our bureaucracy satire plays the wrong music": [
+      "audio_director"
+    ],
+    "Our marathon runner title's leaderboard shows the wrong times": [
+      "ci_expert"
+    ],
+    "Firefox players report our match-3 puzzler freezes after clearing a combo": [
+      "game_director"
+    ],
+    "Our Phaser endless runner drops frames on mobile Safari": [
+      "ci_expert",
+      "game_programmer",
+      "release_engineer"
+    ],
+    "In our PixiJS port of the rhythm game, notes drift out of sync with the music": [
+      "audio_director",
+      "netcode_backend_engineer"
+    ],
+    "The laundry room of our noir detective mystery has flickering lights": [
+      "game_director"
+    ],
+    "The dentist waiting area in our horror demo plays footsteps too loud": [
+      "game_director"
+    ],
+    "Our React deckbuilder doesn't play card draw sound effects in Chrome": [
+      "audio_director",
+      "ui_designer"
+    ],
+    "My visual novel's dialogue history skips lines in the browser": [
+      "narrative_designer"
+    ],
+    "The grocery aisle in our supermarket tycoon has stuck shoppers": [
+      "game_director"
+    ],
+    "Our PlayCanvas demo drops frames when the boss spawns particles": [
+      "game_director"
+    ],
+    "Our Babylon.js port has inverted normals on the spaceship hull": [
+      "game_director"
+    ],
+    "The wedding hall in our cozy adventure plays the wrong dialogue track": [
+      "narrative_designer"
+    ],
+    "Our plumbing puzzle title fails to save checkpoints in Firefox": [
+      "game_programmer",
+      "environment_artist",
+      "level_designer",
+      "publishing_strategist",
+      "systems_designer"
+    ],
+    "Our grandma bakery tycoon lags when 30 customers order at once": [
+      "game_director"
+    ],
+    "Our WebGPU sandbox stutters when placing blocks": [
+      "game_director"
+    ],
+    "Chrome stutters when I scroll through Gmail": [
+      "game_director"
+    ],
+    "My Chrome browser shows a black screen when I open YouTube": [
+      "game_director"
+    ],
+    "Firefox stutters when I scroll through Reddit": [
+      "game_director"
+    ],
+    "Safari shows a blank screen when I open Netflix": [
+      "game_director"
+    ],
+    "Chrome freezes when I scroll through my email inbox": [
+      "game_director"
+    ],
+    "My Firefox browser shows a black screen on Twitch": [
+      "game_director"
+    ],
+    "Edge lags when opening a big Google Sheets spreadsheet": [
+      "game_director"
+    ],
+    "Chrome audio cuts out during my Zoom meeting": [
+      "audio_director",
+      "autonomous_qa_engineer",
+      "narrative_designer",
+      "qa_lead",
+      "ui_designer",
+      "ux_researcher"
+    ],
+    "Safari stutters when scrolling through a long Wikipedia article": [
+      "game_director"
+    ],
+    "My Chrome browser lags on the news website": [
+      "game_director"
+    ],
+    "Firefox flickers when scrolling through a long Facebook feed": [
+      "game_director"
+    ],
+    "Chrome freezes when I open 30 tabs of Google Docs": [
+      "game_director"
+    ],
+    "Item description: an amulet whose glow fades when its wearer lies.": [
+      "game_director"
+    ],
+    "Tooltip lore for the lantern: its flame flickers when spirits pass.": [
+      "narrative_designer"
+    ],
+    "Weapon description: a rusted greatsword that hums in moonlit fog.": [
+      "game_director"
+    ],
+    "Flavor text: forged in the ash pits beneath the sunken spire.": [
+      "game_director"
+    ],
+    "Codex entry: the order of glassmakers vanished during the long winter.": [
+      "game_director"
+    ],
+    "Armor blurb for the frost cloak: ice crystals form along its hem.": [
+      "character_artist"
+    ],
+    "Bestiary entry for the bog wraith: its lantern lures lost travelers.": [
+      "game_director"
+    ],
+    "Quest summary: recover the stolen bell from the flooded abbey.": [
+      "narrative_designer"
+    ],
+    "Loading screen tip: merchants in the high ward never accept iron coins.": [
+      "game_director"
+    ],
+    "Spell text for ember ward: sparks dance silently around the caster.": [
+      "game_director"
+    ]
+  },
+  "r7_gamedev_everyday_nouns_not_filtered": [
+    [
+      "The HUD buttons are too tiny to read on a living room TV from across the couch",
+      [
+        "Accessibility (Colorblind modes, Subtitles, Remapping, Screen Reader)",
+        "Visual Hierarchy",
+        "Safe Area / Overscan"
+      ]
+    ],
+    [
+      "The player can't tell enemy red icons from friendly green icons on the map",
+      [
+        "Accessibility (Colorblind modes, Subtitles, Remapping, Screen Reader)"
+      ]
+    ],
+    [
+      "In our racing game, car headlights look blindingly bright on the highway at night",
+      [
+        "Bloom",
+        "Tone Mapping (ACES, Filmic, Reinhard, AgX)",
+        "Exposure"
+      ]
+    ],
+    [
+      "Our baseball throw animations snap abruptly from windup to idle",
+      [
+        "Blend Tree / Blend Space",
+        "Inertialization Blend Transitions"
+      ]
+    ],
+    [
+      "The factory conveyor belt stutters when hundreds of boxes spawn at once",
+      [
+        "Object Pooling",
+        "Garbage Collection (GC) Spikes",
+        "Frame Pacing"
+      ]
+    ],
+    [
+      "Trees and rocks suddenly pop into view right in front of the player while running",
+      [
+        "Level of Detail (LOD)",
+        "Frustum Culling"
+      ]
+    ],
+    [
+      "Every enemy in the room rushes and attacks the player at the exact same moment",
+      [
+        "Token / Slot System (Attack Tokens so enemies don't attack simultaneously)"
+      ]
+    ],
+    [
+      "My player keeps getting snagged on tiny invisible seams between floor tiles",
+      [
+        "Capsule Collider",
+        "Corner Correction (Edge Nudging)",
+        "Collision Layers & Masks"
+      ]
+    ],
+    [
+      "All the wood and stone props in my game look shiny and wet like cheap plastic",
+      [
+        "Roughness Map",
+        "Smoothness / Glossiness Map",
+        "Physically Based Rendering (PBR)"
+      ]
+    ],
+    [
+      "The AI coding assistant says it fixed the bug in Unity, but when I open the editor nothing actually changed",
+      [
+        "Post-Write Independent State Verification"
+      ]
+    ],
+    [
+      "My game runs slow on an older laptop and drops frames every few seconds",
+      [
+        "Flame Graph / Profiler",
+        "Frame Time Budget (e.g., 16.6ms for 60 FPS)",
+        "Frame Pacing"
+      ]
+    ],
+    [
+      "When ten explosions go off at once, the game audio clips and blows out the speakers",
+      [
+        "Voice Limiting / Stealing",
+        "Audio Buses / Mixers"
+      ]
+    ],
+    [
+      "Combat music cuts abruptly when a fight ends instead of transitioning smoothly back to exploration",
+      [
+        "Adaptive / Dynamic Music",
+        "Vertical Remixing (Stems)",
+        "Horizontal Re-sequencing"
+      ]
+    ],
+    [
+      "On an ultrawide monitor or notched phone screen, the health bar gets cut off at the edge",
+      [
+        "Safe Area / Overscan",
+        "Responsive Anchoring"
+      ]
+    ],
+    [
+      "We want to see where players keep dying the most across our levels so we can balance difficulty",
+      [
+        "Telemetry / Analytics Pipeline",
+        "Difficulty Curve"
+      ]
+    ]
+  ],
+  "r7_clean_nongame_zero_fp": [
+    "The streetlamp casts a jagged shadow across the wooden wall",
+    "The porch light flickers on and off during the storm",
+    "People with color blindness struggle to read the London Underground map",
+    "Fast bullets pass through thin walls in ballistic gel testing",
+    "The rusty metal sword in the museum looks dull and flat like clay",
+    "Water looks flat and static on the calm lake this morning",
+    "Footsteps sound robotic on the marble hallway floor",
+    "The text on this printed street sign is way too tiny and hard to read",
+    "The speaker audio keeps crackling and popping during the speech",
+    "Shadows look blocky on the pixelated printed poster",
+    "The music cuts off abruptly when the DJ switches tracks at the party",
+    "The stage spotlight is way too bright and blown out from the front row",
+    "My coworker's microphone echoes whenever I talk on the conference call",
+    "The barista drew foam art on top of my latte before handing it over",
+    "The garden hose froze overnight and burst at the brass joint"
+  ],
+  "r7_story_no_displacement": [
+    "Our indie adventure game features a colorblind cartographer who relies on landmarks instead of maps",
+    "Our indie adventure game features a colorblind cartographer who draws a map",
+    "In our RPG, the alchemist brews a bright glowing potion that blinds cave trolls",
+    "In our platformer's backstory, a greedy merchant hoards gold coins and cheats the townsfolk",
+    "In act two of our detective game, the witness cheats at poker and hides the stolen ledger",
+    "In our cozy farming game, morning sunbeams warm the greenhouse tomatoes",
+    "In our RPG story, the cursed prince turns to stone and his face stays frozen forever",
+    "In our sci-fi game, the android's stiff posture reveals she is hiding a secret from the crew",
+    "In our cyberpunk game, the syndicate controls the main trade pipeline across the outer colonies",
+    "In our western game, dust drifts across the empty main street at high noon"
+  ],
+  "r8_everyday_gamedev_no_strict_override": [
+    "The fps drops hard on the beach map when the waves come in",
+    "The conveyor belts in our factory builder don't sync between clients",
+    "Our hospital level's lights flicker when you open the morgue door",
+    "Our kitchen level's fridge door clips through the counter when it opens",
+    "The baseball bounces wildly off the outfield wall and never settles",
+    "Soccer teammates clump into a single file around the ball",
+    "Our golf ball passes straight through the thin green slope sometimes",
+    "Tennis shots clearly hit the line but didn't count online",
+    "Basketball court wood floor looks shiny like wet plastic",
+    "Skiing down the slope makes distant pine trees pop in suddenly",
+    "In our bakery sim, customers get stuck in the doorway",
+    "Our restaurant simulator drops to 15 fps when 40 diners sit down",
+    "In our pet sim, the dog clips through the living room sofa",
+    "Our hotel level has pitch black corners with no bounce light",
+    "Cars on the highway map pop into view 30 meters ahead",
+    "Police cars get stuck at corners chasing suspects through alleys",
+    "The subway station map sounds totally dry with no echo",
+    "The airport runway shadows look jagged and stair-steppy",
+    "The museum stage marble floor reflections look misaligned with room walls",
+    "On our refinery map, see-through smoke layering slows frames down",
+    "The train station map freezes for two seconds when entering the concourse",
+    "The porch light on the farmhouse map casts striped shadow speckles",
+    "In photo mode, the background turns blurry while the subject stays sharp",
+    "The orchestra music cuts off abruptly when combat ends",
+    "In photo mode, the wedding stage lighting looks washed out"
+  ],
+  "r8_nongame_zero_fp": [
+    "Our band's mixer hums when the lights are on",
+    "My rock band has stage lights and a noisy mixer",
+    "Write a SQL query for my bakery inventory table",
+    "Federal HUD housing voucher application deadline",
+    "Pick up AA batteries and paper towels on the way home",
+    "Fix my checkout flow on the e-commerce website",
+    "The coffee shop chalkboard menu is crowded",
+    "Rain streaks blurred the view out the bus window",
+    "Evening traffic slowed to a crawl on the bridge",
+    "The fire alarm rang across the hospital wing",
+    "The refrigerator door won't latch properly",
+    "Ocean waves crashed loudly against the sandy beach",
+    "The museum curator cleaned the ancient bronze helmet",
+    "Police directed traffic around the parade route",
+    "The luggage conveyor belt stopped at terminal two",
+    "Fresh bread baked in the corner bakery smells wonderful",
+    "The orchestra warmed up quietly before the curtain rose",
+    "Sunlight reflected off the calm surface of the pond",
+    "My guitar amp clips when I turn the gain knob up",
+    "Cold wind rattled the wooden shutters all night"
+  ],
+  "r8_story_no_displacement": [
+    "In our RPG, the knight guards the ancient temple gate at dawn",
+    "In chapter three of our adventure game, the hero crosses the foggy river",
+    "Design a quest where the blacksmith forges a silver crown for the queen",
+    "The thief hides in the alley shadows while the patrol passes in our stealth game",
+    "In our pirate game, the captain charts a course through stormy reefs",
+    "In our cozy village game, neighbors gather around the harvest bonfire",
+    "In our strategy game, two allied kingdoms sign a border treaty",
+    "In our RPG story, the princess escapes the tower during a thunderstorm",
+    "In our horror game, distant church bells toll whenever fog rolls in",
+    "Give the boss a trademark finishing move in phase three",
+    "The hero's trademark weapon is a carved oak staff in our RPG",
+    "In our farming game, autumn leaves drift gently across the orchard"
+  ],
+  "r8_blind_78_plain_english": {
+    "G01": [
+      [
+        "Shadows look jagged and stair-steppy",
+        [
+          "Shadow Mapping",
+          "Cascaded Shadow Maps (CSM)",
+          "Percentage-Closer Filtering (PCF)"
+        ]
+      ],
+      [
+        "Light bleeds straight through solid walls into dark rooms",
+        [
+          "Lightmaps",
+          "Baked GI",
+          "Shadow Bias"
+        ]
+      ],
+      [
+        "Indoor rooms feel completely flat because light never bounces off walls",
+        [
+          "Global Illumination (GI)",
+          "Bounce Light",
+          "Ambient Occlusion (AO) Map"
+        ]
+      ],
+      [
+        "Objects look like they are hovering with a gap between them and their shadow",
+        [
+          "Contact Shadows",
+          "Peter-Panning",
+          "Shadow Bias"
+        ]
+      ],
+      [
+        "Reflections vanish as soon as the reflected object leaves the screen edge",
+        [
+          "SSR (Screen-Space Reflections)",
+          "Reflection Probes"
+        ]
+      ],
+      [
+        "Puddles inside a closed cave still reflect the bright outdoor sky",
+        [
+          "Reflection Probes",
+          "Light Probes",
+          "SSR (Screen-Space Reflections)"
+        ]
+      ]
+    ],
+    "G02": [
+      [
+        "See-through smoke layering slowing frames down",
+        [
+          "Overdraw"
+        ]
+      ],
+      [
+        "Two overlapping floor panels keep flickering against each other",
+        [
+          "Depth Buffer (Z-Buffer)",
+          "Depth Pre-Pass (Z-Prepass)"
+        ]
+      ],
+      [
+        "Thin walls turn totally invisible when viewed from the back side",
+        [
+          "Backface Culling"
+        ]
+      ],
+      [
+        "Placing hundreds of identical trees makes performance crawl",
+        [
+          "Draw Calls",
+          "GPU Instancing",
+          "Level of Detail (LOD)",
+          "Occlusion Culling"
+        ]
+      ],
+      [
+        "Engine is still rendering objects hidden behind solid buildings",
+        [
+          "Occlusion Culling",
+          "Frustum Culling"
+        ]
+      ],
+      [
+        "Adding dozens of dynamic torches makes the framerate tank",
+        [
+          "Deferred Rendering",
+          "Forward+ (Tiled Forward)",
+          "Baked GI"
+        ]
+      ]
+    ],
+    "G03": [
+      [
+        "Stone wall looks like a flat painted picture instead of bumpy rock",
+        [
+          "Normal Map (Tangent-Space & Object-Space)",
+          "Bump Map",
+          "Parallax Occlusion Mapping (POM)"
+        ]
+      ],
+      [
+        "Steep cliff textures look stretched and smeared vertically",
+        [
+          "Triplanar Mapping"
+        ]
+      ],
+      [
+        "Matte leather armor looks shiny like wet plastic",
+        [
+          "Smoothness / Glossiness Map",
+          "Roughness Map"
+        ]
+      ],
+      [
+        "Gold sword looks dull and flat like grey plastic",
+        [
+          "Metallic Map",
+          "Physically Based Rendering (PBR)",
+          "Image-Based Lighting (IBL)"
+        ]
+      ],
+      [
+        "Ground grass texture repeats in an obvious checkerboard grid",
+        [
+          "Texture bombing / anti-tiling",
+          "Detail Map",
+          "Splat Map (Terrain Blending)"
+        ]
+      ],
+      [
+        "Pixel art sprites look blurry and smeared when scaled up",
+        [
+          "Nearest-Neighbor (Point) Filtering",
+          "Pixel Art (Sub-pixel animation, Pixel-perfect scaling)"
+        ]
+      ]
+    ],
+    "G04": [
+      [
+        "Bright lights have a huge fuzzy glow",
+        [
+          "Bloom"
+        ]
+      ],
+      [
+        "Stepping out of a dark tunnel into daylight blinds the screen for a second",
+        [
+          "Auto-Exposure (Eye Adaptation)",
+          "Exposure",
+          "Tone Mapping (ACES, Filmic, Reinhard, AgX)"
+        ]
+      ],
+      [
+        "Rainbow red and blue color fringing appears around screen edges",
+        [
+          "Chromatic Aberration"
+        ]
+      ],
+      [
+        "The corners of the screen are way too dark like looking through a tunnel",
+        [
+          "Vignette"
+        ]
+      ],
+      [
+        "Sunset sky gradient shows ugly stepped color rings instead of blending smoothly",
+        [
+          "Dithering",
+          "Posterization",
+          "HDR (High Dynamic Range)"
+        ]
+      ],
+      [
+        "Fast camera turns smear the whole screen into a blurry mess",
+        [
+          "Motion Blur (Per-Object & Camera)",
+          "TAA (Temporal Anti-Aliasing)"
+        ]
+      ]
+    ],
+    "G05": [
+      [
+        "Character feet skate across the floor while walking",
+        [
+          "Foot IK",
+          "Root Motion vs. In-Place Animation",
+          "Inverse Kinematics (IK)"
+        ]
+      ],
+      [
+        "Elbows pinch and collapse like a candy wrapper when the arm bends",
+        [
+          "Skinning / Weight Painting",
+          "Edge Loops",
+          "Corrective Blendshapes (PSD / RBF)"
+        ]
+      ],
+      [
+        "Cape keeps poking right through the character's legs while running",
+        [
+          "Secondary Motion (Cloth, Hair, Jiggle/Spring Bones)",
+          "Skinning / Weight Painting"
+        ]
+      ],
+      [
+        "Animations snap abruptly from running to standing with zero blend",
+        [
+          "Blend Tree / Blend Space",
+          "Inertialization Blend Transitions"
+        ]
+      ],
+      [
+        "Curved cylinders look faceted and flat-shaded instead of smooth",
+        [
+          "Hard vs. Soft Edges",
+          "Vertex Normals"
+        ]
+      ],
+      [
+        "Character is frozen stuck in a T-pose",
+        [
+          "Armature / Rig",
+          "Blend Tree / Blend Space"
+        ]
+      ]
+    ],
+    "G06": [
+      [
+        "Melee swings feel totally weightless with zero impact or punch",
+        [
+          "Juice",
+          "Hitstop / Impact Freeze",
+          "Screen Shake / Trauma-Based Camera Shake"
+        ]
+      ],
+      [
+        "Pressing jump a split second after running off a ledge does nothing",
+        [
+          "Coyote Time"
+        ]
+      ],
+      [
+        "Pressing jump right before touching the floor gets eaten and ignored",
+        [
+          "Jump Buffering",
+          "Input Buffering"
+        ]
+      ],
+      [
+        "Tapping jump lightly still jumps full height instead of a short hop",
+        [
+          "Variable Jump Height",
+          "Apex Gravity Modifier / Hang Time"
+        ]
+      ],
+      [
+        "I'm locked in my attack animation and can't dodge when enemies swing",
+        [
+          "Animation Canceling",
+          "Input Buffering"
+        ]
+      ],
+      [
+        "Camera clips inside walls in tight hallways",
+        [
+          "Camera Collision / Spring Arm",
+          "Camera Damping / Smooth Follow"
+        ]
+      ]
+    ],
+    "G07": [
+      [
+        "Bullets pass straight through thin walls sometimes",
+        [
+          "Swept Collision / Continuous Collision Detection (CCD)",
+          "Tunneling"
+        ]
+      ],
+      [
+        "Stacked wooden crates keep shaking and flying apart",
+        [
+          "Rigid Body",
+          "Fixed-Timestep Update (Physics Tick)",
+          "Collision Layers & Masks"
+        ]
+      ],
+      [
+        "Thrown balls bounce endlessly and never settle down",
+        [
+          "Restitution (Bounciness)",
+          "Rigid Body"
+        ]
+      ],
+      [
+        "Invisible walls keep blocking movement around rocks",
+        [
+          "Convex Hull",
+          "Collision Layers & Masks"
+        ]
+      ],
+      [
+        "Dead enemies stretch like spaghetti and explode across the room",
+        [
+          "Ragdoll Physics",
+          "Constraints & Joints (Hinge, Spring, Fixed, Ball-and-Socket)"
+        ]
+      ],
+      [
+        "Wooden barrels sink straight to the ocean bottom instead of floating",
+        [
+          "Buoyancy",
+          "Rigid Body"
+        ]
+      ]
+    ],
+    "G08": [
+      [
+        "All enemies rush and swing at me at the exact same moment",
+        [
+          "Token / Slot System (Attack Tokens so enemies don't attack simultaneously)"
+        ]
+      ],
+      [
+        "Guards keep getting stuck in narrow doorways",
+        [
+          "NavMesh (Navigation Mesh)",
+          "Local Avoidance (RVO / ORCA)",
+          "A* (A-Star) Pathfinding"
+        ]
+      ],
+      [
+        "Enemies spot and shoot me straight through solid walls",
+        [
+          "Line of Sight (LoS)",
+          "Vision Cone"
+        ]
+      ],
+      [
+        "Enemies clump together in a single file instead of spreading out",
+        [
+          "Flocking (Boids: Separation, Alignment, Cohesion)",
+          "Local Avoidance (RVO / ORCA)"
+        ]
+      ],
+      [
+        "NPCs just stand around acting totally dumb and predictable",
+        [
+          "Behavior Trees (BT)",
+          "Utility AI",
+          "Vision Cone"
+        ]
+      ],
+      [
+        "Enemies can't jump gaps or climb ladders to chase the player",
+        [
+          "Off-Mesh Links (Jump/Climb links)",
+          "NavMesh (Navigation Mesh)"
+        ]
+      ]
+    ],
+    "G09": [
+      [
+        "Memory keeps going up the longer I play until it crashes",
+        [
+          "Memory Leaks",
+          "Flame Graph / Profiler",
+          "Object Pooling"
+        ]
+      ],
+      [
+        "Game freezes every few seconds when spawning lots of bullets",
+        [
+          "Object Pooling",
+          "Garbage Collection (GC) Spikes",
+          "Frame Pacing"
+        ]
+      ],
+      [
+        "Screen splits horizontally with a tear line when turning fast",
+        [
+          "V-Sync",
+          "G-Sync / FreeSync",
+          "Frame Pacing"
+        ]
+      ],
+      [
+        "Walking into a new zone freezes everything for two seconds while loading",
+        [
+          "Level Streaming",
+          "Async / Threaded Asset Loading"
+        ]
+      ],
+      [
+        "FPS counter says 120 but motion still feels choppy and uneven",
+        [
+          "Frame Pacing",
+          "Micro-stutter",
+          "Percentile frame times (p99 / 1 % lows)"
+        ]
+      ],
+      [
+        "Character runs twice as fast on 144Hz monitors compared to 60Hz",
+        [
+          "Fixed-Timestep Update (Physics Tick)",
+          "Delta Time (dt)"
+        ]
+      ]
+    ],
+    "G10": [
+      [
+        "I shot him clearly but the hit didn't count",
+        [
+          "Lag Compensation (Hitbox Rewind)",
+          "Hitbox vs. Hurtbox",
+          "Server Reconciliation",
+          "Rollback Netcode (GGPO)"
+        ]
+      ],
+      [
+        "My character keeps snapping back to a previous position online",
+        [
+          "Server Reconciliation",
+          "Rubber-banding (network)",
+          "Client-Side Prediction"
+        ]
+      ],
+      [
+        "Me and my friend see completely different positions on our screens",
+        [
+          "Desync",
+          "State Synchronization",
+          "Authoritative Server"
+        ]
+      ],
+      [
+        "Other players keep teleporting around over spotty wifi",
+        [
+          "Snapshot Interpolation",
+          "Jitter buffer",
+          "Client-Side Prediction"
+        ]
+      ],
+      [
+        "Cheaters are modifying their health and flying around multiplayer lobbies",
+        [
+          "Anti-Cheat (Server-side validation, Kernel-level)",
+          "Authoritative Server"
+        ]
+      ],
+      [
+        "Friends can't connect to my hosted lobby behind their router firewall",
+        [
+          "NAT Punchthrough",
+          "Relay Server",
+          "Lobby Service"
+        ]
+      ]
+    ],
+    "G11": [
+      [
+        "Background music drowns out character voices during dialogue",
+        [
+          "Sidechain Compression / Ducking",
+          "Audio Buses / Mixers"
+        ]
+      ],
+      [
+        "Can't tell which direction enemy footsteps are coming from in headphones",
+        [
+          "Spatial / 3D Audio",
+          "Binaural Audio / HRTF",
+          "Audio Occlusion & Obstruction"
+        ]
+      ],
+      [
+        "Gunshots behind solid concrete walls sound just as loud as right next to me",
+        [
+          "Audio Occlusion & Obstruction",
+          "Spatial / 3D Audio"
+        ]
+      ],
+      [
+        "Footsteps sound identical and robotic every single step",
+        [
+          "Pitch & Volume Randomization",
+          "Foley"
+        ]
+      ],
+      [
+        "Too many simultaneous explosions make sound effects cut out completely",
+        [
+          "Voice Limiting / Stealing",
+          "Audio Buses / Mixers"
+        ]
+      ],
+      [
+        "The cave echoes nothing and footsteps sound way too dry",
+        [
+          "Reverb Zones",
+          "Spatial / 3D Audio"
+        ]
+      ]
+    ],
+    "G12": [
+      [
+        "Inventory menus feel super cluttered and confusing to scan",
+        [
+          "Visual Hierarchy",
+          "Affordance & Signifiers"
+        ]
+      ],
+      [
+        "UI buttons stretch and distort weirdly when resized",
+        [
+          "Nine-Slice (9-Slice) Scaling",
+          "Responsive Anchoring"
+        ]
+      ],
+      [
+        "German translated text spills outside the dialog buttons",
+        [
+          "Localization (i18n / l10n)",
+          "Nine-Slice (9-Slice) Scaling"
+        ]
+      ],
+      [
+        "HUD counters get cut off at the edge of my living room TV",
+        [
+          "Safe Area / Overscan",
+          "Responsive Anchoring"
+        ]
+      ],
+      [
+        "Players have millions of gold late game and nothing left to buy",
+        [
+          "Economy Sinks & Faucets",
+          "Endgame Content Exhaustion"
+        ]
+      ],
+      [
+        "New players get lost in the first five minutes and quit",
+        [
+          "Onboarding / FTUE (First-Time User Experience)",
+          "Sightlines",
+          "Affordance & Signifiers"
+        ]
+      ]
+    ],
+    "G13": [
+      [
+        "Crashes in the wild and we have no idea why",
+        [
+          "Crash reporting",
+          "Telemetry / Analytics Pipeline",
+          "Deterministic Input Tape Replay",
+          "Delta Failure Minimization (10s Repro)"
+        ]
+      ],
+      [
+        "AI coding tool claimed it saved the scene but nothing actually changed on disk",
+        [
+          "Post-Write Independent State Verification",
+          "Action Receipt"
+        ]
+      ],
+      [
+        "Generated 3D character mesh has fused fingers and baked sunlight on the skin texture",
+        [
+          "False Surface Bridge / Welding Defect",
+          "Albedo Delighting / Baked-Shadow Removal"
+        ]
+      ],
+      [
+        "Automated tests pass and fail randomly on the exact same commit",
+        [
+          "Dual-Run Nondeterminism Flake Separation",
+          "Regression gates"
+        ]
+      ],
+      [
+        "Players get permanently softlocked when a random dungeon spawns a locked door with no key",
+        [
+          "Softlock & Progression-Stall Detection",
+          "Level Connectivity & Reachability Graph",
+          "Procedural Dead-End & Key-Gating Check"
+        ]
+      ],
+      [
+        "Can we legally ship assets from this AI model commercially on Steam?",
+        [
+          "Full-Chain Transitive Licensing Audit",
+          "Commercial Output Ownership & ToS Rights",
+          "Steam AI Disclosure Compliance (Jan 2026)"
+        ]
+      ]
+    ]
+  },
+  "r9_narrative_prose_zero_displacement": [
+    "Write a cutscene monologue describing the jagged shadows creeping across the ancient throne room",
+    "Draft a journal entry from a survivor whose footsteps echoed through the abandoned subway tunnel",
+    "Write a codex entry on the clockwork automaton whose gears stutter before collapsing",
+    "Write a short myth explaining why the desert sky splits into eerie color bands at twilight",
+    "Write character bio lore about a rogue famous for her trademark double-bladed dagger",
+    "Write dialogue for a nervous apprentice who stutters when speaking to the king"
+  ],
+  "r10_web_and_everyday_map_stage": [
+    "The browser build stutters on the castle map",
+    "In Chrome the canvas goes black when you enter the forest map",
+    "Our React-based web version drops to 20 frames per second on the city map",
+    "The webpage build hitches every few seconds on the swamp stage",
+    "The golf course map draws trees behind the hills even though you can't see them",
+    "The wedding chapel map has light leaking through the pews",
+    "The brush stroke effect on the harbor map looks noisy",
+    "In Firefox our web build drops frames on the desert stage",
+    "When the host disconnects on our browser version everyone freezes on the volcano stage",
+    "The school bus flips wildly on the highway stage when colliding",
+    "Our HTML5 canvas freezes when entering survival mode on the jungle map",
+    "In Safari the webpage version lags on the airport terminal map",
+    "The coffee shop map has harsh jagged shadows in our browser build",
+    "The grocery store stage hitches whenever you open the pause menu",
+    "The bakery map in our React web version clips text near the screen edge",
+    "The dentist clinic map drops to 15 frames per second in Chrome",
+    "When the match host leaves in co-op mode the canvas hangs in Firefox",
+    "The library stage in our browser build has muffled footsteps behind brick walls",
+    "The kitchen map draws props behind the counter even when hidden",
+    "The hospital stage in our web version has flat cardboard trees in the courtyard"
+  ],
+  "r10_nongame_clean_30": [
+    "My Chrome browser freezes when I open 50 news tabs",
+    "Our marketing website landing page loads slowly in Firefox",
+    "Build a React admin dashboard with a Stripe billing form",
+    "The e-commerce webpage checkout crashes in Safari",
+    "My phone browser tab memory usage keeps climbing all day",
+    "The translated German text overflows the button in our React dashboard",
+    "People with color blindness struggle to read the London Underground map",
+    "I couldn't read the city map on my vacation in Paris",
+    "The actor gave him a cold glare on stage",
+    "The concert band on the main stage had loud speaker feedback",
+    "My golf course membership fees went up this summer",
+    "The wedding chapel flowers looked lovely in the photos",
+    "My grandfather had a stroke last winter and goes to physical therapy",
+    "We took the school bus to the museum",
+    "My dog chases squirrels in the backyard",
+    "The painter applied a thick brush stroke on the oil canvas",
+    "The restaurant host seated us near the kitchen",
+    "Put my phone in airplane mode before the flight",
+    "My washing machine got stuck in rinse mode",
+    "My website builder checkout form is slow",
+    "The street level noise in my apartment keeps me awake",
+    "My SIM card stopped working in my old phone",
+    "Federal HUD housing voucher application deadline",
+    "Pick up AA batteries and paper towels on the way home",
+    "Write a SQL query for my bakery inventory table",
+    "Fix my checkout flow on the e-commerce website",
+    "The hospital hallway shadows look jagged under the fluorescent lights",
+    "The bakery display case has bright lights with a fuzzy glow",
+    "The tennis court lights cast harsh jagged shadows across the net",
+    "Our kitchen cabinet door clips the edge of the fridge when you swing it open"
+  ],
+  "r10_story_desc_and_bare_prose": [
+    "Write an item description for a blade that glows when enemies are near",
+    "Her voice echoed across the canyon, and the echo answered with a different name.",
+    "Their footsteps grew muffled behind the thick oak door as the storm raged.",
+    "His footsteps echoed endlessly through the empty stone cathedral.",
+    "Write a weapon description for a cursed spear that drains stamina",
+    "Write a quest description for escorting a merchant through the marsh",
+    "Draft an ability description for an ice shield that freezes attackers",
+    "Write flavor copy for a legendary cloak woven from moonlight",
+    "Compose a bestiary entry for a giant cave beetle that hides in shadows",
+    "Write a spell description for a blinding flash of light",
+    "Author an artifact description for a compass that points toward lost souls",
+    "The lone traveler's voice echoed across the canyon as twilight fell.",
+    "Footsteps faded down the misty corridor while rain drummed on the shutters.",
+    "She whispered softly while distant thunder rolled across the dark valley.",
+    "He gripped the rusted blade and gazed across the crumbling archway.",
+    "Her cloak drifted gently behind her as lanternlight shimmered on the wet cobbles.",
+    "Write a faction blurb for smugglers hiding beneath the harbor docks",
+    "Draft a loading screen tip lore line about the sunken cathedral bells"
+  ],
+  "r10_blind_78_plain_english": {
+    "G01": [
+      [
+        "Sunlight seeps right through the solid stone roof into the crypt",
+        [
+          "Lightmaps",
+          "Baked GI",
+          "Shadow Bias"
+        ]
+      ],
+      [
+        "Rooms with bright red drapes never pick up any warm bounced color on the ceiling",
+        [
+          "Global Illumination (GI)",
+          "Dynamic GI",
+          "Bounce Light"
+        ]
+      ],
+      [
+        "Shadows suddenly vanish once you walk thirty yards down the road",
+        [
+          "Cascaded Shadow Maps (CSM)",
+          "Shadow Mapping"
+        ]
+      ],
+      [
+        "Every shadow cast by the midday sun has ugly jagged stairs along the edge",
+        [
+          "Shadow Mapping",
+          "Cascaded Shadow Maps (CSM)",
+          "Percentage-Closer Filtering (PCF)"
+        ]
+      ],
+      [
+        "Floating crates look detached from the ground because there is no shadow right beneath them",
+        [
+          "Contact Shadows",
+          "Shadow Bias",
+          "Peter-Panning"
+        ]
+      ],
+      [
+        "Dynamic lanterns moving across the hall do not light up nearby walls at all",
+        [
+          "Light Probes",
+          "Baked GI",
+          "Dynamic GI",
+          "Lightmaps"
+        ]
+      ]
+    ],
+    "G02": [
+      [
+        "Hundreds of identical pillars drawn separately drag the GPU down",
+        [
+          "Draw Calls",
+          "Static Batching",
+          "GPU Instancing"
+        ]
+      ],
+      [
+        "Props behind closed concrete walls are still rendered every single frame",
+        [
+          "Occlusion Culling",
+          "Frustum Culling"
+        ]
+      ],
+      [
+        "Piles of translucent fog puffs stacked together cause massive frame drops",
+        [
+          "Overdraw",
+          "Transparency Sorting"
+        ]
+      ],
+      [
+        "Fifty dynamic point lights in one plaza destroy mobile GPU performance",
+        [
+          "Deferred Rendering",
+          "Forward+ (Tiled Forward)",
+          "Clustered Shading"
+        ]
+      ],
+      [
+        "Detailed statues pop in abruptly from nowhere fifty feet away",
+        [
+          "Level of Detail (LOD)",
+          "Frustum Culling"
+        ]
+      ],
+      [
+        "Drawing too many separate meshes every frame bottlenecks the graphics card",
+        [
+          "Draw Calls",
+          "Static Batching",
+          "GPU Instancing"
+        ]
+      ]
+    ],
+    "G03": [
+      [
+        "Painted cobblestone streets look flat as paper instead of having depth and bumps",
+        [
+          "Normal Map (Tangent-Space & Object-Space)",
+          "Bump Map",
+          "Parallax Occlusion Mapping (POM)"
+        ]
+      ],
+      [
+        "The meadow grass repeats in a noticeable tiled checkerboard pattern from the sky",
+        [
+          "Texture bombing / anti-tiling",
+          "Detail Map",
+          "Splat Map (Terrain Blending)"
+        ]
+      ],
+      [
+        "Rock textures stretch and smear vertically down steep canyon faces",
+        [
+          "Triplanar Mapping",
+          "UV Unwrapping"
+        ]
+      ],
+      [
+        "Steel shields look like dull gray plastic instead of real metal",
+        [
+          "Metallic Map",
+          "Physically Based Rendering (PBR)"
+        ]
+      ],
+      [
+        "Waxy character faces do not let warm light glow softly through the ears",
+        [
+          "Subsurface Scattering (SSS)",
+          "Subsurface Map"
+        ]
+      ],
+      [
+        "Water and glass rims never catch grazing sheen at shallow viewing angles",
+        [
+          "Fresnel Effect",
+          "Physically Based Rendering (PBR)",
+          "Rim Lighting"
+        ]
+      ]
+    ],
+    "G04": [
+      [
+        "Glowing neon signs bleed way too much halo over the whole night street",
+        [
+          "Bloom",
+          "Emissive Lighting",
+          "HDR (High Dynamic Range)"
+        ]
+      ],
+      [
+        "The outer border of the screen gets way too dark when hurt",
+        [
+          "Vignette"
+        ]
+      ],
+      [
+        "Stepping out of a dark cavern blinds the whole view for two seconds",
+        [
+          "Auto-Exposure (Eye Adaptation)",
+          "Exposure",
+          "Tone Mapping (ACES, Filmic, Reinhard, AgX)"
+        ]
+      ],
+      [
+        "Thin railings and wires sparkle and crawl as soon as you turn the camera",
+        [
+          "Anti-Aliasing (AA)",
+          "TAA (Temporal Anti-Aliasing)",
+          "Specular aliasing"
+        ]
+      ],
+      [
+        "Moving enemies leave smeared blurry afterimages trailing behind them",
+        [
+          "TAA (Temporal Anti-Aliasing)",
+          "Ghosting",
+          "Motion Blur (Per-Object & Camera)"
+        ]
+      ],
+      [
+        "The sunset sky shows stepped color rings instead of a smooth blend",
+        [
+          "Dithering",
+          "Posterization",
+          "HDR (High Dynamic Range)"
+        ]
+      ]
+    ],
+    "G05": [
+      [
+        "Elbows collapse like a pinched soda straw when raising a sword",
+        [
+          "Skinning / Weight Painting",
+          "Edge Loops",
+          "Corrective Blendshapes (PSD / RBF)"
+        ]
+      ],
+      [
+        "Faraway pine trees look like flat cardboard cutouts",
+        [
+          "Impostors / Billboards",
+          "Level of Detail (LOD)"
+        ]
+      ],
+      [
+        "The wizard's cape clips straight through his legs while sprinting",
+        [
+          "Secondary Motion (Cloth, Hair, Jiggle/Spring Bones)",
+          "Skinning / Weight Painting"
+        ]
+      ],
+      [
+        "Characters snap instantly from walking to idle with zero blend",
+        [
+          "Blend Tree / Blend Space",
+          "Inertialization Blend Transitions"
+        ]
+      ],
+      [
+        "Feet keep sliding on the floor like ice skates during turns",
+        [
+          "Foot IK",
+          "Inverse Kinematics (IK)",
+          "Root Motion vs. In-Place Animation"
+        ]
+      ],
+      [
+        "Character lips do not sync with spoken lines during cutscenes",
+        [
+          "Blend Shapes / Morph Targets",
+          "Viseme & Lip-Sync Timing (BT.1359-1)"
+        ]
+      ]
+    ],
+    "G06": [
+      [
+        "Pressing jump right after running off a ledge fails to trigger a jump",
+        [
+          "Coyote Time",
+          "Ledge Forgiveness"
+        ]
+      ],
+      [
+        "Tapping jump a tiny moment before landing gets completely ignored",
+        [
+          "Jump Buffering",
+          "Input Buffering"
+        ]
+      ],
+      [
+        "Landing a heavy axe blow feels weightless with no freeze or camera shake",
+        [
+          "Hitstop / Impact Freeze",
+          "Screen Shake / Trauma-Based Camera Shake",
+          "Juice"
+        ]
+      ],
+      [
+        "The third-person camera pokes straight through walls in tight corridors",
+        [
+          "Camera Collision / Spring Arm",
+          "Backface Culling"
+        ]
+      ],
+      [
+        "Jumping feels weirdly floaty like walking on the moon",
+        [
+          "Apex Gravity Modifier / Hang Time",
+          "Variable Jump Height",
+          "Fast fall"
+        ]
+      ],
+      [
+        "Starting and stopping movement feels overly stiff instead of ramping smoothly",
+        [
+          "Acceleration / Deceleration Curves",
+          "Turn-Around Friction"
+        ]
+      ]
+    ],
+    "G07": [
+      [
+        "High-speed crossbow bolts fly right through enemies without hitting them",
+        [
+          "Swept Collision / Continuous Collision Detection (CCD)",
+          "Tunneling"
+        ]
+      ],
+      [
+        "Piled wooden barrels start shaking and violently explode across the room",
+        [
+          "Rigid Body",
+          "Fixed-Timestep Update (Physics Tick)",
+          "Collision Layers & Masks"
+        ]
+      ],
+      [
+        "Character run speed and jump height change depending on your FPS",
+        [
+          "Fixed-Timestep Update (Physics Tick)",
+          "Delta Time (dt)",
+          "Accumulator Pattern"
+        ]
+      ],
+      [
+        "A rubber ball bounces endlessly without ever slowing down",
+        [
+          "Restitution (Bounciness)",
+          "Collision Layers & Masks",
+          "Rigid Body"
+        ]
+      ],
+      [
+        "Heavy iron chests float on top of the lake instead of sinking",
+        [
+          "Buoyancy",
+          "Rigid Body"
+        ]
+      ],
+      [
+        "Teammates block friendly arrows instead of projectiles passing through allies",
+        [
+          "Collision Layers & Masks",
+          "Rigid Body"
+        ]
+      ]
+    ],
+    "G08": [
+      [
+        "A flock of bats flies in stiff parallel lines instead of steering naturally together",
+        [
+          "Flocking (Boids: Separation, Alignment, Cohesion)",
+          "Steering Behaviors (Seek, Flee, Arrive, Wander, Pursue, Evade)"
+        ]
+      ],
+      [
+        "Townspeople keep bumping into each other in narrow alleys instead of stepping around",
+        [
+          "Local Avoidance (RVO / ORCA)",
+          "Obstacle Avoidance",
+          "NavMesh (Navigation Mesh)"
+        ]
+      ],
+      [
+        "Stealth guards immediately spot me across the courtyard instead of growing suspicious first",
+        [
+          "Suspicion / Alertness Meter",
+          "Line of Sight (LoS)",
+          "Vision Cone"
+        ]
+      ],
+      [
+        "Enemies completely ignore loud gunshots fired right behind their backs",
+        [
+          "Hearing Radius / Spatial Noise Emitter",
+          "Suspicion / Alertness Meter"
+        ]
+      ],
+      [
+        "Ranged soldiers stand out in the open instead of ducking behind crates for cover",
+        [
+          "Tactical Cover Evaluation",
+          "Utility AI",
+          "Behavior Trees (BT)"
+        ]
+      ],
+      [
+        "All five goblins swing at the exact same instant instead of taking turns",
+        [
+          "Token / Slot System (Attack Tokens so enemies don't attack simultaneously)"
+        ]
+      ]
+    ],
+    "G09": [
+      [
+        "Entering a new zone takes ninety seconds and freezes the entire screen",
+        [
+          "Async / Threaded Asset Loading",
+          "Level Streaming"
+        ]
+      ],
+      [
+        "Memory usage climbs nonstop every hour until the game crashes out of RAM",
+        [
+          "Memory Leaks",
+          "Object Pooling"
+        ]
+      ],
+      [
+        "Everything runs on one CPU thread while seven other cores sit completely idle",
+        [
+          "Multithreading / Job System",
+          "CPU-Bound vs. GPU-Bound"
+        ]
+      ],
+      [
+        "Creating and destroying hundreds of sparks every second causes periodic hitches",
+        [
+          "Object Pooling",
+          "Garbage Collection (GC) Spikes"
+        ]
+      ],
+      [
+        "Spinning the camera tears the image horizontally across the monitor",
+        [
+          "V-Sync",
+          "G-Sync / FreeSync",
+          "Frame Pacing"
+        ]
+      ],
+      [
+        "Walking ten kilometers from the origin makes meshes wobble and shake wildly",
+        [
+          "Large-world coordinates / origin rebasing",
+          "Floating-point determinism"
+        ]
+      ]
+    ],
+    "G10": [
+      [
+        "Other players warp and teleport around online whenever ping spikes",
+        [
+          "Client-Side Prediction",
+          "Server Reconciliation",
+          "Snapshot Interpolation",
+          "Entity interpolation"
+        ]
+      ],
+      [
+        "I clearly landed the shot on my screen but the server ignored the hit",
+        [
+          "Lag Compensation (Hitbox Rewind)",
+          "Hitbox vs. Hurtbox",
+          "Server Reconciliation"
+        ]
+      ],
+      [
+        "Players keep getting pulled backward to where they stood two seconds ago online",
+        [
+          "Server Reconciliation",
+          "Rubber-banding (network)",
+          "Client-Side Prediction"
+        ]
+      ],
+      [
+        "Hackers are granting themselves infinite currency and running at triple speed",
+        [
+          "Anti-Cheat (Server-side validation, Kernel-level)",
+          "Authoritative Server"
+        ]
+      ],
+      [
+        "Players lose inventory items whenever crossing between server zones",
+        [
+          "Cross-Zone / Shard Handoff",
+          "Write-Ahead Log (WAL) Durability"
+        ]
+      ],
+      [
+        "Direct peer connections between friends fail behind home routers and firewalls",
+        [
+          "Peer-to-Peer (P2P)",
+          "Listen Server",
+          "Dedicated Server",
+          "WebRTC"
+        ]
+      ]
+    ],
+    "G11": [
+      [
+        "Distant cannon blasts sound just as loud as ones ten feet away",
+        [
+          "Distance Attenuation",
+          "Spatial / 3D Audio"
+        ]
+      ],
+      [
+        "It is impossible to hear character dialogue over the roaring boss music",
+        [
+          "Sidechain Compression / Ducking",
+          "Audio Buses / Mixers"
+        ]
+      ],
+      [
+        "Walking into a huge cavern sounds completely dry with no echo at all",
+        [
+          "Reverb Zones",
+          "Spatial / 3D Audio"
+        ]
+      ],
+      [
+        "Gunfire behind thick stone walls sounds just as sharp and crisp as outside",
+        [
+          "Audio Occlusion & Obstruction",
+          "Low-Pass / High-Pass Filter (e.g., underwater or muffled stress audio)"
+        ]
+      ],
+      [
+        "Battle music stops dead instead of fading smoothly when combat finishes",
+        [
+          "Adaptive / Dynamic Music",
+          "Vertical Remixing (Stems)"
+        ]
+      ],
+      [
+        "Repeating footsteps play the exact same audio sample like a machine gun",
+        [
+          "Pitch & Volume Randomization",
+          "Foley"
+        ]
+      ]
+    ],
+    "G12": [
+      [
+        "The phone notch clips off the top health icons and ammo counter",
+        [
+          "Safe Area / Overscan",
+          "Responsive Anchoring"
+        ]
+      ],
+      [
+        "We keep adding new mechanics every month and our milestone keeps slipping",
+        [
+          "Scope Creep",
+          "Premature Scope Creep / Missing Design Razor",
+          "Vertical Slice"
+        ]
+      ],
+      [
+        "German dialogue text spills right outside the menu buttons",
+        [
+          "Localization (i18n / l10n)",
+          "Nine-Slice (9-Slice) Scaling",
+          "Responsive Anchoring"
+        ]
+      ],
+      [
+        "Too many overlapping icons and gauges clutter the combat screen",
+        [
+          "HUD (Heads-Up Display)",
+          "Visual Hierarchy"
+        ]
+      ],
+      [
+        "Colorblind players cannot tell red enemy markers from green ally icons",
+        [
+          "Accessibility (Colorblind modes, Subtitles, Remapping, Screen Reader)"
+        ]
+      ],
+      [
+        "Players sit on millions of gold with nothing left to spend it on late game",
+        [
+          "Economy Sinks & Faucets",
+          "Endgame Content Exhaustion"
+        ]
+      ]
+    ],
+    "G13": [
+      [
+        "Our Git repo ballooned to 120 GB because giant 3D art binaries are checked in directly",
+        [
+          "CI Runner & Artifact Retention Economics",
+          "Recovery Checkpoint (VCS/Transaction)",
+          "Asset compression (texture, mesh)"
+        ]
+      ],
+      [
+        "Every minor hotfix forces players to redownload a massive 25 GB update patch",
+        [
+          "Asset compression (texture, mesh)",
+          "KTX2 BasisU Compression Split",
+          "LiveOps Rollback & Patch-Regression Cascade",
+          "Delta Compression"
+        ]
+      ],
+      [
+        "Players crash in production and we have no crash dumps or repro tapes to triage",
+        [
+          "Crash reporting",
+          "Telemetry / Analytics Pipeline",
+          "Deterministic Input Tape Replay",
+          "Delta Failure Minimization (10s Repro)"
+        ]
+      ],
+      [
+        "CI pipelines take three hours because shaders and assets rebuild from scratch",
+        [
+          "CI Runner & Artifact Retention Economics",
+          "Render & Bake Wall-Clock Budgeting",
+          "Shader precompilation / pipeline cache"
+        ]
+      ],
+      [
+        "The coding agent claimed the level saved fine when nothing actually changed on disk",
+        [
+          "Post-Write Independent State Verification",
+          "Action-History-Overrides-Vision Detection",
+          "Build-Revision Memory Invalidation"
+        ]
+      ],
+      [
+        "We have no telemetry funnel tracking which onboarding step causes players to quit",
+        [
+          "Onboarding & UI Friction Collapse",
+          "Telemetry / Analytics Pipeline",
+          "Onboarding / FTUE (First-Time User Experience)"
+        ]
+      ]
+    ]
+  },
+  "r11_adversarial_d1_game": [
+    "The dentist chair prop has inverted normals in the clinic scene",
+    "The school bus race track has rubber-banding opponents",
+    "In Firefox the audio glitches when the browser tab loses focus",
+    "My grandmother character model has broken shoulder skinning weights",
+    "The knight's elbow pinches flat like a bent garden hose when swinging",
+    "The Safari build stutters on the desert stage",
+    "In Edge the canvas flickers when entering the castle map",
+    "Our Vue web version drops to 20 frames per second on the jungle map",
+    "The Svelte web build freezes whenever the host disconnects",
+    "The Vite dev build stalls on the harbor stage",
+    "The WebAssembly build hitches every few seconds on the swamp stage",
+    "In Chromium the 2D canvas blurs pixel art in fullscreen mode",
+    "In Firefox the audio stays muted when the browser tab loses focus"
+  ],
+  "r11_adversarial_d1_nongame": [
+    "Our React webpage drops to 20 frames per second when scrolling a huge table",
+    "In Chrome the HTML canvas signature pad won't save my receipt",
+    "My React app canvas chart looks blurry on a retina laptop",
+    "The golf course map on the club website is outdated",
+    "The school bus route map changed for fall semester",
+    "The museum floor map has a typo near the cafe",
+    "My React website menu overlaps the logo in Safari",
+    "My Angular webpage form validation breaks in Firefox",
+    "Build a responsive pricing table on our Next.js website",
+    "In Chrome the browser freezes when opening 50 tabs of Google Docs"
+  ],
+  "r11_adversarial_d3_prose": [
+    "Her voice echoes across the canyon, and the shadows stretch across the stone.",
+    "The torch flickers in the damp corridor while distant footsteps fade behind the iron door.",
+    "Sunlight poured through the cathedral glass while dust motes drifted slowly downward.",
+    "A soft glow spills from the altar as shadows lengthen across the marble floor.",
+    "Distant thunder rolls across the valley while rain drums against the stained glass.",
+    "Moonlight bleeds through the shattered dome, painting the flagstones silver.",
+    "Invent a flavor blurb for a shield that echoes with thunder",
+    "Give me lore lines for a haunted swamp where fog swallows every torch",
+    "Come up with flavor text for a helmet that blurs enemy vision"
+  ],
+  "r11_unseen_39_generalization": {
+    "G01": [
+      [
+        "Sunlight seeps right under the solid bunker walls where no light should enter",
+        [
+          "Lightmaps",
+          "Baked GI"
+        ]
+      ],
+      [
+        "Dark shadow stripes ripple across the smooth plaster wall",
+        [
+          "Shadow Acne",
+          "Shadow Bias"
+        ]
+      ],
+      [
+        "Point lights in the hallway should bounce soft orange light onto the ceiling",
+        [
+          "Global Illumination (GI)",
+          "Dynamic GI",
+          "Bounce Light"
+        ]
+      ]
+    ],
+    "G02": [
+      [
+        "Even when the castle gates are closed, the GPU still draws all the soldiers hidden behind them",
+        [
+          "Occlusion Culling",
+          "Frustum Culling"
+        ]
+      ],
+      [
+        "Overlapping decals on the floor flicker back and forth as the camera moves",
+        [
+          "Depth Buffer (Z-Buffer)",
+          "Depth Pre-Pass (Z-Prepass)"
+        ]
+      ],
+      [
+        "Drawing 5000 identical pine trees separately kills our frame rate",
+        [
+          "GPU Instancing",
+          "Draw Calls",
+          "Static Batching"
+        ]
+      ]
+    ],
+    "G03": [
+      [
+        "The brick wall looks totally smooth like painted cardboard with zero surface depth",
+        [
+          "Normal Map (Tangent-Space & Object-Space)",
+          "Bump Map"
+        ]
+      ],
+      [
+        "Painted wood crates look super glossy like wet plastic instead of matte timber",
+        [
+          "Roughness Map",
+          "Smoothness / Glossiness Map",
+          "Physically Based Rendering (PBR)"
+        ]
+      ],
+      [
+        "Ground grass textures turn muddy and smudged at steep viewing angles",
+        [
+          "Anisotropic Filtering",
+          "Mipmapping"
+        ]
+      ]
+    ],
+    "G04": [
+      [
+        "Bright laser beams need a soft glowing halo around them",
+        [
+          "Bloom",
+          "Emissive Lighting",
+          "HDR (High Dynamic Range)"
+        ]
+      ],
+      [
+        "Thin wire fences shimmer and crawl with jagged edges whenever I move the camera",
+        [
+          "Anti-Aliasing (AA)",
+          "TAA (Temporal Anti-Aliasing)",
+          "Specular aliasing"
+        ]
+      ],
+      [
+        "Edges of the screen darken slightly like looking through a tunnel during low health",
+        [
+          "Vignette"
+        ]
+      ]
+    ],
+    "G05": [
+      [
+        "Distant rock pillars abruptly pop into high detail right in front of the player",
+        [
+          "Level of Detail (LOD)",
+          "Frustum Culling"
+        ]
+      ],
+      [
+        "Our hero's knees crumple flat when crouching during the animation",
+        [
+          "Skinning / Weight Painting",
+          "Edge Loops"
+        ]
+      ],
+      [
+        "Feet float above the sloped ramp instead of planting on uneven ground",
+        [
+          "Foot IK",
+          "Inverse Kinematics (IK)"
+        ]
+      ]
+    ],
+    "G06": [
+      [
+        "Pressing jump a fraction of a second after stepping off a ledge fails completely",
+        [
+          "Coyote Time"
+        ]
+      ],
+      [
+        "Melee strikes feel weightless because there is no tiny freeze pause on impact",
+        [
+          "Hitstop / Impact Freeze"
+        ]
+      ],
+      [
+        "The third-person camera pokes straight through narrow hallway walls",
+        [
+          "Camera Collision / Spring Arm"
+        ]
+      ]
+    ],
+    "G07": [
+      [
+        "Fast sniper bullets skip right through thin doors without hitting anything",
+        [
+          "Swept Collision / Continuous Collision Detection (CCD)",
+          "Tunneling"
+        ]
+      ],
+      [
+        "Stacking physics barrels on top of each other makes them jitter and explode apart",
+        [
+          "Rigid Body",
+          "Fixed-Timestep Update (Physics Tick)"
+        ]
+      ],
+      [
+        "At 120 FPS the character jumps higher and falls faster than at 60 FPS",
+        [
+          "Fixed-Timestep Update (Physics Tick)",
+          "Delta Time (dt)"
+        ]
+      ]
+    ],
+    "G08": [
+      [
+        "A school of fish moves in stiff lines instead of flocking around obstacles",
+        [
+          "Flocking (Boids: Separation, Alignment, Cohesion)",
+          "Steering Behaviors (Seek, Flee, Arrive, Wander, Pursue, Evade)"
+        ]
+      ],
+      [
+        "Enemies refuse to duck behind sandbags and just stand in the open firing",
+        [
+          "Tactical Cover Evaluation",
+          "Utility AI"
+        ]
+      ],
+      [
+        "Five bandits crowd around and attack on the exact same frame instead of taking turns",
+        [
+          "Token / Slot System (Attack Tokens so enemies don't attack simultaneously)"
+        ]
+      ]
+    ],
+    "G09": [
+      [
+        "Crossing into the forest freezes gameplay for three seconds while textures load off disk",
+        [
+          "Async / Threaded Asset Loading",
+          "Level Streaming"
+        ]
+      ],
+      [
+        "Creating and destroying hundreds of particles every second causes periodic GC hitches",
+        [
+          "Object Pooling",
+          "Garbage Collection (GC) Spikes"
+        ]
+      ],
+      [
+        "One CPU core hits 100 percent while the other cores sit empty",
+        [
+          "Multithreading / Job System",
+          "CPU-Bound vs. GPU-Bound"
+        ]
+      ]
+    ],
+    "G10": [
+      [
+        "My fighter keeps snapping backward a few steps whenever my Wi-Fi spikes",
+        [
+          "Server Reconciliation",
+          "Rubber-banding (network)"
+        ]
+      ],
+      [
+        "Shot an enemy on my screen but the server said they already ducked behind cover",
+        [
+          "Lag Compensation (Hitbox Rewind)",
+          "Hitbox vs. Hurtbox"
+        ]
+      ],
+      [
+        "Two friends behind home Wi-Fi routers can't connect in peer-to-peer multiplayer",
+        [
+          "Peer-to-Peer (P2P)",
+          "NAT Punchthrough"
+        ]
+      ]
+    ],
+    "G11": [
+      [
+        "Gunfire from half a mile away sounds just as loud as shots next to me",
+        [
+          "Distance Attenuation",
+          "Spatial / 3D Audio"
+        ]
+      ],
+      [
+        "Loud battle music covers up character dialogue lines whenever someone talks",
+        [
+          "Sidechain Compression / Ducking",
+          "Audio Buses / Mixers"
+        ]
+      ],
+      [
+        "Footsteps inside the huge stone hall sound flat and dry with no echo",
+        [
+          "Reverb Zones",
+          "Spatial / 3D Audio"
+        ]
+      ]
+    ],
+    "G12": [
+      [
+        "HUD buttons get cut off behind the phone screen notch on iOS",
+        [
+          "Safe Area / Overscan",
+          "Responsive Anchoring"
+        ]
+      ],
+      [
+        "German button labels spill outside the frame edges during localization",
+        [
+          "Localization (i18n / l10n)",
+          "Nine-Slice (9-Slice) Scaling"
+        ]
+      ],
+      [
+        "Players hoard tons of coins late game with nothing useful left to buy",
+        [
+          "Economy Sinks & Faucets",
+          "Endgame Content Exhaustion"
+        ]
+      ]
+    ],
+    "G13": [
+      [
+        "Checking giant raw texture binaries into Git bloated our repository to 80 GB",
+        [
+          "CI Runner & Artifact Retention Economics",
+          "Recovery Checkpoint (VCS/Transaction)"
+        ]
+      ],
+      [
+        "Our overnight bot soak test found a room where the player gets permanently stuck with no exit",
+        [
+          "Softlock & Progression-Stall Detection",
+          "Endurance Soak Memory/Handle Leak Slope"
+        ]
+      ],
+      [
+        "We need to audit third-party libraries and AI model weights for commercial shipping rights",
+        [
+          "Full-Chain Transitive Licensing Audit",
+          "Commercial Output Ownership & ToS Rights"
+        ]
+      ]
+    ]
+  },
+  "r12_d1_browser_and_everyday_game": [
+    "Chrome users say our falling-blocks puzzle rotates pieces the wrong way",
+    "In the browser, our point-and-click adventure's dialogue choices don't save",
+    "React Three Fiber scene drops frames when the dragon lands",
+    "Our React port of the card battler shuffles the deck wrong",
+    "The printer room in our office escape room puzzle has stretched wallpaper",
+    "The tax office area of our bureaucracy satire plays the wrong music",
+    "Our marathon runner title's leaderboard shows the wrong times",
+    "Firefox players report our match-3 puzzler freezes after clearing a combo",
+    "Our Phaser endless runner drops frames on mobile Safari",
+    "In our PixiJS port of the rhythm game, notes drift out of sync with the music",
+    "The laundry room of our noir detective mystery has flickering lights",
+    "The dentist waiting area in our horror demo plays footsteps too loud",
+    "Our React deckbuilder doesn't play card draw sound effects in Chrome",
+    "My visual novel's dialogue history skips lines in the browser",
+    "The grocery aisle in our supermarket tycoon has stuck shoppers",
+    "Our PlayCanvas demo drops frames when the boss spawns particles",
+    "Our Babylon.js port has inverted normals on the spaceship hull",
+    "The wedding hall in our cozy adventure plays the wrong dialogue track",
+    "Our plumbing puzzle title fails to save checkpoints in Firefox",
+    "Our grandma bakery tycoon lags when 30 customers order at once",
+    "Our WebGPU sandbox stutters when placing blocks"
+  ],
+  "r12_d5_consumer_browser_nongame": [
+    "Chrome stutters when I scroll through Gmail",
+    "My Chrome browser shows a black screen when I open YouTube",
+    "Firefox stutters when I scroll through Reddit",
+    "Safari shows a blank screen when I open Netflix",
+    "Chrome freezes when I scroll through my email inbox",
+    "My Firefox browser shows a black screen on Twitch",
+    "Edge lags when opening a big Google Sheets spreadsheet",
+    "Chrome audio cuts out during my Zoom meeting",
+    "Safari stutters when scrolling through a long Wikipedia article",
+    "My Chrome browser lags on the news website",
+    "Firefox flickers when scrolling through a long Facebook feed",
+    "Chrome freezes when I open 30 tabs of Google Docs"
+  ],
+  "r12_d3_verbless_lore_openers": [
+    "Item description: an amulet whose glow fades when its wearer lies.",
+    "Tooltip lore for the lantern: its flame flickers when spirits pass.",
+    "Weapon description: a rusted greatsword that hums in moonlit fog.",
+    "Flavor text: forged in the ash pits beneath the sunken spire.",
+    "Codex entry: the order of glassmakers vanished during the long winter.",
+    "Armor blurb for the frost cloak: ice crystals form along its hem.",
+    "Bestiary entry for the bog wraith: its lantern lures lost travelers.",
+    "Quest summary: recover the stolen bell from the flooded abbey.",
+    "Loading screen tip: merchants in the high ward never accept iron coins.",
+    "Spell text for ember ward: sparks dance silently around the caster."
+  ],
+  "r12_blind_78_bm25_generalization": {
+    "G01": [
+      [
+        "Light shafts pouring through church windows don't show up in the dusty air",
+        [
+          "Volumetric Lighting / God Rays",
+          "God Rays / Crepuscular Rays",
+          "Volumetric Fog"
+        ]
+      ],
+      [
+        "Furniture looks like it's floating because there's no soft darkening where legs meet the floor",
+        [
+          "Contact Shadows",
+          "Ambient Occlusion (AO) Map",
+          "SSAO (Screen-Space Ambient Occlusion)"
+        ]
+      ],
+      [
+        "The flashlight cone doesn't narrow tightly on the hallway floor ahead of me",
+        [
+          "Spot Light",
+          "Point Light",
+          "Volumetric Lighting / God Rays"
+        ]
+      ],
+      [
+        "Outdoor sunlight shadows detach from the bottom of fences so posts look like they hover",
+        [
+          "Peter-Panning",
+          "Shadow Bias",
+          "Contact Shadows"
+        ]
+      ],
+      [
+        "Underwater pool floor is missing those shimmering dancing light patterns",
+        [
+          "Caustics",
+          "Water rendering / caustics"
+        ]
+      ],
+      [
+        "After baking our level lights the seams between floor modules look noticeably mismatched",
+        [
+          "Lightmaps",
+          "Baked GI",
+          "Lightmap UV"
+        ]
+      ]
+    ],
+    "G02": [
+      [
+        "Far objects are accidentally rendering on top of closer walls",
+        [
+          "Depth Buffer (Z-Buffer)",
+          "Z-Fighting",
+          "Backface Culling"
+        ]
+      ],
+      [
+        "We can see right through the back side of thin leaves and cloth when looking from behind",
+        [
+          "Backface Culling",
+          "Double-sided rendering"
+        ]
+      ],
+      [
+        "Too many overlapping smoke particles tank our mobile GPU fillrate",
+        [
+          "Overdraw",
+          "Fill Rate",
+          "Alpha Blending"
+        ]
+      ],
+      [
+        "Hundreds of identical streetlights are sending separate draw commands to the GPU",
+        [
+          "GPU Instancing",
+          "Draw Calls",
+          "Static Batching"
+        ]
+      ],
+      [
+        "Objects completely outside what the camera sees are still wasting time being rendered",
+        [
+          "Frustum Culling",
+          "Occlusion Culling"
+        ]
+      ],
+      [
+        "We want native 4K sharpness while rendering internally at 1080p for smooth performance",
+        [
+          "DLSS / FSR / XeSS (Temporal Upscaling)",
+          "Dynamic Resolution Scaling (DRS)"
+        ]
+      ]
+    ],
+    "G03": [
+      [
+        "Thin paper leaves and character ears look dead and opaque when backlit by the sun",
+        [
+          "Subsurface Scattering (SSS)",
+          "Subsurface Map",
+          "Translucency"
+        ]
+      ],
+      [
+        "When a monster dies we want its body to burn away into glowing embers with a jagged edge",
+        [
+          "Dissolve Shader",
+          "Alpha Clipping / Alpha Cutout (Alpha Test)"
+        ]
+      ],
+      [
+        "Stretched textures on vertical cliffs ruin our procedural mountain terrain",
+        [
+          "Triplanar Mapping",
+          "UV Stretching",
+          "Texel Density"
+        ]
+      ],
+      [
+        "Floor tiles looked sharp near my feet but smeared into mushy blur ten meters ahead at a shallow angle",
+        [
+          "Anisotropic Filtering",
+          "Mipmapping"
+        ]
+      ],
+      [
+        "Smooth curved fabric and velvet rims lack that soft fuzzy edge highlight",
+        [
+          "Fresnel Effect",
+          "Sheen / fuzz (velvet, fabric)",
+          "Rim Lighting"
+        ]
+      ],
+      [
+        "Copper armor looks like dull brown paint instead of reflecting the environment like bare metal",
+        [
+          "Metallic Map",
+          "Physically Based Rendering (PBR)",
+          "Roughness Map"
+        ]
+      ]
+    ],
+    "G04": [
+      [
+        "Give our horror game subtle moving cinema speckle so dark corridors don't look sterile",
+        [
+          "Film Grain"
+        ]
+      ],
+      [
+        "Let's swap our entire forest mood from sunny morning to spooky twilight using a color preset table",
+        [
+          "LUT (Look-Up Table)",
+          "Color Grading"
+        ]
+      ],
+      [
+        "The bright sunset sky breaks into chunky concentric rings instead of a smooth gradient",
+        [
+          "Dithering",
+          "Posterization",
+          "HDR (High Dynamic Range)"
+        ]
+      ],
+      [
+        "Fast moving characters smear weird translucent ghosts behind them in the frame",
+        [
+          "Ghosting",
+          "TAA (Temporal Anti-Aliasing)",
+          "Velocity / Motion Vector Buffer"
+        ]
+      ],
+      [
+        "Portrait close-ups should keep the hero sharp while softly blurring the distant market",
+        [
+          "Depth of Field (DoF)",
+          "Bokeh"
+        ]
+      ],
+      [
+        "Bright explosions clip to ugly flat white instead of holding rich fiery detail",
+        [
+          "Tone Mapping (ACES, Filmic, Reinhard, AgX)",
+          "HDR (High Dynamic Range)"
+        ]
+      ]
+    ],
+    "G05": [
+      [
+        "Our low-poly game barrel needs the crisp bevels and bolts baked from the high-detail sculpt",
+        [
+          "High-Poly to Low-Poly Baking",
+          "Normal Map (Tangent-Space & Object-Space)"
+        ]
+      ],
+      [
+        "When the hero raises their arm, the shoulder geometry collapses and stretches horribly",
+        [
+          "Skinning / Weight Painting",
+          "Corrective Blendshapes (PSD / RBF)",
+          "Edge Loops"
+        ]
+      ],
+      [
+        "We want the hero's upper body to swing a sword while their legs keep running",
+        [
+          "Layered Animation / Avatar Masks",
+          "Additive Animation",
+          "Blend Tree / Blend Space"
+        ]
+      ],
+      [
+        "Every step up stairs makes the character's feet hover in mid-air or sink into the concrete",
+        [
+          "Foot IK",
+          "Inverse Kinematics (IK)"
+        ]
+      ],
+      [
+        "Our stylized game meshes show sharp ugly lighting creases along texture seam lines",
+        [
+          "Vertex Normals",
+          "UV Seams",
+          "Hard vs. Soft Edges"
+        ]
+      ],
+      [
+        "The cape and hair tails freeze solid instead of bouncing naturally as the hero runs",
+        [
+          "Secondary Motion (Cloth, Hair, Jiggle/Spring Bones)",
+          "Verlet Integration"
+        ]
+      ]
+    ],
+    "G06": [
+      [
+        "Heavy axe strikes need a brief micro-freeze on impact so combat feels weighty",
+        [
+          "Hitstop / Impact Freeze",
+          "Juice"
+        ]
+      ],
+      [
+        "When explosions go off nearby the screen needs a brief decaying jolt to sell the power",
+        [
+          "Screen Shake / Trauma-Based Camera Shake",
+          "Juice"
+        ]
+      ],
+      [
+        "Walking off a platform edge by two frames shouldn't immediately ruin my jump",
+        [
+          "Coyote Time",
+          "Coyote time"
+        ]
+      ],
+      [
+        "Stepping backwards into a wall lets the camera poke behind the bricks and see empty void",
+        [
+          "Camera Collision / Spring Arm"
+        ]
+      ],
+      [
+        "The character starts and stops instantaneously like a robot instead of easing smoothly",
+        [
+          "Acceleration / Deceleration Curves",
+          "Easing curves"
+        ]
+      ],
+      [
+        "My controller vibrates the same dull buzz for footsteps and giant explosions",
+        [
+          "Rumble / Haptics",
+          "Audio-Haptic Coupling"
+        ]
+      ]
+    ],
+    "G07": [
+      [
+        "Our player capsule tips over sideways like a bowling pin whenever it hits a sloped rock",
+        [
+          "Character Controller",
+          "Capsule Collider"
+        ]
+      ],
+      [
+        "Wooden crates sink straight to the bottom of the river instead of bobbing on the waves",
+        [
+          "Buoyancy",
+          "Rigid Body"
+        ]
+      ],
+      [
+        "A swinging tavern sign stretches apart and spins violently through its own doorframe",
+        [
+          "Constraints & Joints (Hinge, Spring, Fixed, Ball-and-Socket)"
+        ]
+      ],
+      [
+        "When we smash a glass vase we want it to shatter into chunks instead of vanishing",
+        [
+          "Destructible Meshes / Voronoi Fracture"
+        ]
+      ],
+      [
+        "My own fireballs explode right inside my character's chest when I cast them",
+        [
+          "Collision Layers & Masks"
+        ]
+      ],
+      [
+        "Knocked-over bottles spin wildly like helicopter blades forever after a gentle bump",
+        [
+          "Angular Velocity",
+          "Drag / Air Resistance",
+          "Rigid Body"
+        ]
+      ]
+    ],
+    "G08": [
+      [
+        "Enemies keep oscillating rapidly between patrol and chase every single tick",
+        [
+          "Finite State Machine (FSM)"
+        ]
+      ],
+      [
+        "Sprinting loudly behind a sentry doesn't alert them to turn around",
+        [
+          "Hearing Radius / Spatial Noise Emitter"
+        ]
+      ],
+      [
+        "All five bandits lunge at the player simultaneously instead of coordinating turns",
+        [
+          "Token / Slot System (Attack Tokens so enemies don't attack simultaneously)"
+        ]
+      ],
+      [
+        "Guards spot the player right through solid crates because they have x-ray vision",
+        [
+          "Vision Cone",
+          "Line of Sight (LoS)"
+        ]
+      ],
+      [
+        "Flocks of birds and crowds of villagers bunch into a single blob instead of steering naturally",
+        [
+          "Flocking (Boids: Separation, Alignment, Cohesion)",
+          "Steering Behaviors",
+          "Local Avoidance (RVO / ORCA)"
+        ]
+      ],
+      [
+        "We want enemies to evaluate health, cover, and ammo scores dynamically instead of rigid scripts",
+        [
+          "Utility AI",
+          "Behavior Trees (BT)",
+          "GOAP (Goal-Oriented Action Planning)"
+        ]
+      ]
+    ],
+    "G09": [
+      [
+        "Spawning and destroying thousands of particles causes garbage collection hitches every few seconds",
+        [
+          "Object Pooling",
+          "Garbage Collection (GC) Spikes"
+        ]
+      ],
+      [
+        "Crossing from one zone into the next freezes the game while loading the entire district",
+        [
+          "Level Streaming",
+          "Async Loading / Background Threading"
+        ]
+      ],
+      [
+        "Frame rate changes make characters jump higher on 144Hz monitors than 60Hz monitors",
+        [
+          "Fixed-Timestep Update (Physics Tick)",
+          "Delta Time (dt)"
+        ]
+      ],
+      [
+        "We need a visual timeline showing which functions eat the most CPU milliseconds",
+        [
+          "Flame Graph / Profiler",
+          "Frame Time Budget (e.g., 16.6ms for 60 FPS)"
+        ]
+      ],
+      [
+        "The screen tears horizontally across the middle when turning quickly on a 60Hz display",
+        [
+          "V-Sync",
+          "G-Sync / FreeSync",
+          "Frame Pacing"
+        ]
+      ],
+      [
+        "Saving player progress to JSON gets corrupted if the power cuts out mid-write",
+        [
+          "Serialization / Deserialization (JSON, Binary, Protobuf)",
+          "Save State / Checkpoints"
+        ]
+      ]
+    ],
+    "G10": [
+      [
+        "My aim was directly on the opponent online but the shot didn't register on the server",
+        [
+          "Lag Compensation (Hitbox Rewind)",
+          "Server Reconciliation",
+          "Hitbox vs. Hurtbox"
+        ]
+      ],
+      [
+        "A teammate joined mid-match and saw chests still unopened that we already looted",
+        [
+          "State Synchronization",
+          "Network Replication",
+          "Snapshot Interpolation"
+        ]
+      ],
+      [
+        "When the player hosting our co-op lobby drops out, everybody else gets kicked to the menu",
+        [
+          "Listen Server",
+          "Dedicated Server",
+          "Peer-to-Peer (P2P)"
+        ]
+      ],
+      [
+        "We want kill switches to turn off a broken holiday promo live without shipping a patch",
+        [
+          "Remote Config / Feature Flags",
+          "LiveOps"
+        ]
+      ],
+      [
+        "We need privacy-safe opt-in analytics showing where newcomers quit the tutorial",
+        [
+          "Telemetry / Analytics Pipeline"
+        ]
+      ],
+      [
+        "Sending full world positions every tick blows past our network bandwidth budget",
+        [
+          "Delta Compression",
+          "Bit Packing",
+          "Interest Management / Relevancy",
+          "Bandwidth budget"
+        ]
+      ]
+    ],
+    "G11": [
+      [
+        "Explosions two hundred meters away sound just as loud as grenades right under my feet",
+        [
+          "Distance Attenuation",
+          "Spatial / 3D Audio"
+        ]
+      ],
+      [
+        "Explosions behind thick stone walls sound just as loud and crisp as right beside me",
+        [
+          "Audio Occlusion & Obstruction",
+          "Low-Pass / High-Pass Filter (e.g., underwater or muffled stress audio)"
+        ]
+      ],
+      [
+        "Loud combat sound effects bury the character voice lines whenever bombs go off",
+        [
+          "Sidechain Compression / Ducking",
+          "Audio Buses / Mixers"
+        ]
+      ],
+      [
+        "Hearing the exact same footstep sample repeated sounds robotic like a machine gun",
+        [
+          "Pitch & Volume Randomization",
+          "Foley"
+        ]
+      ],
+      [
+        "We want combat drums to layer in seamlessly over exploration music without hard cuts",
+        [
+          "Adaptive / Dynamic Music",
+          "Vertical Remixing (Stems)"
+        ]
+      ],
+      [
+        "Headphone players can't tell if footsteps are above, behind, or to the left of them",
+        [
+          "Binaural Audio / HRTF",
+          "Spatial / 3D Audio",
+          "Panning"
+        ]
+      ]
+    ],
+    "G12": [
+      [
+        "New players abandon the game in two minutes because the intro dumps walls of text",
+        [
+          "Onboarding / FTUE (First-Time User Experience)",
+          "Onboarding & UI Friction Collapse"
+        ]
+      ],
+      [
+        "Our button borders look stretched and distorted whenever the button resizes for long German text",
+        [
+          "Nine-Slice (9-Slice) Scaling",
+          "Localization (i18n / l10n)"
+        ]
+      ],
+      [
+        "The corner HUD icons get chopped off on living room televisions",
+        [
+          "Safe Area / Overscan",
+          "Responsive Anchoring"
+        ]
+      ],
+      [
+        "We need a rough untextured blockout room to verify jump metrics before art production",
+        [
+          "Greybox / Whitebox",
+          "Metric Gym / Gameplay Gym"
+        ]
+      ],
+      [
+        "Players hoard millions of coins by chapter five with nothing meaningful to spend them on",
+        [
+          "Economy Sinks & Faucets",
+          "Progression & Economy Collapse"
+        ]
+      ],
+      [
+        "We keep adding new game modes every week and our release date keeps slipping",
+        [
+          "Scope Creep",
+          "Premature Scope Creep / Missing Design Razor"
+        ]
+      ]
+    ],
+    "G13": [
+      [
+        "Our playtest agent keeps repeating failed moves because action history overrides what it sees",
+        [
+          "Action-History-Overrides-Vision Detection",
+          "Closed-Loop Perception-Action-Verify Cycle"
+        ]
+      ],
+      [
+        "Our generated 3D character meshes have webbed fingers fused together into solid mittens",
+        [
+          "False Surface Bridge / Welding Defect",
+          "Manifoldness & Watertight Hygiene"
+        ]
+      ],
+      [
+        "Revisiting a procedural town after streaming out changes all the building locations",
+        [
+          "Spatial Revisit Consistency (Nostos)",
+          "Cross-Build Seed Stability"
+        ]
+      ],
+      [
+        "We need to audit transitive dependencies under our AI model weights for non-commercial traps",
+        [
+          "Full-Chain Transitive Licensing Audit",
+          "Non-Commercial Dependency Quarantine (nvdiffrast/nvdiffrec)",
+          "AI Model Lineage & Weight Provenance"
+        ]
+      ],
+      [
+        "Our overnight soak test needs to track memory and handle leaks over 12 hours",
+        [
+          "Endurance Soak Memory/Handle Leak Slope",
+          "Softlock & Progression-Stall Detection"
+        ]
+      ],
+      [
+        "Our 3D generated albedo texture has harsh sunlit shadows baked right into the skin color",
+        [
+          "Albedo Delighting / Baked-Shadow Removal",
+          "Stage-0 Turnaround Delighting"
+        ]
+      ]
+    ]
+  }
+}

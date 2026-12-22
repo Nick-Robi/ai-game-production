@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import json
-import re
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+
+from scripts.ue_version_guards import audit_unreal_version_and_acp
 
 THINKING_LEVEL_ORDER = ("low", "medium", "high", "xhigh")
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
@@ -114,45 +113,6 @@ def audit_unreal_ue58_extensions(
     enabled_plugins: set[str],
     module_names: list[str],
     de_text: str | None,
+    engine_association: str = "",
 ) -> tuple[list[str], list[str], dict[str, Any]]:
-    errors: list[str] = []
-    warnings: list[str] = []
-    mcp_enabled = "ModelContextProtocol" in enabled_plugins
-    mcp_toolsets = sorted(n for n in enabled_plugins if n != "ModelContextProtocol" and "toolset" in n.lower())
-    if mcp_enabled:
-        if not mcp_toolsets:
-            errors.append("ModelContextProtocol is enabled with zero toolset plugins; enable EditorToolset plus scoped domain toolsets (or AllToolsets).")
-        elif "AllToolsets" in mcp_toolsets and "EditorToolset" not in mcp_toolsets:
-            warnings.append("AllToolsets enabled without EditorToolset; prefer 3-plugin scoped config (ModelContextProtocol + EditorToolset + domain toolsets) or lazy Tool Search to avoid ~250k schema bloat.")
-        if de_text is not None and re.search(r"^\s*DefaultBindAddress\s*=\s*0\.0\.0\.0\b", de_text, re.MULTILINE):
-            errors.append("Config/DefaultEngine.ini sets DefaultBindAddress=0.0.0.0 while ModelContextProtocol is enabled; keep UE 5.8 MCP loopback-only (127.0.0.1).")
-
-    mcp_json = project_dir / ".mcp.json"
-    if mcp_json.is_file():
-        try:
-            mcp_doc = json.loads(mcp_json.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            errors.append(f".mcp.json: invalid JSON ({exc})")
-            mcp_doc = None
-        if isinstance(mcp_doc, dict) and isinstance(mcp_doc.get("mcpServers"), dict):
-            for srv_name, srv_cfg in mcp_doc["mcpServers"].items():
-                if not isinstance(srv_cfg, dict) or "unreal" not in str(srv_name).lower():
-                    continue
-                raw_url = str(srv_cfg.get("url") or srv_cfg.get("serverUrl") or "").strip()
-                if raw_url and (urlsplit(raw_url).hostname or "").lower() not in LOOPBACK_HOSTS:
-                    errors.append(f".mcp.json: server '{srv_name}' must target loopback (127.0.0.1/localhost), got '{raw_url}'.")
-
-    enhanced_input_enabled = "EnhancedInput" in enabled_plugins
-    if enhanced_input_enabled:
-        if not (project_dir / "Config/DefaultInput.ini").is_file():
-            warnings.append("EnhancedInput is enabled without Config/DefaultInput.ini; verify DefaultPlayerInputClass/EnhancedPlayerInput config (Puget controls-break guard).")
-        for mod_name in module_names:
-            build_cs = project_dir / "Source" / mod_name / f"{mod_name}.Build.cs"
-            if build_cs.is_file() and '"EnhancedInput"' not in build_cs.read_text(encoding="utf-8"):
-                warnings.append(f'{build_cs.name} omits "EnhancedInput" dependency; keep core input bindings in C++ + validated InputMappingContexts (Puget controls-break guard).')
-
-    return errors, warnings, {
-        "mcp_enabled": mcp_enabled,
-        "mcp_toolsets_enabled": mcp_toolsets,
-        "enhanced_input_enabled": enhanced_input_enabled,
-    }
+    return audit_unreal_version_and_acp(project_dir, enabled_plugins, module_names, de_text, engine_association)

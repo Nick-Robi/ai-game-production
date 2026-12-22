@@ -59,6 +59,7 @@ class SkillRoutingTests(unittest.TestCase):
     def test_exact_skill_routing_promotes_owning_agents(self) -> None:
         cases = (
             ("godot-export", {"release_engineer", "ci_expert"}),
+            ("hd2d-world-builder", {"level_designer", "environment_artist", "2d_art_animation_specialist", "art_director", "technical_artist"}),
             ("nedo-unity-cloth", {"game_programmer"}),
             ("unslop-anything", {"ui_designer", "art_director", "qa_lead"}),
             ("threejs-gltf-loading", {"game_programmer", "technical_artist"}),
@@ -88,6 +89,16 @@ class SkillRoutingTests(unittest.TestCase):
         cloth_res = so.route_prompt(REPO_ROOT, "Prototype Dressmaker garment solver and NedoWeightsV1 validation", engine="unity")
         self.assertIn("nedo-unity-cloth", [m["skill"] for m in cloth_res["matched_skills"]])
         self.assertIn("game_programmer", [a["role_id"] for a in cloth_res["assignments"]])
+
+        hd2d_res = so.route_prompt(REPO_ROOT, "Build an HD-2D Octopath town blockout with bridges, clearance checks, and tilt-shift lighting")
+        hd2d_matched = [m["skill"] for m in hd2d_res["matched_skills"]]
+        self.assertIn("hd2d-world-builder", hd2d_matched)
+        self.assertNotIn("3d-rigging-animation", hd2d_matched)
+        self.assertNotIn("glsl-shader-toolkit", hd2d_matched)
+        self.assertTrue(
+            set(a["role_id"] for a in hd2d_res["assignments"])
+            & {"level_designer", "environment_artist", "2d_art_animation_specialist", "art_director", "technical_artist"}
+        )
 
     def test_route_skill_cli_json_and_markdown(self) -> None:
         out_json = io.StringIO()

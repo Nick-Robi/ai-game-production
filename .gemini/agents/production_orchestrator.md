@@ -9,6 +9,8 @@ read_only: false
 skills:
   - production-orchestrator
   - gamedev-toolkit-router
+  - gamedev-research-intelligence
+  - mm-terminology
   - deep-research
   - skill-creator
   - skill-scout

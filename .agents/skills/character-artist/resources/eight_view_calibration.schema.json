@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://studio.local/schemas/eight_view_calibration.schema.json",
+  "title": "Eight-View Orthographic Character Calibration Contract",
+  "description": "Strict @bdsqlsz-style calibration schema enforcing proportion datums, <=2.1 mm eye-line alignment, 54-or-55 joint landmarks, cross-sheet discrepancy authority, 9-swatch OKLCH/sRGB palettes, asymmetry rules, 5 detail crops, and 8 non-mirrored orthographic views.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "archetype",
+    "height_cm",
+    "head_ratio",
+    "head_height_mm",
+    "ipd_mm",
+    "max_eyeline_error_mm",
+    "datum_heights_cm",
+    "joints_54_or_55",
+    "cross_sheet_discrepancies",
+    "palette_oklch_srgb",
+    "asymmetry_rules",
+    "detail_crops",
+    "views_8"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "archetype": {
+      "type": "string",
+      "enum": ["stylized_anime_vrm", "realistic_mhr"]
+    },
+    "height_cm": {
+      "type": "number",
+      "minimum": 50.0,
+      "maximum": 260.0
+    },
+    "head_ratio": {
+      "type": "number",
+      "minimum": 4.0,
+      "maximum": 9.5
+    },
+    "head_height_mm": {
+      "type": "number",
+      "minimum": 120.0,
+      "maximum": 320.0
+    },
+    "ipd_mm": {
+      "type": "number",
+      "minimum": 45.0,
+      "maximum": 85.0
+    },
+    "max_eyeline_error_mm": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 2.1
+    },
+    "datum_heights_cm": {
+      "$ref": "#/$defs/datum_heights_cm"
+    },
+    "joints_54_or_55": {
+      "type": "array",
+      "minItems": 54,
+      "maxItems": 55,
+      "items": {
+        "$ref": "#/$defs/joint_landmark"
+      }
+    },
+    "cross_sheet_discrepancies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/cross_sheet_discrepancy"
+      }
+    },
+    "palette_oklch_srgb": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "$ref": "#/$defs/palette_swatch"
+      }
+    },
+    "asymmetry_rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/asymmetry_rule"
+      }
+    },
+    "detail_crops": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "$ref": "#/$defs/detail_crop"
+      }
+    },
+    "views_8": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/calibration_view"
+      }
+    }
+  },
+  "$defs": {
+    "datum_heights_cm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sole",
+        "ankle",
+        "knee",
+        "hip",
+        "belt",
+        "waist",
+        "bust",
+        "shoulder",
+        "chin",
+        "eye",
+        "crown"
+      ],
+      "properties": {
+        "sole": { "type": "number", "minimum": 0.0, "maximum": 260.0 },
+        "ankle": { "type": "number", "minimum": 0.0, "maximum": 260.0 },
+        "knee": { "type": "number", "minimum": 0.0, "maximum": 260.0 },
+        "hip": { "type": "number", "minimum": 0.0, "maximum": 260.0 },
+        "belt": { "type": "number", "minimum": 0.0, "maximum": 260.0 },
+        "waist": { "type": "number", "minimum": 0.0, "maximum": 260.0 },
+        "bust": { "type": "number", "minimum": 0.0, "maximum": 260.0 },
+        "shoulder": { "type": "number", "minimum": 0.0, "maximum": 260.0 },
+        "chin": { "type": "number", "minimum": 0.0, "maximum": 260.0 },
+        "eye": { "type": "number", "minimum": 0.0, "maximum": 260.0 },
+        "crown": { "type": "number", "minimum": 0.0, "maximum": 260.0 }
+      }
+    },
+    "joint_landmark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["joint_id", "position_m", "parent_id"],
+      "properties": {
+        "joint_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "position_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "number" }
+        },
+        "parent_id": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "cross_sheet_discrepancy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["feature", "authority_rule", "offset_px"],
+      "properties": {
+        "feature": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authority_rule": {
+          "type": "string",
+          "enum": ["full_body_proportions", "part_sheet_detail"]
+        },
+        "offset_px": {
+          "type": "number",
+          "minimum": 0.0
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "palette_swatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "oklch", "srgb_hex"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "oklch": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "number" }
+        },
+        "srgb_hex": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "asymmetry_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["feature", "side", "rule", "never_mirror"],
+      "properties": {
+        "feature": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side": {
+          "type": "string",
+          "enum": ["left", "right", "bilateral_asymmetric"]
+        },
+        "rule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "never_mirror": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "detail_crop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roi_id", "source_view", "bbox_norm_xywh", "purpose"],
+      "properties": {
+        "roi_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_view": {
+          "type": "string",
+          "enum": [
+            "head_front",
+            "head_left",
+            "head_right",
+            "head_back",
+            "body_front",
+            "body_left",
+            "body_right",
+            "body_back"
+          ]
+        },
+        "bbox_norm_xywh": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "calibration_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["view_id", "scope", "angle", "image_path", "mirrored"],
+      "properties": {
+        "view_id": {
+          "type": "string",
+          "enum": [
+            "head_front",
+            "head_left",
+            "head_right",
+            "head_back",
+            "body_front",
+            "body_left",
+            "body_right",
+            "body_back"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["head", "body"]
+        },
+        "angle": {
+          "type": "string",
+          "enum": ["front", "left", "right", "back"]
+        },
+        "image_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mirrored": {
+          "type": "boolean",
+          "const": false
+        },
+        "normal_prior_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "depth_prior_path": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

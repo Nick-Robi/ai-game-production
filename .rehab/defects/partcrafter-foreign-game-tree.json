@@ -1,0 +1,19 @@
+{
+  "root_cause": "is_inside_game_tree returned False for any path outside --project-root and otherwise inspected only the first component below it, so another project's game/ folder, or one nested inside the root, accepted raw output and weights.",
+  "prevention": "The shared path guard now checks every component of the path. The project root only exempts its own ancestor folders, so a studio checked out beneath a folder named game still works.",
+  "scope": "Searched scripts, tools/rehab and .agents (.py, .mjs, .ts) for game-tree path guards. The one faulty function serves output, weights and repo paths. nedo-unity-cloth materialize.py already rejects game at any depth; check_repository.py tests repo-relative manifest paths only.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/partcrafter_clean_wrapper.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_partcrafter_clean_wrapper.py",
+    "command": "python -B -m unittest scripts.test_partcrafter_clean_wrapper.PartCrafterCleanWrapperTests.test_project_root_never_exempts_another_game_tree",
+    "failure": "Before the repair: AssertionError: False is not true for game/studio/projects/other/game/raw with project_root game/studio.",
+    "success": "All 6 tests in scripts.test_partcrafter_clean_wrapper pass after the repair.",
+    "mutation": "Restricting the scan to parts[:1] failed three tests, including this one with False is not true; restoring the full scan passed.",
+    "sha256": "a3eaaf6c58aa1b817fa59817356b040b8bf718d8fdfd21f0fa1243863b07e0ed"
+  }
+}

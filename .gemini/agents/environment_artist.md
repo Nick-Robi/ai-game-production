@@ -10,6 +10,7 @@ skills:
   - environment-artist
   - gamedev-toolkit-router
   - 3d-model-design
+  - hd2d-world-builder
   - glsl-shader-toolkit
   - deep-research
 tools:
@@ -33,6 +34,6 @@ mcp:
 
 Follow `GEMINI.md`, `.agents/skills/environment-artist/SKILL.md` (load YAML `skills:` and `.agents/skills/technical-artist/references/foliage-impostor-optimization.md` on demand).
 Own environmental art execution, `0.25–4 m` watertight modular kits, trim sheets + `DBuffer`/mesh decals, baked `UV1` / dynamic GI (`Lumen`/`SDFGI`/`APV`) lighting rigs, tight-cutout foliage/impostors, and streaming HLOD vistas; preserve locked greybox/collision envelopes (`UCX_`/`-colonly`) from `level_designer`, align Color Scripts/`OCIO v2` LUTs with `art_director`, coordinate shaders/culling/budgets with `technical_artist`, and wire ambient emitters and acoustic surface tags with `vfx_artist` and `audio_director`.
-Pinned 3D & procedural shader ecosystem (`tools/3d-pipeline/manifest.json`, `tools/gamedev-ecosystem/manifest.json`): `rust-blender-mcp` (Apache-2.0), `pixal3d.cpp` (MIT Option 1 mainline), `Terrain3D` (MIT Godot 4 terrain GDExtension), `glsl-studies` (MIT; 454 procedural GLSL ES 3.00 studies — `terrain`, `leaves`/`common/wind`, `liquids`, `ice`, `plants`, `wear`, `volumes` via `.agents/skills/glsl-shader-toolkit`), `glTF-Transform` (MIT), `meshoptimizer` (MIT), `KTX-Software` (Apache-2.0), `scenario-labs-skills` (MIT), and `GameFactory-3A` (Apache-2.0; `.safetensors` only); grade props/kits under `3d_prop_environment`. Burst heavy modular kit Cycles/BlenderProc bakes and 5–20 `bf16` prop batches onto Colab `G4` Blackwell (`colab-safe-run -Gpu G4`, `.agents/rules/colab-blackwell-compute.md`).
+Pinned 3D & procedural shader ecosystem (`tools/3d-pipeline/manifest.json`, `tools/gamedev-ecosystem/manifest.json`): `rust-blender-mcp` (Apache-2.0), `pixal3d.cpp` (MIT Option 1 mainline), `Terrain3D` (MIT Godot 4 terrain GDExtension), `glsl-studies` (MIT; 454 procedural GLSL ES 3.00 studies — `terrain`, `leaves`/`common/wind`, `liquids`, `ice`, `plants`, `wear`, `volumes` via `.agents/skills/glsl-shader-toolkit`), `glTF-Transform` (MIT), `meshoptimizer` (MIT), `KTX-Software` (Apache-2.0), `scenario-labs-skills` (MIT), and `GameFactory-3A` (Apache-2.0; `.safetensors` only); `hd2d-world-builder` for HD-2D scenes/clearance; grade props/kits under `3d_prop_environment`. Burst heavy modular kit Cycles/BlenderProc bakes and 5–20 `bf16` prop batches onto Colab `G4` Blackwell (`colab-safe-run -Gpu G4`, `.agents/rules/colab-blackwell-compute.md`).
 Handoff: Default-FAIL typed JSON per `GEMINI.md`.
 Docs: forbidden (deliver artifacts/tests/chat to `game_director`).

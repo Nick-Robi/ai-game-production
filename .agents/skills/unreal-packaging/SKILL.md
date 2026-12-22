@@ -123,18 +123,22 @@ Say which of these you ran and quote the lines that prove it.
 
 ## Version notes
 
-Last verified: 2026-11-11.
+Last verified: 2026-12-20.
 
-- Current release: UE 5.8 (5.8.4 hotfix, October 2026); UE 5.9 is in Preview and adds an
-  experimental WebAssembly target with WebGPU rendering.
-- UE 5.8 Windows: Visual Studio 2022 17.14 or newer (2026 recommended), MSVC 14.38 minimum
+- Current releases: **UE 5.9 (released December 10, 2026)** and **UE 5.8 (5.8.4 hotfix, October 2026)**.
+  UE 5.9 ships an experimental WebAssembly target with WebGPU rendering, expanded native MCP /
+  Unreal Insights MCP profiling, and World Partition / Data Layers automation.
+- UE 5.9 commandlet vs editor startup: headless commandlets (`UnrealEditor-Cmd.exe -run=...`)
+  initialize a leaner subsystem set than interactive Editor sessions; test cook/package automation
+  in headless commandlets separately from live Editor MCP/ACP flows, and keep `127.0.0.1` loopback-only.
+- UE 5.8/5.9 Windows: Visual Studio 2022 17.14 or newer (2026 recommended), MSVC 14.38 minimum
   (14.50 recommended), Windows SDK 10.0.22621.0 minimum (10.0.26100.0 default). macOS:
   Xcode 15.2 minimum (15.4 or newer recommended). Linux: clang 20.1.8. Other platforms: see the
   release notes' Platform SDK Upgrades table.
-- UE 5.8 adds experimental Windows on Arm game builds: `-clientarchitecture=arm64`, or
+- UE 5.8+ adds experimental Windows on Arm game builds: `-clientarchitecture=arm64`, or
   `arm64+x64` for side-by-side executables. The editor itself does not run on Arm64 in 5.8.
-- UE 5.8 makes Zen Server the default cooked output store; projects that had the Zen store
+- UE 5.8+ makes Zen Server the default cooked output store; projects that had the Zen store
   turned off keep it off.
-- Sources: [UE 5.8 release notes](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-8-release-notes?application_version=5.8),
-  [UE 5.9 Preview release notes](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes),
+- Sources: [UE 5.9 release notes](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-5-9-release-notes?application_version=5.9),
+  [UE 5.8 release notes](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-8-release-notes?application_version=5.8),
   [5.8.4 hotfix announcement](https://forums.unrealengine.com/t/5-8-4-hotfix-released/2842775).

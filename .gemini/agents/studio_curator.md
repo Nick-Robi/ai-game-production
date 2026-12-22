@@ -9,6 +9,8 @@ read_only: false
 skills:
   - studio-curator
   - gamedev-toolkit-router
+  - gamedev-research-intelligence
+  - mm-terminology
   - skill-scout
   - skill-creator
   - deep-research

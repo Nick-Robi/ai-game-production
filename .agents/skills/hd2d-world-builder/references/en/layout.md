@@ -1,0 +1,9 @@
+# From an angled sketch to a walkable map
+
+[Skill](../../SKILL.md) · [Workflow](guide.md) · [简体中文](../layout.md) · **English**
+
+1. **Map the connections.** Find entrances, exits, landmarks, platforms, doors, bridge approaches, and visible steps. Sketch which points connect. Mark hidden segments as inferred. Estimate scale from shoulder width, door openings, and turning space.
+2. **Recover ground positions.** Use X and Z for the ground plane and Y for height. Align parallel street edges to the same axis. Place level surfaces first, then connect them with slopes and stairs. A point high in the picture may be farther away or higher up. Use step counts, arches, and retaining walls as clues. Locate a building by its base. Match the perspective with the camera so the geometry stays straight.
+3. **Allow several walkable heights at one position.** Give the bridge deck and the street beneath it separate heights and entrances. Use the previous foot height to select a surface the character can reach continuously. Stairs can use visible treads over a smooth collision ramp. At a join, prefer the ramp to the ground below. Check multiple points around the character and move in small increments to avoid slipping through walls.
+4. **Handle occlusion by part.** Separate the building roof, bridge roof, deck, and arch where needed. Test sightlines from the camera to both head and feet. If fading is appropriate, fade just the obstructing piece and keep the supporting surface visible. Test entry, exit, and the reverse direction.
+5. **Save paths and expected elevations.** Walk to the destination and back, pass over and under the same bridge, stop at dead ends, follow edges, and try to walk through a building. Compare runs at different frame intervals. Teleporting can check a location, but the full journey tests connectivity. Repeat after art changes and compare the overview with the gameplay view.

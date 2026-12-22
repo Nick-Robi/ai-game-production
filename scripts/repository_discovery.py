@@ -24,6 +24,7 @@ CORE_SHARED_STUDIO_SKILLS = (
     "3d-rigging-animation",
     "deep-research",
     "game-data-architecture",
+    "gamedev-research-intelligence",
     "gemini-frontend-design",
     "mobile-game-production",
     "skill-scout",
@@ -37,9 +38,11 @@ VENDORED_STUDIO_SKILLS = (
     "godot-export",
     "godot-gdscript-headless-testing",
     "godot-multiplayer",
+    "hd2d-world-builder",
     "impeccable",
     "make-interfaces-feel-better",
     "mcp-builder",
+    "mm-terminology",
     "skill-creator",
     "steam-publish",
     "threejs-gltf-loading",
@@ -211,6 +214,7 @@ def _walk_cli_scope(
     subcmd_flags: dict[str, set[str]],
     top_flags: set[str],
     helper_flags: dict[str, dict[int, set[str]]],
+    imported_helpers: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] | None = None,
 ) -> None:
     parser_flags_by_var: dict[str, set[str]] = {}
     group_to_parser: dict[str, str] = {}
@@ -287,6 +291,8 @@ def _walk_cli_scope(
                         _register_add_parser(call, loop_bindings)
                     elif call.func.attr == "add_argument":
                         flags = _extract_flag_literals(call)
+                        if call.args and isinstance(call.args[0], ast.Name) and call.args[0].id in loop_bindings:
+                            flags |= {v for v in loop_bindings[call.args[0].id] if v.startswith("-")}
                         if isinstance(call.func.value, ast.Name):
                             _apply_flags_to_var(call.func.value.id, flags)
                         elif (
@@ -303,6 +309,8 @@ def _walk_cli_scope(
                     for idx, arg in enumerate(call.args):
                         if idx in param_map and isinstance(arg, ast.Name):
                             _apply_flags_to_var(arg.id, param_map[idx])
+                elif isinstance(call.func, ast.Name) and imported_helpers and call.func.id in imported_helpers:
+                    _walk_block(imported_helpers[call.func.id].body, {})
             elif isinstance(stmt, ast.For):
                 loop_var, vals = _resolve_loop_subcmds(stmt)
                 next_bindings = dict(loop_bindings)
@@ -328,8 +336,26 @@ def _walk_cli_scope(
             top_flags.update(p_flags)
 
 
+def _collect_imported_helpers(
+    tree: ast.AST,
+    module_funcs: dict[str, dict[str, ast.FunctionDef | ast.AsyncFunctionDef]],
+) -> dict[str, ast.FunctionDef | ast.AsyncFunctionDef]:
+    imported: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            stem = node.module.rsplit(".", 1)[-1]
+            fn_map = module_funcs.get(stem)
+            if not fn_map:
+                continue
+            for alias in node.names:
+                if alias.name in fn_map:
+                    imported[alias.asname or alias.name] = fn_map[alias.name]
+    return imported
+
+
 def _discover_script_cli_specs(scripts_dir: Path) -> dict[str, tuple[dict[str, set[str]], set[str]]]:
-    specs: dict[str, tuple[dict[str, set[str]], set[str]]] = {}
+    parsed: list[tuple[Path, ast.Module, list[ast.FunctionDef | ast.AsyncFunctionDef]]] = []
+    module_funcs: dict[str, dict[str, ast.FunctionDef | ast.AsyncFunctionDef]] = {}
     for py_path in sorted(scripts_dir.glob("*.py")):
         if py_path.name.startswith("test_") or py_path.name == "__init__.py":
             continue
@@ -337,14 +363,20 @@ def _discover_script_cli_specs(scripts_dir: Path) -> dict[str, tuple[dict[str, s
             tree = ast.parse(py_path.read_text(encoding="utf-8"))
         except (OSError, SyntaxError):
             continue
+        funcs = _iter_function_defs(tree.body)
+        parsed.append((py_path, tree, funcs))
+        module_funcs[py_path.stem] = {fn.name: fn for fn in funcs}
+
+    specs: dict[str, tuple[dict[str, set[str]], set[str]]] = {}
+    for py_path, tree, funcs in parsed:
         subcmd_flags: dict[str, set[str]] = {}
         top_flags: set[str] = {"-h", "--help"}
-        funcs = _iter_function_defs(tree.body)
         helper_flags = _collect_parser_helper_flags(tree, funcs=funcs)
+        imported_helpers = _collect_imported_helpers(tree, module_funcs)
 
-        _walk_cli_scope(tree.body, subcmd_flags, top_flags, helper_flags)
+        _walk_cli_scope(tree.body, subcmd_flags, top_flags, helper_flags, imported_helpers)
         for node in funcs:
-            _walk_cli_scope(node.body, subcmd_flags, top_flags, helper_flags)
+            _walk_cli_scope(node.body, subcmd_flags, top_flags, helper_flags, imported_helpers)
 
         if subcmd_flags or len(top_flags) > 2:
             specs[py_path.name] = (subcmd_flags, top_flags)

@@ -1,0 +1,20 @@
+{
+  "root_cause": "scripts/ue_version_guards.py matched ACP plugins via bare substring 'acp' in name.lower(), falsely flagging unrelated plugins such as MacPlatform on UE 5.8, and failed to strip surrounding quotes when parsing DefaultBindAddress so DefaultBindAddress=\"127.0.0.1\" was rejected as non-loopback; scripts/ue58_guards.py also kept an unnecessary function-local import.",
+  "prevention": "Replaced substring ACP detection with CamelCase/token-boundary matching in _is_acp_plugin, stripped single/double quotes before bracket normalization in DefaultBindAddress parsing, moved the ue_version_guards import to top-level in scripts/ue58_guards.py, and added regression and AST assertions in scripts/test_ue59_and_research.py.",
+  "scope": "Audited all plugin detection, DefaultBindAddress INI parsing, and module imports across scripts/ue_version_guards.py and scripts/ue58_guards.py.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "scripts/ue_version_guards.py",
+    "scripts/ue58_guards.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_ue59_and_research.py",
+    "command": "python -B -m unittest scripts.test_ue59_and_research -v",
+    "failure": "Before repair, UE 5.8 projects with MacPlatform enabled and DefaultBindAddress=\"127.0.0.1\" failed verify_unreal_project with two false errors (ACP requires UE 5.9+ and non-loopback DefaultBindAddress).",
+    "success": "All 6 tests in test_ue59_and_research.py pass (exit 0), accepting MacPlatform/MacPlatformEditor on UE 5.8 and quoted loopback hosts while still rejecting genuine ACPBridge/UnrealACP on UE 5.8, quoted LAN bind addresses, and function-local imports in ue58_guards.py.",
+    "mutation": "Reverted _is_acp_plugin to bare 'acp' in name.lower() and ran test_ue_acp_plugin_token_matching_quoted_loopback_and_top_level_import, confirming exit 1 failure flagging MacPlatform and MacPlatformEditor on UE 5.8; reversed the edit and confirmed exit 0.",
+    "sha256": "a5fbb4685b40c7f7032658da46db157895715930e8e4c499f658175a4c464378"
+  }
+}

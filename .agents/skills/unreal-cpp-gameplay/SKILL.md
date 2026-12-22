@@ -172,16 +172,17 @@ check.
 
 ## Version notes
 
-Last verified: 2026-11-11.
+Last verified: 2026-12-20.
 
-- Current release: UE 5.8 (5.8.4 hotfix, October 2026); UE 5.9 is in Preview.
-- 5.8 Windows toolchain: Visual Studio 2022 17.14 or newer (2026 recommended), MSVC 14.38
+- Current releases: **UE 5.9 (released December 10, 2026)** and **UE 5.8 (5.8.4 hotfix, October 2026)**.
+- 5.8/5.9 Windows toolchain: Visual Studio 2022 17.14 or newer (2026 recommended), MSVC 14.38
   minimum (14.50 recommended), Windows SDK 10.0.22621.0 minimum. Since 5.8.4 the editor
   recognizes Visual Studio 2026 `.slnx` solutions and opens them over a `.sln`.
-- 5.8 macOS: Xcode 15.2 minimum (15.4 or newer recommended). Linux: clang 20.1.8.
-- 5.9 Preview adds the Modular Test Framework for scoped plugin tests.
-- Sources: [UE 5.8 release notes, Platform SDK Upgrades](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-8-release-notes?application_version=5.8),
-  [5.8.4 hotfix announcement](https://forums.unrealengine.com/t/5-8-4-hotfix-released/2842775)
-  and [5.8.4 summary](https://www.digitaldeveloper.io/releases/unreal-engine/5-8-4),
-  [UE 5.9 Preview release notes](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes),
+- 5.8/5.9 macOS: Xcode 15.2 minimum (15.4 or newer recommended). Linux: clang 20.1.8.
+- UE 5.9 ships the **Modular Test Framework** for scoped plugin tests, opt-in **ACP (Agent Client Protocol)** external agent workflows in the Unreal Assistant Panel, expanded native Editor MCP (including **Unreal Insights MCP**, World Partition/Data Layers, Viewport screenshots, and MCP Resources), and distinct commandlet vs live-editor startup behavior (keep `127.0.0.1` zero-auth loopback restrictions).
+- Sources: [UE 5.9 release notes](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-5-9-release-notes?application_version=5.9),
+  [UE 5.9 native MCP](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-mcp-in-unreal-editor?application_version=5.9),
+  [UE 5.9 external ACP agents](https://dev.epicgames.com/documentation/en-us/unreal-engine/run-external-ai-agents-in-the-unreal-assistant-panel-in-unreal-engine?application_version=5.9),
+  [UE 5.8 release notes, Platform SDK Upgrades](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-8-release-notes?application_version=5.8),
+  [5.8.4 hotfix announcement](https://forums.unrealengine.com/t/5-8-4-hotfix-released/2842775),
   [Write C++ Tests](https://dev.epicgames.com/documentation/unreal-engine/write-cplusplus-tests-in-unreal-engine).

@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HD-2D walk map v1 (metres, Y up)",
+  "type": "object",
+  "required": [
+    "version",
+    "name",
+    "floors",
+    "spots"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "player": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "step": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "floors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "x",
+          "z",
+          "X",
+          "Z",
+          "y",
+          "name"
+        ],
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          },
+          "X": {
+            "type": "number"
+          },
+          "Z": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "enum": [
+              "land",
+              "deck",
+              "bridge",
+              "ramp",
+              "stairs"
+            ]
+          },
+          "end": {
+            "type": "number"
+          },
+          "thickness": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "axis": {
+            "enum": [
+              "",
+              "x",
+              "z"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "axis": {
+                  "enum": [
+                    "x",
+                    "z"
+                  ]
+                }
+              },
+              "required": [
+                "axis"
+              ]
+            },
+            "then": {
+              "required": [
+                "end"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "solids": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "required": [
+          "x",
+          "z",
+          "X",
+          "Z",
+          "y",
+          "top"
+        ],
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          },
+          "X": {
+            "type": "number"
+          },
+          "Z": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "top": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "box",
+              "house",
+              "tower",
+              "tree"
+            ]
+          }
+        },
+        "not": {
+          "required": [
+            "slope"
+          ]
+        }
+      }
+    },
+    "lights": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "required": [
+          "x",
+          "z",
+          "y"
+        ],
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "spots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 4,
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ]
+      }
+    }
+  }
+}
