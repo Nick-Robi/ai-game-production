@@ -1,0 +1,19 @@
+{
+  "root_cause": "_staging_routes() in scripts/test_phase1_r5_closure.py checked only whether a local 'staging' Git ref existed, then compared live routing from git archive staging against the frozen pre-Phase-1 staging_route_baselines fixture. Once PR #29 merged Phase 1 (scripts/vocab_translator.py) into staging, any local checkout with a tracking staging branch ran live post-Phase-1 routing against pre-Phase-1 baselines and failed 5 unit tests (while shallow detached-HEAD CI clones passed by falling back to the frozen fixture).",
+  "prevention": "Added _has_git_path(ref, path) in scripts/test_phase1_r5_closure.py and guarded _staging_routes() to return None whenever ref already contains scripts/vocab_translator.py (post-Phase-1), while continuing to evaluate genuine pre-Phase-1 refs via git archive. Locked the post-merge fallback invariant with self.assertIsNone(_staging_routes(['test'], ref='HEAD')) so the guard is exercised even in shallow CI clones.",
+  "scope": "Searched all scripts/*.py for _staging_routes, staging_route_baselines, _has_git_ref, and git archive staging across all 8 call sites in 6 test modules (test_phase1_r5_closure, test_phase1_r6_audit_closure, test_phase1_r7_review_hardening, test_phase1_r8_adversarial, test_phase1_r8_closure, test_phase1_r9_closure). All 8 call sites route through the single shared helper scripts/test_phase1_r5_closure.py:_staging_routes.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/test_phase1_r5_closure.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_phase1_r5_closure.py",
+    "command": "python -B -m unittest scripts.test_phase1_r5_closure scripts.test_phase1_r6_audit_closure scripts.test_phase1_r7_review_hardening scripts.test_phase1_r8_adversarial scripts.test_phase1_r8_closure scripts.test_phase1_r9_closure",
+    "failure": "Pre-fix on commit 2833986 with local staging at post-PR-#29 68c9824: python scripts/ci_local.py FAILED (failures=5, skipped=3 out of 566 tests) with staging baseline drift across test_phase1_r5_closure, test_phase1_r6_audit_closure, test_phase1_r8_adversarial, test_phase1_r8_closure, and test_phase1_r9_closure (e.g. ['game_director'] != ['technical_artist'] on 'The cheap metal watch looks like dull plastic').",
+    "success": "Post-fix with local staging at 68c9824: all 23 tests across all 6 Phase 1 staging-baseline suites pass (Ran 23 tests in 138.107s - OK); legitimate pre-Phase-1 ref f975005 still returns {'The cheap metal watch looks like dull plastic': ['technical_artist']} while post-Phase-1 HEAD returns None.",
+    "mutation": "Temporarily removed 'or _has_git_path(ref, \"scripts/vocab_translator.py\")' from _staging_routes in scripts/test_phase1_r5_closure.py and ran test_fresh_narrative_verb_and_signal_staging_diff_zero_owner_displacement: exited 1 (AssertionError: {'test': ['game_director']} is not None). Restored exact line and reran: exited 0 (OK).",
+    "sha256": "011bbdb636602d0c8f869c93fba5e18ddd3fbaa650bb95528013f405a8c3e615"
+  }
+}
