@@ -780,30 +780,25 @@ def evaluate_d1(root: Path) -> DimensionResult:
     score_1 = 0.0
     ev_1: dict[str, Any] = {}
     if check_script.is_file():
-        proc = _run_py(check_script, [], cwd=root, timeout=30.0, force_subprocess=True)
-        ev_1["check_repository_rc"] = proc.returncode
-        if proc.returncode == 0:
-            score_1 += 1.5
-        else:
-            ev_1["check_repository_err"] = (proc.stderr or proc.stdout).strip()[:240]
         mod = _load_module(check_script, "check_repo")
+        val_fn = getattr(mod, "validate", None) if mod is not None else None
+        if callable(val_fn) and root.resolve() == Path(__file__).resolve().parents[1]:
+            try:
+                problems = val_fn(root)
+                ev_1["check_repository_rc"] = 1 if problems else 0
+                if problems:
+                    ev_1["check_repository_err"] = "\n".join(problems).strip()[:240]
+            except Exception as exc:
+                ev_1["check_repository_rc"], ev_1["check_repository_err"] = 1, f"{type(exc).__name__}: {exc}"[:240]
+        else:
+            proc = _run_py(check_script, [], cwd=root, timeout=30.0, force_subprocess=True)
+            ev_1["check_repository_rc"] = proc.returncode
+            if proc.returncode != 0:
+                ev_1["check_repository_err"] = (proc.stderr or proc.stdout).strip()[:240]
+        if ev_1["check_repository_rc"] == 0:
+            score_1 += 1.5
         if mod is not None and hasattr(mod, "parse_frontmatter"):
-            sample_yaml_list = (
-                "---\n"
-                "name: qa_lead\n"
-                "description: Independent reviewer\n"
-                "kind: local\n"
-                "model: inherit\n"
-                "read_only: true\n"
-                "tools:\n"
-                "  - read_file\n"
-                "  - run_command\n"
-                "write_globs:\n"
-                "  - game/tests/**\n"
-                "mcp:\n"
-                "  - godot\n"
-                "---\n\nBody text.\n"
-            )
+            sample_yaml_list = "---\nname: qa_lead\ndescription: Independent reviewer\nkind: local\nmodel: inherit\nread_only: true\ntools:\n  - read_file\n  - run_command\nwrite_globs:\n  - game/tests/**\nmcp:\n  - godot\n---\n\nBody text.\n"
             try:
                 parsed = mod.parse_frontmatter(sample_yaml_list)
                 ev_1["yaml_list_frontmatter_ok"] = parsed is not None

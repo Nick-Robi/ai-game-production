@@ -25,9 +25,10 @@ import zipfile
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts import asset_kit_retarget as akr
-from scripts import modular_character_guards as mcg, option1_3d_guards as o1
-from scripts import visual_pipeline as vp
+from scripts import asset_kit_retarget as akr, modular_character_guards as mcg, option1_3d_guards as o1, visual_pipeline as vp
+from scripts.transitive_license_audit import (
+    AMBIGUOUS_BINARY_WEIGHT_EXTS, BLOCKED_NC_COMPONENTS, BLOCKED_UNSAFE_WEIGHT_EXTS, check_dependency,
+)
 
 USER_AGENT = "GameStudioAssetPipeline/1.0 (+https://github.com/ai-game-production; contact=studio)"
 SCHEMA_VERSION = "1.2.0"
@@ -49,22 +50,13 @@ IGNORED_ASSET_FILENAMES = frozenset(
 IGNORED_ASSET_DIRS = frozenset({".godot", ".import", "__pycache__"})
 DEFAULT_FIRST_PARTY_DIRS = ("game/assets/original", "game/assets/first_party")
 
-UNSAFE_PICKLE_SUFFIXES = frozenset({".pkl", ".pickle", ".ckpt", ".pt", ".pth", ".bin"})
+UNSAFE_PICKLE_SUFFIXES = frozenset(BLOCKED_UNSAFE_WEIGHT_EXTS + AMBIGUOUS_BINARY_WEIGHT_EXTS)
 
-BLOCKED_AUDIO_AI_GENERATORS = frozenset(
-    {
-        "f5-tts",
-        "fish-speech",
-        "mmaudio",
-        "hume-octave",
-        "openai-tts-1",
-        "tts-1",
-        "suno",
-        "udio",
-    }
-)
+BLOCKED_AUDIO_AI_GENERATORS = frozenset({
+    "f5-tts", "fish-speech", "mmaudio", "hume-octave", "openai-tts-1", "tts-1", "suno", "udio",
+})
 
-BLOCKED_AI_GENERATORS = frozenset(vp.BLOCKED_VISUAL_MODELS.keys()) | BLOCKED_AUDIO_AI_GENERATORS
+BLOCKED_AI_GENERATORS = frozenset(vp.BLOCKED_VISUAL_MODELS.keys()) | BLOCKED_AUDIO_AI_GENERATORS | frozenset(BLOCKED_NC_COMPONENTS.keys())
 
 UGC_REVIEW_PORTALS = frozenset(
     {
@@ -551,11 +543,10 @@ def is_blocked_ai_generator(generator_model: str | None) -> bool:
     if not generator_model:
         return False
     norm = _canonical_model_id(generator_model)
-    return any(
-        norm == blocked
-        or bool(re.search(r"(?:^|[^a-z0-9])" + re.escape(blocked) + r"(?:$|[^a-z0-9])", norm))
-        for blocked in BLOCKED_AI_GENERATORS
-    )
+    if any(norm == b or bool(re.search(r"(?:^|[^a-z0-9])" + re.escape(b) + r"(?:$|[^a-z0-9])", norm)) for b in BLOCKED_AI_GENERATORS):
+        return True
+    dep = check_dependency(generator_model, commercial_ship=True)
+    return any(r.startswith(("blocked_nc_component:", "territory_")) for r in dep["reasons"])
 
 
 def md5_file(path: Path) -> str:

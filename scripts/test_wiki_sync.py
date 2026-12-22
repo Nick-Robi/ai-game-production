@@ -34,7 +34,7 @@ class WikiSyncTests(TestCase):
         _write(r / ".gemini/commands/skill-scout.toml", 'description = "Find external skills."\nprompt = """\nAct as `studio_curator` by loading `.agents/skills/skill-scout/SKILL.md`.\n"""\n')
         _write(r / ".agents/skills/studio-curator/SKILL.md", "---\nname: studio-curator\ndescription: Curate the studio.\n---\n")
         _write(r / ".agents/skills/qa-lead/SKILL.md", "---\nname: qa-lead\ndescription: Run QA. Use for verification.\n---\n")
-        _write(r / ".agents/skills/skill-scout/SKILL.md", "---\nname: skill-scout\ndescription: Find skills on skills.sh.\n---\n")
+        _write(r / ".agents/skills/skill-scout/SKILL.md", "---\nname: skill-scout\ndescription: Vet external GitHub skills.\n---\n")
         _write(r / ".agents/skills/mcp-builder/SKILL.md", "---\nname: mcp-builder\ndescription: Build MCP servers.\n---\n")
         _write(r / ".gitlab-ci.yml", "stages:\n  - validate\n\nvalidate_repository:\n  stage: validate\n  rules:\n    - if: '$PIPELINE_MODE == \"model-efficiency\"'\n      when: never\n  script:\n    - python scripts/check_repository.py\n")
         _write(r / ".github/workflows/ci.yml", "name: Studio CI\non:\n  push:\n  workflow_dispatch:\njobs: {}\n")

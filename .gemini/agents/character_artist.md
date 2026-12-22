@@ -11,6 +11,7 @@ skills:
   - gamedev-toolkit-router
   - 3d-model-design
   - 3d-rigging-animation
+  - ai-asset-benchmarking
   - glsl-shader-toolkit
   - deep-research
 tools:

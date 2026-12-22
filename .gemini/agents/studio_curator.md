@@ -15,6 +15,7 @@ skills:
   - skill-creator
   - deep-research
   - mcp-builder
+  - mcp-reliability-engineer
   - gc-sweeper
 tools:
   - read_file

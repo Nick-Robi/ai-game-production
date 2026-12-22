@@ -1,0 +1,462 @@
+{
+  "schema_version": "1.0.0",
+  "updated_date": "2026-12-22",
+  "cooldown_days": 7,
+  "scorecard_stages": [
+    "cold_handshake",
+    "tool_discovery",
+    "readonly_inspect",
+    "fixture_write",
+    "independent_verify",
+    "crash_reconnect",
+    "concurrent_isolation",
+    "metrics_cost"
+  ],
+  "servers": [
+    {
+      "id": "rust_blender",
+      "vendor": "EL4CTEO",
+      "upstream": "https://github.com/EL4CTEO/rust-blender-mcp",
+      "package": "@el4cteo/rust-blender-mcp",
+      "endpoint": null,
+      "engine": "blender",
+      "transport": "stdio",
+      "tier": "primary",
+      "precedence": 1,
+      "status": "ACTIVE",
+      "production_enabled": true,
+      "pinned_version": "0.5.0",
+      "spdx_license": "Apache-2.0",
+      "loopback_only": true,
+      "required_tools": [
+        "inspect_scene",
+        "write_fixture_marker"
+      ],
+      "expected_params": {
+        "inspect_scene": [
+          "project_root"
+        ],
+        "write_fixture_marker": [
+          "project_root",
+          "marker"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "Mainlined Option 1 Blender MCP (21 typed tools + 200-op atomic batch, --exec guarded; commit ab9824e14a944b4db0b0cbb003fc7e310efe6ec8). Root crate is Apache-2.0; extension runs inside Blender GPL-3.0-or-later bpy runtime (authoring-only, never ship in game/). Wired in .gemini/settings.json and .agents/plugins/blender-studio/mcp_config.json."
+    },
+    {
+      "id": "blender_cli",
+      "vendor": "bpy-dev / blender-mcp",
+      "upstream": "https://github.com/bpy-dev/blender-mcp",
+      "package": "tools/3d-pipeline/blender-mcp/mcp",
+      "endpoint": null,
+      "engine": "blender",
+      "transport": "stdio",
+      "tier": "fallback",
+      "precedence": 2,
+      "status": "OPT_IN",
+      "production_enabled": true,
+      "pinned_version": "b207bcc9b5f129d49792cd3f620544d633c2808b",
+      "spdx_license": "GPL-3.0-or-later",
+      "loopback_only": true,
+      "required_tools": [
+        "inspect_scene",
+        "write_fixture_marker"
+      ],
+      "expected_params": {
+        "inspect_scene": [
+          "project_root"
+        ],
+        "write_fixture_marker": [
+          "project_root",
+          "marker"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "Headless saved-file _for_cli fallback wired in .agents/plugins/blender-studio/mcp_config.json. Verified in tools/3d-pipeline/manifest.json and .gitmodules as bpy-dev/blender-mcp (distinct from ahujasid/blender-mcp). Authoring-only GPL-3.0-or-later; never ship in game/. Run strictly on disposable .blend copies without secrets."
+    },
+    {
+      "id": "playwright",
+      "vendor": "Microsoft",
+      "upstream": "https://github.com/microsoft/playwright-mcp",
+      "package": "@playwright/mcp",
+      "endpoint": null,
+      "engine": "web",
+      "transport": "stdio",
+      "tier": "primary",
+      "precedence": 1,
+      "status": "ACTIVE",
+      "production_enabled": true,
+      "pinned_version": "0.0.86",
+      "target_version": "0.0.88",
+      "target_published_at": "2026-12-17T23:32:35Z",
+      "cooldown_until": "2026-12-24T23:32:35Z",
+      "update_status": "COOLDOWN_HOLD",
+      "spdx_license": "Apache-2.0",
+      "loopback_only": true,
+      "required_tools": [
+        "inspect_scene",
+        "write_fixture_marker"
+      ],
+      "expected_params": {
+        "inspect_scene": [
+          "project_root"
+        ],
+        "write_fixture_marker": [
+          "project_root",
+          "marker"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "Pinned @playwright/mcp@0.0.86 --headless in .gemini/settings.json and .agents/plugins/web-playwright/mcp_config.json (submodule commit 5acc195d2e4ebb9283d3465e765082bbb7a6544c). Target 0.0.88 published 2026-12-17T23:32:35Z is held under the 7-day maturity cooldown until 2026-12-24T23:32:35Z. Bind local dev servers strictly to 127.0.0.1."
+    },
+    {
+      "id": "godot",
+      "vendor": "Coding-Solo",
+      "upstream": "https://github.com/Coding-Solo/godot-mcp",
+      "package": "@coding-solo/godot-mcp",
+      "endpoint": null,
+      "engine": "godot",
+      "transport": "stdio",
+      "tier": "fallback",
+      "precedence": 2,
+      "status": "OPT_IN",
+      "production_enabled": true,
+      "pinned_version": "unpinned",
+      "spdx_license": "MIT",
+      "loopback_only": true,
+      "required_tools": [
+        "inspect_scene",
+        "write_fixture_marker"
+      ],
+      "expected_params": {
+        "inspect_scene": [
+          "project_root"
+        ],
+        "write_fixture_marker": [
+          "project_root",
+          "marker"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "Headless/CLI Godot MCP fallback wired in .agents/plugins/godot-mcp/mcp_config.json complementing primary godot_ai. Pin explicit npm version before CI promotion; authoring/QA only, never ship in game/."
+    },
+    {
+      "id": "godot_ai",
+      "vendor": "hi-godot",
+      "upstream": "https://github.com/hi-godot/godot-ai",
+      "package": "tools/gamedev-ecosystem/godot-ai",
+      "endpoint": null,
+      "engine": "godot",
+      "transport": "stdio",
+      "tier": "primary",
+      "precedence": 1,
+      "status": "OPT_IN",
+      "production_enabled": true,
+      "pinned_version": "4.4.2",
+      "target_version": "4.6.2",
+      "target_commit": "a41fa126cc115ce23837bbf26101751bc0d6924a",
+      "update_status": "PENDING_MIT_DIFF_AUDIT",
+      "spdx_license": "MIT",
+      "loopback_only": true,
+      "required_tools": [
+        "inspect_scene",
+        "write_fixture_marker"
+      ],
+      "expected_params": {
+        "inspect_scene": [
+          "project_root"
+        ],
+        "write_fixture_marker": [
+          "project_root",
+          "marker"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "Primary Godot 4.7+ live editor MCP (46 tools / 120+ ops; pinned commit 5ccc6884cc706cb568f6ec6eec40f6638e115cbd) wired in .agents/plugins/godot-mcp/mcp_config.json. Telemetry disabled via --disable-telemetry and GODOT_AI_DISABLE_TELEMETRY=true; keep vision routing off for unreleased art and exclude addons/godot_ai from release exports. Target 4.6.2 awaits MIT diff audit."
+    },
+    {
+      "id": "unity",
+      "vendor": "Coplay",
+      "upstream": "https://github.com/CoplayDev/unity-mcp",
+      "package": "mcpforunityserver",
+      "endpoint": null,
+      "engine": "unity",
+      "transport": "stdio",
+      "tier": "primary",
+      "precedence": 1,
+      "status": "OPT_IN",
+      "production_enabled": true,
+      "pinned_version": "unpinned",
+      "spdx_license": "MIT",
+      "loopback_only": true,
+      "required_tools": [
+        "inspect_scene",
+        "write_fixture_marker"
+      ],
+      "expected_params": {
+        "inspect_scene": [
+          "project_root"
+        ],
+        "write_fixture_marker": [
+          "project_root",
+          "marker"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "EXPLICIT UNITY SPLIT (Coplay, distinct from unity_rql / IvanMurzak). Wired in .agents/plugins/unity-mcp/mcp_config.json via uvx --from mcpforunityserver mcp-for-unity --transport stdio with UNITY_PROJECT_PATH=game. Pin explicit package version before promoting past OPT_IN; editor-only, never ship in release builds."
+    },
+    {
+      "id": "unity_rql",
+      "vendor": "IvanMurzak",
+      "upstream": "https://github.com/IvanMurzak/Unity-MCP",
+      "package": "com.ivanmurzak.unity.mcp",
+      "endpoint": "http://127.0.0.1:8080",
+      "engine": "unity",
+      "transport": "http_stdio_local",
+      "tier": "primary_alt",
+      "precedence": 2,
+      "status": "OPT_IN",
+      "production_enabled": true,
+      "pinned_version": "ff112844f008e98d50f0ff638ec3e8b3a2e61b41",
+      "spdx_license": "Apache-2.0",
+      "loopback_only": true,
+      "required_tools": [
+        "inspect_scene",
+        "write_fixture_marker"
+      ],
+      "expected_params": {
+        "inspect_scene": [
+          "project_root"
+        ],
+        "write_fixture_marker": [
+          "project_root",
+          "marker"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "EXPLICIT UNITY SPLIT (IvanMurzak, distinct from unity / Coplay). Wired in .agents/plugins/unity-rql-local/mcp_config.json for RQL state queries and Roslyn C# eval/test loops. LOCAL-ONLY ZERO-CLOUD-RELAY policy: force Custom mode on http://127.0.0.1:8080 with MCP_BIND=loopback and token auth (never default https://ai-game.dev/mcp relay). Strip UNITY_MCP_RUNTIME from shipping builds."
+    },
+    {
+      "id": "unreal_official",
+      "vendor": "Epic Games",
+      "upstream": "https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-5-9-release-notes?application_version=5.9",
+      "package": "ModelContextProtocol",
+      "endpoint": "http://127.0.0.1:8000/mcp",
+      "engine": "unreal",
+      "transport": "http_loopback",
+      "tier": "primary",
+      "precedence": 1,
+      "status": "OPT_IN",
+      "production_enabled": true,
+      "pinned_version": "5.9",
+      "supported_engine_versions": [
+        "5.8",
+        "5.9"
+      ],
+      "spdx_license": "LicenseRef-Unreal-Engine-EULA",
+      "loopback_only": true,
+      "required_tools": [
+        "inspect_scene",
+        "write_fixture_marker"
+      ],
+      "expected_params": {
+        "inspect_scene": [
+          "project_root"
+        ],
+        "write_fixture_marker": [
+          "project_root",
+          "marker"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "Tier-1 native Epic Games in-editor HTTP MCP (UE 5.8 LTS and released UE 5.9, Dec 10, 2026) wired in .agents/plugins/unreal-mcp/mcp_config.json. Enable ModelContextProtocol + Editor Toolset + scoped domain toolsets (or All Toolsets strictly with lazy Tool Search). Zero auth — bind strictly to 127.0.0.1, serialize asset writes per asset, and ban writes during active PIE. Editor-only plugin."
+    },
+    {
+      "id": "unreal",
+      "vendor": "ChiR24 / EngineWire",
+      "upstream": "https://github.com/ChiR24/Unreal_mcp",
+      "package": "unreal-engine-mcp-server",
+      "endpoint": null,
+      "engine": "unreal",
+      "transport": "stdio",
+      "tier": "fallback",
+      "precedence": 2,
+      "status": "OPT_IN",
+      "production_enabled": true,
+      "pinned_version": "24fe078064e4944a6453b58164af91f3d42c2130",
+      "spdx_license": "MIT",
+      "loopback_only": true,
+      "required_tools": [
+        "inspect_scene",
+        "write_fixture_marker"
+      ],
+      "expected_params": {
+        "inspect_scene": [
+          "project_root"
+        ],
+        "write_fixture_marker": [
+          "project_root",
+          "marker"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "Tier-2 Unreal fallback behind unreal_official wired in .agents/plugins/unreal-mcp/mcp_config.json via stdio proxy (direct HTTP option http://127.0.0.1:3000/mcp with X-MCP-Capability-Token). Editor-only C++ plugin; never ship in packaged game."
+    },
+    {
+      "id": "mcp_unreal",
+      "vendor": "remiphilippe",
+      "upstream": "https://github.com/remiphilippe/mcp-unreal",
+      "package": "tools/gamedev-ecosystem/mcp-unreal",
+      "endpoint": null,
+      "engine": "unreal",
+      "transport": "stdio",
+      "tier": "fallback",
+      "precedence": 3,
+      "status": "OPT_IN",
+      "production_enabled": true,
+      "pinned_version": "a12bca3be3ec9e539c6dcf72b82131b001ae62a9",
+      "spdx_license": "Apache-2.0",
+      "loopback_only": true,
+      "required_tools": [
+        "inspect_scene",
+        "write_fixture_marker"
+      ],
+      "expected_params": {
+        "inspect_scene": [
+          "project_root"
+        ],
+        "write_fixture_marker": [
+          "project_root",
+          "marker"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "Tier-3 zero-C++-compile Go MCP fallback using UE 5.7+ built-in Remote Control API. Keep Unreal Remote Control HTTP bound strictly to 127.0.0.1; editor/authoring only, never ship in packaged game."
+    },
+    {
+      "id": "forma",
+      "vendor": "wrong-nebula",
+      "upstream": "https://github.com/wrong-nebula/forma",
+      "package": "forma-mcp",
+      "endpoint": null,
+      "engine": "blender",
+      "transport": "stdio",
+      "tier": "opt_in_authoring",
+      "precedence": 3,
+      "status": "OPT_IN",
+      "production_enabled": false,
+      "pinned_version": "unpinned",
+      "spdx_license": "GPL-3.0-or-later",
+      "loopback_only": true,
+      "required_tools": [
+        "inspect_scene",
+        "write_fixture_marker"
+      ],
+      "expected_params": {
+        "inspect_scene": [
+          "project_root"
+        ],
+        "write_fixture_marker": [
+          "project_root",
+          "marker"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "Quarantined GPL-3.0-or-later zero-GPU hard-surface authoring bridge wired in .agents/plugins/forma-mcp/mcp_config.json. Authoring-only; never ship in game/."
+    },
+    {
+      "id": "meshy",
+      "vendor": "Meshy AI",
+      "upstream": "https://www.meshy.ai/terms-of-use",
+      "package": "@meshy-ai/meshy-mcp-server",
+      "endpoint": null,
+      "engine": "cloud_3d_api",
+      "transport": "stdio",
+      "tier": "on_hold_paid",
+      "precedence": 99,
+      "status": "HOLD_M0_OWNER_APPROVAL",
+      "production_enabled": false,
+      "pinned_version": "unpinned",
+      "spdx_license": "MIT",
+      "loopback_only": false,
+      "required_tools": [
+        "inspect_scene",
+        "write_fixture_marker"
+      ],
+      "expected_params": {
+        "inspect_scene": [
+          "project_root"
+        ],
+        "write_fixture_marker": [
+          "project_root",
+          "marker"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "ON-HOLD Option 3 paid commercial 3D API MCP (Meshy 7.5 Pro) wired in .agents/plugins/meshy-mcp/mcp_config.json. Requires explicit M0 owner budget sign-off, browser ToS check, and paid MESHY_API_KEY; free tier CC-BY-4.0 outputs are blocked for shipping."
+    },
+    {
+      "id": "hi3d",
+      "vendor": "Hi3D / hitem3d.ai",
+      "upstream": "https://hi3d.ai/terms",
+      "package": null,
+      "endpoint": "https://mcp.hitem3d.ai/mcp",
+      "engine": "cloud_3d_api",
+      "transport": "http_remote",
+      "tier": "on_hold_paid",
+      "precedence": 99,
+      "status": "HOLD_M0_OWNER_APPROVAL",
+      "production_enabled": false,
+      "pinned_version": "v3.0",
+      "spdx_license": "Commercial-API-OnHold-M0",
+      "loopback_only": false,
+      "required_tools": [
+        "inspect_scene",
+        "write_fixture_marker"
+      ],
+      "expected_params": {
+        "inspect_scene": [
+          "project_root"
+        ],
+        "write_fixture_marker": [
+          "project_root",
+          "marker"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "ON-HOLD Option 3 paid commercial 3D API MCP (Hi3D v3.0 / hitem3d.ai) wired in .agents/plugins/hi3d-mcp/mcp_config.json. Requires explicit M0 owner budget sign-off, browser verification of ToS §4.3, and paid account token."
+    },
+    {
+      "id": "gamefactory_3a",
+      "vendor": "OpenDCAI",
+      "upstream": "https://github.com/OpenDCAI/GameFactory-3A",
+      "package": "tools/gamedev-ecosystem/GameFactory-3A",
+      "endpoint": null,
+      "engine": "multi_engine",
+      "transport": "none",
+      "tier": "quarantined",
+      "precedence": 99,
+      "status": "HOLD_PRE_REDESIGN",
+      "production_enabled": false,
+      "pinned_version": "v0.1.0",
+      "spdx_license": "Apache-2.0",
+      "loopback_only": true,
+      "required_tools": [
+        "inspect_scene",
+        "write_fixture_marker"
+      ],
+      "expected_params": {
+        "inspect_scene": [
+          "project_root"
+        ],
+        "write_fixture_marker": [
+          "project_root",
+          "marker"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "Pinned v0.1.0 (commit 889fcac0dd974cf8eab64a507ece3d5c6ecba7ff; Dec 6, 2026) explicitly held pre-redesign in studio/research_ledger.json. Framework is Apache-2.0 but contains optional CC-BY-NC-4.0 / trust_remote_code=True wrappers (rmbg_model.py, woosh_dflow.py, WorldPlayModel). Do not couple production harnesses until post-redesign release."
+    }
+  ]
+}

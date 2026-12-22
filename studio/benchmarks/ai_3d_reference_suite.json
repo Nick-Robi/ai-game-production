@@ -1,0 +1,780 @@
+{
+  "schema_version": "1.0.0",
+  "suite_id": "astra_p3_ai_3d_reference_suite",
+  "description": "Fixed 6-category commercially cleared reference suite, hardware profiles, 8-stage transitive license rules, 10 metric families, and 12-stage character_art.py receipt bindings for comparative AI 3D and animation benchmarking.",
+  "categories": [
+    {
+      "id": "hard_surface_prop",
+      "label": "Hard-Surface Prop",
+      "original_reference_subject": "Brass-and-polymer deep-field diagnostic lantern with hinged lens bezel and carry handle",
+      "commercial_clearance": "original_studio_concept_worldwide_clear",
+      "dinov3_aup_compliant": true,
+      "non_military_verified": true,
+      "primary_challenge": "crisp bevels, watertight hinges, planar normals, non-baked metallic ORM"
+    },
+    {
+      "id": "architectural_module",
+      "label": "Architectural Module",
+      "original_reference_subject": "Modular limestone colonnade arch bay (4m x 4m x 1m) with recessed iron drain grate",
+      "commercial_clearance": "original_studio_concept_worldwide_clear",
+      "dinov3_aup_compliant": true,
+      "non_military_verified": true,
+      "primary_challenge": "1m grid snap parity, watertight modularity, zero false bridges across arch opening, uniform texel density"
+    },
+    {
+      "id": "organic_object",
+      "label": "Organic Object",
+      "original_reference_subject": "Weathered tidal basalt boulder cluster hosting shelf fungi and hollow coral tube",
+      "commercial_clearance": "original_studio_concept_worldwide_clear",
+      "dinov3_aup_compliant": true,
+      "non_military_verified": true,
+      "primary_challenge": "concave cavity separation, detached-shell hygiene, delighted albedo under rough-surface variation"
+    },
+    {
+      "id": "humanoid_character",
+      "label": "Humanoid Character",
+      "original_reference_subject": "Original botanical field surveyor in layered canvas coat with satchel and utility boots",
+      "commercial_clearance": "original_studio_concept_worldwide_clear",
+      "dinov3_aup_compliant": true,
+      "non_military_verified": true,
+      "primary_challenge": "2% turnaround landmark parity, flexion quad loops, shoulder twist deformation, <=1.0cm foot slide"
+    },
+    {
+      "id": "creature",
+      "label": "Creature",
+      "original_reference_subject": "Quadruped canyon pangolin-hound with articulated tail plates and splayed paws",
+      "commercial_clearance": "original_studio_concept_worldwide_clear",
+      "dinov3_aup_compliant": true,
+      "non_military_verified": true,
+      "primary_challenge": "non-humanoid joint loops, articulated scale/plate separation, quadruped ground contact locking"
+    },
+    {
+      "id": "clothing_accessories",
+      "label": "Clothing & Accessories",
+      "original_reference_subject": "Pleated storm cloak with brass clasp, leather belt harness, and woven messenger pouch",
+      "commercial_clearance": "original_studio_concept_worldwide_clear",
+      "dinov3_aup_compliant": true,
+      "non_military_verified": true,
+      "primary_challenge": "thin double-sided shell thickness, non-bridged clasp/strap clearance, clean UV seams and cloth flexion"
+    }
+  ],
+  "hardware_profiles": {
+    "local_rtx5080_16gb": {
+      "label": "Local Windows RTX 5080 (16 GB VRAM)",
+      "os": "windows",
+      "architecture": "sm_120",
+      "vram_gb": 16,
+      "host_ram_gb": null,
+      "cu_per_hour": 0.0,
+      "cu_per_hour_range": [
+        0.0,
+        0.0
+      ],
+      "cost_model": "zero_cu_local_workstation",
+      "pixal3d_cpp_measured_vram_gb": {
+        "min": 10,
+        "max": 16,
+        "flags": "--webp off",
+        "preprocessing": "MIT BiRefNet",
+        "uv_unwrap": "MIT xatlas"
+      },
+      "stock_trellis2_min_vram_gb": 24,
+      "stock_trellis2_oom_risk": true,
+      "supported_workloads": [
+        "pixal3d.cpp INT8 ConvRot 1-view/4-view (10-16 GB measured)",
+        "BiRefNet segmentation",
+        "FLUX.2-klein-4B / FLUX.1-schnell FP8",
+        "Qwen-Image-Edit-2511 Q4_K_M GGUF",
+        "Blender 5.2+/5.3 Cycles OptiX, QRemeshify, xatlas, libigl, engine QA"
+      ],
+      "notes": "Default 0 CU benchmark target. Stock Python TRELLIS.2 requires >=24 GB VRAM and risks OOM on 16 GB; use pixal3d.cpp (10-16 GB measured) or burst to colab_g4_96gb."
+    },
+    "colab_g4_96gb": {
+      "label": "Colab G4 Blackwell (RTX PRO 6000 Blackwell, 96 GB VRAM)",
+      "os": "linux",
+      "architecture": "sm_120",
+      "vram_gb": 96,
+      "host_ram_gb": 176,
+      "cu_per_hour": 8.9,
+      "cu_per_hour_range": [
+        8.8,
+        9.0
+      ],
+      "cost_model": "colab_cu_burst",
+      "guard_limits": {
+        "daily_cu_cap": 80,
+        "min_cu_balance_floor": 200,
+        "max_active_vms": 2,
+        "idle_reaper_minutes": 10
+      },
+      "supported_workloads": [
+        "Full bf16 TRELLIS.2 1536^3 (~24-32 GB) and pixal3d_multiview_bf16",
+        "Step1X-3D + SDXL LoRAs and MV-Adapter",
+        "Full bf16/FP8/NVFP4 Qwen-Image-Edit-2511 and 5-20 asset batches",
+        "Linux CUDA wheels (CuMesh, o_voxel, flash-attn, spconv, torch_scatter)",
+        "MIT SkinTokens/UniRig (.safetensors), Make-It-Animatable, Kimodo SOMA (~17 GB)"
+      ],
+      "notes": "Burst target for >16 GB bf16 high-res runs, Linux CUDA wheels, and 5-20 asset batches. Enforce colab_guard.py limits and never run comparisons that mix local_rtx5080_16gb and colab_g4_96gb latency baselines."
+    }
+  },
+  "transitive_pipeline_stages": [
+    {
+      "id": "preprocessing",
+      "order": 1,
+      "description": "Background removal, cropping, relighting, masking, or turnaround normalization prior to 3D inference.",
+      "required_checks": [
+        "spdx_license",
+        "weight_format_safety",
+        "no_blocked_implicit_downloads"
+      ]
+    },
+    {
+      "id": "encoder",
+      "order": 2,
+      "description": "Image/text/vision-language conditioning encoders (e.g. DINOv3, Qwen3-4B, Llama-3.1-8B).",
+      "required_checks": [
+        "spdx_license",
+        "aup_restrictions",
+        "mau_and_attribution_terms",
+        "weight_format_safety"
+      ]
+    },
+    {
+      "id": "backbone_weights",
+      "order": 3,
+      "description": "Core shape, multi-view, motion, or diffusion checkpoint weights.",
+      "required_checks": [
+        "spdx_license",
+        "weight_format_safety",
+        "territorial_clearance",
+        "commercial_output_rights"
+      ]
+    },
+    {
+      "id": "differentiable_renderer",
+      "order": 4,
+      "description": "Rasterizer or differentiable renderer kernel used during generation, refinement, or optimization.",
+      "required_checks": [
+        "spdx_license",
+        "no_nvdiffrast_or_nvdiffrec",
+        "authoring_runtime_isolation"
+      ]
+    },
+    {
+      "id": "texturing_bake",
+      "order": 5,
+      "description": "UV projection, PBR synthesis, delighting, cage baking, and normal/AO/ORM generation stack.",
+      "required_checks": [
+        "spdx_license",
+        "no_nvdiffrast_or_nvdiffrec",
+        "weight_format_safety",
+        "territorial_clearance"
+      ]
+    },
+    {
+      "id": "retopo",
+      "order": 6,
+      "description": "Quad/triangle retopology, part segmentation, edge-flow planning, and decimation tooling.",
+      "required_checks": [
+        "spdx_license",
+        "authoring_tool_outside_game",
+        "weight_format_safety",
+        "commercial_output_rights"
+      ]
+    },
+    {
+      "id": "rigging",
+      "order": 7,
+      "description": "Auto-rigging, skeleton placement, skin weight prediction, blendshapes, and motion retargeting.",
+      "required_checks": [
+        "spdx_license",
+        "weight_format_safety",
+        "territorial_clearance",
+        "aup_restrictions"
+      ]
+    },
+    {
+      "id": "export",
+      "order": 8,
+      "description": "Final glTF/GLB/FBX/VRM serialization, texture compression, and engine importer compatibility.",
+      "required_checks": [
+        "zero_tools_in_game",
+        "engine_extension_compat",
+        "no_uncompressed_tool_artifacts"
+      ]
+    }
+  ],
+  "metric_families": {
+    "geometry_topology": {
+      "description": "Core mesh manifoldness, watertightness, normals, triangle budgets, and degenerate face hygiene.",
+      "thresholds": {
+        "watertight_required": true,
+        "non_manifold_edge_count_max": 0,
+        "inverted_normal_ratio_max": 0.0,
+        "degenerate_face_ratio_max": 0.001,
+        "z_fighting_overlap_count_max": 0
+      }
+    },
+    "atlasfield_surface_uv": {
+      "source_research_id": "atlasfield",
+      "source_url": "https://arxiv.org/abs/2612.08203",
+      "description": "Audits editable textured geometry for false surface bridges, detached sub-shells, UV seam continuity, overlap/stretch, and texel density consistency.",
+      "thresholds": {
+        "false_bridge_count_max": 0,
+        "detached_shell_max": 0,
+        "uv_seam_continuity_min": 0.95,
+        "uv_overlap_ratio_max": 0.005,
+        "uv_stretch_ratio_max": 1.25,
+        "texel_density_variance_max_pct": 10.0
+      }
+    },
+    "quadloom_retopo": {
+      "source_research_id": "quadloom-retopobench",
+      "source_url": "https://arxiv.org/abs/2612.09587",
+      "description": "Mirrors separated edge-flow planning, quad mesh construction, and independent deterministic geometry criticism while tracking planner token cost and fine-feature loss.",
+      "thresholds": {
+        "separated_planner_constructor_critic": true,
+        "edge_flow_alignment_min": 0.85,
+        "quad_ratio_min": 0.9,
+        "high_valence_pole_ratio_max": 0.05,
+        "flexion_loop_coverage_min": 0.95,
+        "volume_retention_min": 0.96,
+        "fine_feature_loss_max": 0.05,
+        "planner_token_cost_tracked": true
+      }
+    },
+    "pbr_relighting": {
+      "description": "Delighted albedo calibration, linear ORM packaging, tangent-space normal/AO bake seams, and neutral multi-HDRI relight parity.",
+      "thresholds": {
+        "albedo_srgb_min": 30,
+        "albedo_srgb_max": 240,
+        "linear_orm_required": true,
+        "tangent_normal_seam_error_max": 0.02,
+        "baked_lighting_energy_max": 0.05
+      }
+    },
+    "rigging_deformation": {
+      "description": "Skin weight normalization, max vertex influences, shoulder twist preservation, extreme-pose volume retention, and facial viseme range.",
+      "thresholds": {
+        "weight_sum_tolerance": 0.001,
+        "max_influences_per_vertex": 4,
+        "extreme_pose_volume_loss_max": 0.08,
+        "shoulder_twist_collapse_max": 0.1,
+        "facial_viseme_range_required": true
+      }
+    },
+    "manybody_motion": {
+      "source_research_id": "manybody",
+      "source_url": "https://arxiv.org/abs/2612.00865",
+      "description": "Evaluates generated locomotion against body proportions, ground contact locking, foot slide <=1.0 cm, penetration, root drift, and physical force plausibility.",
+      "thresholds": {
+        "manybody_foot_slide_max_cm": 1.0,
+        "ground_contact_lock_ratio_min": 0.95,
+        "ground_penetration_max_cm": 0.5,
+        "self_penetration_max_cm": 1.0,
+        "root_drift_max_cm_per_s": 1.5,
+        "force_plausibility_score_min": 0.85
+      }
+    },
+    "engine_export_compat": {
+      "description": "Validates glTF/GLB extension guards per engine, --webp off discipline, unit scale, and zero authoring tool leaks into game/.",
+      "thresholds": {
+        "disallow_webp_for_engines": [
+          "godot",
+          "unity",
+          "unreal"
+        ],
+        "disallow_meshopt_for_engines": [
+          "godot",
+          "unreal"
+        ],
+        "require_no_tools_in_game": true,
+        "unit_scale_meters": 1.0,
+        "require_zero_unapplied_scale": true
+      }
+    },
+    "character_art_receipts": {
+      "description": "Binds asset review evidence to scripts/character_art.py 12-stage SHA-256 hash-chained receipts with independent reviewers.",
+      "thresholds": {
+        "receipt_script": "scripts/character_art.py",
+        "required_stage_count": 12,
+        "turnaround_landmark_drift_max": 0.02,
+        "min_orbit_video_frames": 8,
+        "independent_reviewer_required": true,
+        "sha256_hash_chain_required": true
+      }
+    },
+    "cost_latency_retries": {
+      "description": "Retry-amplified economics counting every failed attempt, OOM, retry, and cleanup rerun rather than cherry-picked best-of-N runs.",
+      "formulas": {
+        "cost_per_accepted_asset": "total_attempt_cost_usd / accepted_asset_count",
+        "time_per_accepted_asset_s": "total_attempt_wall_time_s / accepted_asset_count",
+        "acceptance_rate": "accepted_asset_count / total_attempt_count"
+      },
+      "thresholds": {
+        "acceptance_rate_min": 0.5,
+        "max_retries_per_asset": 3,
+        "max_cost_per_accepted_asset_usd": 2.5,
+        "time_per_accepted_asset_s_max": 900.0,
+        "require_all_attempts_logged": true,
+        "disallow_cross_profile_latency_mixing": true
+      }
+    },
+    "transitive_license_safety": {
+      "description": "Fail-closed commercial license, territorial, AUP, and zero-pickle checkpoint clearance across all 8 transitive pipeline stages.",
+      "thresholds": {
+        "all_8_stages_cleared_required": true,
+        "worldwide_commercial_required": true,
+        "require_zero_blocked_deps": true,
+        "fail_on_unverified_dep": true,
+        "allowed_weight_formats": [
+          ".safetensors",
+          ".gguf",
+          ".onnx"
+        ],
+        "blocked_weight_formats": [
+          ".pkl",
+          ".pickle",
+          ".pt",
+          ".pth",
+          ".ckpt"
+        ],
+        "ambiguous_binary_weight_formats": [
+          ".bin"
+        ],
+        "ambiguous_bin_policy": "HOLD in commercial weight stages or weight-named files; FLAG in non-weight export buffers (matches scripts/transitive_license_audit.py)."
+      }
+    }
+  },
+  "thresholds": {
+    "silhouette_iou": {
+      "min_iou": 0.85
+    },
+    "chamfer_normal": {
+      "max_chamfer_distance": 0.02,
+      "min_normal_cosine": 0.85
+    },
+    "atlasfield_topology": {
+      "max_false_bridges": 0,
+      "max_detached_shells": 0,
+      "min_uv_seam_continuity": 0.95
+    },
+    "quadloom_retopo": {
+      "min_role_score": 0.75,
+      "min_edge_flow": 0.85,
+      "max_irregular_valence_ratio": 0.05,
+      "min_flexion_loop_coverage": 0.95
+    },
+    "uv_packing": {
+      "max_uv_overlap_ratio": 0.005,
+      "max_geodesic_distortion": 0.15,
+      "max_texel_density_cv": 0.2,
+      "max_texel_density_range": 2.0
+    },
+    "relighting_delta": {
+      "max_albedo_delta": 0.08,
+      "max_normal_delta": 0.1
+    },
+    "rig_lbs_weights": {
+      "max_joint_count": 256,
+      "max_influences": 4,
+      "max_unnormalized_vertex_ratio": 0.001
+    },
+    "manybody_motion": {
+      "max_foot_slide_cm": 1.0,
+      "max_interpenetration_ratio": 0.01,
+      "max_root_drift_cm": 5.0,
+      "min_contact_locking_ratio": 0.95
+    },
+    "engine_import": {
+      "max_import_errors": 0,
+      "max_import_warnings": 5,
+      "max_draw_calls": 64,
+      "max_material_count": 16
+    },
+    "cost_per_accepted_asset": {
+      "max_cost_per_accepted_usd": 2.5,
+      "max_time_per_accepted_s": 900.0
+    }
+  },
+  "character_art_receipt_schema": {
+    "script": "scripts/character_art.py",
+    "hash_algorithm": "sha256",
+    "decision_values": [
+      "PASS",
+      "HOLD",
+      "FAIL"
+    ],
+    "turnaround_views": [
+      "front",
+      "right",
+      "back",
+      "left"
+    ],
+    "turnaround_landmarks": [
+      "eyes",
+      "shoulders",
+      "hips",
+      "knees"
+    ],
+    "turnaround_max_landmark_drift": 0.02,
+    "min_orbit_video_frames": 8,
+    "min_image_dimension_px": 64,
+    "min_unique_words_per_prose": 4
+  },
+  "character_art_receipt_stages": [
+    {
+      "order": 1,
+      "stage": "sketches",
+      "owner_role": "art_director",
+      "reviewer_role": "game_director",
+      "required_files": [
+        "a",
+        "b",
+        "c"
+      ],
+      "criteria": [
+        "shape_language",
+        "thumbnail_read"
+      ]
+    },
+    {
+      "order": 2,
+      "stage": "design",
+      "owner_role": "character_artist",
+      "reviewer_role": "art_director",
+      "required_files": [
+        "model_sheet",
+        "detail_callouts"
+      ],
+      "criteria": [
+        "identity",
+        "construction"
+      ],
+      "extra_fields": {
+        "selected": [
+          "a",
+          "b",
+          "c"
+        ]
+      }
+    },
+    {
+      "order": 3,
+      "stage": "turnaround",
+      "owner_role": "character_artist",
+      "reviewer_role": "art_director",
+      "required_files": [
+        "front",
+        "right",
+        "back",
+        "left"
+      ],
+      "optional_mode_files": {
+        "orbit": [
+          "video"
+        ]
+      },
+      "criteria": [
+        "proportions",
+        "asymmetry",
+        "orbit_continuity"
+      ],
+      "extra_fields": {
+        "mode": [
+          "orbit",
+          "orthos"
+        ],
+        "heights": "per-view eyes/shoulders/hips/knees monotonic fractions in (0, 1) with <= 0.02 drift"
+      }
+    },
+    {
+      "order": 4,
+      "stage": "clay",
+      "owner_role": "character_artist",
+      "reviewer_role": "art_director",
+      "required_files": [
+        "clay_views",
+        "silhouette_overlay"
+      ],
+      "criteria": [
+        "mass_balance",
+        "negative_space"
+      ]
+    },
+    {
+      "order": 5,
+      "stage": "sculpt",
+      "owner_role": "character_artist",
+      "reviewer_role": "art_director",
+      "required_files": [
+        "neutral_turntable",
+        "planes_closeup"
+      ],
+      "criteria": [
+        "anatomy",
+        "form_hierarchy"
+      ]
+    },
+    {
+      "order": 6,
+      "stage": "retopo",
+      "owner_role": "technical_artist",
+      "reviewer_role": "technical_animator",
+      "required_files": [
+        "wireframe",
+        "flexion_sheet"
+      ],
+      "criteria": [
+        "joint_loops",
+        "facial_flow",
+        "volume_retention"
+      ]
+    },
+    {
+      "order": 7,
+      "stage": "uv",
+      "owner_role": "technical_artist",
+      "reviewer_role": "art_director",
+      "required_files": [
+        "layout",
+        "checker"
+      ],
+      "criteria": [
+        "density",
+        "seams_overlap"
+      ]
+    },
+    {
+      "order": 8,
+      "stage": "bake",
+      "owner_role": "technical_artist",
+      "reviewer_role": "art_director",
+      "required_files": [
+        "normal",
+        "ao",
+        "cage_comparison"
+      ],
+      "criteria": [
+        "projection",
+        "tangent_seams"
+      ]
+    },
+    {
+      "order": 9,
+      "stage": "texture",
+      "owner_role": "technical_artist",
+      "reviewer_role": "art_director",
+      "required_files": [
+        "albedo",
+        "orm",
+        "relight"
+      ],
+      "criteria": [
+        "material_response",
+        "palette"
+      ]
+    },
+    {
+      "order": 10,
+      "stage": "skin",
+      "owner_role": "technical_animator",
+      "reviewer_role": "gameplay_animator",
+      "required_files": [
+        "weights",
+        "extreme_poses"
+      ],
+      "criteria": [
+        "shoulder_twist",
+        "facial_range"
+      ]
+    },
+    {
+      "order": 11,
+      "stage": "animation",
+      "owner_role": "gameplay_animator",
+      "reviewer_role": "technical_animator",
+      "required_files": [
+        "contact_sheet",
+        "loop_boundary"
+      ],
+      "criteria": [
+        "timing",
+        "contacts_root_motion"
+      ]
+    },
+    {
+      "order": 12,
+      "stage": "engine",
+      "owner_role": "technical_artist",
+      "reviewer_role": "qa_lead",
+      "required_files": [
+        "runtime_capture",
+        "playback"
+      ],
+      "criteria": [
+        "scene_parity",
+        "frame_budget"
+      ]
+    }
+  ],
+  "blocked_dependencies": [
+    {
+      "id": "nvdiffrast",
+      "aliases": [
+        "nvdiffrast"
+      ],
+      "stages": [
+        "differentiable_renderer",
+        "texturing_bake"
+      ],
+      "license_or_reason": "NVIDIA Source Code License (1-Way Commercial) is non-commercial research/evaluation only.",
+      "replacement": "pixal3d.cpp (MIT C++/GGML, zero nvdiffrast) or clean Blender Cycles/bake pipeline"
+    },
+    {
+      "id": "nvdiffrec",
+      "aliases": [
+        "nvdiffrec"
+      ],
+      "stages": [
+        "differentiable_renderer",
+        "texturing_bake"
+      ],
+      "license_or_reason": "NVIDIA Source Code License (non-commercial research/evaluation only); often pulled transitively by reconstruction and texture-bake stacks.",
+      "replacement": "Blender 5.2+/5.3 Cycles bake, Material Maker (MIT), or ArmorPaint (Zlib)"
+    },
+    {
+      "id": "briaai/RMBG-2.0",
+      "aliases": [
+        "briaai/RMBG-2.0",
+        "rmbg-2.0",
+        "bria-rmbg-2.0",
+        "briaai/RMBG-1.4",
+        "rmbg-1.4"
+      ],
+      "stages": [
+        "preprocessing"
+      ],
+      "license_or_reason": "Non-commercial BRIA RMBG open-weights license and unsafe .pth/.bin pickle trap (stock PartCrafter inference_partcrafter.py pulls RMBG-1.4 unconditionally).",
+      "replacement": "MIT BiRefNet (.safetensors) or paid Bria commercial API"
+    },
+    {
+      "id": "PartField",
+      "aliases": [
+        "partfield"
+      ],
+      "stages": [
+        "retopo",
+        "texturing_bake"
+      ],
+      "license_or_reason": "NVIDIA License section 3.3 prohibits commercial use (non-commercial research only).",
+      "replacement": "Blender SLIM UV unwrap, TexTools-Blender, or MIT xatlas"
+    },
+    {
+      "id": "PartUV",
+      "aliases": [
+        "partuv"
+      ],
+      "stages": [
+        "retopo",
+        "texturing_bake"
+      ],
+      "license_or_reason": "Embeds non-commercial NVIDIA PartField (section 3.3) and fails on RTX 5080 sm_120.",
+      "replacement": "Blender SLIM UV unwrap, TexTools-Blender, or MIT xatlas"
+    },
+    {
+      "id": "unsafe_pickle_checkpoints",
+      "aliases": [
+        ".pkl",
+        ".pickle",
+        ".pt",
+        ".pth",
+        ".ckpt"
+      ],
+      "ambiguous_binary_extensions": [
+        ".bin"
+      ],
+      "stages": [
+        "preprocessing",
+        "encoder",
+        "backbone_weights",
+        "texturing_bake",
+        "retopo",
+        "rigging"
+      ],
+      "license_or_reason": "Unsafe deserialization/pickle checkpoint formats prohibited by studio zero-pickle policy (.bin is ambiguous: HOLD in commercial weight stages or weight-named files, FLAG in non-weight export buffers).",
+      "replacement": ".safetensors, .gguf, or .onnx verified weights only"
+    }
+  ],
+  "flagged_dependencies": [
+    {
+      "id": "hunyuan3d-2.x",
+      "aliases": [
+        "hunyuan3d-2",
+        "hunyuan3d-2.0",
+        "hunyuan3d-2.1",
+        "hunyuan3d-2mv",
+        "hunyuan3d-2mini"
+      ],
+      "stages": [
+        "backbone_weights",
+        "texturing_bake"
+      ],
+      "flag_type": "TERRITORIAL_AND_MAU_RESTRICTION",
+      "worldwide_shipping_allowed": false,
+      "blocked_territories": [
+        "EU",
+        "UK",
+        "KR"
+      ],
+      "mau_cap": 1000000,
+      "reason": "Tencent Hunyuan3D Community License excludes EU, UK, and South Korea and enforces a 1M MAU cap (R&D guard only).",
+      "replacement": "pixal3d.cpp (MIT, worldwide) or Option 3 on-hold hy-3d-3.6 via Tencent Cloud TokenHub commercial API"
+    },
+    {
+      "id": "hy-motion-1.0",
+      "aliases": [
+        "hy-motion",
+        "hy-motion-1.0"
+      ],
+      "stages": [
+        "backbone_weights",
+        "rigging"
+      ],
+      "flag_type": "TERRITORIAL_AND_MAU_RESTRICTION",
+      "worldwide_shipping_allowed": false,
+      "blocked_territories": [
+        "EU",
+        "UK",
+        "KR"
+      ],
+      "mau_cap": 1000000,
+      "reason": "Tencent HY-Motion 1.0 Community License excludes EU, UK, and South Korea, enforces a 1M MAU cap, and requires >=24 GB VRAM.",
+      "replacement": "kimodo-soma (NVIDIA Open Model License), CC0 Quaternius, or Blender 5.2+/5.3 Slotted Actions"
+    },
+    {
+      "id": "meta-dinov3",
+      "aliases": [
+        "dinov3",
+        "meta-dinov3",
+        "pixal3d.cpp",
+        "pixal3d-cpp",
+        "pixal3d",
+        "trellis.2"
+      ],
+      "stages": [
+        "encoder"
+      ],
+      "flag_type": "AUP_USE_RESTRICTION",
+      "worldwide_shipping_allowed": true,
+      "aup_clause": "Meta DINOv3 §1(b)(v)",
+      "restricted_domains": [
+        "firearms",
+        "illegal_weapons",
+        "military_warfare_assets"
+      ],
+      "reason": "Meta DINOv3 §1(b)(v) bars firearms, illegal weapons, and military/warfare assets; restriction flows transitively into pixal3d.cpp, Pixal3D, and TRELLIS.2.",
+      "replacement": "Author restricted weapon/military assets via Blender Geometry Script, Apache-2.0 CadQuery, or Option 3 paid commercial APIs"
+    }
+  ]
+}
