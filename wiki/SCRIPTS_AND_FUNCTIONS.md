@@ -812,6 +812,12 @@ Find the behavior you want to reproduce, then follow the link to its inputs and 
 
 #### Delivery and review
 
+- [`scripts/test_studio_browser.py`](../scripts/test_studio_browser.py) Check form isolation, screenshot retention and browser profile ownership.
+- [`scripts/test_studio_gate.py`](../scripts/test_studio_gate.py) Verify selected pages, fresh reports, viewport coverage and cache invalidation.
+- [`scripts/test_studio_history.py`](../scripts/test_studio_history.py) Preserve picker history and outputs after malformed input or publication failure.
+- [`scripts/test_studio_servers.py`](../scripts/test_studio_servers.py) Exercise server readiness, output handling and shutdown on both process models.
+- [`scripts/test_studio_tiles.py`](../scripts/test_studio_tiles.py) Protect existing photos during repeated and failed section captures.
+- [`scripts/test_studio_skill_io.py`](../scripts/test_studio_skill_io.py) Check review startup, report rendering and skill archive integrity.
 - [`scripts/test_audit_gates.py`](../scripts/test_audit_gates.py) tests score precision, missing evidence, failed handoffs and owner decisions independently.
 - [`scripts/test_audit_gates_contract.py`](../scripts/test_audit_gates_contract.py) checks when a contract alias should detect stale documentation or update a milestone.
 - [`scripts/test_audit_studio_benchmark.py`](../scripts/test_audit_studio_benchmark.py) exercises benchmark evidence, reviewer scope, platform selection and deliberately damaged inputs.

@@ -1,0 +1,19 @@
+{
+  "root_cause": "The helper accepted any listening socket without checking whether the port was free before launch or whether previously launched shells were still running.",
+  "prevention": "Check each unique loopback port before starting any server and recheck delayed starts. Use a monotonic deadline, check all children around readiness probes and confirm earlier listeners before automation. A bind preflight reduces contention but cannot reserve the socket across an arbitrary server command.",
+  "scope": "Searched studio scripts and hidden skill sources for with_server.py callers, is_server_ready, socket checks and repeated server/port options. One shared readiness implementation serves single and multiple commands in this studio. Counts are per repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/webapp-testing/scripts/with_server.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_servers.py",
+    "command": "python -IB -X utf8 scripts/test_studio_servers.py -v",
+    "failure": "The original ran automation against a busy second port and an exited first child. Both test_occupied_second_port_blocks_all_launches and test_first_child_exits_while_second_is_starting failed with RuntimeError not raised.",
+    "success": "The repaired helper rejected both cases before automation. Free IPv4 and IPv6 listeners, multiple live children and the original command exit status passed in the 19-test offline suite.",
+    "mutation": "Removing probe.bind in memory caused test_occupied_second_port_blocks_all_launches to fail with RuntimeError not raised. Checking only the newest process caused the same failure in test_first_child_exits_while_second_is_starting. Both passed on restoration.",
+    "sha256": "f89f6dc82208141b2ab239a147064e721a88cf6265aa16a9cc8022d93b9bfdd3"
+  }
+}

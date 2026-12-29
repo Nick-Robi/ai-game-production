@@ -7,7 +7,7 @@
          [--sizes 1440x900,1024x768,820x1180,768x1024,390x844] [--shots <dir>] [--root <dir>] [--json]
 
   --shots writes, per size, the first screen (first-<w>.png) and every section framed as the check
-  frames it (screen-<w>-<n>.png): the shot a reviewer takes of one section, to look at.
+  frames it (screen-<w>-<n>.png). Existing files stay in place. Each size reports its actual shot paths.
   Then, once per size, it lengthens the hero's h1 to its type's longest headline (heroes.json
   h1.maxChars, with words from the lead) and checks again: the hero must still be one screen
   (hero-maxchars) and the h1 within its lines at 1440 and 390 (hero-lines). On a page in a language that
@@ -20,6 +20,8 @@
   .taste-skill/chrome-layout-check.
   Exit code 1 when there is a finding.
 */
+import { createProfile, removeProfile } from '../../scripts/studio-profile.mjs';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -123,15 +125,14 @@ const STRESS = String.raw`(async (maxChars) => {
   return { chars: len(), text: h1.textContent.replace(/\s+/g, ' ').trim() };
 })`;
 
-const profile = inProject(profileArg, 'layout-check');
-fs.mkdirSync(profile, { recursive: true });
+const profile = createProfile(inProject(profileArg, 'layout-check'));
 const portFile = path.join(profile, 'DevToolsActivePort');
-try { fs.rmSync(portFile); } catch { /* none */ }
 const [w0, h0] = sizes[0];
 const child = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-port=0', '--no-first-run', '--no-default-browser-check',
   '--disable-extensions', '--hide-scrollbars', '--mute-audio', '--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
   `--window-size=${w0},${h0}`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
-const kill = () => { if (child.exitCode != null) return; try { execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { try { child.kill(); } catch { /* gone */ } } };
+const exited = new Promise(r => child.once('exit', r));
+const kill = () => { if (child.exitCode != null || child.signalCode != null) return; try { execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { try { child.kill(); } catch { /* gone */ } } };
 const guard = setTimeout(() => { console.error('check: timed out'); kill(); process.exit(2); }, 240000);
 
 let failed = false;
@@ -153,7 +154,19 @@ try {
   const errors = [];
   subs.push(m => { if (m.method === 'Runtime.exceptionThrown') errors.push((m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).split('\n')[0]); });
   await S('Page.enable'); await S('Runtime.enable');
-  const snap = async file => { const { data } = await S('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(file, Buffer.from(data, 'base64')); };
+  const snap = async file => {
+    const { data } = await S('Page.captureScreenshot', { format: 'png' });
+    const bytes = Buffer.from(data, 'base64');
+    try {
+      fs.writeFileSync(file, bytes, { flag: 'wx' });
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      const { dir, name, ext } = path.parse(file);
+      file = path.join(dir, name + '-' + randomUUID() + ext);
+      fs.writeFileSync(file, bytes, { flag: 'wx' });
+    }
+    return file;
+  };
   for (const [W, H] of sizes) {
     await S('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: W < 600 });
     const loaded = new Promise(r => subs.push(m => { if (m.method === 'Page.loadEventFired') r(); }));
@@ -170,9 +183,12 @@ try {
     if (shots && shots !== true) {
       fs.mkdirSync(shots, { recursive: true });
       await ev('scrollTo(0, 0)'); await sleep(500);
-      await snap(path.join(shots, `first-${W}.png`));
+      res.shots = [await snap(path.join(shots, `first-${W}.png`))];
       const frames = res.sections.map(q => q.frame);   // the views the check judged (layout-check.js)
-      for (let k = 1; k < frames.length; k++) { await ev(`scrollTo(0, ${frames[k]})`); await sleep(700); await snap(path.join(shots, `screen-${W}-${k}.png`)); }
+      for (let k = 1; k < frames.length; k++) {
+        await ev(`scrollTo(0, ${frames[k]})`); await sleep(700);
+        res.shots.push(await snap(path.join(shots, `screen-${W}-${k}.png`)));
+      }
       await ev('scrollTo(0, 0)');
     }
     if (!opt('no-stress')) {
@@ -200,11 +216,14 @@ try {
   clearTimeout(guard);
   kill();
   server?.close();
+  await Promise.race([exited, sleep(4000)]);
+  removeProfile(profile, child);
 }
 
 if (opt('json')) console.log(JSON.stringify(report, null, 1));
 else for (const r of report) {
   console.log(`\n${r.size}  lines x ${r.L} and ${r.R}, nav ${r.nav}px, one screen ${r.screen}px`);
+  for (const file of r.shots || []) console.log('  shot ' + file);
   if (r.hero) { const h = r.hero, b = v => v ? `${v.w}x${v.h} at ${v.x},${v.y}` : '-';
     console.log(`  hero ${h.height} tall; h1 ${h.h1 ? `${h.h1.size}px/${h.h1.leading}, ${h.h1.lines} lines, ${b(h.h1)}` : '-'}; lead ${h.lead ? `${h.lead.size}/${h.lead.lineHeight}, ${h.lead.lines} lines, ${h.lead.w} wide` : '-'}; buttons ${h.buttons ? `${h.buttons.n} x ${h.buttons.h}` : '-'}; visual ${b(h.visual)}`); }
   if (r.stress) console.log(`  stress: ${r.stress.hero} h1 at ${r.stress.chars} of ${r.stress.maxChars} characters takes ${r.stress.lines} lines, hero ${r.stress.height} tall`);

@@ -1,0 +1,19 @@
+{
+  "root_cause": "The effects publisher treated a listed destination as owned after its bytes changed. Rollback also assumed every installed destination still held the published bytes, allowing a newer user edit to be overwritten.",
+  "prevention": "Persist a SHA-256 digest for each gallery file and page. Adopt identical legacy content without replacing it. Verify earlier content, backup and staged bytes before committing. Check installed identity and digest before undo, preserving the recovery directory on conflict.",
+  "scope": "Inspected all publication and files.json consumers in the shared design-taste-frontend scripts. Two overwrite decisions in effects.mjs affect every published file type, including photos. The isolated history fixtures also copy the existing shared browser profile module.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    ".agents/skills/design-taste-frontend/scripts/effects.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_history.py",
+    "command": "python -IB scripts/test_studio_history.py -v",
+    "failure": "The publisher accepted a replacement user photo under a listed JPG name and allowed differing legacy bytes. Forced manifest failure replaced a concurrent user photo with the previous image.",
+    "success": "All 18 synthetic tests passed, including exact legacy adoption, a verified source update, rejection of modified listed bytes, ordinary rollback and retention of both concurrent bytes and the original backup.",
+    "mutation": "Deleting the ownership guard or trusting names in legacy manifests let overwrites succeed. Dropping rollback byte comparison lost the user photo. Discarding the recovery directory lost the backup. All four isolated mutants failed and their clean controls passed.",
+    "sha256": "7c00f00b9471aef00e559f9faa62a4a7ef98382a68346345a4297f4e56a7d878"
+  }
+}

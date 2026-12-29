@@ -1,0 +1,19 @@
+{
+  "root_cause": "The resolver continued into implicit discovery after a positional file or a saved page failed to resolve. An unrelated index could therefore close the build.",
+  "prevention": "Resolve a specified target once at its correct base and return SETUP on a miss. Keep startup before page creation, directory index resolution and discovery for unnamed builds.",
+  "scope": "Searched the studio source for gate target selection, build markers, fileAt, findPage and startup callers. The two explicit file inputs shared one resolver for manual checks and hooks.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    ".agents/skills/design-taste-frontend/scripts/gate.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_gate.py",
+    "command": "python -IB scripts/test_studio_gate.py -v",
+    "failure": "With index.html present the original gate passed an absent armed landing.html. A missing positional file could also fall through to a saved URL during a quick run.",
+    "success": "Missing explicit paths and directories without their own index return SETUP before any child call. Creating the named page or its directory index passes, as does unnamed discovery.",
+    "mutation": "Returning the project index for a failed named lookup gave PASS instead of SETUP and failed the missing-page test. Restoring the null result passed.",
+    "sha256": "6025000022acce26012ff8630480d3c30518cc88f1b50e2054e7b2f8c31f9d36"
+  }
+}

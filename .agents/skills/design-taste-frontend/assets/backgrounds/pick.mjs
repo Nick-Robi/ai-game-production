@@ -33,6 +33,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readHistory } from '../../scripts/moments.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const TYPES = ['software', 'product', 'place', 'service'];
@@ -177,10 +178,7 @@ if (process.argv[1] && realOf(process.argv[1]) === realOf(fileURLToPath(import.m
   const list = k => (opt(k) && opt(k) !== true ? String(opt(k)).split(',').map(s => s.trim()).filter(Boolean) : null);
   const die = m => { console.error(m); process.exit(1); };
   const histFile = opt('history') && opt('history') !== true ? opt('history') : null;
-  let hist = {};
-  if (histFile && fs.existsSync(histFile)) { try { hist = JSON.parse(fs.readFileSync(histFile, 'utf8')); } catch { hist = {}; } }
-  if (Array.isArray(hist)) hist = { picks: hist };
-  hist.grounds = Array.isArray(hist.grounds) ? hist.grounds : [];
+  const { data: hist, save } = readHistory(histFile, ['grounds'], true);
   let out;
   try {
     out = deal(readIndex(), { type: opt('type'), kind: opt('kind') === true ? undefined : opt('kind'), sections: list('sections'), roles: list('roles'), effect: !!opt('effect'), seed: opt('seed') === true ? undefined : opt('seed'), history: hist.grounds.map(x => x.id) });
@@ -190,8 +188,7 @@ if (process.argv[1] && realOf(process.argv[1]) === realOf(fileURLToPath(import.m
     const at = new Date().toISOString();
     hist.grounds.push(...out.picks.filter(p => p.ground).map(p => ({ id: p.ground, at, seed: out.seed })));
     hist.grounds = hist.grounds.slice(-200);
-    fs.mkdirSync(path.dirname(path.resolve(histFile)), { recursive: true });
-    fs.writeFileSync(histFile, JSON.stringify(hist, null, 1) + '\n');
+    save();
   }
   if (opt('json')) console.log(JSON.stringify(out));
   else {

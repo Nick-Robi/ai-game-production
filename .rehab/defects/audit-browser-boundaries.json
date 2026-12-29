@@ -1,0 +1,25 @@
+{
+  "root_cause": "Profile checks treated arbitrary absolute paths as trusted and could initialize a reused directory or remove its existing DevToolsActivePort file.",
+  "prevention": "Use a shared factory restricted to the OS temporary tree or the project .taste-skill directory. Reject links and create a unique profile below the validated parent for each launch.",
+  "scope": "Checked CLI arguments, environment defaults, port markers and profile allocation in layout, perf, consistency, shoot, effects and moments. Gate delegates to the child tools.",
+  "found": 6,
+  "fixed": 6,
+  "paths": [
+    ".agents/skills/design-taste-frontend/scripts/studio-profile.mjs",
+    ".agents/skills/design-taste-frontend/assets/layout/check.mjs",
+    ".agents/skills/design-taste-frontend/scripts/perf.mjs",
+    ".agents/skills/design-taste-frontend/scripts/consistency.mjs",
+    ".agents/skills/design-taste-frontend/scripts/shoot.mjs",
+    ".agents/skills/design-taste-frontend/scripts/effects.mjs",
+    ".agents/skills/design-taste-frontend/scripts/moments.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_browser.py",
+    "command": "python -IB scripts/test_studio_browser.py BrowserStudioTests.test_profile_boundaries_and_fresh_launches -v",
+    "failure": "The original layout allocation accepted an outside absolute directory. The fixture expected rejection before directory creation.",
+    "success": "Synthetic requests from all six launch paths accepted fresh project and temporary profiles, preserved a prior port marker, rejected external and prefix-collision paths, and refused a linked parent.",
+    "mutation": "Allowing an external absolute path or following a linked directory caused missing-exception assertion failures. The restored boundary passed.",
+    "sha256": "69d5538a910783ab2d5583c90bd6836af009ba5231c815eb192084c469536a64"
+  }
+}

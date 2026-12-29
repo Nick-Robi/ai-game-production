@@ -1,0 +1,19 @@
+{
+  "root_cause": "Both browser result readers accepted arrays without establishing full viewport coverage or reconciling checker exit status with the reported findings.",
+  "prevention": "Require the requested dimensions, completed walks, sweep and narrow coverage, findings arrays, consistency counts and matching exit codes. A partial quick check also signals an error. Reject a failed sweep, a nonempty sweep error list or an invalid error list even if all five widths are present.",
+  "scope": "Searched the studio source for browserChecks, notCheckedAt, widths, sizes and checker status handling. Compared both gate readers with the pinned consistency and layout producers, including the quick path.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    ".agents/skills/design-taste-frontend/scripts/gate.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_gate.py",
+    "command": "python -IB scripts/test_studio_gate.py -v",
+    "failure": "Empty arrays, duplicate sizes, incorrect phone heights and exit 1 with no failures or exit 7 gave false passes. A missing quick width returned QUICK 0. Full-width sweeps marked failed, containing a load error or missing a valid error array also passed.",
+    "success": "Invalid coverage and contradictory exits return ERROR. Clean full and quick runs, genuine exit 1 findings and a held warning at exit 0 all produce their expected verdicts. Each invalid sweep returns ERROR with the build still active.",
+    "mutation": "Removing each phone height comparison separately let a 390 by 800 report pass instead of returning ERROR. Both mutants failed the report suite and restoring both comparisons passed. Removing the sweep failure or error guard independently caused a false PASS in the test.",
+    "sha256": "6025000022acce26012ff8630480d3c30518cc88f1b50e2054e7b2f8c31f9d36"
+  }
+}

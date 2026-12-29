@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Apache License 2.0 modification notice. The studio changed archive exclusions and made publication atomic.
 """
 Skill Packager - Creates a distributable .skill file of a skill folder
 
@@ -14,6 +15,7 @@ import fnmatch
 import sys
 import zipfile
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from scripts.quick_validate import validate_skill
 
 # Patterns to exclude when packaging skills.
@@ -87,23 +89,31 @@ def package_skill(skill_path, output_dir=None):
     skill_filename = output_path / f"{skill_name}.skill"
 
     # Create the .skill file (zip format)
+    staged_path = None
     try:
-        with zipfile.ZipFile(skill_filename, 'w', zipfile.ZIP_DEFLATED) as zipf:
-            # Walk through the skill directory, excluding build artifacts
-            for file_path in skill_path.rglob('*'):
-                if not file_path.is_file():
-                    continue
-                arcname = file_path.relative_to(skill_path.parent)
-                if should_exclude(arcname):
-                    print(f"  Skipped: {arcname}")
-                    continue
-                zipf.write(file_path, arcname)
-                print(f"  Added: {arcname}")
+        with NamedTemporaryFile(dir=output_path, delete=False) as staged:
+            staged_path = Path(staged.name)
+            outputs = [staged_path]
+            if skill_filename.exists():
+                outputs.append(skill_filename)
+            with zipfile.ZipFile(staged, 'w', zipfile.ZIP_DEFLATED) as zipf:
+                for file_path in skill_path.rglob('*'):
+                    if not file_path.is_file():
+                        continue
+                    arcname = file_path.relative_to(skill_path.parent)
+                    if should_exclude(arcname) or any(file_path.samefile(path) for path in outputs):
+                        print(f"  Skipped: {arcname}")
+                        continue
+                    zipf.write(file_path, arcname)
+                    print(f"  Added: {arcname}")
+        staged_path.replace(skill_filename)
 
         print(f"\n✅ Successfully packaged skill to: {skill_filename}")
         return skill_filename
 
     except Exception as e:
+        if staged_path is not None:
+            staged_path.unlink(missing_ok=True)
         print(f"❌ Error creating .skill file: {e}")
         return None
 

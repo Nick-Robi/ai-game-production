@@ -1,0 +1,19 @@
+{
+  "root_cause": "Form probing swallowed request-interception setup errors, disabled interception while scripts could still act and could probe a form action from the host.",
+  "prevention": "Require acknowledged CDP interception, service-worker bypass and offline mode. Verify the current origin and offline state before scrolling and again before submission. Keep interception until confirmed target closure and limit native destination checks to local files.",
+  "scope": "Inspected form submission, native action checks, request interception, width-level errors and target closure in the consistency script. One form probe loop submits local test data.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/design-taste-frontend/scripts/consistency.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_browser.py",
+    "command": "python -IB scripts/test_studio_browser.py BrowserStudioTests.test_local_forms_require_confirmed_isolation_until_close -v",
+    "failure": "The original synthetic CDP path proceeded to form actions after Fetch.enable failed and called the mocked host probe.",
+    "success": "Mocked failures of each isolation command, missing acknowledgement, online state, remote pages and redirects blocked submission. Two valid local forms, late requests, evaluation failure and target close failure preserved isolation.",
+    "mutation": "Swallowing a rejected setup command, disabling interception early or removing the origin check each failed the intended synthetic test. Restored code passed.",
+    "sha256": "69d5538a910783ab2d5583c90bd6836af009ba5231c815eb192084c469536a64"
+  }
+}

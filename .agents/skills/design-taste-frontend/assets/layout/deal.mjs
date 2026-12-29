@@ -36,6 +36,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readHistory } from '../../scripts/moments.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -54,9 +55,8 @@ const has = new Set(given ? given.concat('ground') : (gaming ? ['ground'] : (HAS
 if (gaming) has.delete('ui');                  // never a UI hero on a game
 if (!gaming && has.delete('setting')) has.add('photo');   // only a game has a setting: on any other page it is a photograph
 const weightKey = gaming ? 'gaming' : type;    // the types weights to read
-const histFile = opt('history');
-let hist = { heroes: [] };
-if (histFile) try { hist = { heroes: [], ...JSON.parse(fs.readFileSync(histFile, 'utf8')) }; } catch { /* a new history */ }
+const histFile = opt('stats') || opt('hero') || type === 'place' ? null : opt('history');
+const { data: hist, save } = readHistory(histFile, ['heroes']);
 
 // weighted draw, away from the recent ones while others are left
 function draw(list, weight, recent) {
@@ -104,11 +104,10 @@ heroes: ${show(H)}`);
 const hero = dealOnce(hist.heroes.slice(-3));
 if (!hero) { console.error('deal: unknown --hero id'); process.exit(2); }
 
-if (histFile && !opt('hero') && type !== 'place') {
+if (histFile) {
   hist.heroes.push(hero.id);
   hist.heroes = hist.heroes.slice(-20);
-  fs.mkdirSync(path.dirname(path.resolve(histFile)), { recursive: true });
-  fs.writeFileSync(histFile, JSON.stringify(hist, null, 1));
+  save(1, false);
 }
 
 if (opt('json')) {

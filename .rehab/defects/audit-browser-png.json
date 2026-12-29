@@ -1,0 +1,19 @@
+{
+  "root_cause": "The layout capture helper reused automatically named PNG files for the first screen and each later section. Repeated widths overwrote earlier files.",
+  "prevention": "Use exclusive creation for every PNG. Add a unique suffix only on a name collision and return the actual path in both JSON and text reports.",
+  "scope": "Checked both automatic layout PNG callers, their shared writer and the report printers. One shared writer handled first and section images.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/design-taste-frontend/assets/layout/check.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_browser.py",
+    "command": "python -IB scripts/test_studio_browser.py BrowserStudioTests.test_layout_pngs_preserve_prior_captures_and_report_paths -v",
+    "failure": "Three synthetic captures at 390 pixels replaced both first-run placeholder files with the bytes from the third run.",
+    "success": "Three captures retained six distinct files with the original first-run names and contents. Every printed and JSON path resolved to its own capture. A permission failure propagated after one write attempt.",
+    "mutation": "Changing either exclusive write to an ordinary write failed the file-mode assertion. Returning a different path also failed the capture test. The unmodified test passed.",
+    "sha256": "69d5538a910783ab2d5583c90bd6836af009ba5231c815eb192084c469536a64"
+  }
+}
