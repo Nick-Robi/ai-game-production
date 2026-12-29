@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 from collections import deque
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -16,6 +15,7 @@ if __package__ in (None, ""):
 
 from scripts.calibration_diff_oracle import _boundary_indices, _chamfer_dt, _compute_normal_error_deg, _compute_ssi_depth_error, audit_multimodal_diff, encode_png
 from scripts.parametric_3d_dsl import build_primitive, lint_recipe_source, validate_recipe_dict, verify_manifold_mesh
+from scripts.optimizer_identity import builder_identity
 from scripts.pipeline_dag_cache import cache_lookup, cache_store, compute_stage_key, hash_canonical_mesh
 
 DRIVER_SEMVER, SCHEMA_SEMVER, MAX_OUTER_CALLS = "1.0.0", "1.0.0", 4
@@ -246,15 +246,23 @@ def _view_spec_list(views: Mapping[str, Mapping[str, Any]]) -> list[dict[str, An
     return [{"view_id": vid, "azimuth_deg": v["azimuth_deg"], "elevation_deg": v["elevation_deg"], "width": v["width"], "height": v["height"], "mm_per_px": v["mm_per_px"], "center_xyz": v["center_xyz"], "z_span_mm": v.get("z_span_mm")} for vid, v in views.items()]
 
 
-def optimize_component(component_id: str, build_fn: Callable[[Sequence[float]], dict[str, Any]], initial_params: Sequence[float], bounds: Sequence[tuple[float, float]], target_views: Mapping[str, Mapping[str, Any]], *, max_gens: int = 50, pop_size: int = 20, sigma0: float = 0.22, seed: int = 42, cache_dir: Path | str | None = None, outer_calls_used: int = 0, stagnation_window: int = 5, stagnation_tol: float = 1e-3, early_stop_chamfer_mm: float = 0.45, eval_views: Mapping[str, Mapping[str, Any]] | None = None, run_oracle_audit: bool = True) -> dict[str, Any]:
+def optimize_component(component_id: str, build_fn: Callable[[Sequence[float]], dict[str, Any]], initial_params: Sequence[float], bounds: Sequence[tuple[float, float]], target_views: Mapping[str, Mapping[str, Any]], *, max_gens: int = 50, pop_size: int = 20, sigma0: float = 0.22, seed: int = 42, cache_dir: Path | str | None = None, outer_calls_used: int = 0, stagnation_window: int = 5, stagnation_tol: float = 1e-3, early_stop_chamfer_mm: float = 0.45, eval_views: Mapping[str, Mapping[str, Any]] | None = None, run_oracle_audit: bool = True, builder_version: str | None = None) -> dict[str, Any]:
     if outer_calls_used < 0 or outer_calls_used > MAX_OUTER_CALLS:
         raise ValueError(f"outer_calls_used must be in [0, {MAX_OUTER_CALLS}], got {outer_calls_used}")
     if len(initial_params) != len(bounds) or not bounds:
         raise ValueError("initial_params and bounds must be non-empty and equal length")
-    target_digest = hashlib.sha256(json.dumps({k: [v["width"], v["height"], v["mm_per_px"], sum(v["mask"]), v["landmarks_2d"]] for k, v in sorted(target_views.items())}, sort_keys=True).encode("utf-8")).hexdigest()
     stage_key: str | None = None
-    if cache_dir is not None:
-        stage_key = compute_stage_key("oracle_renders", DRIVER_SEMVER, SCHEMA_SEMVER, [], {"component_id": component_id, "initial_params": [float(x) for x in initial_params], "bounds": [[float(a), float(b)] for a, b in bounds], "max_gens": max_gens, "pop_size": pop_size, "sigma0": sigma0, "seed": seed, "outer_calls_used": outer_calls_used, "target_digest": target_digest})
+    identity = builder_identity(build_fn, builder_version) if cache_dir is not None else None
+    if identity is not None:
+        params = {"component_id": component_id, "initial_params": list(map(float, initial_params)), "bounds": bounds,
+                  "max_gens": max_gens, "pop_size": pop_size, "sigma0": sigma0, "seed": seed, "outer_calls_used": outer_calls_used,
+                  "targets": list(target_views.items()), "evaluation": list((eval_views or {}).items()), "builder": identity,
+                  "stagnation": (stagnation_window, stagnation_tol), "early_stop": early_stop_chamfer_mm, "audit": run_oracle_audit}
+        try:
+            stage_key = compute_stage_key("oracle_renders", DRIVER_SEMVER, SCHEMA_SEMVER, [], params)
+        except (TypeError, ValueError, RecursionError):
+            stage_key = None
+    if stage_key is not None:
         hit = cache_lookup(cache_dir, "oracle_renders", stage_key)
         if hit is not None:
             cached = json.loads((hit / "result.json").read_text(encoding="utf-8"))
@@ -273,6 +281,7 @@ def optimize_component(component_id: str, build_fn: Callable[[Sequence[float]], 
         if gen == 1:
             pop[0] = list(init_norm)
         losses: list[float] = []
+        incumbent = cma.best_loss
         for cand in pop:
             mesh = build_fn(denorm(cand))
             if mesh.get("non_manifold_edges", 0) > 0 or mesh.get("degenerate_faces", 0) > 0:
@@ -283,8 +292,8 @@ def optimize_component(component_id: str, build_fn: Callable[[Sequence[float]], 
                 n_v = float(len(sc))
                 lv, ch, nm = sum(s["loss"] for s in sc) / n_v, sum(s["chamfer_mm"] for s in sc) / n_v, sum(s["cos_normal_deg"] for s in sc) / n_v
             losses.append(lv)
-            if lv < cma.best_loss or (lv == cma.best_loss and ch < best_ch):
-                best_ch, best_nm = ch, nm
+            if lv < incumbent:
+                incumbent, best_ch, best_nm = lv, ch, nm
         cma.tell(pop, losses)
         loss_history.append(round(cma.best_loss, 6))
         if len(loss_history) >= stagnation_window and (loss_history[-stagnation_window] - loss_history[-1]) < stagnation_tol:

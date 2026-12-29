@@ -225,17 +225,15 @@ def _apply_reproj_normals_uv(bpy: Any, bmesh: Any, target: Any, source: Any, unw
         unwrap(bpy)
 
 
-def _polish_face_normals(obj: Any, tilt_deg: float = 10.0, strength: float = 0.72) -> None:
+def _polish_face_normals(obj: Any, tilt_deg: float = 10.0, strength: float = 0.72) -> bool:
     mesh = obj.data
     positions = [(float(v.co.x), float(v.co.y), float(v.co.z)) for v in mesh.vertices]
     raw_normals = [(float(v.normal.x), float(v.normal.y), float(v.normal.z)) for v in mesh.vertices]
     if not positions:
-        return
+        return False
     ellipsoid_normals = compute_ellipsoid_face_normals(positions, raw_normals=raw_normals, tilt_deg=tilt_deg, strength=strength)
-    try:
-        mesh.normals_split_custom_set_from_vertices(ellipsoid_normals)
-    except Exception:
-        pass
+    mesh.normals_split_custom_set_from_vertices(ellipsoid_normals)
+    return True
 
 
 def execute_blender_job(job_path: Path) -> dict[str, Any]:
@@ -317,9 +315,8 @@ def execute_blender_job(job_path: Path) -> dict[str, Any]:
         t_faces = int(seg["parts"][part_name]["target_faces"])
         method_used = strategy
         if strategy == "preserve_model_first" or not do_retopo or (part_mesh.uv_layers.active and len(part_mesh.polygons) <= t_faces):
-            if (part_name in ("head_skin", "face_zone")) and do_face_polish:
-                _polish_face_normals(part_obj)
-            method_used = "preserve_model_first_ellipsoid_normals" if do_face_polish else "segment_only_preserve"
+            polished = do_face_polish and part_name in ("head_skin", "face_zone") and _polish_face_normals(part_obj)
+            method_used = "preserve_model_first_ellipsoid_normals" if polished else "segment_only_preserve"
         elif strategy in ("quad_feature", "quad_organic"):
             if strategy == "quad_feature" and len(part_obj.data.polygons) > 50000:
                 _decimate_qem(bpy, part_obj, 25000)

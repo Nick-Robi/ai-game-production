@@ -1,0 +1,19 @@
+{
+  "root_cause": "The JSON sample reader assumed a list or mapping and coerced booleans to numbers.",
+  "prevention": "Validate the array shape and skip booleans before the existing positive finite sample filter. Leave CSV handling independent.",
+  "scope": "Searched both studio Python trees for engine QA callers and equivalent implementations, including CLI dispatch, validators and tests. Counted the affected sample types sites in scripts/engine_qa_pipeline.py for this project only. Excluded vendor code and runtime assets.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/engine_qa_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_engine_qa_replay.py",
+    "command": "python -B -m unittest -v scripts.test_engine_qa_replay",
+    "failure": "Ten JSON true values yielded 1000 FPS. Null at the root raised AttributeError.",
+    "success": "test_timing passed. Booleans cannot fill a ten-sample budget. Invalid roots fail and ten real JSON or CSV samples pass.",
+    "mutation": "Removing the boolean guard restored the false pass. Reverting container validation let a string supply ten samples. The same test passed after reversing the isolated mutation.",
+    "sha256": "9ad921fb4db4bbd8b115e40b21e6484efffa9821c953d0e7bc843e9f122f280d"
+  }
+}

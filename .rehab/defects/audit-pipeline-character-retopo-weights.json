@@ -1,0 +1,19 @@
+{
+  "root_cause": "A denylist allowed unknown weight extensions to pass the audit.",
+  "prevention": "Reject unknown extensions at the audit CLI boundary before accepting the result.",
+  "scope": "Checked character_retopo_pipeline.py and corresponding studio script variants and test callers for weights. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/character_retopo_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_character_retopo.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_character_retopo.py -v",
+    "failure": "test_weights failed before repair. A denylist allowed unknown weight extensions to pass the audit.",
+    "success": "test_weights passed with synthetic controls. Reject unknown extensions at the audit CLI boundary before accepting the result.",
+    "mutation": "Reinstating 'print(json.dumps(res, indent=2))\\n        return 0 if res[\"valid\"] else 1' in an isolated copy failed test_weights. Restoring the fix passed.",
+    "sha256": "f9bcb7a20192c906f7ba470a1fb2802bc3b0499ad48ca38928eeb9648608734c"
+  }
+}

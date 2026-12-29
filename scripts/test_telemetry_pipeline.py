@@ -178,17 +178,16 @@ class TelemetryPipelineTests(TestCase):
                 ndjson = "\n".join(json.dumps(x) for x in (valid_a, valid_b, poisoned)) + "\n"
                 gz_body = gzip.compress(ndjson.encode("utf-8"))
 
-                batch_req = Request(
-                    f"{base_url}/v1/telemetry/batch",
-                    data=gz_body,
-                    headers={
-                        "Authorization": f"Bearer {token}",
-                        "Content-Type": "application/x-ndjson",
-                        "Content-Encoding": "gzip",
-                    },
-                    method="POST",
-                )
-                with urlopen(batch_req, timeout=5) as b_resp:
+                headers = {
+                    "Authorization": f"Bearer {token}",
+                    "Content-Type": "application/x-ndjson",
+                    "Content-Encoding": "gzip",
+                }
+
+                def batch_request(body: bytes) -> Request:
+                    return Request(f"{base_url}/v1/telemetry/batch", data=body, headers=headers, method="POST")
+
+                with urlopen(batch_request(gz_body), timeout=5) as b_resp:
                     self.assertEqual(b_resp.status, 202)
                     b_json = json.loads(b_resp.read().decode("utf-8"))
                 self.assertEqual(b_json["accepted"], 2)
@@ -201,18 +200,8 @@ class TelemetryPipelineTests(TestCase):
 
                 bomb_gz = gzip.compress(b"0" * (2 * 1024 * 1024))
                 self.assertLess(len(bomb_gz), 32768)
-                bomb_req = Request(
-                    f"{base_url}/v1/telemetry/batch",
-                    data=bomb_gz,
-                    headers={
-                        "Authorization": f"Bearer {token}",
-                        "Content-Type": "application/x-ndjson",
-                        "Content-Encoding": "gzip",
-                    },
-                    method="POST",
-                )
                 with self.assertRaises(HTTPError) as ctx413:
-                    urlopen(bomb_req, timeout=5)
+                    urlopen(batch_request(bomb_gz), timeout=5)
                 self.assertEqual(ctx413.exception.code, 413)
 
                 compact_res = apply_tombstone_and_compact(
@@ -221,17 +210,7 @@ class TelemetryPipelineTests(TestCase):
                 self.assertEqual(compact_res["purged_rows"], 2)
                 self.assertEqual(list((data_dir / "events").rglob("*.jsonl")), [])
 
-                replay_req = Request(
-                    f"{base_url}/v1/telemetry/batch",
-                    data=gz_body,
-                    headers={
-                        "Authorization": f"Bearer {token}",
-                        "Content-Type": "application/x-ndjson",
-                        "Content-Encoding": "gzip",
-                    },
-                    method="POST",
-                )
-                with urlopen(replay_req, timeout=5) as r_resp:
+                with urlopen(batch_request(gz_body), timeout=5) as r_resp:
                     r_json = json.loads(r_resp.read().decode("utf-8"))
                 self.assertTrue(r_json["tombstoned"])
                 self.assertEqual(r_json["accepted"], 0)
@@ -242,12 +221,31 @@ class TelemetryPipelineTests(TestCase):
     def test_cli_scaffolding_privacy_manifest_and_guardrail_verdict(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for engine in ("godot", "unity", "unreal", "web"):
-                written = scaffold_workspace(root, engine=engine)
-                self.assertTrue(all(p.is_file() for p in written))
+            resources = skill_resources_dir()
+            common = {
+                "game/telemetry/schemas/telemetry_envelope.schema.json": "telemetry_envelope.schema.json",
+                "game/telemetry/privacy_manifest.json": "privacy_manifest.template.json",
+                "game/telemetry/collector/cloudflare_worker.mjs": "cloudflare_worker.mjs",
+            }
+            clients = {
+                "godot": ("game/telemetry/TelemetryClient.gd", "godot_telemetry_client.gd"),
+                "unity": ("game/unity/Assets/Telemetry/TelemetryClient.cs", "unity_telemetry_client.cs"),
+                "unreal": ("game/unreal/Source/Telemetry/StudioTelemetrySubsystem.h", "unreal_telemetry_subsystem.h"),
+                "web": ("game/src/telemetry/telemetryClient.ts", "web_telemetry_client.ts"),
+            }
+            for engine, (client, template) in clients.items():
+                with self.subTest(engine=engine):
+                    destination = root / engine
+                    written = scaffold_workspace(destination, engine=engine)
+                    expected = {**common, client: template}
+                    self.assertCountEqual(written, [destination / path for path in expected])
+                    for path, name in expected.items():
+                        output = destination / path
+                        self.assertTrue(output.is_file(), path)
+                        self.assertEqual(output.read_bytes(), (resources / name).read_bytes(), path)
+                    self.assertEqual(verify_privacy_manifest(destination / "game/telemetry/privacy_manifest.json"), [])
 
-            manifest_path = root / "game/telemetry/privacy_manifest.json"
-            self.assertEqual(verify_privacy_manifest(manifest_path), [])
+            manifest_path = root / "web/game/telemetry/privacy_manifest.json"
 
             tampered = json.loads(manifest_path.read_text(encoding="utf-8"))
             tampered["privacy_governance"]["ai_model_training_on_telemetry"] = True

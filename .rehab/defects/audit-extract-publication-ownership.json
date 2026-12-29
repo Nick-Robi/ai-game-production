@@ -1,0 +1,21 @@
+{
+  "root_cause": "Publication relied on rename returning normally and did not preserve destination identity across staging. An interruption after installation left the replacement live and interference obscured recovery.",
+  "prevention": "Capture the destination identity before staging. Only move a published candidate back out when its identity and contents are unchanged. Keep it outside temporary cleanup, restore the prior directory and report its full recovery location if blocked.",
+  "scope": "Compared the authored clean-room extractor, catalog loading, CLI, tests and publication helpers in both SGMaka and ai-game-production. This record covers scripts/extract_humanoit_cleanroom.py and scripts/humanoit_cleanroom_paths.py. One publication transaction was exercised before, during and after the install rename, with a new empty destination, an arriving file and an occupied restore target.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/extract_humanoit_cleanroom.py",
+    "scripts/humanoit_cleanroom_paths.py",
+    "scripts/test_extract_humanoit_publication.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_extract_humanoit_publication.py",
+    "command": "python -IB -m unittest discover -s scripts -p \"test_extract_humanoit*.py\" -v",
+    "failure": "After a completed rename a synthetic interrupt left new bytes visible. A writer occupying the destination caused an install error with no recovery path. A new empty directory during staging was treated as the old one.",
+    "success": "All 25 tests passed. The post-rename interrupt restored the exact previous tree. A replacement directory and arrivals before and after installation were preserved, and both blocked cases identified the previous tree.",
+    "mutation": "Omitting post-install recovery failed the interruption test. Hiding the recovery location broke the diagnostic assertion. Deferring the identity snapshot accepted the new directory. Dropping the content check lost the protected arrival from the active path and propagated the injected interrupt. All four isolated reversals passed.",
+    "sha256": "34e274fbda808e72dba974354dda6d63029d6fa9a2823cc5b04df447055b100d"
+  }
+}

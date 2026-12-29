@@ -89,12 +89,14 @@ def count_magenta_leak_pixels(rgb_pixels: Sequence[Sequence[int]], *, tolerance:
 
 
 def _resolve_magenta_count(obs: Mapping[str, Any]) -> int:
-    if "camera_views" in obs and isinstance(obs["camera_views"], Mapping):
+    if "camera_views" in obs:
+        if not isinstance(obs["camera_views"], Mapping) or not obs["camera_views"]:
+            raise ValueError("camera_views must contain measurements")
         total = 0
         for view_val in obs["camera_views"].values():
-            if isinstance(view_val, int) and not isinstance(view_val, bool):
-                total += max(0, view_val)
-            elif isinstance(view_val, Sequence) and not isinstance(view_val, (str, bytes)):
+            if type(view_val) is int and view_val >= 0:
+                total += view_val
+            elif isinstance(view_val, Sequence) and view_val and not isinstance(view_val, (str, bytes)):
                 total += count_magenta_leak_pixels(view_val)
             else:
                 raise ValueError("camera_views values must be int counts or RGB pixel sequences")
@@ -154,7 +156,7 @@ def audit_fit_envelope(
 
 
 def audit_joint_volume(joint_loop_areas: Mapping[str, Mapping[str, Any]], *, max_collapse_pct: float = MAX_JOINT_COLLAPSE_PCT, max_bulge_pct: float = MAX_JOINT_DQS_BULGE_PCT) -> dict[str, Any]:
-    if not joint_loop_areas:
+    if not joint_loop_areas or any(not isinstance(row, Mapping) or not row for row in joint_loop_areas.values()):
         return {"status": "FAIL", "max_collapse_pct": 0.0, "max_bulge_pct": 0.0, "errors": ["joint_loop_areas empty"], "hard_cap_defects": ["broken_skin_weights"]}
     worst_collapse = worst_bulge = 0.0
     errors: list[str] = []
@@ -203,6 +205,11 @@ def evaluate_multi_lod_rom(
             obs = lod_poses.get(pose_name)
             if not isinstance(obs, Mapping):
                 errors.append(f"{lod}: missing required ROM pose {pose_name!r}")
+                defects.add("unverified_evidence")
+                failed_poses.append(pose_name)
+                continue
+            if obs.get("unverified"):
+                errors.append(f"{lod}/{pose_name}: {obs['unverified']}")
                 defects.add("unverified_evidence")
                 failed_poses.append(pose_name)
                 continue
@@ -323,7 +330,7 @@ def evaluate_dynamic_120_frames(
     }
 
 
-def run_blender_multi_lod_rom_audit(armature_obj: Any, body_lods: Mapping[str, Any], garment_lods: Mapping[str, Any], *, cull_mask_groups: Collection[str] = ()) -> dict[str, Any]:
+def run_blender_multi_lod_rom_audit(armature_obj: Any, body_lods: Mapping[str, Any], garment_lods: Mapping[str, Any], *, cull_mask_groups: Collection[str] = (), measure_visibility=None) -> dict[str, Any]:
     import bpy  # WHY(platform): Defer bpy import so modular_rom_audit runs on headless Linux CI without Blender.
     from mathutils.bvhtree import BVHTree
 
@@ -335,10 +342,10 @@ def run_blender_multi_lod_rom_audit(armature_obj: Any, body_lods: Mapping[str, A
             continue
         body_obj, garm_obj = body_lods[lod], garment_lods[lod]
         vg_filters[lod] = filter_deform_vertex_groups([g.name for g in garm_obj.vertex_groups], deform_bones)
-        mask_idx = {g.index for g in body_obj.vertex_groups if g.name in cull_mask_groups}
+        mask_idx = {g.index for g in garm_obj.vertex_groups if g.name in cull_mask_groups}
         observations[lod] = {}
         for pose_name in MODULAR_ROM_POSES_12:
-            apply_rom_pose(armature_obj, pose_name, mesh_obj=body_obj)
+            pose = apply_rom_pose(armature_obj, pose_name, mesh_obj=body_obj)
             deps = bpy.context.evaluated_depsgraph_get()
             b_ev, g_ev = body_obj.evaluated_get(deps).to_mesh(), garm_obj.evaluated_get(deps).to_mesh()
             try:
@@ -351,7 +358,18 @@ def run_blender_multi_lod_rom_audit(armature_obj: Any, body_lods: Mapping[str, A
                     hit, normal, _, dist = tree.find_nearest(pt)
                     if hit is not None and normal is not None:
                         sdfs.append((1.0 if (pt - hit).dot(normal) >= 0.0 else -1.0) * float(dist) * 1000.0)
-                observations[lod][pose_name] = {"magenta_pixels": 0, "non_masked_sdf_mm": sdfs or [0.0]}
+                views = measure_visibility(lod, pose_name) if measure_visibility is not None else None
+                if not views or not sdfs or pose.get("missing_bones"):
+                    problems = []
+                    if not views:
+                        problems.append("missing visibility")
+                    if not sdfs:
+                        problems.append("missing clearance")
+                    if pose.get("missing_bones"):
+                        problems.append(f"missing bones {pose['missing_bones']}")
+                    observations[lod][pose_name] = {"unverified": ", ".join(problems)}
+                else:
+                    observations[lod][pose_name] = {"camera_views": views, "non_masked_sdf_mm": sdfs}
             finally:
                 body_obj.evaluated_get(deps).to_mesh_clear()
                 garm_obj.evaluated_get(deps).to_mesh_clear()

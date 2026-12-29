@@ -54,7 +54,6 @@ ANATOMICAL_PROFILES: dict[str, dict[str, Any]] = {
         "eye_z_band": (0.68, 0.84),
         "eye_x_abs_max": 0.14,
     },
-    "custom": None,
 }
 ANATOMICAL_PROFILES["custom"] = dict(ANATOMICAL_PROFILES["stylized_humanoid"])
 
@@ -162,6 +161,8 @@ def classify_face_priors(
             eye_mask_faces.add(idx)
             # WHY(invariant): Keep painted anime `eyes` inside `face_zone` UV/material mask rather than cutting geometric holes.
             s["face_zone"] += 6.0
+        elif abs(cx) >= cfg["hand_x_abs_min"] and cfg["hand_z_band"][0] <= cz <= cfg["hand_z_band"][1]:
+            s["hands"] += 2.8
         elif cz >= cfg["head_z_min"]:
             if front_facing and abs(cx) <= 0.11 and cz < 0.96:
                 s["face_zone"] += 3.2
@@ -177,9 +178,7 @@ def classify_face_priors(
             else:
                 s["torso_outfit"] += 2.0
         elif cz >= cfg["torso_z_min"]:
-            if abs(cx) >= cfg["hand_x_abs_min"] and cfg["hand_z_band"][0] <= cz <= cfg["hand_z_band"][1]:
-                s["hands"] += 2.8
-            elif abs(cx) <= 0.13 and cz >= cfg["torso_z_min"] + 0.08:
+            if abs(cx) <= 0.13 and cz >= cfg["torso_z_min"] + 0.08:
                 s["torso_outfit"] += 2.8
             else:
                 s["torso_outfit"] += 2.1

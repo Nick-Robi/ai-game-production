@@ -1,0 +1,19 @@
+{
+  "root_cause": "The correction metric counted a clamp only if all three color channels exceeded the same bound.",
+  "prevention": "Count each visible pixel with at least one clamped channel. Preserve alpha exclusions.",
+  "scope": "Reviewed scripts/asset_kit_retarget.py and callers, corresponding studio variants and local tests for clamped channels. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/asset_kit_retarget.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_kit.py",
+    "command": "python -IB scripts/test_audit_studio_kit.py -v",
+    "failure": "test_clamped_channels failed before repair. The correction metric counted a clamp only if all three color channels exceeded the same bound.",
+    "success": "All 7 tests passed in isolation, including test_clamped_channels. Count each visible pixel with at least one clamped channel. Preserve alpha exclusions.",
+    "mutation": "Restoring the original clamped channels logic in isolation made test_clamped_channels fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "dabddae832b87a603e76d2a4b2358a7ce39d9383e66547de3ba0b12335c56998"
+  }
+}

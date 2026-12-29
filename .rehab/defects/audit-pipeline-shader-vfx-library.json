@@ -1,0 +1,19 @@
+{
+  "root_cause": "Path checks began below the library root.",
+  "prevention": "Reject linked library roots before resolving the first shader file.",
+  "scope": "Checked shader_vfx_pipeline.py and corresponding studio script variants and test callers for library. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/shader_vfx_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_shader_vfx.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_shader_vfx.py -v",
+    "failure": "test_library failed before repair. Path checks began below the library root.",
+    "success": "test_library passed with synthetic controls. Reject linked library roots before resolving the first shader file.",
+    "mutation": "Reinstating 'norm = rel_path.replace(\"\\\\\\\\\", \"/\").strip()' in an isolated copy failed test_library. Restoring the fix passed.",
+    "sha256": "170c185d7314302d54f9b91feb46e0fe23987a79039c6c3db33704b156c96249"
+  }
+}

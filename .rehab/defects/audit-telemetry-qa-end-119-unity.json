@@ -1,0 +1,19 @@
+{
+  "root_cause": "Unity interpolated unchecked multiline JSON fragments into NDJSON.",
+  "prevention": "Validate and compact one JSON object on enqueue. Nested values and escaped newlines stayed intact and eight malformed or non-object fragments were rejected.",
+  "scope": "Inspected both studio-owned installers, their templates, collector limits, sibling queue, replay and retry paths. Counts refer to this distribution. Pinned copies and unrelated collectors are outside this unit.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/telemetry-analyst/resources/unity_telemetry_client.cs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_telemetry_native.py",
+    "command": "python -IB scripts/test_telemetry_native.py -v",
+    "failure": "Restoring raw interpolation broke the single-row framing assertion.",
+    "success": "Validate and compact one JSON object on enqueue. Nested values and escaped newlines stayed intact and eight malformed or non-object fragments were rejected.",
+    "mutation": "Restoring raw interpolation broke the single-row framing assertion. Reversing only the fault restored a passing run.",
+    "sha256": "072e2911af1972f2628920de59f71f73dff28a79994aaf7dbb9f005c44bda970"
+  }
+}

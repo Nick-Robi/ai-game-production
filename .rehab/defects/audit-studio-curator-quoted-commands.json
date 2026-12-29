@@ -1,0 +1,19 @@
+{
+  "root_cause": "A quoted echo containing a comma was split and credited as an executed validation command.",
+  "prevention": "Split YAML command sequences at unquoted separators and preserve quoted command arguments.",
+  "scope": "Reviewed scripts/studio_curator.py and callers, corresponding studio variants and local tests for quoted commands. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_curator.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_curator.py",
+    "command": "python -IB scripts/test_audit_studio_curator.py -v",
+    "failure": "test_quoted_commands failed before repair. A quoted echo containing a comma was split and credited as an executed validation command.",
+    "success": "All 11 tests passed in isolation, including test_quoted_commands. Split YAML command sequences at unquoted separators and preserve quoted command arguments.",
+    "mutation": "Restoring the original quoted commands logic in isolation made test_quoted_commands fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "0bd2c4ed516d7bba1477f3e2298055bd6b62107a80b7470374a5957a681bbf4e"
+  }
+}

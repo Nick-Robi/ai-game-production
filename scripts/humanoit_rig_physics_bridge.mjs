@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { walkFiles } from "./humanoit_io.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -70,15 +71,6 @@ const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], 
 const len3 = (a) => Math.hypot(a[0], a[1], a[2]);
 const norm3 = (a) => { const l = len3(a); return l > 1e-12 ? scale3(a, 1 / l) : [0, 0, 0]; };
 
-function walkFiles(rootDir, baseDir = rootDir, out = []) {
-  for (const e of fs.readdirSync(rootDir, { withFileTypes: true })) {
-    const full = path.join(rootDir, e.name), rel = path.relative(baseDir, full).replace(/\\/g, "/");
-    if (e.isDirectory() && !(e.name === "node_modules" && (rel === "node_modules" || rel === "humanoit-bridge/node_modules"))) walkFiles(full, baseDir, out);
-    else if (e.isFile()) out.push({ rel, full });
-  }
-  return out;
-}
-
 export function inspectV11(cleanroomDir) {
   const absDir = path.resolve(cleanroomDir), errors = [], manifestPath = path.join(absDir, MANIFEST_FILENAME);
   if (!fs.existsSync(absDir) || !fs.statSync(absDir).isDirectory()) return { schema_version: SCHEMA_VERSION, valid: false, cleanroom_dir: absDir, errors: [`Missing clean-room directory: ${absDir}`], required_modules: {}, excluded_tainted_absent: false };
@@ -105,7 +97,7 @@ export function inspectV11(cleanroomDir) {
   }
   const requiredModules = {};
   for (const rel of REQUIRED_V11_MODULES) {
-    const ok = fs.existsSync(path.join(absDir, rel));
+    const ok = disk.has(rel) && expected.has(rel);
     requiredModules[rel] = ok;
     if (!ok) errors.push(`MISSING_V11_MODULE: '${rel}'`);
   }
@@ -118,6 +110,11 @@ export function inspectV11(cleanroomDir) {
   };
 }
 
+function requireVerifiedTree(cleanroomDir) {
+  const check = inspectV11(cleanroomDir);
+  if (!check.valid) throw Object.assign(new Error(check.errors.join("; ")), { code: "CLEANROOM_INVALID", details: check });
+}
+
 function resolveModule(cleanroomDir, rel) {
   const full = path.join(path.resolve(cleanroomDir), rel);
   if (!fs.existsSync(full)) throw new Error(`Clean-room module not found: ${full}`);
@@ -125,6 +122,7 @@ function resolveModule(cleanroomDir, rel) {
 }
 
 export async function compactGlbFile(cleanroomDir, inGlbPath, outGlbPath) {
+  requireVerifiedTree(cleanroomDir);
   const { compactGlb, chunks } = await importAbs(resolveModule(cleanroomDir, "src/rig/sparse.js"));
   const raw = fs.readFileSync(inGlbPath);
   const compacted = compactGlb(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength));
@@ -163,6 +161,7 @@ function remapSkinWeights(skinIndices, skinWeights, palette) {
 }
 
 export async function reduceRigLod(cleanroomDir, rigJsonPath, targetLod, outJsonPath) {
+  requireVerifiedTree(cleanroomDir);
   const gameMod = await importAbs(resolveModule(cleanroomDir, "src/rig/game.js"));
   if (typeof gameMod.reduceGameRig !== "function") throw new Error("src/rig/game.js missing reduceGameRig export");
   const rig = JSON.parse(fs.readFileSync(rigJsonPath, "utf8"));
@@ -242,6 +241,7 @@ function solveTwoLink(hip, knee, ankle, target, poleHint, maxBendDeg = 148) {
 }
 
 export async function solveIk(cleanroomDir, specPath, outJsonPath) {
+  requireVerifiedTree(cleanroomDir);
   resolveModule(cleanroomDir, "src/posing/ik.js");
   resolveModule(cleanroomDir, "src/posing/legs.js");
   resolveModule(cleanroomDir, "src/posing/translate.js");
@@ -261,6 +261,7 @@ export async function solveIk(cleanroomDir, specPath, outJsonPath) {
 }
 
 export async function evalSoftTissue(cleanroomDir, specPath, outJsonPath) {
+  requireVerifiedTree(cleanroomDir);
   const [plantar, toeSpring] = await Promise.all([
     importAbs(resolveModule(cleanroomDir, "src/dynamics/plantar.js")),
     importAbs(resolveModule(cleanroomDir, "src/dynamics/toe-spring.js")),
@@ -316,6 +317,7 @@ function balancePinsPure(out, holds) {
 }
 
 export async function bakeHairGame(cleanroomDir, hairJsonPath, outJsonPath) {
+  requireVerifiedTree(cleanroomDir);
   for (const rel of ["src/hair-studio/lock-curl.js", "src/hair-studio/balance-pins.js", "src/hair-studio/locks/game-rig.js"]) resolveModule(cleanroomDir, rel);
   const motionMod = await importAbs(resolveModule(cleanroomDir, "src/hair-studio/locks/motion.js"));
   const hair = JSON.parse(fs.readFileSync(hairJsonPath, "utf8")), lod = hair.lod || "near", spec = HAIR_RIG_LOD_BUDGETS[lod];
@@ -343,6 +345,7 @@ export async function bakeHairGame(cleanroomDir, hairJsonPath, outJsonPath) {
   }
   const result = {
     schema_version: SCHEMA_VERSION, ok: true, lod,
+    result_kind: "synthetic_guide_plan", geometry_baked: false,
     modules_executed: ["src/hair-studio/locks/motion.js"],
     modules_verified: ["src/hair-studio/lock-curl.js", "src/hair-studio/balance-pins.js", "src/hair-studio/locks/game-rig.js"],
     motion_exports: Object.keys(motionMod).sort(),

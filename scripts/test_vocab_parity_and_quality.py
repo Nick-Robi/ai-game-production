@@ -3,7 +3,6 @@ from __future__ import annotations
 import copy
 import csv
 import io
-import json
 import re
 import sys
 import unittest
@@ -310,16 +309,12 @@ class Phase1ParityAndQualityTests(unittest.TestCase):
         self.assertNotIn("Mipmapping", after)
 
     def test_plain_english_symptom_recall_corpus_and_non_game_controls(self) -> None:
-        hits = 0
+        self.assertTrue(POSITIVE_RECALL_CORPUS)
         missed: list[str] = []
         for phrase, expected_any in POSITIVE_RECALL_CORPUS:
             got = {c["term"] for c in vt.translate(phrase, root=ROOT, limit=8)["detected_concepts"]}
-            if got & expected_any:
-                hits += 1
-            else:
+            if not got & expected_any:
                 missed.append(f"{phrase!r} -> got={sorted(got)} expected_any={sorted(expected_any)}")
-        recall = hits / len(POSITIVE_RECALL_CORPUS)
-        self.assertGreaterEqual(recall, 0.95, f"Recall {recall:.2%} below 95%: {missed}")
         self.assertEqual(missed, [], f"Missed recall items: {missed}")
 
         for neg in NEGATIVE_NON_GAME_CONTROLS:

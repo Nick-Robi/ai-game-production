@@ -1,0 +1,19 @@
+{
+  "root_cause": "Supplied session grades were validated only in the standalone branch so a contradictory panel session could pass.",
+  "prevention": "Apply binding, grading and caller policy inside shared session validation without requiring grades on ungraded panel members.",
+  "scope": "Searched both studio Python trees for engine QA callers and equivalent implementations, including CLI dispatch, validators and tests. Counted the affected session grade sites in scripts/engine_qa_pipeline.py for this project only. Excluded vendor code and runtime assets.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/engine_qa_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_engine_qa_replay.py",
+    "command": "python -B -m unittest -v scripts.test_engine_qa_replay",
+    "failure": "A panel containing a passing session with an empty grading report was accepted.",
+    "success": "test_nested_grading passed. Invalid and mismatched grades fail. Omitted session grades pass. A 9.5 grade fails at the default and passes with an explicit 9.5 threshold.",
+    "mutation": "Restricting grade evaluation to standalone sessions restored the panel false pass. The same test passed after reversing the isolated mutation.",
+    "sha256": "9ad921fb4db4bbd8b115e40b21e6484efffa9821c953d0e7bc843e9f122f280d"
+  }
+}

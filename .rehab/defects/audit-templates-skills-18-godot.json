@@ -1,0 +1,19 @@
+{
+  "root_cause": "Godot applied the new state without clearing the previous morph.",
+  "prevention": "Compute weights for every owned morph using the active rule. A Python translation of the actual rule loop traversed all forward, reverse and invalid states including shared morphs.",
+  "scope": "Compared assigned studio sources, runtime siblings, schema consumers and installed-template tests. Other projects, pinned mirrors and actual assets excluded.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/character-artist/resources/runtime/godot_modular_assembler.gd"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_template_pose.py",
+    "command": "python -IB -m unittest discover -s scripts -p test_template_pose.py -v",
+    "failure": "The original loop left waist_hem_untuck_flare at 1.0 instead of zero on tuck.",
+    "success": "Compute weights for every owned morph using the active rule. A Python translation of the actual rule loop traversed all forward, reverse and invalid states including shared morphs.",
+    "mutation": "The original loop left waist_hem_untuck_flare at 1.0 instead of zero on tuck. Reversing only the fault restored a passing run.",
+    "sha256": "92821dc0c7ab88199c53ff06fcbe9b4a73cb58aa5b6990768a039db5f672d2fd"
+  }
+}

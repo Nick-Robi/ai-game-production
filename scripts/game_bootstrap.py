@@ -284,7 +284,7 @@ def merge_provenance(project_root: Path, *, mode: str = "ai_first_autonomous", r
             errors.append(f"{aid}: missing asset on disk: {rel_asset}")
         elif not rec.get("sha256") or vp.sha256_file(fpath) != rec.get("sha256"):
             errors.append(f"{aid}: SHA-256 drift on {rel_asset}")
-        if require_c2pa and not rec.get("c2pa_signed"):
+        if require_c2pa and rec.get("c2pa_signed") is not True:
             errors.append(f"{aid}: missing EU AI Act Art. 50 C2PA provenance signature")
 
         recorded_at = str(rec.get("recorded_at_utc") or now_iso)
@@ -293,25 +293,26 @@ def merge_provenance(project_root: Path, *, mode: str = "ai_first_autonomous", r
             "model_license": check.license if check.allowed else str(rec.get("model_license") or ""),
             "runtime": check.runtime if check.allowed else str(rec.get("runtime") or ""), "weight_file": weight_file,
             "prompt_sha256": str(rec.get("prompt_sha256") or ""), "seed": rec.get("seed", 0),
-            "c2pa_signed": bool(rec.get("c2pa_signed", False)), "recorded_at_utc": recorded_at,
+            "c2pa_signed": rec.get("c2pa_signed") is True, "recorded_at_utc": recorded_at,
         }
         if isinstance(rec.get("shard_role"), str) and rec["shard_role"].strip():
             clean_rec["shard_role"] = rec["shard_role"].strip()
         validated_records.append(clean_rec)
 
         raw_actions = rec.get("human_authorship_actions")
-        if not isinstance(raw_actions, list):
-            ent_src = shard_entries.get(aid) or existing_ledger.get(aid) or {}
-            raw_actions = ent_src.get("human_authorship_actions") if isinstance(ent_src.get("human_authorship_actions"), list) else []
-        actions = [str(a) for a in raw_actions]
+        if raw_actions is None:
+            for ledger in (shard_entries, existing_ledger):
+                entry = ledger.get(aid)
+                if entry and entry.get("sha256") == clean_rec["sha256"] and entry.get("path") == rel_asset:
+                    raw_actions = entry.get("human_authorship_actions")
+                    break
+        actions = [a.strip() for a in raw_actions if isinstance(a, str) and a.strip()] if isinstance(raw_actions, list) else []
         validated_entries.append({
             "asset_id": aid, "path": rel_asset, "sha256": str(rec.get("sha256") or ""), "ai_assisted": True,
             "generator_model": model, "human_authorship_actions": actions,
             "copyrightable_human_selection_or_edit": len(actions) > 0, "recorded_at_utc": recorded_at,
         })
 
-    validated_records.sort(key=lambda r: (r["asset_id"], r["path"]))
-    validated_entries.sort(key=lambda e: (e["asset_id"], e["path"]))
     if not errors and not dry_run:
         prov_out.parent.mkdir(parents=True, exist_ok=True)
         prov_out.write_text(json.dumps({"schema_version": SCHEMA_VERSION, "records": validated_records}, indent=2) + "\n", encoding="utf-8")

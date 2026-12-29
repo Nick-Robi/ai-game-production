@@ -1,0 +1,19 @@
+{
+  "root_cause": "Unreal treated an unsuccessful disk read like a successful empty read.",
+  "prevention": "Return on load failure and remove a verified zero-length segment. The failed read retained the segment and later delivered the eligible row.",
+  "scope": "Inspected both studio-owned installers, their templates, collector limits, sibling queue, replay and retry paths. Counts refer to this distribution. Pinned copies and unrelated collectors are outside this unit.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/telemetry-analyst/resources/unreal_telemetry_subsystem.h"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_telemetry_native.py",
+    "command": "python -IB scripts/test_telemetry_native.py -v",
+    "failure": "Ignoring the load result removed the unreadable segment.",
+    "success": "Return on load failure and remove a verified zero-length segment. The failed read retained the segment and later delivered the eligible row.",
+    "mutation": "Ignoring the load result removed the unreadable segment. Reversing only the fault restored a passing run.",
+    "sha256": "072e2911af1972f2628920de59f71f73dff28a79994aaf7dbb9f005c44bda970"
+  }
+}

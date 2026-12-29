@@ -1,0 +1,19 @@
+{
+  "root_cause": "A report could overwrite the requested smoke evidence path after a run.",
+  "prevention": "Check all output pairs including resolved aliases and existing hard links before execution or report writes.",
+  "scope": "Reviewed scripts/engine_smoke_runner.py and callers, corresponding studio variants and local tests for colliding outputs. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/engine_smoke_runner.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_smoke.py",
+    "command": "python -IB scripts/test_audit_studio_smoke.py -v",
+    "failure": "test_colliding_outputs failed before repair. A report could overwrite the requested smoke evidence path after a run.",
+    "success": "All 2 tests passed in isolation, including test_colliding_outputs. Check all output pairs including resolved aliases and existing hard links before execution or report writes.",
+    "mutation": "Restoring the original colliding outputs logic in isolation made test_colliding_outputs fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "aa73b17f70a7b4d4e8480d827dae19cac779429dfb84758fda12d26d5d4c4331"
+  }
+}

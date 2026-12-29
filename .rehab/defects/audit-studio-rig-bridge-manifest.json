@@ -1,0 +1,19 @@
+{
+  "root_cause": "The operation imported cleanroom modules before validating the pinned manifest.",
+  "prevention": "Verify the v1.1 tree once per operation before using any module, including required module membership in the manifest.",
+  "scope": "Checked scripts/humanoit_rig_physics_bridge.mjs, both cleanroom bridges and the v1.1 rig entry points. One manifest contract in this checkout.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/humanoit_rig_physics_bridge.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_rig_bridge.mjs",
+    "command": "node --test scripts/test_audit_studio_rig_bridge.mjs",
+    "failure": "Synthetic manifest failed before correction. The operation imported cleanroom modules before validating the pinned manifest.",
+    "success": "All synthetic bridge checks passed on restoration. Verify the v1.1 tree once per operation before using any module, including required module membership in the manifest.",
+    "mutation": "Reintroduced manifest failure in an isolated module. Node reported the expected assertion failure and exited 1.",
+    "sha256": "6f926cbd1c051411ed0e6bc14dcc080ac138b4f8997458b887fcc5e7bc53b852"
+  }
+}

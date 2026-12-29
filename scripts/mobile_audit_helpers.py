@@ -16,11 +16,8 @@ MIN_ANDROID_TARGET_SDK = 36
 MIN_PLAY_BILLING_MAJOR = 8
 MIN_XCODE_MAJOR = 26
 VALID_APPLE_AGE_RATINGS = frozenset({"4+", "9+", "13+", "16+", "18+"})
-ANDROID_VITALS_MAX_CRASH_PCT = 1.09
-ANDROID_VITALS_MAX_ANR_PCT = 0.47
-ANDROID_VITALS_MAX_DEVICE_PCT = 8.0
-ANDROID_VITALS_MAX_WAKELOCK_PCT = 5.0
-ANDROID_VITALS_MAX_LMK_PCT = 1.0
+ANDROID_VITALS_MAX_CRASH_PCT, ANDROID_VITALS_MAX_ANR_PCT = 1.09, 0.47
+ANDROID_VITALS_MAX_DEVICE_PCT, ANDROID_VITALS_MAX_WAKELOCK_PCT, ANDROID_VITALS_MAX_LMK_PCT = 8.0, 5.0, 1.0
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
 APPLE_REQUIRED_REASON_APIS: dict[str, frozenset[str]] = {
@@ -47,8 +44,7 @@ def _result(errors: list[str], warnings: list[str], summary: dict[str, Any]) -> 
 def _find_hardcoded_secrets(text: str, rel_label: str) -> list[str]:
     findings: list[str] = []
     for lineno, line in enumerate(text.splitlines(), start=1):
-        match = HARDCODED_SECRET_RE.search(line)
-        if not match:
+        if not (match := HARDCODED_SECRET_RE.search(line)):
             continue
         raw = match.group(1).strip().rstrip(",;").strip()
         if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in ('"', "'"):
@@ -74,17 +70,16 @@ def check_elf_bytes_16kb(data: bytes, label: str) -> tuple[bool, list[str], list
     e_phentsize, e_phnum = struct.unpack_from(f"{endian}HH", data, 54)
     if e_phentsize < 56 or e_phoff + e_phentsize * e_phnum > len(data):
         return False, [f"{label}: invalid ELF64 program header table"], []
-    errors, segments, pt_load = [], [], 0
+    errors, segments = [], []
     for i in range(e_phnum):
         p_type, _pf, p_offset, p_vaddr, _pp, _pfs, _pms, p_align = struct.unpack_from(f"{endian}IIQQQQQQ", data, e_phoff + i * e_phentsize)
         if p_type != 1:
             continue
-        pt_load += 1
         aligned = p_align > 0 and (p_align & (p_align - 1)) == 0 and p_align >= PAGE_SIZE_16KB and (p_offset % PAGE_SIZE_16KB) == (p_vaddr % PAGE_SIZE_16KB)
         segments.append({"index": i, "p_align": p_align, "p_offset": p_offset, "p_vaddr": p_vaddr, "aligned_16kb": aligned})
         if not aligned:
             errors.append(f"{label}: PT_LOAD[{i}] fails 16 KB alignment (p_align={p_align}, offset%16K={p_offset % PAGE_SIZE_16KB}, vaddr%16K={p_vaddr % PAGE_SIZE_16KB})")
-    if pt_load == 0:
+    if not segments:
         errors.append(f"{label}: zero PT_LOAD segments found")
     return not errors, errors, segments
 
@@ -100,21 +95,20 @@ def _zip_data_offset(raw_fp: Any, info: zipfile.ZipInfo) -> int | None:
 
 
 def _record_native_so(fname: str, raw_loader: Any, abis_found: set[str], so_checked: list[str], errors: list[str]) -> str | None:
-    m_abi = _SO_ABI_RE.search(fname)
-    if not m_abi:
+    if not (m_abi := _SO_ABI_RE.search(fname)):
         return None
     abi = m_abi.group(1)
     abis_found.add(abi)
     so_checked.append(fname)
     if abi in ("arm64-v8a", "x86_64"):
-        ok, elf_errs, _ = check_elf_bytes_16kb(raw_loader(), fname)
-        if not ok:
-            errors.extend(elf_errs)
+        errors.extend(check_elf_bytes_16kb(raw_loader(), fname)[1])
     return abi
 
 
 def _audit_manifest_xml(raw_xml: bytes, label: str, errors: list[str]) -> dict[str, Any]:
     info: dict[str, Any] = {"label": label, "format": "binary_or_proto"}
+    if not raw_xml.strip():
+        errors.append(f"{label}: empty Android manifest")
     if not raw_xml.lstrip().startswith(b"<"):
         return info
     info["format"] = "xml"
@@ -123,6 +117,8 @@ def _audit_manifest_xml(raw_xml: bytes, label: str, errors: list[str]) -> dict[s
     except ET.ParseError as exc:
         errors.append(f"{label}: invalid XML ({exc})")
         return info
+    if root.tag != "manifest":
+        errors.append(f"{label}: expected manifest root")
     app, uses_sdk = root.find("application"), root.find("uses-sdk")
     if app is not None:
         if (_xml_attr(app, "debuggable") or "").strip().lower() == "true":
@@ -152,9 +148,7 @@ def audit_android_bundle(artifact_path: Path, *, max_base_mb: float = 200.0, max
                 infos = zf.infolist()
                 is_aab = artifact_path.suffix.lower() == ".aab" or any(i.filename.startswith(("base/", "BUNDLE-METADATA/")) for i in infos)
                 has_base_prefix = any(i.filename.startswith("base/") for i in infos)
-                for info in infos:
-                    if info.is_dir():
-                        continue
+                for info in (item for item in infos if not item.is_dir()):
                     fname = info.filename.replace("\\", "/")
                     if fname.startswith("BUNDLE-METADATA/com.android.tools.build.debugsymbols/"):
                         has_debug_symbols = True
@@ -165,8 +159,7 @@ def audit_android_bundle(artifact_path: Path, *, max_base_mb: float = 200.0, max
                         pack_bytes[top] = pack_bytes.get(top, 0) + info.compress_size
                     abi = _record_native_so(fname, lambda n=info.filename: zf.read(n), abis_found, so_checked, errors)
                     if abi in ("arm64-v8a", "x86_64") and info.compress_type == zipfile.ZIP_STORED:
-                        off = _zip_data_offset(raw_fp, info)
-                        if off is None or (off % PAGE_SIZE_16KB) != 0:
+                        if (off := _zip_data_offset(raw_fp, info)) is None or off % PAGE_SIZE_16KB:
                             errors.append(f"{fname}: uncompressed ZIP data offset {off} is not 16 KB aligned")
                     if fname == "AndroidManifest.xml" or fname.endswith("/AndroidManifest.xml"):
                         manifests.append(_audit_manifest_xml(zf.read(info.filename), fname, errors))
@@ -182,9 +175,7 @@ def audit_android_bundle(artifact_path: Path, *, max_base_mb: float = 200.0, max
         except (OSError, zipfile.BadZipFile) as exc:
             errors.append(f"{artifact_path}: invalid APK/AAB archive ({exc})")
     elif artifact_path.is_dir():
-        for fpath in sorted(artifact_path.rglob("*")):
-            if not fpath.is_file():
-                continue
+        for fpath in sorted(path for path in artifact_path.rglob("*") if path.is_file()):
             rel = fpath.relative_to(artifact_path).as_posix()
             if _record_native_so(rel, fpath.read_bytes, abis_found, so_checked, errors) is not None:
                 continue
@@ -195,6 +186,11 @@ def audit_android_bundle(artifact_path: Path, *, max_base_mb: float = 200.0, max
     else:
         errors.append(f"Unsupported artifact path type: {artifact_path}")
 
+    if not manifests:
+        errors.append("Missing AndroidManifest.xml in Android artifact")
+    for manifest in manifests:
+        if manifest["format"] == "binary_or_proto":
+            warnings.append(f"{manifest['label']}: binary manifest XML checks unverified")
     if so_checked and "arm64-v8a" not in abis_found:
         errors.append(f"Native .so libraries found ({sorted(abis_found)}) without required 64-bit arm64-v8a ABI")
     return _result(errors, warnings, {"abis_found": sorted(abis_found), "so_checked": len(so_checked), "base_mb": round(base_bytes / (1024 * 1024), 3), "manifests": manifests})
@@ -217,8 +213,7 @@ def audit_ios_privacy(privacy_path: Path, *, info_plist: Path | None = None) -> 
     if not xcprivacy.is_file():
         return _result([f"PrivacyInfo.xcprivacy not found: {xcprivacy}"], [], {})
     errors, warnings = [], []
-    doc = _load_plist_dict(xcprivacy, errors)
-    if doc is None:
+    if (doc := _load_plist_dict(xcprivacy, errors)) is None:
         return _result(errors, warnings, {})
 
     for key, typ in (("NSPrivacyTracking", bool), ("NSPrivacyTrackingDomains", list), ("NSPrivacyCollectedDataTypes", list), ("NSPrivacyAccessedAPITypes", list)):
@@ -278,12 +273,18 @@ def audit_mobile_project(project_dir: Path, *, engine: str) -> dict[str, Any]:
         if presets.is_file():
             ptxt = presets.read_text(encoding="utf-8", errors="replace")
             errors.extend(_find_hardcoded_secrets(ptxt, "export_presets.cfg"))
-            has_android, has_ios = 'platform="Android"' in ptxt, 'platform="iOS"' in ptxt
-            has_mobile = has_android or has_ios
-            if has_android and "arm64-v8a" not in ptxt:
-                errors.append("export_presets.cfg: Android preset missing arm64-v8a architecture")
-            if has_android and "export_format=1" not in ptxt:
-                warnings.append("export_presets.cfg: Android preset lacks export_format=1 (AAB required for Google Play)")
+            sections = re.split(r"(?m)^\s*\[([^\]]+)\]\s*$", ptxt)
+            settings = {section: dict(re.findall(r'(?m)^[ \t]*([\w/-]+)[ \t]*=[ \t]*([^;\r\n]*?)[ \t]*(?:;.*)?$', body))
+                        for section, body in zip(sections[1::2], sections[2::2])}
+            has_ios = any(row.get("platform") == '"iOS"' for row in settings.values())
+            android = [name for name, row in settings.items() if row.get("platform") == '"Android"']
+            has_mobile = bool(android) or has_ios
+            for name in android:
+                options = settings[name] | settings.get(name + ".options", {})
+                if options.get("architectures/arm64-v8a") != "true":
+                    errors.append(f"export_presets.cfg: Android preset {name} missing arm64-v8a architecture")
+                if options.get("export_format", options.get("gradle_build/export_format")) != "1":
+                    warnings.append("export_presets.cfg: Android preset lacks export_format=1 (AAB required for Google Play)")
             if has_ios and not any(project_dir.rglob("PrivacyInfo.xcprivacy")):
                 warnings.append("export_presets.cfg: iOS preset present without PrivacyInfo.xcprivacy in project")
         if pg.is_file() and has_mobile and "import_etc2_astc=true" not in pg.read_text(encoding="utf-8", errors="replace"):

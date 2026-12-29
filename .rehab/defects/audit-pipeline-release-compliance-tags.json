@@ -1,0 +1,19 @@
+{
+  "root_cause": "String values became individual tags via list coercion.",
+  "prevention": "Require an array of nonblank strings before tag counting and normalization.",
+  "scope": "Checked release_compliance_pipeline.py and corresponding studio script variants and test callers for tags. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/release_compliance_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_release_compliance.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_release_compliance.py -v",
+    "failure": "test_tags failed before repair. String values became individual tags via list coercion.",
+    "success": "test_tags passed with synthetic controls. Require an array of nonblank strings before tag counting and normalization.",
+    "mutation": "Reinstating 'tags: list[str] = list(doc.get(\"steam_tags\", []))' in an isolated copy failed test_tags. Restoring the fix passed.",
+    "sha256": "82566651d6d4193e396d0040c9f5a39c5715eec67dd1d82f9dcccef199c09f32"
+  }
+}

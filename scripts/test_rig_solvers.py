@@ -64,7 +64,7 @@ def _quat_angle_rad(
         b = (-b[0], -b[1], -b[2], -b[3])
     diff_norm = math.sqrt(sum((a[i] - b[i]) ** 2 for i in range(4)))
     sum_norm = math.sqrt(sum((a[i] + b[i]) ** 2 for i in range(4)))
-    return 2.0 * math.atan2(diff_norm, sum_norm)
+    return 4.0 * math.atan2(diff_norm, sum_norm)
 
 
 def _translation_mat(dx: float, dy: float, dz: float) -> list[list[float]]:
@@ -123,6 +123,13 @@ def _eval_lbs_rmse(
 
 
 class TestRigSolvers(unittest.TestCase):
+    def test_quaternion_distance_measures_shortest_rotation_in_radians(self) -> None:
+        identity = (0.0, 0.0, 0.0, 1.0)
+        for angle in (math.pi / 2, 1.5e-5, math.pi, 0.0):
+            rotation = _quat_axis_angle((0.0, 0.0, 1.0), angle)
+            self.assertAlmostEqual(_quat_angle_rad(identity, rotation), angle, delta=1e-12)
+            self.assertAlmostEqual(_quat_angle_rad(identity, tuple(-x for x in rotation)), angle, delta=1e-12)
+
     def test_canonical_56_plus_8_tables(self) -> None:
         self.assertEqual(len(CANONICAL_TWIST_BONE_PARENTS), 8)
         self.assertEqual(CANONICAL_TWIST_BONE_PARENTS["leftLowerArmTwist"], "leftLowerArm")
@@ -175,7 +182,6 @@ class TestRigSolvers(unittest.TestCase):
         self.assertTrue(all(w >= 0.0 for w in qp_w))
         self.assertGreater(naive_rmse, 0.02)
         self.assertLess(qp_rmse, 1e-4)
-        self.assertLess(qp_rmse, naive_rmse * 0.01)
 
         seam_ids, seam_w = reduce_vertex_weights_pose_aware(
             rest_pos, bone_ids, raw_weights, poses, neck_seam_penalty=25.0

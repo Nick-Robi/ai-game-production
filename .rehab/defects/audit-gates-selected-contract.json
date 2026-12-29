@@ -1,0 +1,19 @@
+{
+  "root_cause": "CI loaded the default contract for structural validation but iterated the caller-selected grades.",
+  "prevention": "Validate the same payload used for grading and delivery checks. Restrict generated document checks to the default contract.",
+  "scope": "Reviewed ai-game-production grading and evidence readers, CLI paths, callers, sibling studio variants, unittest discovery and CI workflows. Counted 1 affected site in scripts/done_contract.py. Offline synthetic inputs only.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/done_contract.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates.py",
+    "command": "python -IB scripts/test_audit_gates.py DoneGateTests.test_override_is_validated",
+    "failure": "A selected object with an empty nodes mapping passed against a healthy default. Invalid shapes could raise a type error.",
+    "success": "All invalid selected payloads report errors. A valid override works even with a malformed default. Exit 0 in isolated projection.",
+    "mutation": "Reloaded the default for validation. Empty nodes were accepted and non-object inputs reached grade iteration. override FAILED (failures=2, errors=4). Restored the edited expression after each mutation and reran successfully.",
+    "sha256": "5d3e48f6fb30cd2209f7d46f65c017dea947846a8f476657688eb1bad291533e"
+  }
+}

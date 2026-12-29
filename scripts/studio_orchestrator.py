@@ -396,71 +396,55 @@ def load_studio_agents(root: Path) -> dict[str, AgentRecord]:
     return records
 
 
-def _glob_to_regex(pattern: str) -> re.Pattern[str]:
-    norm = pattern.strip().replace("\\", "/").lstrip("./")
-    out: list[str] = ["^"]
-    idx = 0
-    while idx < len(norm):
-        if norm[idx : idx + 2] == "**":
-            if idx + 2 < len(norm) and norm[idx + 2] == "/":
-                out.append("(?:.*/)?")
-                idx += 3
-            else:
-                out.append(".*")
-                idx += 2
-        elif norm[idx] == "*":
-            out.append("[^/]*")
-            idx += 1
-        elif norm[idx] == "?":
-            out.append("[^/]")
-            idx += 1
+def _glob_tokens(pattern: str) -> list[str]:
+    path = re.sub(r"^(?:\./)+", "", pattern.strip().replace("\\", "/"))
+    tokens: list[str] = []
+    for token in re.findall(r"\*\*/|\*\*|.", path):
+        if token == "**/":
+            tokens.extend(("**/", "**", "/"))
         else:
-            out.append(re.escape(norm[idx]))
-            idx += 1
-    out.append("$")
-    return re.compile("".join(out))
-
-
-def _static_prefix(pattern: str) -> str:
-    norm = pattern.strip().replace("\\", "/").lstrip("./")
-    parts = norm.split("/")
-    prefix: list[str] = []
-    for part in parts:
-        if any(ch in part for ch in "*?[]"):
-            break
-        prefix.append(part)
-    return "/".join(prefix)
-
-
-def _sample_path_for_glob(pattern: str) -> str:
-    norm = pattern.strip().replace("\\", "/").lstrip("./")
-    sample = norm.replace("**", "sub/item").replace("*", "file").replace("?", "x")
-    return re.sub(r"/+", "/", sample)
+            tokens.append(token)
+    return tokens
 
 
 def globs_overlap(glob_a: str, glob_b: str) -> bool:
-    a = glob_a.strip().replace("\\", "/").lstrip("./")
-    b = glob_b.strip().replace("\\", "/").lstrip("./")
+    a, b = _glob_tokens(glob_a), _glob_tokens(glob_b)
     if not a or not b:
         return False
-    if a == b:
-        return True
-    reg_a = _glob_to_regex(a)
-    reg_b = _glob_to_regex(b)
-    if reg_a.match(b) or reg_b.match(a):
-        return True
-    if reg_a.match(_sample_path_for_glob(b)) or reg_b.match(_sample_path_for_glob(a)):
-        return True
-    pref_a = _static_prefix(a)
-    pref_b = _static_prefix(b)
-    if not pref_a or not pref_b:
-        return False
-    a_parts = pref_a.split("/")
-    b_parts = pref_b.split("/")
-    if a_parts[: len(b_parts)] == b_parts and ("**" in b or (len(a_parts) == len(b_parts) and "*" in b)):
-        return True
-    if b_parts[: len(a_parts)] == a_parts and ("**" in a or (len(b_parts) == len(a_parts) and "*" in a)):
-        return True
+    pending = [(0, 0, False)]
+    visited: set[tuple[int, int, bool]] = set()
+    while pending:
+        state = pending.pop()
+        if state in visited:
+            continue
+        visited.add(state)
+        i, j, in_segment = state
+        if i == len(a) and j == len(b):
+            if in_segment:
+                return True
+            continue
+        left = a[i] if i < len(a) else None
+        right = b[j] if j < len(b) else None
+        if left == "**/":
+            pending.extend(((i + 1, j, in_segment), (i + 3, j, in_segment)))
+            continue
+        if right == "**/":
+            pending.extend(((i, j + 1, in_segment), (i, j + 3, in_segment)))
+            continue
+        if left in ("*", "**"):
+            pending.append((i + 1, j, in_segment))
+        if right in ("*", "**"):
+            pending.append((i, j + 1, in_segment))
+        if left is None or right is None:
+            continue
+        ni = i if left in ("*", "**") else i + 1
+        nj = j if right in ("*", "**") else j + 1
+        if in_segment and left in ("/", "**") and right in ("/", "**"):
+            pending.append((ni, nj, False))
+        if left != "/" and right != "/" and (
+            left == right or left in ("*", "**", "?") or right in ("*", "**", "?")
+        ):
+            pending.append((ni, nj, True))
     return False
 
 
@@ -545,7 +529,7 @@ def schedule_wave(root: Path, roles: list[str]) -> dict[str, Any]:
 
     return {
         "schema_version": SCHEMA_VERSION,
-        "valid": len(unknown) == 0,
+        "valid": bool(unique_roles) and not unknown,
         "requested_roles": unique_roles,
         "unknown_roles": unknown,
         "has_writer_conflicts": len(conflicts) > 0,
@@ -1027,7 +1011,8 @@ def build_delegation_brief(
     resolved = _resolve_role_summary(
         role_id,
         catalog,
-        allow_any_model=allow_any_model,
+        prompt=objective,
+        allow_any_model=allow_any_model and not me.prompt_requests_gemini_only(objective),
         profile_meta={"model": rec.model, "capability_tier": rec.capability_tier, "thinking_level": rec.thinking_level},
     )
     sha = (commit_sha or "").strip() or _detect_git_head_sha(root)
@@ -1042,6 +1027,8 @@ def build_delegation_brief(
         "Do NOT edit files outside your declared write_globs (or modify any file if read_only=true).",
         "Do NOT create ad-hoc prose .md documents outside GEMINI.md document policy.",
         "Do NOT self-certify or mark verdict PASS without raw command exit_code == 0 evidence.",
+        "Use Gemini only for this task and its independent review."
+        if resolved["provider_policy"] == "gemini_only" else
         "Prefer available Google/Gemini models for routine work; orchestrators and head agents may autonomously choose cross-family models (Claude/OpenAI/xAI) and tune thinking_level at delegation boundaries when task effectiveness or independent cross-family review warrants it.",
     ]
     cleaned_locks, negative_scope, part_6 = apply_brief_guards(
@@ -1106,7 +1093,7 @@ def build_delegation_brief(
             "thinking_level": resolved["thinking_level"],
             "escalation_thinking_level": resolved["escalation_thinking_level"],
             "provider_policy": resolved["provider_policy"],
-            "cross_family_review_recommended": cross_family_rec,
+            "cross_family_review_recommended": resolved["provider_policy"] != "gemini_only" and cross_family_rec,
             "mcp_servers": list(rec.mcp),
         },
         "part_2_objective_and_revision": {
@@ -1239,6 +1226,8 @@ def validate_handoff_payload(
         errors.append(f"commit_sha must be a 7-40 char hex Git SHA (got {commit_sha!r})")
 
     verdict = payload.get("verdict")
+    if verdict == "PASS" and isinstance(commit_sha, str) and not commit_sha.strip().strip("0"):
+        errors.append("commit_sha must identify a resolved revision for PASS")
     if not isinstance(verdict, str) or verdict not in VALID_VERDICTS:
         errors.append(f"verdict must be one of {sorted(VALID_VERDICTS)} (got {verdict!r})")
 
@@ -1362,6 +1351,9 @@ def audit_studio_roster(root: Path) -> dict[str, Any]:
     agents = load_studio_agents(root)
     catalog = me.load_catalog(root)
     errors: list[str] = []
+    for role in HEAD_AGENT_ROLES:
+        if role not in agents:
+            errors.append(f"Missing required head role '{role}'")
     pod_counts: dict[str, int] = {pod_id: 0 for pod_id in POD_DEFINITIONS}
     unassigned_roles: list[str] = []
     missing_reviewers: list[str] = []

@@ -1,0 +1,19 @@
+{
+  "root_cause": "Truthiness turned a nonempty false string into a positive signature claim.",
+  "prevention": "Require a true JSON boolean for requested visual signature verification.",
+  "scope": "Checked visual_pipeline.py and corresponding studio script variants and test callers for signature. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/visual_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_visual.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_visual.py -v",
+    "failure": "test_signature failed before repair. Truthiness turned a nonempty false string into a positive signature claim.",
+    "success": "test_signature passed with synthetic controls. Require a true JSON boolean for requested visual signature verification.",
+    "mutation": "Reinstating 'c2pa = bool(rec.get(\"c2pa_signed\"))' in an isolated copy failed test_signature. Restoring the fix passed.",
+    "sha256": "eb6d3c10225d4acb0dcc430f7a6e6a9c2e88b834e3bc519af08d1aa99463abbc"
+  }
+}

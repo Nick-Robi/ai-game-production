@@ -16,6 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from scripts.pipeline_hunyuan_regions import _normalize_regions
 from scripts import asset_pipeline as ap
 from scripts import visual_pipeline as vp
 
@@ -365,28 +366,6 @@ def resolve_hunyuan_model(raw: str) -> str:
     )
 
 
-def _normalize_regions(raw_regions: str | list[str]) -> list[str]:
-    if isinstance(raw_regions, str):
-        items = [part.strip().upper().replace(" ", "_") for part in raw_regions.split(",") if part.strip()]
-    else:
-        items = [str(part).strip().upper().replace(" ", "_") for part in raw_regions if str(part).strip()]
-    normalized: list[str] = []
-    alias_map = {
-        "WORLDWIDE": ["US", "EU", "UK", "JP", "KR"],
-        "GLOBAL": ["US", "EU", "UK", "JP", "KR"],
-        "EUROPE": ["EU"],
-        "UNITED_KINGDOM": ["UK"],
-        "GB": ["UK"],
-        "SOUTH_KOREA": ["KR"],
-        "KOREA": ["KR"],
-    }
-    for item in items:
-        for mapped in alias_map.get(item, [item]):
-            if mapped not in normalized:
-                normalized.append(mapped)
-    return normalized or ["US", "EU", "UK", "JP", "KR"]
-
-
 def run_preflight(
     model: str = "hy-3d-3.6",
     *,
@@ -566,6 +545,8 @@ def build_generation_request(
 
     imgs = image_paths or []
     urls = [u.strip() for u in (image_urls or []) if u.strip()]
+    if api_style == "classic-ai3d" and len(imgs) + len(urls) > 1:
+        raise ValueError("Classic preview supports one image per request")
     if prompt.strip() and (imgs or urls) and api_style == "classic-ai3d":
         raise ValueError(
             "Classic SubmitHunyuanTo3DProJob requires Prompt OR ImageBase64/ImageUrl mutually exclusively."
@@ -661,6 +642,12 @@ def build_generation_request(
 
 
 def execute_tokenhub_request(request_bundle: dict[str, Any], *, timeout_s: int = 60) -> dict[str, Any]:
+    messages = request_bundle.get("payload", {}).get("messages", [])
+    if request_bundle.get("reference_images") or any(
+        isinstance(part, dict) and part.get("type") == "image_base64_ref"
+        for message in messages for part in message.get("content", [])
+    ):
+        raise ValueError("Cannot execute unresolved local image references. Supply an image URL.")
     api_key = os.environ.get("TENCENT_TOKENHUB_API_KEY", "").strip()
     if not api_key:
         raise PermissionError(
@@ -746,7 +733,6 @@ def emit_blender_cleanup_script(
         "if not meshes:",
         "    raise RuntimeError('No mesh objects imported from Hunyuan3D file')",
         "",
-        "total_tris = sum(len(m.data.loop_triangles) if m.data.loop_triangles else len(m.data.polygons) * 2 for m in meshes)",
         "for m in meshes:",
         "    m.data.calc_loop_triangles()",
         "total_tris = sum(len(m.data.loop_triangles) for m in meshes)",
@@ -860,7 +846,7 @@ def register_hunyuan_asset(
         seed=seed,
         c2pa=c2pa_uri,
         category=category,
-        trademark_or_rfn_notes="Original anime/game design verified clean of third-party IP; Steam Jan 2026 Pre-Generated AI & EU AI Act Art. 50 disclosure tracked.",
+        trademark_or_rfn_notes="",
     )
     staged_rel = Path(ingested["derived_outputs"][0]["path"])
     staged_full = project_root / staged_rel
@@ -871,8 +857,8 @@ def register_hunyuan_asset(
         generator_model=canonical,
         prompt_text=prompt,
         seed=seed,
-        c2pa_signed=bool(c2pa_signed or c2pa_uri),
-        human_authorship_actions=human_actions or ["blender_5_2_retopology", "delighting_pbr_calibration"],
+        c2pa_signed=c2pa_signed is True,
+        human_authorship_actions=human_actions or [],
         studio_mode=studio_mode,
     )
     return {

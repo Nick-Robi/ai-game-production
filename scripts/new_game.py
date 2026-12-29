@@ -50,9 +50,14 @@ def validate(brief):
     require(re.fullmatch(r"[\w][\w .,'-]*", brief["title"]), "Use a plain project title")
 
 
+class MissingExecutable(ValueError):
+    pass
+
+
 def run(root, *args, data=None):
     exe = shutil.which(args[0])
-    require(exe, f"Missing {args[0]} on PATH")
+    if not exe:
+        raise MissingExecutable(f"Missing {args[0]} on PATH")
     exe = os.path.abspath(exe)
     if Path(exe).suffix.lower() in (".bat", ".cmd"):
         require(all(not re.search(r'[&|<>^%!"\r\n()]', s) for s in (exe, *args)), "Unsafe shell argument")
@@ -247,10 +252,14 @@ class Launch:
         root = self.root
         repo = f"{brief['owner']}/{brief['slug']}"
         url = f"https://github.com/{repo}.git"
-        if "marker" not in self.state:
-            marker = "Studio launch " + uuid.uuid4().hex
-            self.save(marker=marker, pending="create")
-            run(root, "gh", "repo", "create", repo, "--private", "--description", marker)
+        if "marker" not in self.state or (self.state.get("create_not_started") and not self.state.get("repo_id")):
+            marker = self.state.get("marker") or "Studio launch " + uuid.uuid4().hex
+            self.save(marker=marker, pending="create", create_not_started=False)
+            try:
+                run(root, "gh", "repo", "create", repo, "--private", "--description", marker)
+            except (MissingExecutable, FileNotFoundError, PermissionError):
+                self.save(create_not_started=True)
+                raise
         info = json.loads(run(root, "gh", "repo", "view", repo, "--json", "nameWithOwner,id,visibility,description,url"))
         require(info["visibility"] == "PRIVATE" and info["nameWithOwner"] == repo and info["url"] == url[:-4],
                 "Expected exact private GitHub repository")

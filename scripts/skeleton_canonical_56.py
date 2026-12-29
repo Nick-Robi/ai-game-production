@@ -116,7 +116,6 @@ def _build_unity_map() -> dict[str, str]:
     for side, prefix in (("left", "Left"), ("right", "Right")):
         mapping[f"{side}ThumbMetacarpal"] = f"{prefix}ThumbProximal"
         mapping[f"{side}ThumbProximal"] = f"{prefix}ThumbIntermediate"
-        mapping[f"{side}ThumbDistal"] = f"{prefix}ThumbDistal"
     return mapping
 
 
@@ -354,6 +353,9 @@ def classify_spring_bones(
     missing_tip_chains = [c["chain_id"] for c in chains if not c["leaf_bone"].endswith("_Tip")]
     dynamic_joint_count = len(secondary)
     errors: list[str] = []
+    unreachable = set(secondary).difference(bone for chain in chains for bone in chain["bones"])
+    if unreachable:
+        errors.append(f"Parent cycle leaves spring joints unreachable: {', '.join(sorted(unreachable))}")
     if end_leaks:
         errors.append(f"Rejected *_end bone leak(s): {', '.join(end_leaks)}")
     if missing_tip_chains:

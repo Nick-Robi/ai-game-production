@@ -1,0 +1,20 @@
+{
+  "root_cause": "File existence was used as proof that an optional module was loaded.",
+  "prevention": "Record presence separately and require a successful export probe for verification.",
+  "scope": "Checked scripts/humanoit_cleanroom_bridge.mjs, both cleanroom bridges and the v1.1 rig entry points. One unloaded contract in this checkout.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/humanoit_cleanroom_bridge.mjs",
+    "scripts/humanoit_io.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_bridge.mjs",
+    "command": "node --test scripts/test_audit_studio_bridge.mjs",
+    "failure": "Synthetic unloaded failed before correction. File existence was used as proof that an optional module was loaded.",
+    "success": "All synthetic bridge checks passed on restoration. Record presence separately and require a successful export probe for verification.",
+    "mutation": "Reintroduced unloaded failure in an isolated module. Node reported the expected assertion failure and exited 1.",
+    "sha256": "d8eb39a9e7f0de450e4dbc2d993d71ed2ce39f9d8111e7721e00c6a596af6363"
+  }
+}

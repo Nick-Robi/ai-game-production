@@ -25,7 +25,7 @@ REQUIRED_SERVER_FIELDS: frozenset[str] = frozenset({
 FUNCTIONAL_STAGES = tuple(s for s in SCORECARD_STAGES if s != "metrics_cost")
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 HOLD_STATUSES = frozenset({"HOLD_PRE_REDESIGN", "HOLD_M0_OWNER_APPROVAL"})
-CRITICAL_CLAIM_STAGES = ("independent_verify", "crash_reconnect", "concurrent_isolation")
+CRITICAL_CLAIM_STAGES = SCORECARD_STAGES
 SAFE_ID_RE = re.compile(r"[^A-Za-z0-9_-]+")
 SKIP_BIND_KEYS = frozenset({"notes", "description"})
 WILDCARD_BIND_RE = re.compile(r"(?:0\.0\.0\.0|\[::\]|(?<![0-9A-Fa-f:])(?:::)(?=$|[:/\s,\"'\]})]))")
@@ -188,6 +188,7 @@ def run_scorecard(
     stages: dict[str, dict[str, Any]] = {}
     latencies: list[float] = []
     discovered: list[dict[str, Any]] = []
+    observed_version = None
     errors_n, recovery_ms, req_seq = 0, 0.0, 0
     nonce = f"mcp-verify-{server_id}-{secrets.token_hex(6)}"
     def call(url: str, method: str, params: dict[str, Any] | None, sid: str | None, *, hold_url: bool = False) -> tuple[dict[str, Any] | None, str | None, str | None, float, bool]:
@@ -218,6 +219,8 @@ def run_scorecard(
                 stages["cold_handshake"] = _stage(False, (time.perf_counter() - t0) * 1000.0, status="HOLD" if (_is_timeout_error(exc) or isinstance(exc, urllib.error.URLError)) else "FAIL", error=str(exc))
             if not blocked:
                 ir, ie, sid, ms, ih = call(url, "initialize", init_p, None, hold_url=True)
+                info = (ir or {}).get("serverInfo")
+                observed_version = info.get("version") if isinstance(info, dict) else None
                 ok = not ie and ir is not None and ir.get("protocolVersion") == protocol_version
                 errors_n += int(not ok); blocked = bool(ie or ir is None)
                 stages["cold_handshake"] = _stage(ok, ms, status="HOLD" if (ie and ih) else None, protocol_version=(ir or {}).get("protocolVersion"), expected_protocol=protocol_version, error=ie)
@@ -295,6 +298,9 @@ def run_scorecard(
     verdict = "HOLD" if any(stages[s].get("status") == "HOLD" for s in FUNCTIONAL_STAGES) else ("PASS" if all(stages[s].get("passed") is True for s in FUNCTIONAL_STAGES) else "FAIL")
     timestamp = f"{today}T00:00:00Z" if today else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     payload: dict[str, Any] = {"schema_version": SCHEMA_VERSION, "server_id": server_id, "vendor": server.get("vendor", ""), "engine": engine, "mock_mode": mock_mode, "timestamp": timestamp, "verdict": verdict, "stages": {n: stages[n] for n in SCORECARD_STAGES}, "metrics": metrics, "archive_path": None}
+    payload["evidence_kind"] = "mock"
+    payload["registry_pin"] = server.get("pinned_version")
+    payload["server_version"] = observed_version
     if history_dir is not None:
         target = Path(history_dir) / f"{SAFE_ID_RE.sub('_', server_id)}-{timestamp.replace(':', '').replace('-', '')}-{secrets.token_hex(4)}.json"
         payload["archive_path"] = str(target); _write_json_atomic(target, payload)
@@ -328,6 +334,15 @@ def verify_claim(server_id: str, claim: str, *, history_dir: Path, registry: dic
     else:
         newest_path, newest = max(candidates, key=lambda item: (str(item[1].get("timestamp", "")), item[0].name))
         scorecard_path = str(newest_path)
+        pin = (server or {}).get("pinned_version")
+        if newest.get("mock_mode") is not None or newest.get("evidence_kind") != "live":
+            reasons.append("production_evidence_required")
+        if (not isinstance(pin, str) or pin.strip().lower() in {"", "unpinned", "latest", "*"}
+                or newest.get("server_version") != pin or newest.get("registry_pin", pin) != pin):
+            reasons.append("unverified_server_version")
+        claims = newest.get("verified_capabilities")
+        if not isinstance(claims, list) or not isinstance(claim, str) or not claim.strip() or claim not in claims:
+            reasons.append("capability_not_verified")
         if newest.get("verdict") != "PASS":
             reasons.append(f"scorecard_verdict:{newest.get('verdict')}")
         try:
@@ -339,7 +354,10 @@ def verify_claim(server_id: str, claim: str, *, history_dir: Path, registry: dic
         except ValueError:
             reasons.append("invalid_scorecard_timestamp")
         stage_map = newest.get("stages") if isinstance(newest.get("stages"), dict) else {}
-        reasons.extend(f"stage_failed:{s}" for s in CRITICAL_CLAIM_STAGES if not (isinstance(stage_map.get(s), dict) and stage_map[s].get("passed") is True))
+        for name in CRITICAL_CLAIM_STAGES:
+            stage = stage_map.get(name)
+            if not isinstance(stage, dict) or stage.get("passed") is not True or stage.get("status", "PASS") != "PASS":
+                reasons.append(f"stage_failed:{name}")
     allowed = not reasons
     return {"allowed": allowed, "server_id": server_id, "claim": claim, "verdict": "PASS" if allowed else "FAIL", "reasons": reasons, "scorecard_path": scorecard_path}
 
@@ -357,9 +375,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("audit-registry", help="Validate MCP registry invariants and live config parity.")
     p.add_argument("--registry", default=str(DEFAULT_REGISTRY)); p.add_argument("--repo-root", default=None); p.add_argument("--today", default=None); p.add_argument("--format", choices=("json", "markdown"), default="json")
-    p = sub.add_parser("run-scorecard", help="Run the 8-stage MCP reliability scorecard.")
+    p = sub.add_parser("run-scorecard", help="Run the 8-stage mock scorecard for harness diagnostics.")
     p.add_argument("--registry", default=str(DEFAULT_REGISTRY)); p.add_argument("--server", required=True); p.add_argument("--mode", default="healthy"); p.add_argument("--timeout", type=float, default=5.0); p.add_argument("--history-dir", default=str(DEFAULT_HISTORY_DIR)); p.add_argument("--today", default=None); p.add_argument("--format", choices=("json", "markdown"), default="json")
-    p = sub.add_parser("verify-claim", help="Gate capability claims against archived scorecards.")
+    p = sub.add_parser("verify-claim", help="Require live evidence for this capability and the pinned server version.")
     p.add_argument("--registry", default=str(DEFAULT_REGISTRY)); p.add_argument("--server", required=True); p.add_argument("--claim", required=True); p.add_argument("--history-dir", default=str(DEFAULT_HISTORY_DIR)); p.add_argument("--max-age-days", type=int, default=30); p.add_argument("--today", default=None); p.add_argument("--format", choices=("json", "markdown"), default="json")
     p = sub.add_parser("history", help="List archived MCP scorecards.")
     p.add_argument("--server", default=None); p.add_argument("--history-dir", default=str(DEFAULT_HISTORY_DIR)); p.add_argument("--format", choices=("json", "markdown"), default="json")

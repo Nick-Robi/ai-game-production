@@ -111,6 +111,45 @@ Preparation returns HOLD and the submission digest. The assigned reviewer inspec
 | [`scripts/humanoit_cleanroom_bridge.mjs`](../scripts/humanoit_cleanroom_bridge.mjs) | Node 24 ESM | 6 | 0 | 10 exports | [`scripts/test_humanoit_cleanroom_bridge.mjs`](../scripts/test_humanoit_cleanroom_bridge.mjs) |
 | [`scripts/humanoit_rig_physics_bridge.mjs`](../scripts/humanoit_rig_physics_bridge.mjs) | Node 24 ESM | 8 | 0 | 7 exports | [`scripts/test_humanoit_rig_physics_bridge.mjs`](../scripts/test_humanoit_rig_physics_bridge.mjs) |
 
+
+## Shared libraries and test fixtures
+
+Use these links to trace a calculation, inspect file handling or find the inputs behind a test. The modules below support other scripts.
+
+### Assets and scene data
+
+- [`scripts/asset_kit_transforms.py`](../scripts/asset_kit_transforms.py) composes glTF node transforms and interpolates quaternion rotations for kit retargeting.
+- [`scripts/pipeline_asset_capabilities.py`](../scripts/pipeline_asset_capabilities.py) infers asset category, rigging, animation and humanoid support from candidate descriptions and capability tags.
+- [`scripts/pipeline_gltf_container.py`](../scripts/pipeline_gltf_container.py) reads glTF and GLB containers and returns the JSON document with its buffers.
+- [`scripts/pipeline_mesh_order.py`](../scripts/pipeline_mesh_order.py) uses quantized positions and mesh connectivity to order coincident vertices for reproducible comparisons.
+- [`scripts/vrm_neck_vertices.py`](../scripts/vrm_neck_vertices.py) checks inline neck vertices for finite position and normal components before seam analysis.
+- [`scripts/pipeline_vork_scene.py`](../scripts/pipeline_vork_scene.py) follows nested Vork scene nodes and reports missing file references without launching a renderer.
+- [`scripts/humanoit_cleanroom_paths.py`](../scripts/humanoit_cleanroom_paths.py) checks extraction boundaries and retries directory moves when Windows briefly locks the source.
+- [`scripts/humanoit_io.mjs`](../scripts/humanoit_io.mjs) walks cleanroom files and reads accessor values using the buffer view and byte stride.
+
+### Media and release checks
+
+- [`scripts/pipeline_cube_lut.py`](../scripts/pipeline_cube_lut.py) inspects a color lookup table?s dimensions, numeric entries and domain.
+- [`scripts/pipeline_flash_duration.py`](../scripts/pipeline_flash_duration.py) measures sustained flashing from transition frames, frame rate and the duration threshold.
+- [`scripts/pipeline_pcm_wav.py`](../scripts/pipeline_pcm_wav.py) reads and writes PCM WAV samples and handles both 16-bit and 24-bit input.
+- [`scripts/pipeline_message_syntax.py`](../scripts/pipeline_message_syntax.py) matches nested braces and separates MessageFormat arguments without splitting nested patterns.
+- [`scripts/pipeline_hunyuan_regions.py`](../scripts/pipeline_hunyuan_regions.py) normalizes release regions for Hunyuan preflight, including aliases for South Korea.
+- [`scripts/pipeline_release_packaging.py`](../scripts/pipeline_release_packaging.py) checks SteamPipe packaging settings and 16 KiB alignment of ELF load segments.
+
+### Simulation and studio tooling
+
+- [`scripts/jump_physics.py`](../scripts/jump_physics.py) simulates a jump at fixed or variable time steps to compare peak height across frame rates.
+- [`scripts/pipeline_experiment_stats.py`](../scripts/pipeline_experiment_stats.py) checks experiment allocation ratios, adjusts outcomes with CUPED and evaluates sequential evidence.
+- [`scripts/optimizer_identity.py`](../scripts/optimizer_identity.py) identifies the builder behind an optimization result using a supplied version or the function and its captured values.
+- [`scripts/done_delivery_gates.py`](../scripts/done_delivery_gates.py) validates delivery records, checks completion scores and formats the owner review.
+- [`scripts/comment_rules_paths.ts`](../scripts/comment_rules_paths.ts) resolves changed Git paths from the repository root and filters out ignored files.
+- [`scripts/studio_shell_commands.py`](../scripts/studio_shell_commands.py) splits quoted shell commands into segments to identify which script a command invokes.
+
+### Reusable test inputs
+
+- [`scripts/studio_benchmark_fixtures.py`](../scripts/studio_benchmark_fixtures.py) builds small images, audio samples, fonts, lookup tables and packaging examples for studio benchmarks.
+- [`scripts/studio_bridge_fixture.mjs`](../scripts/studio_bridge_fixture.mjs) creates temporary cleanroom inputs and a file manifest for the Node bridge tests.
+- [`scripts/test_vocab_support.py`](../scripts/test_vocab_support.py) shares staging route comparisons, vocabulary parity checks and bundle timing assertions.
 ## `scripts/ai_asset_benchmark.py`
 
 - **File**: [`scripts/ai_asset_benchmark.py`](../scripts/ai_asset_benchmark.py) · **Tests**: [`scripts/test_ai_asset_benchmark.py`](../scripts/test_ai_asset_benchmark.py)
@@ -766,6 +805,108 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 | `character-artist` | [`.agents/skills/character-artist/resources/`](../.agents/skills/character-artist/resources/) | Modular character schemas (`modular_character.schema.json`, `eight_view_calibration.schema.json`, `neck_seam_v1.json`), Humanoit v1.1 clean-room allowlist (`humanoit_v11_allowlist.json`), and cross-engine runtime assemblers (`runtime/godot_modular_assembler.gd`, `runtime/UnityModularCharacterAssembler.cs`, `runtime/unreal_mutable_spec.json`, `runtime/web_modular_vrm_assembler.ts`) |
 
 ## Automated Test Suites
+
+### Focused regression tests
+
+Find the behavior you want to reproduce, then follow the link to its inputs and expected result.
+
+#### Delivery and review
+
+- [`scripts/test_audit_gates.py`](../scripts/test_audit_gates.py) tests score precision, missing evidence, failed handoffs and owner decisions independently.
+- [`scripts/test_audit_gates_contract.py`](../scripts/test_audit_gates_contract.py) checks when a contract alias should detect stale documentation or update a milestone.
+- [`scripts/test_audit_studio_benchmark.py`](../scripts/test_audit_studio_benchmark.py) exercises benchmark evidence, reviewer scope, platform selection and deliberately damaged inputs.
+- [`scripts/test_audit_studio_capability_claim.py`](../scripts/test_audit_studio_capability_claim.py) checks that an MCP capability claim matches the requested operation and fresh evidence from every required stage.
+- [`scripts/test_audit_studio_receipt.py`](../scripts/test_audit_studio_receipt.py) checks that a benchmark receipt binds each stage to its review and recorded digest.
+
+#### Project setup and automation
+
+- [`scripts/test_audit_studio_launch_resume.py`](../scripts/test_audit_studio_launch_resume.py) exercises project publication retries when GitHub tooling is missing or returns an unexpected response.
+- [`scripts/test_audit_studio_launchers.py`](../scripts/test_audit_studio_launchers.py) checks that inherited launchers come from the selected studio revision.
+- [`scripts/test_audit_studio_curator.py`](../scripts/test_audit_studio_curator.py) covers curator fixtures, model catalog errors, submodule status and action versions.
+- [`scripts/test_audit_studio_model.py`](../scripts/test_audit_studio_model.py) tests model discovery across paginated responses, key selection and invalid routing inputs.
+- [`scripts/test_audit_studio_orchestration.py`](../scripts/test_audit_studio_orchestration.py) checks overlapping file assignments, missing studio leads, review policy and empty work waves.
+- [`scripts/test_audit_studio_parser_roles.py`](../scripts/test_audit_studio_parser_roles.py) distinguishes root options from subcommand options when a parser omits automatic help.
+- [`scripts/test_audit_studio_plugin_metadata.py`](../scripts/test_audit_studio_plugin_metadata.py) checks plugin metadata and verifies that opt-in MCP servers start disabled.
+- [`scripts/test_audit_studio_repository.py`](../scripts/test_audit_studio_repository.py) tests tool isolation, submodule revisions, wiki links and package version checks.
+- [`scripts/test_audit_studio_comments.mjs`](../scripts/test_audit_studio_comments.mjs) exercises comment checks across repository paths, revisions, repeated references and PowerShell input.
+- [`scripts/test_audit_studio_wiki.py`](../scripts/test_audit_studio_wiki.py) checks incomplete generated blocks, workflow triggers, code fences and displayed repository URLs.
+- [`scripts/test_audit_studio_unreal_endpoint.py`](../scripts/test_audit_studio_unreal_endpoint.py) checks Unreal endpoint syntax and identifies the configuration file that needs correction.
+
+#### Skills, vocabulary and research
+
+- [`scripts/test_audit_studio_research.py`](../scripts/test_audit_studio_research.py) tests research adoption decisions and date boundaries when timestamps cross midnight in UTC.
+- [`scripts/test_audit_studio_routing_constraints.py`](../scripts/test_audit_studio_routing_constraints.py) ensures local skill descriptions and engine restrictions survive catalog loading.
+- [`scripts/test_audit_studio_scout.py`](../scripts/test_audit_studio_scout.py) checks how the scout reads license declarations from skill files and licenses.
+- [`scripts/test_audit_studio_stable_synonyms.py`](../scripts/test_audit_studio_stable_synonyms.py) tests whether synonym iteration order changes vocabulary search scores.
+- [`scripts/test_audit_studio_bundle.py`](../scripts/test_audit_studio_bundle.py) verifies that terminology exports cannot overwrite their input and that check mode leaves the bundle alone.
+
+#### Asset import and publication
+
+- [`scripts/test_pipeline_audit_asset.py`](../scripts/test_pipeline_audit_asset.py) checks licenses, import destinations, notices and repeat imports against source file digests.
+- [`scripts/test_pipeline_audit_cache_publication.py`](../scripts/test_pipeline_audit_cache_publication.py) tests interrupted cache replacement, invalid sizes and artifact paths that point to the same file.
+- [`scripts/test_pipeline_audit_dag_cache.py`](../scripts/test_pipeline_audit_dag_cache.py) checks cache manifests, empty stores and mesh comparisons across seams and coincident layers.
+- [`scripts/test_extract_humanoit_cleanroom.py`](../scripts/test_extract_humanoit_cleanroom.py) tests archive approval and keeps the trusted cleanroom catalog separate from extracted content.
+- [`scripts/test_extract_humanoit_publication.py`](../scripts/test_extract_humanoit_publication.py) checks output path aliases, temporary locks and recovery after interrupted cleanroom publication.
+- [`scripts/test_audit_studio_provenance.py`](../scripts/test_audit_studio_provenance.py) checks asset authorship and signature claims when provenance records are merged.
+- [`scripts/test_audit_studio_kit.py`](../scripts/test_audit_studio_kit.py) tests kit permissions, triangle counts, root animation and collisions between exported pieces.
+- [`scripts/test_pipeline_audit_hunyuan3d.py`](../scripts/test_pipeline_audit_hunyuan3d.py) checks Hunyuan registration, exported triangle counts and unresolved inputs before transport.
+- [`scripts/test_pipeline_audit_vork.py`](../scripts/test_pipeline_audit_vork.py) covers Vork license reporting, nested scenes, exposure checks and setup paths containing spaces.
+- [`scripts/test_audit_studio_parts.py`](../scripts/test_audit_studio_parts.py) rejects empty part geometry before export and checks how transparent source images are prepared.
+- [`scripts/test_audit_studio_smoke.py`](../scripts/test_audit_studio_smoke.py) tests colliding smoke test outputs and verifies the normalized GLB result.
+
+#### Character geometry and rigging
+
+- [`scripts/test_audit_studio_bridge.mjs`](../scripts/test_audit_studio_bridge.mjs) checks accessor stride, distinguishes a present lock file from a verified one and rejects invalid animation timing.
+- [`scripts/test_audit_studio_rig_bridge.mjs`](../scripts/test_audit_studio_rig_bridge.mjs) tests manifest mismatches and distinguishes synthetic hair results from baked geometry.
+- [`scripts/test_audit_studio_face_inputs.py`](../scripts/test_audit_studio_face_inputs.py) covers selected vertex bounds, accessor units and the coordinate space used for facial landmarks.
+- [`scripts/test_audit_studio_mesh_prior.py`](../scripts/test_audit_studio_mesh_prior.py) checks how the chosen body profile separates hand regions from facial landmarks.
+- [`scripts/test_pipeline_audit_character_retopo.py`](../scripts/test_pipeline_audit_character_retopo.py) checks landmark inputs and model weights before retopology or UV remapping.
+- [`scripts/test_audit_studio_weight_formats.py`](../scripts/test_audit_studio_weight_formats.py) verifies the accepted model weight formats and rejects unsafe file extensions.
+- [`scripts/test_audit_studio_canonical_outputs.py`](../scripts/test_audit_studio_canonical_outputs.py) checks that a cancelled canonical export leaves no completed output record.
+- [`scripts/test_audit_studio_primitive_contracts.py`](../scripts/test_audit_studio_primitive_contracts.py) checks primitive selection and measures the area occupied by UV charts.
+- [`scripts/test_audit_studio_normal_outcome.py`](../scripts/test_audit_studio_normal_outcome.py) verifies that face polishing actually applies the requested normals.
+- [`scripts/test_audit_studio_reflected_outline.py`](../scripts/test_audit_studio_reflected_outline.py) checks bitangent orientation when an outline normal is transformed through a reflection.
+- [`scripts/test_audit_studio_tangents.py`](../scripts/test_audit_studio_tangents.py) checks that repaired tangents are normalized and preserve handedness.
+- [`scripts/test_audit_studio_spring_coverage.py`](../scripts/test_audit_studio_spring_coverage.py) exercises cyclic spring chains without a root during bone classification and Unity mapping.
+- [`scripts/test_audit_studio_vrm_checks.py`](../scripts/test_audit_studio_vrm_checks.py) checks VRM outline references, spring joints, bone budgets and inline neck rings.
+- [`scripts/test_audit_studio_rom.py`](../scripts/test_audit_studio_rom.py) tests range-of-motion measurements, joint volume evidence and vertex group ownership.
+
+#### Clothing, hair and visual comparisons
+
+- [`scripts/test_audit_studio_cloth_policy.py`](../scripts/test_audit_studio_cloth_policy.py) checks dependency names in the cloth simulation?s CUDA graph configuration.
+- [`scripts/test_audit_studio_garment.py`](../scripts/test_audit_studio_garment.py) tests garment coverage, solver selection, rigid shape preservation and the reported draping backend.
+- [`scripts/test_audit_studio_mixed_bases.py`](../scripts/test_audit_studio_mixed_bases.py) checks migration when one body base comes from JSON and the other from a Blender file.
+- [`scripts/test_audit_studio_hair.py`](../scripts/test_audit_studio_hair.py) measures hair volume and checks when a neck seam comparison has enough shading evidence.
+- [`scripts/test_audit_studio_optimizer.py`](../scripts/test_audit_studio_optimizer.py) checks optimizer cache inputs and the choice of best candidate across trials.
+- [`scripts/test_audit_studio_calibration.py`](../scripts/test_audit_studio_calibration.py) tests eight-view calibration input types and rejects non-finite comparison limits.
+- [`scripts/test_audit_studio_oracle_outputs.py`](../scripts/test_audit_studio_oracle_outputs.py) checks that captured review images have corresponding render evidence.
+- [`scripts/test_audit_studio_reference_precision.py`](../scripts/test_audit_studio_reference_precision.py) exercises reference image decisions at exact measurement thresholds.
+- [`scripts/test_audit_studio_views.py`](../scripts/test_audit_studio_views.py) checks turntable coverage and compares votes after the order of the images is swapped.
+- [`scripts/test_pipeline_audit_rig.py`](../scripts/test_pipeline_audit_rig.py) tests cyclic rig hierarchies, accessor bounds, data streams and duplicate entries.
+- [`scripts/test_pipeline_audit_visual.py`](../scripts/test_pipeline_audit_visual.py) checks transparency, palette decoding, tile edges, lookup tables and image publication.
+- [`scripts/test_pipeline_audit_shader_vfx.py`](../scripts/test_pipeline_audit_shader_vfx.py) covers visual effects budgets, frame ordering, flash reduction and experiment inputs.
+
+#### Gameplay, engines and release
+
+- [`scripts/test_audit_studio_economy.py`](../scripts/test_audit_studio_economy.py) tests currency spendability, pity trials, jump inputs and guaranteed hits.
+- [`scripts/test_engine_qa_replay.py`](../scripts/test_engine_qa_replay.py) compares replay ticks, captures, hashes and timing, including recovery from malformed evidence.
+- [`scripts/test_engine_qa_tsconfig.py`](../scripts/test_engine_qa_tsconfig.py) follows TypeScript configuration inheritance and checks package lookup, cycles and boundary escapes.
+- [`scripts/test_audit_studio_mobile.py`](../scripts/test_audit_studio_mobile.py) checks Android bundle manifests and Godot export presets.
+- [`scripts/test_pipeline_audit_mobile_release.py`](../scripts/test_pipeline_audit_mobile_release.py) tests memory peaks, thermal samples and mobile release flags.
+- [`scripts/test_pipeline_audit_release_compliance.py`](../scripts/test_pipeline_audit_release_compliance.py) checks release evidence across licenses, shipping settings, store metadata and third-party notices.
+- [`scripts/test_pipeline_audit_narrative_l10n.py`](../scripts/test_pipeline_audit_narrative_l10n.py) tests localization catalog names, text breaks, reading speed, font metadata and encoding.
+- [`scripts/test_pipeline_audit_voice_audio.py`](../scripts/test_pipeline_audit_voice_audio.py) checks audio layout, declared voice efforts, timing drift, offsets and stereo limits.
+
+#### Telemetry and runtime templates
+
+- [`scripts/check_telemetry_schema.py`](../scripts/check_telemetry_schema.py) checks the six registered event payloads against the telemetry schema and rejects missing required fields.
+- [`scripts/test_pipeline_audit_telemetry.py`](../scripts/test_pipeline_audit_telemetry.py) covers rejected records, retention, UTF-8 input, measurement precision and ledger identifiers.
+- [`scripts/test_telemetry_delivery.mjs`](../scripts/test_telemetry_delivery.mjs) tests browser consent changes during delivery, session timers, batch timing and worker storage.
+- [`scripts/test_telemetry_godot.py`](../scripts/test_telemetry_godot.py) checks Godot consent changes, deferred uploads and recovery when local queue writes fail.
+- [`scripts/test_telemetry_native.py`](../scripts/test_telemetry_native.py) exercises Unity and Unreal delivery, including retries and replay of saved events.
+- [`scripts/test_template_assembler.mjs`](../scripts/test_template_assembler.mjs) checks texture uploads, zone changes and joint settings across levels of detail.
+- [`scripts/test_template_contracts.py`](../scripts/test_template_contracts.py) checks playtest grading and requires a single texture binding consistent with the index layout.
+- [`scripts/test_template_pose.py`](../scripts/test_template_pose.py) checks facial pose changes in Godot and Unity, plus spring movement limits and reset behavior in Unity.
 
 ### Python Unit Test Suites (`python -m unittest discover -s scripts -p "test_*.py" -v`)
 

@@ -21,6 +21,7 @@ if str(ROOT / ".agents/skills/mm-terminology/scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / ".agents/skills/mm-terminology/scripts"))
 
 import lookup_term
+from scripts.test_ue59_and_research import _make_uproject
 from scripts import (
     engine_qa_pipeline as eqp,
     research_tracker as rt,
@@ -66,24 +67,6 @@ NEGATIVE_ACRONYM_AND_NON_GAME_CONTROLS: tuple[str, ...] = (
 def _clean_env() -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONUTF8", "PYTHONIOENCODING")}
     return env
-
-
-def _make_uproject(root: Path, *, assoc: str, plugins: list[str], de_ini: str) -> Path:
-    (root / "Config").mkdir(parents=True, exist_ok=True)
-    (root / "Content").mkdir(parents=True, exist_ok=True)
-    (root / "Source/Demo").mkdir(parents=True, exist_ok=True)
-    uproj = {
-        "FileVersion": 3,
-        "EngineAssociation": assoc,
-        "Modules": [{"Name": "Demo", "Type": "Runtime", "LoadingPhase": "Default"}],
-        "Plugins": [{"Name": p, "Enabled": True} for p in plugins],
-    }
-    (root / "Demo.uproject").write_text(json.dumps(uproj, indent=2), encoding="utf-8")
-    (root / "Config/DefaultEngine.ini").write_text(de_ini, encoding="utf-8")
-    (root / "Config/DefaultGame.ini").write_text("[/Script/EngineSettings.GeneralProjectSettings]\nProjectName=Demo\n", encoding="utf-8")
-    (root / "Config/DefaultInput.ini").write_text("[/Script/Engine.InputSettings]\nDefaultPlayerInputClass=/Script/EnhancedInput.EnhancedPlayerInput\n", encoding="utf-8")
-    (root / "Source/Demo/Demo.Build.cs").write_text('PublicDependencyModuleNames.AddRange(new string[] { "Core", "EnhancedInput" });', encoding="utf-8")
-    return root
 
 
 class Phase1HardeningTests(unittest.TestCase):

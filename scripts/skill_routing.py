@@ -124,6 +124,10 @@ def load_skill_index(root: Path, agents: dict[str, Any], toolkit_catalog: dict[s
         if not key:
             return
         if key in index:
+            if engine.lower() not in {"", "all", "multi"}:
+                index[key]["engine"] = engine.lower()
+            if api_gate and api_gate != "none":
+                index[key]["api_gate"] = api_gate
             if not index[key]["bound_roles"] and cat_roles:
                 owners, primary = _resolve_owners(agents, key, cat_roles)
                 index[key]["bound_roles"], index[key]["primary_owner"] = owners, primary

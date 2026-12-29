@@ -198,7 +198,7 @@ def _focal_metrics(view: Mapping[str, Any]) -> tuple[float, float]:
     if "focal_contrast_ratio" in view:
         return float(view["focal_contrast_ratio"]), float(view.get("upper_focal_std", MIN_UPPER_FOCAL_STD))
     up, lo = [float(x) for x in view.get("upper_30_luminances", ())], [float(x) for x in view.get("lower_70_luminances", ())]
-    if len(up) < 2 or len(lo) < 2:
+    if len(up) < 2 or len(lo) < 2 or not all(map(math.isfinite, up + lo)):
         return 0.0, 0.0
     up_std, lo_std = statistics.pstdev(up), statistics.pstdev(lo)
     c_ratio = (up_std + 0.01) / (lo_std + 0.01)
@@ -220,11 +220,20 @@ def audit_16_angle_turntable(
     seen: set[tuple[float, float]] = set()
     solidities, limb_seps, focal_ratios, focal_stds = [], [], [], []
     for view in views:
-        seen.add((round(float(view["yaw_deg"]) % 360.0, 1), round(float(view["elevation_deg"]), 1)))
-        sol = float(view["solidity"])
+        try:
+            key = (round(float(view["yaw_deg"]) % 360.0, 1), round(float(view["elevation_deg"]), 1))
+            sol = float(view["solidity"])
+            separation = float(view.get("limb_separation_score", 1.0 - sol))
+            ratio, up_std = _focal_metrics(view)
+            if key not in expected or key in seen or not all(map(math.isfinite, (sol, separation, ratio, up_std))):
+                raise ValueError("unexpected, repeated or non-finite view")
+        except (ArithmeticError, KeyError, TypeError, ValueError) as exc:
+            errors.append(f"Invalid turntable view: {exc}")
+            defects.add("unverified_evidence")
+            continue
+        seen.add(key)
         solidities.append(sol)
-        limb_seps.append(float(view.get("limb_separation_score", 1.0 - sol)))
-        ratio, up_std = _focal_metrics(view)
+        limb_seps.append(separation)
         focal_ratios.append(ratio)
         focal_stds.append(up_std)
     if expected - seen:
@@ -352,7 +361,8 @@ def aggregate_swapped_vlm_votes(paired_votes: Sequence[Mapping[str, Any]], *, ge
         tallies[ab_c] += 1
     if consistent == 0:
         errors.append("Zero consistent cross-family position-swapped VLM votes survived bias filtering")
-    winner = "NONE" if consistent == 0 else max(("A", "B", "TIE"), key=lambda k: tallies[k])
+    leaders = [candidate for candidate, count in tallies.items() if count == max(tallies.values())]
+    winner = "NONE" if not consistent else leaders[0] if len(leaders) == 1 else "TIE"
     return {
         "schema_version": SCHEMA_VERSION, "status": "FAIL" if errors else "PASS", "generator_family": gen_family,
         "consistent_votes": consistent, "position_biased_discarded": biased, "same_family_rejected": same_fam,
@@ -365,12 +375,10 @@ def render_adversarial_oracle_strips_in_blender(mesh_obj: Any, out_dir: Path, *,
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    scene = bpy.context.scene
-    scene.render.resolution_x = scene.render.resolution_y = int(resolution)
-    strips: dict[str, str] = {}
-    for strip_name in REQUIRED_VLM_STRIPS:
-        out_path = out_dir / f"{mesh_obj.name}_{strip_name}.png"
-        scene.render.filepath = str(out_path)
-        bpy.ops.render.render(write_still=True)
-        strips[strip_name] = str(out_path)
-    return strips
+    from scripts.character_studio.oracle_render import inspect_strips
+
+    views = [
+        [(step * TURNTABLE_YAW_STEP_DEG, elevation) for step in range(TURNTABLE_YAW_STEPS)]
+        for elevation in TURNTABLE_ELEVATIONS_DEG
+    ]
+    return inspect_strips(bpy, mesh_obj, out_dir, int(resolution), REQUIRED_VLM_STRIPS, views)

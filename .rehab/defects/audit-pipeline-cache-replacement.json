@@ -1,0 +1,19 @@
+{
+  "root_cause": "A fixed process-specific backup path was cleared and the old cache entry discarded even if replacing it failed.",
+  "prevention": "Reserve a unique backup directory. Restore the displaced entry on failed publication and retain a backup on conflicting publication.",
+  "scope": "Examined pipeline_dag_cache store and lookup, cache callers in closed_loop_3d_driver, and studio variants for the same artifact validation and replacement paths. One cache implementation.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/pipeline_dag_cache.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_cache_publication.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_cache_publication.py -v",
+    "failure": "Injected publication failure lost the previous payload in test_interrupted_replacement.",
+    "success": "Previous bytes and an unrelated matching directory survive an interrupted store, and retry publishes the new entry.",
+    "mutation": "Restoring the old replacement block on disposable data failed test_interrupted_replacement. Restoring rollback passed.",
+    "sha256": "35e5bf09fa206371b9797f3a51afc1556c2de2ede41361f5364d5486338713fa"
+  }
+}

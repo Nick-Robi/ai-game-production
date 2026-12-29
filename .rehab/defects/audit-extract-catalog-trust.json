@@ -1,0 +1,19 @@
+{
+  "root_cause": "An embedded custom_allowlist could select its own verification policy. A smaller catalog, recalculated manifest and matching SPDX graph made a missing required LICENSE look valid.",
+  "prevention": "Rebuild from an independent studio or explicitly selected local catalog. Compare any embedded catalog against it. Validate the stage against the loaded extraction catalog. Reject in-tree and direct UNC catalog paths. The immediate unpinned archive API retains only its prior explicit path, scoped to the same context, resolved destination and exact normalized manifest. Standalone commands always select the studio catalog unless explicitly overridden.",
+  "scope": "Examined authored clean-room extraction, verify and SBOM code, CLI call sites, tests, bridges and studio catalogs in both projects. One shared _inspect policy in this repository serves all three operations. The other Python implementation has its own record. Bridge policy is a separate unit.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/extract_humanoit_cleanroom.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_extract_humanoit_cleanroom.py",
+    "command": "python -IB -m unittest discover -s scripts -p test_extract_humanoit_cleanroom.py -v",
+    "failure": "With only module.js and two generated files, the pinned synthetic output passed after declaring a reduced custom_allowlist. Removing that declaration without changing any payload or SPDX node failed the LICENSE check. A substituted stage was also published.",
+    "success": "All 19 tests passed. Both verify and sbom rejected the missing license with and without the declaration. No rejected standalone export created an output. Explicit valid inputs, in-process archive calls and the pinned control still passed.",
+    "mutation": "In separate disposable copies, trusting manifest[\"custom_allowlist\"] made test_self_declared_catalog_cannot_drop_license observe True. Trusting the substituted stage failed test_stage_cannot_replace_approved_catalog. Disabling the external path, direct UNC, exact archive binding, CLI default or archive compatibility checks also produced targeted failures. Each restored test exited 0.",
+    "sha256": "52bb209d967975ddcd31c47cad5d62380b7ba2faf968eff3475dd533e789f6f6"
+  }
+}

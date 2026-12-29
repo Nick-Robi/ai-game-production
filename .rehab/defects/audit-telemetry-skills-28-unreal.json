@@ -1,0 +1,19 @@
+{
+  "root_cause": "Unreal sent the entire queue and replay file in one identity upload.",
+  "prevention": "Measure actual UTF-8 byte lengths and retain the unsent suffix. The simulated collector received all 2048 queued records and 1638 legacy records within the cap.",
+  "scope": "Inspected both studio-owned installers, their templates, collector limits, sibling queue, replay and retry paths. Counts refer to this distribution. Pinned copies and unrelated collectors are outside this unit.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/telemetry-analyst/resources/unreal_telemetry_subsystem.h"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_telemetry_native.py",
+    "command": "python -IB scripts/test_telemetry_native.py -v",
+    "failure": "Omitting the prefix break exceeded the raw limit.",
+    "success": "Measure actual UTF-8 byte lengths and retain the unsent suffix. The simulated collector received all 2048 queued records and 1638 legacy records within the cap.",
+    "mutation": "Omitting the prefix break exceeded the raw limit. Reversing only the fault restored a passing run.",
+    "sha256": "072e2911af1972f2628920de59f71f73dff28a79994aaf7dbb9f005c44bda970"
+  }
+}

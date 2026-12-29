@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 from typing import Any
@@ -15,6 +16,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from scripts import grading_rubric as gr
+from scripts.done_delivery_gates import (
+    SCHEMA_VERSION, MAX_SCORE, DELIVERABLE_DIR, DELIVERY_STATUSES, LATCHED_STATUSES, NODE_ID_RE,
+    _read_json, _resolve_in_root, check_deliveries, deliverable_relpath, delivery_error, format_deliverable_markdown,
+    list_deliveries, load_delivery, owner_review, read_delivery, scan_deliveries,
+)
 from scripts.contract_reader import (
     CONTRACT_RELPATH,
     DONE_BAR,
@@ -25,24 +31,18 @@ from scripts.contract_reader import (
     ancestry,
 )
 
-SCHEMA_VERSION = "1.0.0"
 DONE_HEADING = "What Done Means"
 DONE_HEADING_DOCS = ("GEMINI.md", "PRODUCTION.md", "studio/WORKBOARD.md", "handoff.md", "README.md")
 LEVEL_RANK = {"product": 0, "milestone": 1, "card": 2, "task": 3}
 CRITERION_TYPES = ("node", "grade", "handoff", "artifact", "command")
 EVIDENCE_TYPES = frozenset({"grade", "handoff", "artifact", "command"})
 GRADED_TYPES = frozenset({"grade", "handoff"})
-MAX_SCORE = 10.0
 NODE_REVIEWERS = GRADER_ROLES | {"owner"}
 EVIDENCE_PREFIX = "game/evidence/"
 GRADE_SUFFIX = ".grade.json"
-DELIVERABLE_DIR = "game/evidence/deliverables"
 GRADE_SETUP_GLOBS = (CONTRACT_RELPATH, "game/evidence/**/*.grade.json", f"{DELIVERABLE_DIR}/**")
-DELIVERY_STATUSES = ("awaiting_owner_review", "owner_accepted", "owner_rejected")
-LATCHED_STATUSES = frozenset({"awaiting_owner_review", "owner_accepted"})
 DEFINITION_LEVELS = frozenset({"product", "milestone"})
 FORBIDDEN_NODE_KEYS = ("pass_threshold", "blocking")
-NODE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 MIN_STATEMENT_LEN = 25
 CRITICAL_CAP = 3.0
 COMMAND_TIMEOUT_S = 600
@@ -68,17 +68,8 @@ def _criterion_paths(crit: dict[str, Any]) -> list[str]:
         return [crit["path"]] if isinstance(crit.get("path"), str) else []
     if crit.get("type") == "artifact":
         paths = crit.get("paths")
-        return [p for p in paths if isinstance(p, str)] if isinstance(paths, list) else []
+        return paths if isinstance(paths, list) and all(isinstance(p, str) and p.strip() for p in paths) else []
     return []
-
-
-def _resolve_in_root(root: Path, rel: str) -> Path | None:
-    candidate = (root / rel).resolve()
-    try:
-        candidate.relative_to(root.resolve())
-    except ValueError:
-        return None
-    return candidate
 
 
 def validate_contract(root: Path, contract: Any, *, check_roles: bool = True) -> list[str]:
@@ -98,13 +89,13 @@ def validate_contract(root: Path, contract: Any, *, check_roles: bool = True) ->
 
     for nid, node in nodes.items():
         label = f"node '{nid}'"
-        if not NODE_ID_RE.match(nid):
+        if not NODE_ID_RE.fullmatch(nid):
             errors.append(f"{label}: id must match {NODE_ID_RE.pattern}")
         if not isinstance(node, dict):
             errors.append(f"{label}: must be an object")
             continue
         level = node.get("level")
-        if level not in LEVEL_RANK:
+        if not isinstance(level, str) or level not in LEVEL_RANK:
             errors.append(f"{label}: level must be one of {list(LEVEL_RANK)} (got {level!r})")
         statement = node.get("what_done_means")
         if not isinstance(statement, str) or len(statement.strip()) < MIN_STATEMENT_LEN or gr._is_placeholder_text(statement):
@@ -117,7 +108,7 @@ def validate_contract(root: Path, contract: Any, *, check_roles: bool = True) ->
             errors.append(f"{label}: owner must be a studio role")
         elif check_roles and owner not in roles:
             errors.append(f"{label}: owner '{owner}' is not a registered studio role")
-        if reviewer not in NODE_REVIEWERS:
+        if not isinstance(reviewer, str) or reviewer not in NODE_REVIEWERS:
             errors.append(f"{label}: reviewer must be one of {sorted(NODE_REVIEWERS)}; only graders touch the grade setup (got {reviewer!r})")
         if isinstance(owner, str) and owner and owner == reviewer:
             errors.append(f"{label}: self-review forbidden (owner == reviewer == '{owner}')")
@@ -164,7 +155,8 @@ def validate_contract(root: Path, contract: Any, *, check_roles: bool = True) ->
                 else:
                     parents[ref].append(nid)
                     child = nodes[ref]
-                    if isinstance(child, dict) and child.get("level") in LEVEL_RANK and level in LEVEL_RANK:
+                    if (isinstance(child, dict) and isinstance(child.get("level"), str) and child["level"] in LEVEL_RANK
+                            and isinstance(level, str) and level in LEVEL_RANK):
                         crank, prank = LEVEL_RANK[child["level"]], LEVEL_RANK[level]
                         if not (crank > prank or (crank == prank == LEVEL_RANK["task"])):
                             errors.append(f"{clabel}: child '{ref}' level '{child['level']}' must sit below parent level '{level}'")
@@ -178,9 +170,13 @@ def validate_contract(root: Path, contract: Any, *, check_roles: bool = True) ->
                     key = "paths" if ctype == "artifact" else "path"
                     errors.append(f"{clabel}: {ctype} criteria need a concrete '{key}'")
                 for p in paths:
-                    if gr._is_placeholder_text(p) or _resolve_in_root(root, p) is None:
+                    target = _resolve_in_root(root, p)
+                    if gr._is_placeholder_text(p) or target is None:
                         errors.append(f"{clabel}: path '{p}' must be concrete and inside the project root")
-                    elif ctype == "grade" and not (p.startswith(EVIDENCE_PREFIX) and p.endswith(GRADE_SUFFIX)):
+                    elif ctype == "grade" and not all(
+                        name.startswith(EVIDENCE_PREFIX) and name.endswith(GRADE_SUFFIX)
+                        for name in (p, target.relative_to(root.resolve()).as_posix())
+                    ):
                         errors.append(f"{clabel}: grade path '{p}' must match {EVIDENCE_PREFIX}**/*{GRADE_SUFFIX} (grader-owned)")
         if not _child_refs(node) and not has_graded:
             errors.append(f"{label}: leaf nodes need at least one independently graded criterion ({sorted(GRADED_TYPES)})")
@@ -199,27 +195,27 @@ def validate_contract(root: Path, contract: Any, *, check_roles: bool = True) ->
     if isinstance(root_id, str) and root_id in nodes and isinstance(nodes[root_id], dict):
         if nodes[root_id].get("level") != "product":
             errors.append(f"root node '{root_id}' must have level 'product'")
-        if _find_cycle(nodes, root_id):
+        reached: set[str] = set()
+        if _find_cycle(nodes, root_id, reached):
             errors.append("done tree contains a cycle")
+        elif missing := sorted(nodes.keys() - reached):
+            errors.append(f"done nodes unreachable from product root '{root_id}': {missing}")
     return errors
 
 
-def _find_cycle(nodes: dict[str, Any], start: str) -> bool:
+def _find_cycle(nodes: dict[str, Any], start: str, reached: set[str] | None = None) -> bool:
     stack: list[tuple[str, int]] = [(start, 0)]
-    path: list[str] = []
+    seen = reached if reached is not None else set()
     on_path: set[str] = set()
     while stack:
         nid, state = stack.pop()
         if state == 1:
-            path.pop()
             on_path.discard(nid)
             continue
-        if nid in on_path:
-            return True
         node = nodes.get(nid)
-        if not isinstance(node, dict):
+        if nid in seen or not isinstance(node, dict) or not isinstance(node.get("criteria"), list):
             continue
-        path.append(nid)
+        seen.add(nid)
         on_path.add(nid)
         stack.append((nid, 1))
         for ref in _child_refs(node):
@@ -241,7 +237,7 @@ def definition_sha256(contract: dict[str, Any]) -> str:
 
 def owner_approval_status(contract: dict[str, Any]) -> tuple[bool, str]:
     approval = contract.get("owner_approval")
-    if not isinstance(approval, dict) or not approval.get("definition_sha256"):
+    if not isinstance(approval, dict) or not approval.get("definition_sha256") or approval.get("approved_by", "owner") != "owner":
         return False, "product/milestone definition has no owner approval (run: done_contract.py approve --confirm-owner)"
     if approval["definition_sha256"] != definition_sha256(contract):
         return False, "product/milestone definition changed since owner approval; owner must re-approve"
@@ -288,16 +284,6 @@ def grader_errors(payload: dict[str, Any], node: dict[str, Any], roles: set[str]
     elif reviewer in roles:
         errors.append(f"grading subagent '{payload.get('reviewer_role')}' must be a dedicated grader, not the studio role '{reviewer}'")
     return errors
-
-
-def _read_json(root: Path, rel: str) -> tuple[Any, str | None]:
-    target = _resolve_in_root(root, rel)
-    if target is None or not target.is_file():
-        return None, "missing"
-    try:
-        return json.loads(target.read_text(encoding="utf-8")), None
-    except (OSError, json.JSONDecodeError) as exc:
-        return None, f"unreadable: {exc}"
 
 
 def _score_grade(root: Path, crit: dict[str, Any], node: dict[str, Any], roles: set[str]) -> tuple[float, bool, str]:
@@ -351,11 +337,14 @@ def _score_handoff(root: Path, crit: dict[str, Any], node: dict[str, Any], roles
 
 def _score_artifact(root: Path, crit: dict[str, Any]) -> tuple[float, bool, str]:
     missing = []
-    for rel in _criterion_paths(crit):
+    paths = _criterion_paths(crit)
+    if not paths:
+        return 0.0, False, "artifact paths must be a non-empty list of file names"
+    for rel in paths:
         target = _resolve_in_root(root, rel)
-        if target is None or not target.exists() or (target.is_file() and target.stat().st_size == 0):
+        if target is None or not target.is_file() or target.stat().st_size == 0:
             missing.append(rel)
-    total = len(_criterion_paths(crit))
+    total = len(paths)
     if missing:
         return 0.0, len(missing) < total, f"missing or empty: {', '.join(missing)}"
     return MAX_SCORE, True, f"{total} artifact(s) present"
@@ -406,22 +395,16 @@ def node_sha256(node: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(stripped, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
-def deliverable_relpath(node_id: str) -> str:
-    return f"{DELIVERABLE_DIR}/{node_id}.deliverable.json"
-
-
-def load_delivery(root: Path, node_id: str) -> dict[str, Any] | None:
-    payload, err = _read_json(root, deliverable_relpath(node_id))
-    return payload if err is None and isinstance(payload, dict) and payload.get("node_id") == node_id else None
-
-
-def _latch(delivery: dict[str, Any] | None, node: dict[str, Any]) -> bool:
+def _latch(delivery: dict[str, Any] | None, node: dict[str, Any], contract: dict[str, Any] | None = None) -> bool:
+    if not delivery or delivery_error(delivery, delivery.get("node_id")):
+        return False
+    if delivery["status"] not in LATCHED_STATUSES or delivery["node_sha256"] != node_sha256(node):
+        return False
+    if node["level"] != "product":
+        return True
     return (
-        delivery is not None
-        and delivery.get("status") in LATCHED_STATUSES
-        and delivery.get("node_sha256") == node_sha256(node)
-        and gr._is_number(delivery.get("done_score"))
-        and float(delivery["done_score"]) >= DONE_BAR
+        contract is not None and owner_approval_status(contract)[0]
+        and delivery.get("definition_sha256") == contract["owner_approval"]["definition_sha256"]
     )
 
 
@@ -459,7 +442,7 @@ def evaluate_node(
     roles = _roles if _roles is not None else _registered_roles(root)
     node = nodes[node_id]
     delivery = load_delivery(root, node_id)
-    if use_latch and _latch(delivery, node):
+    if use_latch and _latch(delivery, node, contract):
         score = float(delivery["done_score"])
         row = _row("deliverable", "deliverable", "Delivered and latched; awaiting or holding owner review", 1.0, score, True,
                    f"latched {delivery['status']} at {delivery.get('delivered_at_sha')} ({deliverable_relpath(node_id)})")
@@ -587,7 +570,7 @@ def tracked_files(root: Path, contract: dict[str, Any], node_id: str) -> list[di
     ]
 
 
-def deliver(root: Path, contract: dict[str, Any], node_id: str, *, by: str) -> dict[str, Any]:
+def deliver(root: Path, contract: dict[str, Any], node_id: str, *, by: str, run_commands: bool = False) -> dict[str, Any]:
     if by not in GRADER_ROLES:
         raise ValueError(f"deliver is grader-only: --by must be one of {sorted(GRADER_ROLES)}")
     errors = validate_contract(root, contract)
@@ -595,26 +578,22 @@ def deliver(root: Path, contract: dict[str, Any], node_id: str, *, by: str) -> d
         raise ValueError("; ".join(errors))
     if node_id not in contract["nodes"]:
         raise ValueError(f"Unknown done node '{node_id}'")
-    existing = load_delivery(root, node_id)
+    existing, error = read_delivery(root, node_id)
+    if error and (root / deliverable_relpath(node_id)).exists():
+        raise ValueError(f"{deliverable_relpath(node_id)}: {error}")
     node = contract["nodes"][node_id]
-    if _latch(existing, node):
+    if _latch(existing, node, contract):
         raise ValueError(f"'{node_id}' is already delivered ({existing['status']}); the owner must reject it before re-delivery")
-    res = evaluate_node(root, contract, node_id, use_latch=False)
+    res = evaluate_node(root, contract, node_id, use_latch=False, run_commands=run_commands)
     if res["action"] != "DONE":
         raise ValueError(f"'{node_id}' is {res['action']} ({res['done_score']}/10 < {DONE_BAR}); gaps: {'; '.join(res['gaps_to_done'])}")
     head = (_git_out(root, "rev-parse", "HEAD") or "").strip() or None
     record = {
         "schema_version": SCHEMA_VERSION,
-        "node_id": node_id,
-        "level": node["level"],
-        "title": node["title"],
-        "what_done_means": node["what_done_means"],
-        "owner": node["owner"],
-        "reviewer": node["reviewer"],
+        **_base_result(node_id, node),
         "delivered_by": by,
         "node_sha256": node_sha256(node),
         "delivered_at_sha": head,
-        "done_bar": DONE_BAR,
         "done_score": res["done_score"],
         "progress_score": res["progress_score"],
         "criteria": [{"id": r["id"], "type": r["type"], "score": r["score"], "detail": r["detail"]} for r in res["criteria"]],
@@ -626,61 +605,12 @@ def deliver(root: Path, contract: dict[str, Any], node_id: str, *, by: str) -> d
         "status": "awaiting_owner_review",
         "owner_review": None,
     }
+    if node_id == contract["root"]:
+        record["definition_sha256"] = definition_sha256(contract)
     target = root / deliverable_relpath(node_id)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return record
-
-
-def owner_review(root: Path, node_id: str, *, accept: bool, note: str) -> dict[str, Any]:
-    record = load_delivery(root, node_id)
-    if record is None:
-        raise ValueError(f"No deliverable for '{node_id}' at {deliverable_relpath(node_id)}")
-    if record.get("status") != "awaiting_owner_review":
-        raise ValueError(f"Deliverable '{node_id}' is {record.get('status')}, not awaiting_owner_review")
-    if not accept and not note.strip():
-        raise ValueError("A rejection needs --note saying what to change")
-    record["status"] = "owner_accepted" if accept else "owner_rejected"
-    record["owner_review"] = {"decision": "accept" if accept else "reject", "note": note.strip()}
-    (root / deliverable_relpath(node_id)).write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return record
-
-
-def list_deliveries(root: Path) -> list[dict[str, Any]]:
-    folder = root / DELIVERABLE_DIR
-    records = []
-    for path in sorted(folder.glob("*.deliverable.json")) if folder.is_dir() else []:
-        payload, err = _read_json(root, path.relative_to(root).as_posix())
-        if err is None and isinstance(payload, dict):
-            records.append(payload)
-    return records
-
-
-def format_deliverable_markdown(record: dict[str, Any]) -> str:
-    lines = [
-        f"# Deliverable: `{record['node_id']}` - {record['title']} ({record['status']})",
-        "",
-        f"> {record['what_done_means']}",
-        "",
-        f"- **Score:** done `{record['done_score']}` / progress `{record['progress_score']}` (bar `{record['done_bar']}`)",
-        f"- **Owner -> reviewer:** `{record['owner']}` -> `{record['reviewer']}`; delivered by `{record['delivered_by']}` at `{record.get('delivered_at_sha')}`",
-        "",
-        "## Criteria",
-        "",
-    ]
-    lines += [f"- `{c['id']}` ({c['type']}) `{c['score']}` - {c['detail']}" for c in record["criteria"]]
-    if record.get("children"):
-        lines += ["", "## Subtasks", ""]
-        lines += [f"- `{c['node_id']}` {c['action']} `{c['done_score']}` (delivery: {c.get('delivery') or 'none'})" for c in record["children"]]
-    lines += ["", "## Files produced for this goal", ""]
-    lines += [f"- `{f['path']}`{'' if f['exists'] else ' (deleted)'} - {', '.join(f['sources'])}" for f in record["tracked_files"]] or ["- none tracked"]
-    review = record.get("owner_review")
-    lines += ["", "## Owner review", ""]
-    lines.append(
-        f"- {review['decision']}: {review['note'] or '(no note)'}" if review
-        else f"- pending: `python scripts/done_contract.py review --node {record['node_id']} --accept|--reject --note \"...\" --confirm-owner`"
-    )
-    return "\n".join(lines) + "\n"
 
 
 def add_task(
@@ -719,7 +649,10 @@ def add_task(
     if artifact_paths:
         criteria.append({"id": "artifacts", "type": "artifact", "paths": artifact_paths, "describes": f"Deliverable files for {node_id} exist and are non-empty"})
     for i, cmd in enumerate(commands, 1):
-        criteria.append({"id": f"command-{i}", "type": "command", "argv": cmd.split(), "describes": f"Deterministic oracle for {node_id}: {cmd}"})
+        lexer = shlex.shlex(cmd, posix=True)
+        lexer.whitespace_split = True
+        lexer.commenters = lexer.escape = ""
+        criteria.append({"id": f"command-{i}", "type": "command", "argv": list(lexer), "describes": f"Deterministic oracle for {node_id}: {cmd}"})
     new_node: dict[str, Any] = {
         "level": level,
         "title": title,
@@ -774,6 +707,7 @@ def render_view(contract: dict[str, Any], view: str) -> str:
 
 def sync_docs(root: Path, contract: dict[str, Any], *, write: bool) -> list[str]:
     drift: list[str] = []
+    pending: dict[Path, str] = {}
     for rel, expected_view in DOC_VIEWS.items():
         path = root / rel
         if not path.is_file():
@@ -789,9 +723,12 @@ def sync_docs(root: Path, contract: dict[str, Any], *, write: bool) -> list[str]
         if m.group("body") != rendered:
             if write:
                 text = text[: m.start("body")] + rendered + text[m.end("body"):]
-                path.write_text(text, encoding="utf-8")
+                pending[path] = text
             else:
                 drift.append(f"{rel}: done-contract block is stale (run: python scripts/done_contract.py sync-docs)")
+    if not drift:
+        for path, text in pending.items():
+            path.write_text(text, encoding="utf-8")
     return drift
 
 
@@ -812,9 +749,10 @@ def check_workboard_cards(root: Path, contract: dict[str, Any]) -> list[str]:
     if not path.is_file():
         return []
     text = DOC_BLOCK_RE.sub("", path.read_text(encoding="utf-8"))
+    rows = set(re.findall(r"^[ \t]*\|[ \t]*`?<?([A-Za-z0-9._-]+)(?=[ \t>|`])[^\n|]*\|", text, re.MULTILINE))
     errors = []
     for nid, n in contract["nodes"].items():
-        if n.get("level") == "card" and not re.search(rf"(?<![A-Za-z0-9]){re.escape(nid)}(?![A-Za-z0-9])", text):
+        if n.get("level") == "card" and nid not in rows:
             errors.append(f"studio/WORKBOARD.md: card node '{nid}' has no workboard row")
     return errors
 
@@ -830,22 +768,6 @@ def check_grade_setup_writers(root: Path) -> list[str]:
             for guarded in GRADE_SETUP_GLOBS:
                 if so.globs_overlap(glob, guarded):
                     errors.append(f".gemini/agents/{role_id}.md: write_glob '{glob}' reaches grader-owned '{guarded}'")
-    return errors
-
-
-def check_deliveries(root: Path, contract: dict[str, Any]) -> list[str]:
-    errors = []
-    for record in list_deliveries(root):
-        nid = record.get("node_id")
-        if nid not in contract["nodes"]:
-            errors.append(f"{DELIVERABLE_DIR}: deliverable for unknown node '{nid}'")
-        elif record.get("status") not in DELIVERY_STATUSES:
-            errors.append(f"{deliverable_relpath(nid)}: status must be one of {list(DELIVERY_STATUSES)}")
-        elif record.get("status") in LATCHED_STATUSES:
-            if record.get("delivered_by") not in GRADER_ROLES:
-                errors.append(f"{deliverable_relpath(nid)}: delivered_by must be one of {sorted(GRADER_ROLES)}")
-            if not gr._is_number(record.get("done_score")) or float(record["done_score"]) < DONE_BAR:
-                errors.append(f"{deliverable_relpath(nid)}: latched deliverable must have done_score >= {DONE_BAR}")
     return errors
 
 
@@ -874,19 +796,23 @@ def check_committed_grades(root: Path, contract: dict[str, Any]) -> tuple[int, l
     return checked, errors
 
 
-def ci_check(root: Path, contract: dict[str, Any]) -> dict[str, Any]:
-    errors = audit_repository(root)
+def _node_count(contract: Any) -> int:
+    nodes = contract.get("nodes") if isinstance(contract, dict) else None
+    return len(nodes) if isinstance(nodes, dict) else 0
+
+
+def ci_check(root: Path, contract: dict[str, Any], *, custom: bool = False) -> dict[str, Any]:
+    errors, deliveries, delivery_count = _audit_contract(root, contract, custom=custom)
     checked_grades = 0
     if not errors:
         checked_grades, grade_errors = check_committed_grades(root, contract)
         errors.extend(grade_errors)
-    deliveries = list_deliveries(root)
     return {
         "schema_version": SCHEMA_VERSION,
         "valid": not errors,
-        "node_count": len(contract.get("nodes") or {}),
+        "node_count": _node_count(contract),
         "checked_grades": checked_grades,
-        "deliverables_total": len(deliveries),
+        "deliverables_total": delivery_count,
         "deliverables_accepted": sum(1 for d in deliveries if d.get("status") == "owner_accepted"),
         "errors": errors,
     }
@@ -898,17 +824,22 @@ def audit_repository(root: Path) -> list[str]:
         return []
     try:
         contract = load_contract(root)
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         return [f"{CONTRACT_RELPATH}: invalid JSON ({exc})"]
-    errors = [f"{CONTRACT_RELPATH}: {e}" for e in validate_contract(root, contract)]
-    if errors:
-        return errors
-    errors.extend(sync_docs(root, contract, write=False))
-    errors.extend(check_done_headings(root))
-    errors.extend(check_workboard_cards(root, contract))
-    errors.extend(check_grade_setup_writers(root))
-    errors.extend(check_deliveries(root, contract))
-    return errors
+    return _audit_contract(root, contract)[0]
+
+
+def _audit_contract(root: Path, contract: Any, *, custom: bool = False) -> tuple[list[str], list[dict[str, Any]], int]:
+    label = "--contract" if custom else CONTRACT_RELPATH
+    errors = [f"{label}: {e}" for e in validate_contract(root, contract)]
+    deliveries, delivery_errors = scan_deliveries(root, contract if not errors else None)
+    if not errors:
+        if not custom:
+            errors.extend(sync_docs(root, contract, write=False))
+            errors.extend(check_done_headings(root))
+            errors.extend(check_workboard_cards(root, contract))
+        errors.extend(check_grade_setup_writers(root))
+    return errors + delivery_errors, deliveries, len(deliveries) + len(delivery_errors)
 
 
 def format_evaluation_markdown(res: dict[str, Any], depth: int = 0, max_depth: int = 99) -> str:
@@ -978,6 +909,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_del = sub.add_parser("deliver", help="Grader-only: latch a DONE node and write its deliverable report for owner review.")
     p_del.add_argument("--node", required=True)
     p_del.add_argument("--by", required=True, choices=sorted(GRADER_ROLES))
+    p_del.add_argument("--run-commands", action="store_true")
     p_del.add_argument("--format", choices=("json", "markdown"), default="markdown")
 
     p_rev = sub.add_parser("review", help="Owner-only: accept (ready for CI) or reject (reopen) a delivered node.")
@@ -999,28 +931,34 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _cli_failure(errors: list[str]) -> int:
+    print(json.dumps({"valid": False, "errors": errors}, indent=2))
+    return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     root = args.project_root.resolve()
     try:
+        default_path = root / CONTRACT_RELPATH
+        if args.contract is not None and default_path.is_file() and args.contract.samefile(default_path):
+            args.contract = None
         contract = load_contract(root, args.contract)
-    except (OSError, json.JSONDecodeError) as exc:
-        print(json.dumps({"valid": False, "errors": [f"Failed to read done contract: {exc}"]}, indent=2))
-        return 1
+    except (OSError, ValueError) as exc:
+        return _cli_failure([f"Failed to read done contract: {exc}"])
 
     if args.command == "validate":
         errors = validate_contract(root, contract)
         if not errors and args.contract is None:
             errors = audit_repository(root)
-        print(json.dumps({"schema_version": SCHEMA_VERSION, "valid": not errors, "node_count": len(contract.get("nodes") or {}), "errors": errors}, indent=2))
+        print(json.dumps({"schema_version": SCHEMA_VERSION, "valid": not errors, "node_count": _node_count(contract), "errors": errors}, indent=2))
         return 0 if not errors else 1
 
     if args.command == "evaluate":
         try:
             res = evaluate_contract(root, contract, args.node, run_commands=bool(args.run_commands))
         except ValueError as exc:
-            print(json.dumps({"valid": False, "errors": [str(exc)]}, indent=2))
-            return 1
+            return _cli_failure([str(exc)])
         if res.get("valid"):
             res = _prune(res, 0, args.depth)
         print(format_evaluation_markdown(res) if args.format == "markdown" else json.dumps(res, indent=2))
@@ -1029,8 +967,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "show":
         node = (contract.get("nodes") or {}).get(args.node)
         if node is None:
-            print(json.dumps({"valid": False, "errors": [f"Unknown done node '{args.node}'"]}, indent=2))
-            return 1
+            return _cli_failure([f"Unknown done node '{args.node}'"])
         print(json.dumps({"node_id": args.node, **node, "ancestry": ancestry(contract, args.node)}, indent=2))
         return 0
 
@@ -1053,23 +990,21 @@ def main(argv: list[str] | None = None) -> int:
                 by=args.by,
             )
         except ValueError as exc:
-            print(json.dumps({"valid": False, "errors": [str(exc)]}, indent=2))
-            return 1
+            return _cli_failure([str(exc)])
         if not args.dry_run:
+            if args.contract is None and updated["nodes"][args.id]["level"] in {"card", "milestone"}:
+                if drift := sync_docs(root, updated, write=True):
+                    return _cli_failure(drift)
             write_contract(root, updated, args.contract)
-            if updated["nodes"][args.id]["level"] == "card" and args.contract is None:
-                sync_docs(root, updated, write=True)
         print(json.dumps({"valid": True, "added": args.id, "node": updated["nodes"][args.id], "ancestry": ancestry(updated, args.id)}, indent=2))
         return 0
 
     if args.command == "approve":
         if not args.confirm_owner:
-            print(json.dumps({"valid": False, "errors": ["approve is owner-only; pass --confirm-owner only on the owner's explicit instruction"]}, indent=2))
-            return 1
+            return _cli_failure(["approve is owner-only; pass --confirm-owner only on the owner's explicit instruction"])
         errors = validate_contract(root, contract)
         if errors:
-            print(json.dumps({"valid": False, "errors": errors}, indent=2))
-            return 1
+            return _cli_failure(errors)
         contract["owner_approval"] = {"definition_sha256": definition_sha256(contract), "approved_by": "owner"}
         write_contract(root, contract, args.contract)
         print(json.dumps({"valid": True, "owner_approval": contract["owner_approval"]}, indent=2))
@@ -1077,34 +1012,33 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "deliver":
         try:
-            record = deliver(root, contract, args.node, by=args.by)
+            record = deliver(root, contract, args.node, by=args.by, run_commands=args.run_commands)
         except ValueError as exc:
-            print(json.dumps({"valid": False, "errors": [str(exc)]}, indent=2))
-            return 1
+            return _cli_failure([str(exc)])
         print(format_deliverable_markdown(record) if args.format == "markdown" else json.dumps(record, indent=2))
         return 0
 
     if args.command == "review":
         if not args.confirm_owner:
-            print(json.dumps({"valid": False, "errors": ["review is owner-only; pass --confirm-owner only on the owner's explicit instruction"]}, indent=2))
-            return 1
+            return _cli_failure(["review is owner-only; pass --confirm-owner only on the owner's explicit instruction"])
         try:
             record = owner_review(root, args.node, accept=bool(args.accept), note=args.note)
         except ValueError as exc:
-            print(json.dumps({"valid": False, "errors": [str(exc)]}, indent=2))
-            return 1
+            return _cli_failure([str(exc)])
         print(json.dumps({"valid": True, "node_id": args.node, "status": record["status"], "owner_review": record["owner_review"]}, indent=2))
         return 0
 
     if args.command == "report":
         if args.node:
-            record = load_delivery(root, args.node)
+            record, error = read_delivery(root, args.node)
             if record is None:
-                print(json.dumps({"valid": False, "errors": [f"No deliverable for '{args.node}'"]}, indent=2))
-                return 1
+                return _cli_failure([f"No deliverable for '{args.node}' at {deliverable_relpath(args.node)}: {error}"])
             records = [record]
         else:
-            records = [r for r in list_deliveries(root) if r.get("status") == "awaiting_owner_review"]
+            try:
+                records = [r for r in list_deliveries(root) if r["status"] == "awaiting_owner_review"]
+            except ValueError as exc:
+                return _cli_failure([str(exc)])
         if args.format == "json":
             print(json.dumps(records, indent=2))
         else:
@@ -1117,7 +1051,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if not drift else 1
 
     if args.command == "ci-check":
-        res = ci_check(root, contract)
+        res = ci_check(root, contract, custom=args.contract is not None)
         print(json.dumps(res, indent=2))
         return 0 if res["valid"] else 1
 

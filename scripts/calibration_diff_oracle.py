@@ -211,6 +211,11 @@ def audit_multimodal_diff(
     emit_diff_map: Path | None = None, vertical_bands: int = 8,
 ) -> dict[str, Any]:
     errors: list[str] = []
+    for name, limit in (("max_weighted_loss", max_weighted_loss), ("max_normal_error_deg", max_normal_error_deg)):
+        if not _is_num(limit) or limit < 0:
+            errors.append(f"{name} must be finite and nonnegative")
+    if errors:
+        return {"format": "multimodal_diff", "valid": False, "errors": errors, "metrics": {}}
     ref_img, ren_img = decode_png_rgba(ref_path), decode_png_rgba(ren_path)
     w, h = ref_img["width"], ref_img["height"]
     if (ren_img["width"], ren_img["height"]) != (w, h):
@@ -251,13 +256,13 @@ def audit_multimodal_diff(
             lm_mean = sum(lm_errs) / len(lm_errs)
             lm_reproj = {"mean_mm": round(lm_mean, 4), "max_mm": round(max(lm_errs), 4), "count": len(lm_errs)}
             terms.append((0.05, min(1.0, lm_mean / 25.0)))
-    weighted_loss = round(sum(wt * val for wt, val in terms) / sum(wt for wt, _ in terms), 6)
+    weighted_loss = sum(wt * val for wt, val in terms) / sum(wt for wt, _ in terms)
     if weighted_loss > max_weighted_loss:
         errors.append(f"Weighted multimodal loss {weighted_loss:.4f} exceeds max {max_weighted_loss:.4f}")
     metrics: dict[str, Any] = {
         "iou": round(iou, 4), "soft_iou_loss": soft_iou_loss, "chamfer_mm": chamfer, "sobel_edge_distance": sobel_dist,
         "cos_normal_error_deg": cos_normal_deg, "cos_normal_error_p95_deg": cos_normal_p95,
-        "ssi_depth_error": ssi_depth, "landmark_reproj_mm": lm_reproj, "weighted_total_loss": weighted_loss,
+        "ssi_depth_error": ssi_depth, "landmark_reproj_mm": lm_reproj, "weighted_total_loss": round(weighted_loss, 6),
     }
     if vertical_bands > 0:
         metrics["vertical_bands"] = compute_band_metrics(ref_mask, ren_mask, w, h, bands=vertical_bands)
@@ -334,12 +339,13 @@ def calibrate_eight_views(spec_dict: dict[str, Any], *, strict_schema: bool = Fa
     if "joints_54_or_55" in spec_dict and (not isinstance(spec_dict["joints_54_or_55"], list) or len(spec_dict["joints_54_or_55"]) not in (54, 55)):
         errors.append("joints_54_or_55 must contain 54 or 55 joint landmarks")
     pal = spec_dict.get("palette_oklch_srgb")
-    if pal is not None and (not isinstance(pal, list) or len(pal) != 9 or any(not isinstance(s, dict) or not HEX_COLOR_RE.match(str(s.get("srgb_hex", ""))) for s in pal)):
+    if "palette_oklch_srgb" in spec_dict and (not isinstance(pal, list) or len(pal) != 9 or any(not isinstance(s, dict) or not HEX_COLOR_RE.match(str(s.get("srgb_hex", ""))) for s in pal)):
         errors.append("palette_oklch_srgb must contain 9 swatches with valid #RRGGBB srgb_hex")
     crops = spec_dict.get("detail_crops")
-    if crops is not None and (not isinstance(crops, list) or len(crops) != 5 or any(not isinstance(c, dict) or c.get("source_view") not in VALID_VIEW_IDS for c in crops)):
+    if "detail_crops" in spec_dict and (not isinstance(crops, list) or len(crops) != 5 or any(not isinstance(c, dict) or c.get("source_view") not in VALID_VIEW_IDS for c in crops)):
         errors.append("detail_crops must contain 5 crops referencing valid views_8 IDs")
-    if isinstance(spec_dict.get("asymmetry_rules"), list) and any(not isinstance(ar, dict) or ar.get("never_mirror") is not True for ar in spec_dict["asymmetry_rules"]):
+    rules = spec_dict.get("asymmetry_rules", [])
+    if not isinstance(rules, list) or any(not isinstance(ar, dict) or ar.get("never_mirror") is not True for ar in rules):
         errors.append("asymmetry_rules must enforce never_mirror=true")
     metrics = {"archetype": archetype, "height_cm": h_cm, "head_height_mm": hh_mm, "declared_head_ratio": hr, "computed_head_ratio": round(computed_ratio, 4), "head_ratio_delta": round(ratio_delta, 4), "max_eyeline_error_mm": eye_mm, "view_count": len(views) if isinstance(views, list) else 0, "datum_count": len(datums) if isinstance(datums, dict) else 0, "discrepancy_count": len(resolutions), "max_discrepancy_px": max_disc_px, "authority_resolutions": resolutions}
     return {"format": "eight_view_calibration", "valid": len(errors) == 0, "errors": errors, "warnings": warnings, "metrics": metrics, "calibration": dict(spec_dict)}

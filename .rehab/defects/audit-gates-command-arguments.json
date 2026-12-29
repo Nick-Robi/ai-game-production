@@ -1,0 +1,19 @@
+{
+  "root_cause": "Whitespace splitting damaged quoted command arguments during task creation.",
+  "prevention": "Tokenize quoted arguments without a shell while keeping literal backslashes and hash characters.",
+  "scope": "Reviewed ai-game-production grading and evidence readers, CLI paths, callers, sibling studio variants, unittest discovery and CI workflows. Counted 1 affected site in scripts/done_contract.py. Offline synthetic inputs only.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/done_contract.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates.py",
+    "command": "python -IB scripts/test_audit_gates.py DoneGateTests.test_command_delivery_needs_consent_and_preserves_arguments",
+    "failure": "A quoted script path containing a space did not execute as one argument.",
+    "success": "The quoted path runs only with explicit consent and delivery requires a zero exit. Exit 0 in isolated projection.",
+    "mutation": "Restored cmd.split(). The valid quoted script could not be delivered. quote FAILED (failures=1). Restored the edited expression after each mutation and reran successfully.",
+    "sha256": "5d3e48f6fb30cd2209f7d46f65c017dea947846a8f476657688eb1bad291533e"
+  }
+}

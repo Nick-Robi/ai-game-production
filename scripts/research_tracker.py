@@ -46,8 +46,8 @@ def _parse_iso_utc_date(raw: str) -> dt.date | None:
     if not ISO_UTC_RE.match(raw):
         return None
     try:
-        return dt.datetime.fromisoformat(raw.replace("Z", "+00:00")).date()
-    except ValueError:
+        return dt.datetime.fromisoformat(raw).astimezone(dt.UTC).date()
+    except (ValueError, OverflowError):
         return None
 
 
@@ -219,13 +219,9 @@ def audit_research_ledger(root: Path = REPO_ROOT, *, today: dt.date | None = Non
         if not url.startswith("https://"):
             errors.append(f"{eid}: primary_url must start with https:// (got '{url}')")
 
-        boundary = str(entry.get("license_boundary") or "").strip().lower()
-        terms = str(entry.get("spdx_or_terms") or "").strip()
-        comm_weights = entry.get("commercial_weights_available") is True
-        safe_weights = entry.get("safe_weight_format_verified") is True
-
         if status == "ADOPTED":
-            if boundary in BLOCKED_ADOPT_BOUNDARIES or NC_TERMS_RE.search(terms):
+            boundary, terms, licensed, verified = _clearance(entry)
+            if not licensed:
                 err = f"{eid}: cannot mark ADOPTED under restricted/NC/paper-only license boundary ({boundary}; {terms})"
                 errors.append(err)
                 findings.append({
@@ -236,7 +232,7 @@ def audit_research_ledger(root: Path = REPO_ROOT, *, today: dt.date | None = Non
                     "summary": err,
                     "recommended_action": f"Revert '{eid}' adoption_status to RESEARCH_ONLY or HOLD_PRE_REDESIGN until commercial weights clear policy_analyst.",
                 })
-            elif not comm_weights or not safe_weights:
+            elif not verified:
                 err = f"{eid}: ADOPTED requires commercial_weights_available=true and safe_weight_format_verified=true"
                 errors.append(err)
                 findings.append({
@@ -283,20 +279,22 @@ def audit_research_ledger(root: Path = REPO_ROOT, *, today: dt.date | None = Non
     }
 
 
+def _clearance(entry: dict[str, Any]) -> tuple[str, str, bool, bool]:
+    raw_boundary, raw_terms = entry.get("license_boundary"), entry.get("spdx_or_terms")
+    boundary = raw_boundary.strip().lower() if isinstance(raw_boundary, str) else ""
+    terms = raw_terms.strip() if isinstance(raw_terms, str) else ""
+    licensed = bool(boundary and terms and boundary not in BLOCKED_ADOPT_BOUNDARIES and not NC_TERMS_RE.search(terms))
+    verified = entry.get("commercial_weights_available") is True and entry.get("safe_weight_format_verified") is True
+    return boundary, terms, licensed, verified
+
+
 def check_adoption(root: Path, entry_id: str) -> dict[str, Any]:
     doc = load_ledger(root)
     for entry in doc["entries"]:
         if entry.get("id") == entry_id:
-            status = str(entry.get("adoption_status") or "")
-            boundary = str(entry.get("license_boundary") or "").lower()
-            terms = str(entry.get("spdx_or_terms") or "")
-            allowed = (
-                status == "ADOPTED"
-                and boundary not in BLOCKED_ADOPT_BOUNDARIES
-                and not NC_TERMS_RE.search(terms)
-                and entry.get("commercial_weights_available") is True
-                and entry.get("safe_weight_format_verified") is True
-            )
+            status = str(entry.get("adoption_status") or "").strip()
+            boundary, terms, licensed, verified = _clearance(entry)
+            allowed = status == "ADOPTED" and licensed and verified
             return {
                 "schema_version": "1.0.0",
                 "found": True,

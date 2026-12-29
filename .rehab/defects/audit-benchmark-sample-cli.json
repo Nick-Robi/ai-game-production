@@ -1,0 +1,19 @@
+{
+ "root_cause": "The benchmark fixture defined main but never called it. With subprocess execution, twelve scripts returned success without evaluating input.",
+ "prevention": "A CLI writer adds a guarded main invocation to all twelve samples. The positive test supplies the real grading evaluator and emits portable JSON for bidirectional characters.",
+ "scope": "Searched all generated benchmark scripts and checked the other studio project. The three synthetic benchmark paths exercise known defects, shallow validators and seven real discriminatory probes.",
+ "found": 12,
+ "fixed": 12,
+ "paths": [
+  "scripts/test_studio_benchmark.py"
+ ],
+ "exceptions": [],
+ "proof": {
+  "test": "scripts/test_studio_benchmark.py",
+  "sha256": "b8047d2ce3bb70d6f8baeac28a16dbd36061e72fed4160f87b81901ff7ad7ae7",
+  "command": "python -B -X utf8 -m unittest scripts.test_studio_benchmark.AntiVanityDiscriminationTests scripts.test_studio_benchmark.SyntheticV0RegressionTests",
+  "failure": "Both valid and invalid capsule inputs returned zero in the original subprocess test. The visual probe could not detect invalid input.",
+  "success": "All three synthetic test scenarios passed through the current benchmark implementation with subprocess execution.",
+  "mutation": "Removing CLI dispatch produced good_rc=0 and bad_rc=0 on invalid visual examples. Restored the entry point and verified all seven discriminating probes received full scores."
+ }
+}

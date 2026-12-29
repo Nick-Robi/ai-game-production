@@ -1,0 +1,19 @@
+{
+  "root_cause": "The missing-key test submitted a local preview, which fails the new unresolved-image check before authentication.",
+  "prevention": "Exercise preview validation and missing credentials separately. Check the exception for each and assert no transport call.",
+  "scope": "Checked every execute_tokenhub_request call, both request test suites and the API key and image-reference guards. One legacy fixture mixed the two cases.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/test_hunyuan3d_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_hunyuan3d_pipeline.py",
+    "command": "python -B -m unittest -v scripts.test_hunyuan3d_pipeline scripts.test_pipeline_audit_hunyuan3d",
+    "failure": "The original missing-key assertion received ValueError for an unresolved local image.",
+    "success": "Seven tests passed, including missing credentials for a URL request and unresolved references with and without a synthetic key.",
+    "mutation": "Removing the unresolved-image guard in an isolated module made the preview case raise PermissionError. Restoring the guard passed both cases.",
+    "sha256": "c3eac90b1eb1e23af606ea0183be7fb9c02fbbe4a9fda037f6a81f6f16b7cd71"
+  }
+}

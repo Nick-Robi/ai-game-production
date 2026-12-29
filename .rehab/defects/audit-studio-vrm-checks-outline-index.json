@@ -1,0 +1,20 @@
+{
+  "root_cause": "An empty texture table short-circuited the outline index check.",
+  "prevention": "Require an integer index inside the actual texture table.",
+  "scope": "Checked scripts/vrm1_rig_guards.py and adjacent callers and tests for outline index. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/vrm1_rig_guards.py",
+    "scripts/vrm_neck_vertices.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_vrm_checks.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_vrm_checks.py -v",
+    "failure": "Original failed test_outline_index. AssertionError: True is not False",
+    "success": "Regression.test_outline_index and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous outline index behavior in an isolated copy. test_outline_index failed with AssertionError: True is not False",
+    "sha256": "6b20f1a12fe63700583c7a8cd0b2bb9e9e51d369855161d72e2245c91ca2eeb2"
+  }
+}

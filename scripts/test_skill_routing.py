@@ -167,7 +167,6 @@ class SkillRoutingTests(unittest.TestCase):
             (root / ".gemini/agents").mkdir(parents=True)
             for rname in roles:
                 (root / ".gemini/agents" / f"{rname}.md").write_text(f"---\nname: {rname}\n---\nskills:\n  - {rname.replace('_', '-')}\ntools:\n  - read_file\n", encoding="utf-8")
-            (root / ".claude").mkdir()
             for gfile in ("tools/rehab/guard_protected_paths.py", "tools/rehab/verify_changes.py", ".gemini/settings.json", ".claude/settings.json"):
                 fp = root / gfile
                 fp.parent.mkdir(parents=True, exist_ok=True)

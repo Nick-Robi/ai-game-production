@@ -1,0 +1,19 @@
+{
+  "root_cause": "Selecting check and export together silently rewrote drifted sources before reporting success.",
+  "prevention": "Use mutually exclusive CLI options and verify check-only drift fails without writes.",
+  "scope": "Reviewed scripts/sync_terminology.py and callers, corresponding studio variants and local tests for check export. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/sync_terminology.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_bundle.py",
+    "command": "python -IB scripts/test_audit_studio_bundle.py -v",
+    "failure": "test_check_export failed before repair. Selecting check and export together silently rewrote drifted sources before reporting success.",
+    "success": "All 2 tests passed in isolation, including test_check_export. Use mutually exclusive CLI options and verify check-only drift fails without writes.",
+    "mutation": "Restoring the original check export logic in isolation made test_check_export fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "afaef38dc16514be5b5cba426ee89da82529957b4c595bd92af55b3c98050f96"
+  }
+}

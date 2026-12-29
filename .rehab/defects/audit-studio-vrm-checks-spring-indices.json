@@ -1,0 +1,20 @@
+{
+  "root_cause": "Spring references accepted booleans as node, collider or group integers.",
+  "prevention": "Check the exact integer type and bounds for all four spring references.",
+  "scope": "Checked scripts/vrm1_rig_guards.py and adjacent callers and tests for spring indices. Count covers this implementation in ai-game-production.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    "scripts/vrm1_rig_guards.py",
+    "scripts/vrm_neck_vertices.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_vrm_checks.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_vrm_checks.py -v",
+    "failure": "Original failed test_spring_indices. AssertionError: [] is not true : 3",
+    "success": "Regression.test_spring_indices and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous spring indices behavior in an isolated copy. test_spring_indices failed with AssertionError: [] is not true : 3",
+    "sha256": "6b20f1a12fe63700583c7a8cd0b2bb9e9e51d369855161d72e2245c91ca2eeb2"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root_cause": "The Unity client now appends elapsed milliseconds when building the outgoing batch. The probe recognized only the previous send-time expressions.",
+  "prevention": "Match the elapsed clock expression at the metadata argument boundary, retain the existing forms and reject the capture-time expression.",
+  "scope": "Checked the Unity emitter, every batch timestamp probe, the native delivery tests and the strict benchmark. One probe missed the new valid form.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_benchmark.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_benchmark.py",
+    "command": "python -B scripts/studio_benchmark.py --strict",
+    "failure": "The strict benchmark scored telemetry 4.85 of 5 and exited with one partial probe.",
+    "success": "All 36 strict probes passed. The clock control accepted the emitter and rejected missing, constant, capture-time, unrelated-clock and offset values.",
+    "mutation": "Removing the elapsed-clock alternative rejected the current Unity emitter. Restoring it accepted only the valid sample in the same set of controls.",
+    "sha256": "cd3ca952b43ad29176a03bd6fd65e1867a6aa2153246db5864612c69ff449f1b"
+  }
+}

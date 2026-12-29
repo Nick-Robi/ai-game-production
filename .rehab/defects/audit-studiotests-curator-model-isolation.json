@@ -1,0 +1,19 @@
+{
+ "root_cause": "The online all-scope test patched package and Git probes while leaving model listing dependent on ambient API keys.",
+ "prevention": "Patch both key variables and the imported model fetch. Require zero MCP and CI calls and one all-scope call with the synthetic primary key, retaining deduplication.",
+ "scope": "Inspected online audit invocations, fixture injection, key selection and model-fetch imports in studio scripts and discovered CI tests. One unguarded all-scope test here. Companion checkouts tracked independently.",
+ "found": 1,
+ "fixed": 1,
+ "paths": [
+  "scripts/test_studio_curator.py"
+ ],
+ "exceptions": [],
+ "proof": {
+  "test": "scripts/test_studio_curator.py",
+  "command": "python -B -X utf8 -m unittest scripts.test_studio_curator.StudioCuratorUnitTests.test_scope_isolation_zero_leaked_network_calls_and_cross_surface_dedup",
+  "failure": "With synthetic ambient variables the original test passed while the outer spy intercepted one unintended call.",
+  "success": "The guarded scope test passed, the outer fetch spy recorded zero calls, and both environment variables were restored.",
+  "mutation": "Removing the production model fetch in isolation failed the one-call assertion. Restoring it passed.",
+  "sha256": "1e3866321c53005aa32315f18fb47fc37926c970f90af1ced30eb6f1293bc454"
+ }
+}

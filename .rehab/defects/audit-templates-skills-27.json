@@ -1,0 +1,19 @@
+{
+  "root_cause": "The resolver missed the actual studio root and shortened valid paths.",
+  "prevention": "Resolve from the index layout and preserve missing entries. Exercised both studio and standalone pack paths from synthetic indices.",
+  "scope": "Compared assigned studio sources, runtime siblings, schema consumers and installed-template tests. Other projects, pinned mirrors and actual assets excluded.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/mm-terminology/scripts/lookup_term.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_template_contracts.py",
+    "command": "python -IB -m unittest discover -s scripts -p test_template_contracts.py -v",
+    "failure": "Original resolver returned the bundle path for the studio case and failed one test.",
+    "success": "Resolve from the index layout and preserve missing entries. Exercised both studio and standalone pack paths from synthetic indices.",
+    "mutation": "Original resolver returned the bundle path for the studio case and failed one test. Reversing only the fault restored a passing run.",
+    "sha256": "366e8e4776ca296113ff7c15c55b19495d0dc4ecc9dbe39cd005999ed6218bd5"
+  }
+}

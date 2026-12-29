@@ -1,0 +1,19 @@
+{
+  "root_cause": "The path reader filtered out non-string entries and counted only the surviving paths.",
+  "prevention": "Reject a malformed artifact list in its entirety and award zero for an empty or invalid list.",
+  "scope": "Reviewed ai-game-production grading and evidence readers, CLI paths, callers, sibling studio variants, unittest discovery and CI workflows. Counted 1 affected site in scripts/done_contract.py. Offline synthetic inputs only.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/done_contract.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates.py",
+    "command": "python -IB scripts/test_audit_gates.py DoneGateTests.test_artifact_requires_every_nonempty_file",
+    "failure": "A real file followed by null received 10/10.",
+    "success": "Mixed null and empty string lists cannot earn credit. The single valid file passes. Exit 0 in isolated projection.",
+    "mutation": "Restored the filter over string entries and a partial list scored 10 again. partial FAILED (failures=1). Restored the edited expression after each mutation and reran successfully.",
+    "sha256": "5d3e48f6fb30cd2209f7d46f65c017dea947846a8f476657688eb1bad291533e"
+  }
+}

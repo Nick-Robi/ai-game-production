@@ -1,0 +1,19 @@
+{
+  "root_cause": "Fence state retained one character instead of the delimiter length.",
+  "prevention": "Only an entire closing line of sufficient length can resume link rewriting.",
+  "scope": "Checked scripts/wiki_sync.py and adjacent callers and tests for fence. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/wiki_sync.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_wiki.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_wiki.py -v",
+    "failure": "Original failed test_fence. AssertionError: '[file](https://example.invalid/site/-/blob/main/one.py)' != '[file](one.py)'",
+    "success": "Regression.test_fence and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous fence behavior in an isolated copy. test_fence failed with AssertionError: '[file](https://example.invalid/site/-/blob/main/one.py)' != '[file](one.py)'",
+    "sha256": "82575b7591e4ea039ccb4d21df98aaaf778ee7cfa39990a50eb9480f3a9af2ab"
+  }
+}

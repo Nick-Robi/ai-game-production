@@ -11,6 +11,7 @@ from typing import Any
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from scripts.character_studio.output_checks import output_stamp, require_updated, write_checked
 from scripts.character_retopo_pipeline import resolve_blender_binary
 from scripts.pipeline_dag_cache import hash_canonical_mesh, quantize_coords
 
@@ -336,12 +337,12 @@ def _build_in_blender(out_dir: Path, archetype: str, base_version: str, bump_sho
     shape_keys = _add_shape_keys(body["object"], cfg)
     stem = f"base_mesh_{archetype}_v{base_version}"
     blend_path, glb_path, sidecar_path = (out_dir / f"{stem}.blend").resolve(), (out_dir / f"{stem}.glb").resolve(), (out_dir / "canonical_domain_v1.json").resolve()
-    bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
+    write_checked(bpy.ops.wm.save_as_mainfile, blend_path)
     bpy.ops.object.select_all(action="DESELECT")
     for o in (arm_obj, body["object"]):
         o.select_set(True)
     bpy.context.view_layer.objects.active = arm_obj
-    bpy.ops.export_scene.gltf(filepath=str(glb_path), export_format="GLB", use_selection=True, export_yup=True, export_apply=False, export_texcoords=True, export_normals=True, export_materials="EXPORT", export_skins=True, export_def_bones=True, export_morph=True, export_morph_normal=True, export_animations=False)
+    write_checked(bpy.ops.export_scene.gltf, glb_path, export_format="GLB", use_selection=True, export_yup=True, export_apply=False, export_texcoords=True, export_normals=True, export_materials="EXPORT", export_skins=True, export_def_bones=True, export_morph=True, export_morph_normal=True, export_animations=False)
     for item in atlas:
         item["face_count"] = body["region_face_counts"][item["name"]]
     sidecar = {
@@ -373,10 +374,13 @@ def build_canonical_base(out_dir: Path | str, archetype: str = "stylized_anime_v
     if resolved is None:
         raise FileNotFoundError("Blender 5.2+ binary not found via blender_bin, BLENDER_BIN, or PATH")
     cmd = [str(resolved), "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(Path(__file__).resolve()), "--", "--out-dir", str(target_dir), "--archetype", archetype, "--base-version", base_version] + (["--bump-shoulder-loops"] if bump_shoulder_loops else [])
+    sidecar = target_dir / "canonical_domain_v1.json"
+    before = output_stamp(sidecar)
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if proc.returncode != 0:
         raise RuntimeError(f"Blender canonical base build failed ({proc.returncode}): {proc.stderr or proc.stdout}")
-    return json.loads((target_dir / "canonical_domain_v1.json").read_text(encoding="utf-8"))
+    require_updated(sidecar, before)
+    return json.loads(sidecar.read_text(encoding="utf-8"))
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -1,0 +1,19 @@
+{
+  "root_cause": "Large bundle targets bypassed the reachability check after divisibility alone.",
+  "prevention": "Track minimum reachable spend by residue modulo the cheapest price. Reject unreachable totals and report unverified at the search limit.",
+  "scope": "Reviewed scripts/economy_systems_harness.py and callers, corresponding studio variants and local tests for spendability. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/economy_systems_harness.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_economy.py",
+    "command": "python -IB scripts/test_audit_studio_economy.py -v",
+    "failure": "test_spendability failed before repair. Large bundle targets bypassed the reachability check after divisibility alone.",
+    "success": "All 5 tests passed in isolation, including test_spendability. Track minimum reachable spend by residue modulo the cheapest price. Reject unreachable totals and report unverified at the search limit.",
+    "mutation": "Restoring the original spendability logic in isolation made test_spendability fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "50b1c70dc5e57a42afcb63c86eedbf18fd1144f2fdcf03334778c4fdebfcb903"
+  }
+}

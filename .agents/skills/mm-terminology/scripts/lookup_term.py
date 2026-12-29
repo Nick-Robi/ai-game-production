@@ -42,6 +42,15 @@ def query_by_symptom(index: dict[str, Any], text: str, limit: int = 8) -> list[d
 
 def _resolve_pack_path(pack_rel: str, index_path: Path) -> str:
     idx_resolved = index_path.resolve()
+    refs = idx_resolved.parent
+    if refs.parts[-2:] == ("mm-terminology", "references"):
+        root = refs.parent.parent
+        if root.parts[-2:] == (".agents", "skills"):
+            root = root.parent.parent
+        if (root / pack_rel).is_file():
+            return pack_rel
+        sibling = refs / Path(pack_rel).name
+        return sibling.relative_to(root).as_posix() if sibling.is_file() else pack_rel
     for cand_root in (*idx_resolved.parents[:4], SKILL_DIR.parent):
         if (cand_root / pack_rel).is_file():
             return pack_rel

@@ -303,10 +303,8 @@ def detect_license(skill_dir: Path, repo_dir: Path) -> dict[str, str]:
             if candidate.is_file() and not candidate.is_symlink() and LICENSE_FILE_RE.match(candidate.name):
                 spdx = detect_license_text(candidate.read_text(encoding="utf-8", errors="replace"))
                 return {"spdx": spdx, "file": candidate.relative_to(repo_dir).as_posix(), "declared": declared}
-    if declared:
-        token = declared.split()[0].strip(".,;")
-        return {"spdx": token if token in PERMISSIVE_LICENSES else "NOASSERTION", "file": "", "declared": declared}
-    return {"spdx": "NOASSERTION", "file": "", "declared": ""}
+    spdx = declared if declared in PERMISSIVE_LICENSES else "NOASSERTION"
+    return {"spdx": spdx, "file": "", "declared": declared}
 
 
 def scan_skill_dir(skill_dir: Path) -> dict[str, Any]:

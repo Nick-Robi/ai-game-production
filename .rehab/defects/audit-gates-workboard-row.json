@@ -1,0 +1,19 @@
+{
+  "root_cause": "A prose match or a longer card ID using punctuation satisfied the workboard row check.",
+  "prevention": "Read the exact leading card identifier from manual table rows outside the generated block.",
+  "scope": "Reviewed ai-game-production grading and evidence readers, CLI paths, callers, sibling studio variants, unittest discovery and CI workflows. Counted 1 affected site in scripts/done_contract.py. Offline synthetic inputs only.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/done_contract.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates.py",
+    "command": "python -IB scripts/test_audit_gates.py DoneGateTests.test_workboard_requires_exact_manual_row",
+    "failure": "A prose mention and rows named core-next, core.x or core_2 hid the missing core row.",
+    "success": "All false neighbors fail and the exact core row is accepted. Exit 0 in isolated projection.",
+    "mutation": "Restored the prior unanchored alphanumeric-boundary search, hiding all four missing rows. row FAILED (failures=4). Restored the edited expression after each mutation and reran successfully.",
+    "sha256": "5d3e48f6fb30cd2209f7d46f65c017dea947846a8f476657688eb1bad291533e"
+  }
+}

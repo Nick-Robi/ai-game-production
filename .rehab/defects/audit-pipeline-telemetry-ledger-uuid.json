@@ -1,0 +1,19 @@
+{
+  "root_cause": "Both synthetic transaction paths produced v4 and validation tested presence alone.",
+  "prevention": "Generate deterministic time-based v7 transaction IDs and validate canonical version and variant independently of event IDs.",
+  "scope": "Checked telemetry_pipeline.py and corresponding studio script variants and test callers for ledger uuid. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/telemetry_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_telemetry.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_telemetry.py -v",
+    "failure": "test_ledger_uuid failed before repair. Both synthetic transaction paths produced v4 and validation tested presence alone.",
+    "success": "test_ledger_uuid passed with synthetic controls. Generate deterministic time-based v7 transaction IDs and validate canonical version and variant independently of event IDs.",
+    "mutation": "Reinstating 'if payload.get(\"flow_type\") not in (\"faucet\", \"sink\"):' in an isolated copy failed test_ledger_uuid. Restoring the fix passed.",
+    "sha256": "25a6abb7fd5c6ad4a0c3e67e34ce868c5120192478e674a944e84ec43ed7688a"
+  }
+}

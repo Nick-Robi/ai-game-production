@@ -83,7 +83,7 @@ def audit_reference_impl(
     fg_count, bbox, _ = mask_geometry_stats(mask_filled, w, h)
     fg_coverage = fg_count / max(1, w * h)
 
-    interior_hole_pct = round(100.0 * max(0, fg_count - raw_count) / max(1, fg_count), 3) if fg_count > 0 else 0.0
+    interior_hole_pct = 100.0 * max(0, fg_count - raw_count) / max(1, fg_count) if fg_count > 0 else 0.0
     if interior_hole_pct > max_interior_hole_pct:
         errors.append(
             f"Interior alpha/matte hole violation: {interior_hole_pct:.2f}% > {max_interior_hole_pct:.2f}% max (repair enclosed eye/highlight holes before 3D gen)"
@@ -116,7 +116,7 @@ def audit_reference_impl(
             mean = sum(px[ch] for px in border_ring) / n_b
             var = sum((px[ch] - mean) ** 2 for px in border_ring) / n_b
             stds.append(math.sqrt(var))
-        bg_rgb_stddev = round(max(stds), 3)
+        bg_rgb_stddev = max(stds)
         if bg_rgb_stddev > max_bg_stddev:
             errors.append(
                 f"Cluttered/non-uniform reference background: border RGB stddev {bg_rgb_stddev:.2f} > {max_bg_stddev:.2f} max (run BiRefNet onto uniform #E6E6E6 or RGBA)"
@@ -128,10 +128,10 @@ def audit_reference_impl(
     else:
         x0, y0, x1, y1 = bbox
         margins_pct = {
-            "left": round(100.0 * x0 / max(1, w), 2),
-            "right": round(100.0 * (w - 1 - x1) / max(1, w), 2),
-            "top": round(100.0 * y0 / max(1, h), 2),
-            "bottom": round(100.0 * (h - 1 - y1) / max(1, h), 2),
+            "left": 100.0 * x0 / max(1, w),
+            "right": 100.0 * (w - 1 - x1) / max(1, w),
+            "top": 100.0 * y0 / max(1, h),
+            "bottom": 100.0 * (h - 1 - y1) / max(1, h),
         }
         if edge_touch_pixels > 0:
             errors.append(f"Cropped foreground touches image border ({edge_touch_pixels} edge pixels); outpaint >= {min_margin_pct:.0f}% margin")
@@ -150,15 +150,15 @@ def audit_reference_impl(
     if fg_pixels:
         crushed = sum(1 for (r, g, b) in fg_pixels if max(r, g, b) < 30)
         clipped = sum(1 for (r, g, b) in fg_pixels if min(r, g, b) > 240)
-        fg_crushed_pct = round(100.0 * crushed / len(fg_pixels), 2)
-        fg_clipped_pct = round(100.0 * clipped / len(fg_pixels), 2)
+        fg_crushed_pct = 100.0 * crushed / len(fg_pixels)
+        fg_clipped_pct = 100.0 * clipped / len(fg_pixels)
         if fg_crushed_pct > max_fg_crushed_pct:
             errors.append(
-                f"Foreground harsh shadow/black-crush violation: {fg_crushed_pct}% < 30 sRGB (delight/relight before 3D gen)"
+                f"Foreground harsh shadow/black-crush violation: {fg_crushed_pct:.2f}% < 30 sRGB (delight/relight before 3D gen)"
             )
         if fg_clipped_pct > max_fg_clipped_pct:
             errors.append(
-                f"Foreground blown highlight/white-clip violation: {fg_clipped_pct}% > 240 sRGB (delight/relight before 3D gen)"
+                f"Foreground blown highlight/white-clip violation: {fg_clipped_pct:.2f}% > 240 sRGB (delight/relight before 3D gen)"
             )
         hist: dict[int, int] = {}
         for r, g, b in fg_pixels:
@@ -186,12 +186,12 @@ def audit_reference_impl(
             "mask_mode": mask_mode,
             "fg_coverage": round(fg_coverage, 4),
             "fg_bbox": bbox,
-            "border_margins_pct": margins_pct,
+            "border_margins_pct": {side: round(value, 2) for side, value in margins_pct.items()},
             "edge_touch_pixels": edge_touch_pixels,
-            "bg_rgb_stddev": bg_rgb_stddev,
-            "fg_crushed_pct": fg_crushed_pct,
-            "fg_clipped_pct": fg_clipped_pct,
-            "interior_hole_pct": interior_hole_pct,
+            "bg_rgb_stddev": round(bg_rgb_stddev, 3),
+            "fg_crushed_pct": round(fg_crushed_pct, 2),
+            "fg_clipped_pct": round(fg_clipped_pct, 2),
+            "interior_hole_pct": round(interior_hole_pct, 3),
             "flat_cel_risk": flat_cel_risk,
         },
     }

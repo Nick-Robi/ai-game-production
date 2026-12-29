@@ -1,0 +1,19 @@
+{
+ "root_cause": "Four engines shared a destination and checked only returned paths, so the scaffold could omit client or worker files.",
+ "prevention": "Use four independent roots and compare each exact output multiset and file bytes with independently named required templates.",
+ "scope": "Inspected scaffold_workspace, client mapping, default collector option, and custom and standard scaffold tests. One four-engine loop checked only self-reported paths.",
+ "found": 1,
+ "fixed": 1,
+ "paths": [
+  "scripts/test_telemetry_pipeline.py"
+ ],
+ "exceptions": [],
+ "proof": {
+  "test": "scripts/test_telemetry_pipeline.py",
+  "command": "python -B -X utf8 -m unittest scripts.test_telemetry_pipeline.TelemetryPipelineTests.test_cli_scaffolding_privacy_manifest_and_guardrail_verdict",
+  "failure": "Skipping both client copy and reporting still passed the original test.",
+  "success": "All four client, schema, manifest and collector combinations plus the synthetic simulation and guardrail checks passed.",
+  "mutation": "Omitting the client failed per-engine path counts. Restoring the copy and append passed.",
+  "sha256": "b84ee9a9d21dfe13259c68a3d03adf264c4c95787b30e2361ddb74d66c1ffc16"
+ }
+}

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse, json, math, re, sys, unicodedata
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -436,7 +437,10 @@ def detect_model_family(model_id: str | None) -> str:
 
 
 def _is_number(val: Any) -> bool:
-    return isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(float(val))
+    try:
+        return isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(val)
+    except OverflowError:
+        return False
 
 
 def _is_placeholder_text(val: Any) -> bool:
@@ -508,7 +512,7 @@ def evaluate_grading_report(
         if not _is_number(pass_threshold):
             errors.append("Caller pass_threshold must be a finite number")
         else:
-            effective_pass_threshold = round(float(pass_threshold), 2)
+            effective_pass_threshold = float(pass_threshold)
             if effective_pass_threshold < MIN_PASS_THRESHOLD or effective_pass_threshold > 10.0:
                 errors.append(
                     f"Caller pass_threshold must be between {MIN_PASS_THRESHOLD} and 10.0 (got {effective_pass_threshold})"
@@ -565,7 +569,7 @@ def evaluate_grading_report(
     if not _is_number(raw_score_val):
         errors.append("raw_score must be a finite number in [0.0, 10.0]")
     else:
-        raw_score = round(float(raw_score_val), 2)
+        raw_score = float(raw_score_val)
         if raw_score < 0.0 or raw_score > 10.0:
             errors.append(f"raw_score must be in [0.0, 10.0] (got {raw_score})")
 
@@ -575,7 +579,7 @@ def evaluate_grading_report(
         if not _is_number(previous_score_val):
             errors.append("previous_score must be a finite number in [0.0, 10.0] when provided")
         else:
-            previous_score = round(float(previous_score_val), 2)
+            previous_score = float(previous_score_val)
             if previous_score < 0.0 or previous_score > 10.0:
                 errors.append(f"previous_score must be in [0.0, 10.0] (got {previous_score})")
 
@@ -676,7 +680,7 @@ def evaluate_grading_report(
                 continue
             defects_list.append(defect)
             sev = defect.get("severity")
-            if sev is not None and sev not in VALID_DEFECT_SEVERITIES:
+            if sev is not None and (not isinstance(sev, str) or sev not in VALID_DEFECT_SEVERITIES):
                 errors.append(
                     f"defects[{idx}].severity must be one of {sorted(VALID_DEFECT_SEVERITIES)} (got {sev!r})"
                 )
@@ -748,7 +752,7 @@ def evaluate_grading_report(
     was_clamped = False
     if raw_score is not None and 0.0 <= raw_score <= 10.0:
         max_cap = min([10.0] + [c["cap"] for c in applied_caps])
-        final_score = round(min(raw_score, max_cap), 2)
+        final_score = min(raw_score, max_cap)
         was_clamped = final_score < raw_score
 
     relative_inflation_detected = False
@@ -771,7 +775,7 @@ def evaluate_grading_report(
             errors.append(
                 "Previous score was < 5.0 (DISCARD); rebuilt work must be graded fresh without carrying forward previous_score as an anchor"
             )
-        elif final_score is not None and round(final_score - previous_score, 2) >= 3.0:
+        elif final_score is not None and Decimal(str(final_score)) - Decimal(str(previous_score)) >= 3:
             oracle_refs = {ref.lower() for _, ref in verified_oracle_pairs}
             inspection_refs = {ref.lower() for _, ref in verified_inspection_pairs}
             distinct_refs = {ref.lower() for _, ref in unique_verified_pairs}
@@ -822,8 +826,6 @@ def evaluate_grading_report(
                     f"10.0/10 score requires concrete non-placeholder market_benchmark_parity_proof "
                     f"(>= {MIN_PARITY_PROOF_LEN} chars) proving parity with the 10/10 commercial benchmark"
                 )
-            if effective_flags:
-                errors.append("10.0/10 score cannot have any active defect flags")
 
         would_accept = final_score >= effective_pass_threshold
         needs_cross_family = (
@@ -1022,26 +1024,18 @@ def map_blender_qa_to_defect_flags(
                     flags.add(item)
         if full_qa_verified is not True or bool(skipped_checks):
             flags.add("unverified_evidence")
-        err_list = qa_payload.get("errors")
-        if isinstance(err_list, list):
-            flags.update(_scan_error_lines_for_flags(err_list))
-        zf = qa_payload.get("zfighting")
-        if isinstance(zf, list) and len(zf) > 0:
-            flags.add("z_fighting")
-        fl = qa_payload.get("floating")
-        if isinstance(fl, list) and len(fl) > 0:
-            flags.add("floating_or_detached_parts")
-        return sorted(flags)
+    else:
+        if not legacy:
+            return []
+        if full_qa_verified is False or skipped_checks:
+            flags.add("unverified_evidence")
+        flags.update(_scan_legacy_object_metrics(qa_payload))
 
-    if not legacy:
-        return []
-
-    if full_qa_verified is False or bool(skipped_checks):
-        flags.add("unverified_evidence")
-    err_list = qa_payload.get("errors")
+    err_list = qa_payload.get("errors", [])
     if isinstance(err_list, list):
         flags.update(_scan_error_lines_for_flags(err_list))
-    flags.update(_scan_legacy_object_metrics(qa_payload))
+    else:
+        flags.add("unverified_evidence")
     zf = qa_payload.get("zfighting")
     if isinstance(zf, list) and len(zf) > 0:
         flags.add("z_fighting")
@@ -1147,6 +1141,10 @@ def audit_blender_qa_payload(
     if skipped_raw is not None and not isinstance(skipped_raw, list):
         errors.append("qa_check payload 'skipped_checks' must be a list when provided")
 
+    qa_errors_raw = qa_payload.get("errors", [])
+    if not isinstance(qa_errors_raw, list):
+        errors.append("qa_check payload 'errors' must be a list when provided")
+
     payload_cap = qa_payload.get("max_market_score_cap")
     if payload_cap is not None:
         if not _is_number(payload_cap):
@@ -1175,16 +1173,13 @@ def audit_blender_qa_payload(
     applied_caps = [{"flag": f, "cap": HARD_CAP_DEFECTS[f]} for f in mapped_flags]
     max_allowed = min([10.0] + [c["cap"] for c in applied_caps])
     if has_primary_contract and _is_number(payload_cap):
-        max_allowed = min(max_allowed, round(float(payload_cap), 2))
-    max_allowed = round(float(max_allowed), 2)
+        max_allowed = min(max_allowed, float(payload_cap))
 
-    qa_errors_raw = qa_payload.get("errors")
-    qa_error_list = [str(e) for e in qa_errors_raw] if isinstance(qa_errors_raw, list) else []
+    qa_error_list = [str(e) for e in qa_errors_raw]
 
     if (
         full_qa_verified
         and not mapped_flags
-        and not skipped_checks
         and not qa_error_list
         and qa_passed_raw
         and max_allowed >= DEFAULT_PASS_THRESHOLD

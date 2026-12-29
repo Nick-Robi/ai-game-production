@@ -1,0 +1,19 @@
+{
+  "root_cause": "Six launchers came from the live worktree while the manifest reported a pinned revision.",
+  "prevention": "Request each original module in the same snapshot and install its bytes at the existing launcher path.",
+  "scope": "Checked scripts/game_inheritance.py and adjacent callers and tests for pinned launchers. Count covers this implementation in ai-game-production.",
+  "found": 6,
+  "fixed": 6,
+  "paths": [
+    "scripts/game_inheritance.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_launchers.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_launchers.py -v",
+    "failure": "Original failed test_pinned_launchers. AssertionError: 'import io\\nimport json\\nimport os\\nfrom [3390 chars]))\\n' != \"pinned='game_catalog'\\n\"",
+    "success": "Regression.test_pinned_launchers and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous pinned launchers behavior in an isolated copy. test_pinned_launchers failed with AssertionError: 'import io\\nimport json\\nimport os\\nfrom [3390 chars]))\\n' != \"pinned='game_catalog'\\n\"",
+    "sha256": "ce7c27cf53b826c1cfb6ac3e36f4d8be1a0b103ddff6c6f6cd2bc0a27498d7e9"
+  }
+}

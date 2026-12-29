@@ -1,0 +1,19 @@
+{
+  "root_cause": "A dependency or nonempty checkout alone signaled an installed solver.",
+  "prevention": "Require the named backend in a supplied availability set and check all dependency specs during live discovery.",
+  "scope": "Checked scripts/modular_garment_worker.py and adjacent callers and tests for solver. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/modular_garment_worker.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_garment.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_garment.py -v",
+    "failure": "Original failed test_solver. AssertionError: True is not false",
+    "success": "Regression.test_solver and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous solver behavior in an isolated copy. test_solver failed with AssertionError: True is not false",
+    "sha256": "524070c2df2f3e2f8aa7e1b7de13c20be1ed3b9526d33c5ae87a9bac8efc1689"
+  }
+}

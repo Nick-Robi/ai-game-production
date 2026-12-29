@@ -1,0 +1,19 @@
+{
+  "root_cause": "The signature probe could consume an entire file before the P6 decoder read its payload.",
+  "prevention": "Bound the signature read to eight bytes and assert its call independently of the payload stream.",
+  "scope": "Searched both studio Python trees for engine QA callers and equivalent implementations, including CLI dispatch, validators and tests. Counted the affected header read sites in scripts/engine_qa_pipeline.py for this project only. Excluded vendor code and runtime assets.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/engine_qa_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_engine_qa_replay.py",
+    "command": "python -B -m unittest -v scripts.test_engine_qa_replay",
+    "failure": "The original probe read the full file through Path.read_bytes.",
+    "success": "test_bounded_signature passed. A P6 file with a PNG suffix decodes correctly after one eight-byte signature read.",
+    "mutation": "Using read()[:8] instead of read(8) failed the bounded call assertion despite matching pixels. The same test passed after reversing the isolated mutation.",
+    "sha256": "9ad921fb4db4bbd8b115e40b21e6484efffa9821c953d0e7bc843e9f122f280d"
+  }
+}

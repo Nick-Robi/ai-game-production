@@ -1,0 +1,19 @@
+{
+  "root_cause": "Room-tone checks read only channel zero.",
+  "prevention": "Check head and tail on every channel and report the loudest measured handles.",
+  "scope": "Checked voice_audio_pipeline.py and corresponding studio script variants and test callers for stereo. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/voice_audio_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_voice_audio.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_voice_audio.py -v",
+    "failure": "test_stereo failed before repair. Room-tone checks read only channel zero.",
+    "success": "test_stereo passed with synthetic controls. Check head and tail on every channel and report the loudest measured handles.",
+    "mutation": "Reinstating 'head_rms = math.sqrt(sum(x * x for x in channels[0][:handle_frames]) / handle_frames)\\n            tail_rms = math.sqrt(sum(x * x f' in an isolated copy failed test_stereo. Restoring the fix passed.",
+    "sha256": "5bcd05e17bfe055e2a315f38a9b6b079897f3cb9a044c7177e4e6ac2b95636e8"
+  }
+}

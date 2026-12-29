@@ -1,0 +1,19 @@
+{
+  "root_cause": "Poly Haven copies reconstructed a double-prefixed quarantine directory.",
+  "prevention": "Strip the optional provider prefix from Poly Haven quarantine roots on copy.",
+  "scope": "Checked asset_pipeline.py and corresponding studio script variants and test callers for copy root. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/asset_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_asset.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_asset.py -v",
+    "failure": "test_copy_root failed before repair. Poly Haven copies reconstructed a double-prefixed quarantine directory.",
+    "success": "test_copy_root passed with synthetic controls. Strip the optional provider prefix from Poly Haven quarantine roots on copy.",
+    "mutation": "Reinstating 'q_root = project_root / \"assets_quarantine\" / entry.get(\"provider\", \"local\") / slugify_snake(asset_id)' in an isolated copy failed test_copy_root. Restoring the fix passed.",
+    "sha256": "4b10c89bafa36f4157c07f2ecaf2f518a35cd4ef74c88f8af2b1d406f3684d9d"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root_cause": "The custom ring consumer counted buffered writes before the stream flush succeeded.",
+  "prevention": "Confirm stream flush before counting each line and account for the failed popped record. The MSVC streambuf probe returned zero, recorded one drop and preserved the next event.",
+  "scope": "Inspected both studio-owned installers, their templates, collector limits, sibling queue, replay and retry paths. Counts refer to this distribution. Pinned copies and unrelated collectors are outside this unit.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/telemetry-analyst/resources/custom_telemetry_client.h"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_telemetry_spool.cpp",
+    "command": "cl /nologo /EHsc /std:c++17 /utf-8 /Fe:test.exe scripts/test_telemetry_spool.cpp && .\\test.exe",
+    "failure": "The original good-before-flush check reported a successful write on failed sync.",
+    "success": "Confirm stream flush before counting each line and account for the failed popped record. The MSVC streambuf probe returned zero, recorded one drop and preserved the next event.",
+    "mutation": "The original good-before-flush check reported a successful write on failed sync. Reversing only the fault restored a passing run.",
+    "sha256": "a96a5bdff43667897ce53bdd8764902a4d765d0044eab3b368374b715d90195b"
+  }
+}

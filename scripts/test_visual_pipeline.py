@@ -8,10 +8,11 @@ from pathlib import Path
 from scripts import visual_pipeline as vp
 
 
-def _write_png(path: Path, width: int, height: int, rows_rgba: list[list[tuple[int, int, int, int]]], *, rgb_only: bool = False) -> None:
-    def chunk(ctype: bytes, data: bytes) -> bytes:
-        return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", zlib.crc32(ctype + data) & 0xFFFFFFFF)
+def chunk(ctype: bytes, data: bytes) -> bytes:
+    return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", zlib.crc32(ctype + data) & 0xFFFFFFFF)
 
+
+def _write_png(path: Path, width: int, height: int, rows_rgba: list[list[tuple[int, int, int, int]]], *, rgb_only: bool = False) -> None:
     color_type = 2 if rgb_only else 6
     ihdr = struct.pack(">IIBBBBB", width, height, 8, color_type, 0, 0, 0)
     raw = bytearray()
@@ -175,9 +176,6 @@ class VisualPipelineTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            def chunk(ctype: bytes, data: bytes) -> bytes:
-                return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", zlib.crc32(ctype + data) & 0xFFFFFFFF)
-
             ihdr = struct.pack(">IIBBBBB", 4, 4, 8, 3, 0, 0, 0)
             plte = bytes([0, 0, 0, 120, 130, 140])
             trns = bytes([0, 255])
@@ -324,13 +322,8 @@ class VisualPipelineTests(unittest.TestCase):
             ]
             wang_png = root / "wang_ok.png"
             _write_png(wang_png, 8, 4, t_rows)
-            wang_spec = {"tile_size": 4, "tiles": [{"index": 0, "N": 1, "E": 2, "S": 1, "W": 0}, {"index": 1, "N": 1, "E": 0, "S": 1, "W": 2}]}
+            wang_spec = {"tile_size": 4, "tiles": [{"index": 0, "N": 10, "E": 2, "S": 10, "W": 0}, {"index": 1, "N": 20, "E": 0, "S": 20, "W": 2}]}
             wang_json = root / "wang.json"
-            wang_json.write_text(json.dumps(wang_spec), encoding="utf-8")
-            wang_spec["tiles"][0]["N"] = 10
-            wang_spec["tiles"][0]["S"] = 10
-            wang_spec["tiles"][1]["N"] = 20
-            wang_spec["tiles"][1]["S"] = 20
             wang_json.write_text(json.dumps(wang_spec), encoding="utf-8")
             w_ok = vp.audit_sprite(wang_png, tile_size=4, wang_edges=wang_json)
             self.assertTrue(w_ok["valid"], w_ok["errors"])
@@ -408,17 +401,14 @@ class VisualPipelineTests(unittest.TestCase):
             self.assertEqual(empty_res["metrics"]["candidate_mask_mode"], "alpha")
             self.assertIn("empty foreground silhouette (mode=alpha)", "\n".join(empty_res["errors"]))
 
-            def _raw_chunk(ctype: bytes, data: bytes) -> bytes:
-                return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", zlib.crc32(ctype + data) & 0xFFFFFFFF)
-
-            valid_ihdr = _raw_chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 2, 8, 6, 0, 0, 0))
-            valid_iend = _raw_chunk(b"IEND", b"")
+            valid_ihdr = chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 2, 8, 6, 0, 0, 0))
+            valid_iend = chunk(b"IEND", b"")
             for bad_name, bad_bytes in (
                 ("corrupt.png", b"not a png"),
-                ("trunc_ihdr.png", vp.PNG_SIG + _raw_chunk(b"IHDR", b"\x00\x01\x02")),
-                ("bad_zlib.png", vp.PNG_SIG + valid_ihdr + _raw_chunk(b"IDAT", b"not-zlib") + valid_iend),
-                ("short_idat.png", vp.PNG_SIG + valid_ihdr + _raw_chunk(b"IDAT", zlib.compress(b"\x00\x00")) + valid_iend),
-                ("bad_filter.png", vp.PNG_SIG + valid_ihdr + _raw_chunk(b"IDAT", zlib.compress(b"\x09" + b"\x00" * 17)) + valid_iend),
+                ("trunc_ihdr.png", vp.PNG_SIG + chunk(b"IHDR", b"\x00\x01\x02")),
+                ("bad_zlib.png", vp.PNG_SIG + valid_ihdr + chunk(b"IDAT", b"not-zlib") + valid_iend),
+                ("short_idat.png", vp.PNG_SIG + valid_ihdr + chunk(b"IDAT", zlib.compress(b"\x00\x00")) + valid_iend),
+                ("bad_filter.png", vp.PNG_SIG + valid_ihdr + chunk(b"IDAT", zlib.compress(b"\x09" + b"\x00" * 17)) + valid_iend),
             ):
                 bad_p = root / bad_name
                 bad_p.write_bytes(bad_bytes)

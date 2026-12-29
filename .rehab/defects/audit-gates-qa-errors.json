@@ -1,0 +1,19 @@
+{
+  "root_cause": "Both the QA mapper and acceptance path discarded a supplied non-list errors field.",
+  "prevention": "Mark malformed errors as unverified in the mapper and reject the payload before grading. Preserve omitted legacy errors and real error lists.",
+  "scope": "Reviewed ai-game-production grading and evidence readers, CLI paths, callers, sibling studio variants, unittest discovery and CI workflows. Counted 2 affected sites in scripts/grading_rubric.py. Offline synthetic inputs only.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/grading_rubric.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates.py",
+    "command": "python -IB scripts/test_audit_gates.py GradingBoundaryTests.test_qa_errors_and_skipped_checks",
+    "failure": "An otherwise clean report with errors set to the string missing texture produced ACCEPT.",
+    "success": "String, object and null errors reject for both formats. Missing errors remain allowed, and skipped checks and mapped defects still discard. Exit 0 in isolated projection.",
+    "mutation": "Restoring the former list-only scan and empty fallback produced ACCEPT instead of REJECT. qa-errors FAILED (failures=6). Restored the edited expression after each mutation and reran successfully.",
+    "sha256": "5d3e48f6fb30cd2209f7d46f65c017dea947846a8f476657688eb1bad291533e"
+  }
+}

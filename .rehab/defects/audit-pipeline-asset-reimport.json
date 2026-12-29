@@ -1,0 +1,19 @@
+{
+  "root_cause": "Path de-duplication kept stale output digests or appended duplicates.",
+  "prevention": "Merge by destination with newest output winning on reimport, copy and conversion while retaining other engines.",
+  "scope": "Checked asset_pipeline.py and corresponding studio script variants and test callers for reimport. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/asset_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_asset.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_asset.py -v",
+    "failure": "test_reimport failed before repair. Path de-duplication kept stale output digests or appended duplicates.",
+    "success": "test_reimport passed with synthetic controls. Merge by destination with newest output winning on reimport, copy and conversion while retaining other engines.",
+    "mutation": "Reinstating 'merged_derived = list(existing.get(\"derived_outputs\", []))\\n            seen = {d[\"path\"] for d in merged_derived}\\n            for ' in an isolated copy failed test_reimport. Restoring the fix passed.",
+    "sha256": "4b10c89bafa36f4157c07f2ecaf2f518a35cd4ef74c88f8af2b1d406f3684d9d"
+  }
+}

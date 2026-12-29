@@ -1,0 +1,19 @@
+{
+  "root_cause": "Triangle accounting treated all glTF primitive modes as independent triangles.",
+  "prevention": "Derive vertex or index count once and handle triangles, strips, fans and non-surface modes separately.",
+  "scope": "Reviewed scripts/asset_kit_retarget.py and callers, corresponding studio variants and local tests for triangle modes. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/asset_kit_retarget.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_kit.py",
+    "command": "python -IB scripts/test_audit_studio_kit.py -v",
+    "failure": "test_triangle_modes failed before repair. Triangle accounting treated all glTF primitive modes as independent triangles.",
+    "success": "All 7 tests passed in isolation, including test_triangle_modes. Derive vertex or index count once and handle triangles, strips, fans and non-surface modes separately.",
+    "mutation": "Restoring the original triangle modes logic in isolation made test_triangle_modes fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "dabddae832b87a603e76d2a4b2358a7ce39d9383e66547de3ba0b12335c56998"
+  }
+}

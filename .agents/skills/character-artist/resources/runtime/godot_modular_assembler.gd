@@ -286,10 +286,14 @@ func apply_interaction_states(requested_states: Dictionary, body_cull_mask: Text
 		var allowed: Array = INTERACTION_ZONES[zone]
 		var state := String(requested_states.get(zone, allowed[0]))
 		resolved[zone] = state if allowed.has(state) else String(allowed[0])
-		var rule_key := "%s:%s" % [zone, resolved[zone]]
-		if ZONE_MORPH_RULES.has(rule_key):
-			for slot_id in ZONE_MORPH_RULES[rule_key].keys():
-				_apply_slot_blend_shapes(slot_id, ZONE_MORPH_RULES[rule_key][slot_id])
+		var active: Dictionary = ZONE_MORPH_RULES.get("%s:%s" % [zone, resolved[zone]], {})
+		for candidate in allowed:
+			var owned: Dictionary = ZONE_MORPH_RULES.get("%s:%s" % [zone, candidate], {})
+			for slot_id in owned:
+				var weights: Dictionary = {}
+				for morph in owned[slot_id]:
+					weights[morph] = active.get(slot_id, {}).get(morph, 0.0)
+				_apply_slot_blend_shapes(slot_id, weights)
 	current_zone_states = resolved
 	var body_node := equipped_slots.get("body", null) as MeshInstance3D
 	if body_node != null and body_node.material_override is ShaderMaterial:

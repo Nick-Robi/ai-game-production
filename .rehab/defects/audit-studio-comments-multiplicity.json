@@ -1,0 +1,20 @@
+{
+  "root_cause": "One matching addition canceled multiple identical removals.",
+  "prevention": "Consume each matching addition at most once when determining comment removals.",
+  "scope": "Checked scripts/comment_rules.ts, whole-file and WHY-only code paths with isolated Git responses. One multiplicity contract in this checkout.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/comment_rules.ts",
+    "scripts/comment_rules_paths.ts"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_comments.mjs",
+    "command": "node --test scripts/test_audit_studio_comments.mjs",
+    "failure": "Synthetic multiplicity failed before correction. One matching addition canceled multiple identical removals.",
+    "success": "All synthetic CLI checks passed on restoration. Consume each matching addition at most once when determining comment removals.",
+    "mutation": "Reintroduced multiplicity failure in an isolated module. Node reported the expected assertion failure and exited 1.",
+    "sha256": "91c729daf1e7fc1880b64729529f4ba592c4348d0eaf3a31b59186548f04286f"
+  }
+}

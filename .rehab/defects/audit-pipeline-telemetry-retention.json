@@ -1,0 +1,19 @@
+{
+  "root_cause": "Negative retention computed a future cutoff before compaction.",
+  "prevention": "Reject negative retention before directory creation, tombstones or writes.",
+  "scope": "Checked telemetry_pipeline.py and corresponding studio script variants and test callers for retention. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/telemetry_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_telemetry.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_telemetry.py -v",
+    "failure": "test_retention failed before repair. Negative retention computed a future cutoff before compaction.",
+    "success": "test_retention passed with synthetic controls. Reject negative retention before directory creation, tombstones or writes.",
+    "mutation": "Reinstating ') -> dict[str, int]:\\n    data_dir.mkdir(parents=True, exist_ok=True)' in an isolated copy failed test_retention. Restoring the fix passed.",
+    "sha256": "25a6abb7fd5c6ad4a0c3e67e34ce868c5120192478e674a944e84ec43ed7688a"
+  }
+}

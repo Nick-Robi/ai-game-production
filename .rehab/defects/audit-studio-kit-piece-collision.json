@@ -1,0 +1,19 @@
+{
+  "root_cause": "Separate source paths with one stem mapped to the same piece ID, proxy and normalized file.",
+  "prevention": "Reject duplicate case-folded stems during discovery before invoking a worker or modifying a catalog.",
+  "scope": "Reviewed scripts/asset_kit_retarget.py and callers, corresponding studio variants and local tests for piece collision. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/asset_kit_retarget.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_kit.py",
+    "command": "python -IB scripts/test_audit_studio_kit.py -v",
+    "failure": "test_piece_collision failed before repair. Separate source paths with one stem mapped to the same piece ID, proxy and normalized file.",
+    "success": "All 7 tests passed in isolation, including test_piece_collision. Reject duplicate case-folded stems during discovery before invoking a worker or modifying a catalog.",
+    "mutation": "Restoring the original piece collision logic in isolation made test_piece_collision fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "dabddae832b87a603e76d2a4b2358a7ce39d9383e66547de3ba0b12335c56998"
+  }
+}

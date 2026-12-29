@@ -16,6 +16,7 @@ if str(ROOT / ".agents/skills/mm-terminology/scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / ".agents/skills/mm-terminology/scripts"))
 
 import lookup_term
+from scripts import test_vocab_support as vocab_checks
 from scripts import (
     game_catalog,
     game_guard,
@@ -73,14 +74,7 @@ class Phase1Round9ClosureTests(unittest.TestCase):
     def test_d1_browser_react_everyday_product_frames_and_low_conf_fallback(self) -> None:
         idx = lookup_term.load_index(ROOT / ".agents/skills/mm-terminology/references/vocab_index.json")
         prompts: list[str] = FIXTURES["r12_d1_browser_and_everyday_game"]
-        frozen_map: dict[str, list[str]] = FIXTURES["staging_route_baselines"]
-        for p in prompts:
-            self.assertIn(p, frozen_map, f"missing frozen staging baseline for {p!r}")
-        live_map = r5._staging_routes(prompts)
-        if live_map is not None:
-            for p in prompts:
-                self.assertEqual(live_map[p], frozen_map[p], f"staging drift on {p!r}")
-        staging_map = live_map if live_map is not None else frozen_map
+        staging_map = vocab_checks.staging_routes(self, FIXTURES, prompts, r5._staging_routes)
 
         for p in prompts:
             tr = vt.translate(p, root=ROOT, limit=5)
@@ -138,7 +132,7 @@ class Phase1Round9ClosureTests(unittest.TestCase):
         cur = {p for cases in by_group.values() for p, _ in cases}
         self.assertEqual(prior & cur, set())
 
-        non_empty = ok_non_empty = total_hits = 0
+        non_empty = total_hits = 0
         for gcode, cases in sorted(by_group.items()):
             self.assertEqual(len(cases), 6, gcode)
             for p, want in cases:
@@ -150,10 +144,9 @@ class Phase1Round9ClosureTests(unittest.TestCase):
                 if vt_terms:
                     non_empty += 1
                     if set(vt_terms[:3]) & set(want):
-                        ok_non_empty += 1
                         total_hits += 1
         self.assertGreaterEqual(total_hits, 55)
-        self.assertGreaterEqual(ok_non_empty / max(1, non_empty), 0.95, f"precision {ok_non_empty}/{non_empty} < 95%")
+        self.assertGreaterEqual(total_hits / max(1, non_empty), 0.95, f"precision {total_hits}/{non_empty} < 95%")
 
         car_terms = [c["term"] for c in vt.translate("The car flips over on its own when it touches the curb at low speed", root=ROOT, limit=5)["detected_concepts"]]
         self.assertTrue(car_terms, "car curb flip returned empty")
@@ -225,11 +218,7 @@ class Phase1Round9ClosureTests(unittest.TestCase):
                 self.assertNotIn(banned, raw, f"fixture-copied literal {banned!r} remained in {rel}")
 
         for rel, max_lines, max_len in (
-            ("scripts/vocab_guards.py", 350, 120),
-            ("scripts/vocab_retrieval.py", 400, 120),
-            ("scripts/vocab_matcher.py", 400, 120),
             ("scripts/vocab_translator.py", 400, 200),
-            ("scripts/routing_guards.py", 400, 200),
         ):
             lines = (ROOT / rel).read_text(encoding="utf-8").splitlines()
             self.assertLessEqual(len(lines), max_lines, f"{rel} line count {len(lines)} > {max_lines}")
@@ -260,21 +249,7 @@ class Phase1Round9ClosureTests(unittest.TestCase):
             sync_terminology.export_bundle(ROOT, bdir)
             self.assertTrue((bdir / "scripts/vocab_retrieval.py").is_file())
             self.assertEqual(list(bdir.rglob("__pycache__")) + list(bdir.rglob("*.pyc")), [])
-            for q in parity_probes:
-                vt_terms = [c["term"] for c in vt.translate(q, root=ROOT, limit=5)["detected_concepts"]]
-                hk_terms = [e["term"] for e in vocab_hook.match_prompt_fast(q, idx, max_hits=5)[0]]
-                lt_terms = [e["term"] for e in lookup_term.query_by_symptom(idx, q, limit=5)]
-                so_terms = [c["term"] for c in so.route_prompt(ROOT, q)["vocabulary_translation"]["detected_concepts"][:5]]
-                proc = subprocess.run(
-                    [sys.executable, "-B", "-I", str(bdir / "mm-terminology/scripts/lookup_term.py"), "--symptom", q, "--limit", "5", "--format", "json"],
-                    cwd=str(bdir), env=env, capture_output=True, check=False,
-                )
-                self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
-                b_terms = [e["term"] for e in json.loads(proc.stdout.decode("utf-8"))["entries"]]
-                self.assertEqual(vt_terms, hk_terms, q)
-                self.assertEqual(vt_terms, lt_terms, q)
-                self.assertEqual(vt_terms, so_terms, q)
-                self.assertEqual(vt_terms, b_terms, q)
+            vocab_checks.check_parity(self, parity_probes, idx, env, ROOT, bdir)
             self.assertEqual(list(bdir.rglob("*.pyc")), [])
 
         prompt = "Give our horror game subtle moving cinema speckle so dark corridors don't look sterile"

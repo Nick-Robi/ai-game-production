@@ -1,0 +1,19 @@
+{
+ "root_cause": "The smoke test treated exceptions, the file name and even a zero-count header as detection.",
+ "prevention": "Run the copy CLI separately with JSON output and require exit 1 with a copy-slop-word FAIL plus a clean exit 0 neighbor without failures.",
+ "scope": "Searched script tests for copy-lint execution, exception handling and generic output matches and inspected the vendored CLI report contract. One smoke check per studio checkout.",
+ "found": 1,
+ "fixed": 1,
+ "paths": [
+  "scripts/test_design_taste_frontend.mjs"
+ ],
+ "exceptions": [],
+ "proof": {
+  "test": "scripts/test_design_taste_frontend.mjs",
+  "command": "node --test --test-name-pattern=copy-lint.mjs scripts/test_design_taste_frontend.mjs",
+  "failure": "The original smoke check accepted an empty report at exit 0 and a usage error at exit 2.",
+  "success": "The focused Node case passed against the isolated real CLI using temporary positive and negative HTML inputs.",
+  "mutation": "Exit 0, exit 2, and exit 1 with no matching failure each failed the new case. Restoring the CLI passed.",
+  "sha256": "b1677318f3521282b126def5a884d275e7c1d8dd0e6466969fec69d298d35d5b"
+ }
+}

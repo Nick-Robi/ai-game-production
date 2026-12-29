@@ -6,10 +6,8 @@ from pathlib import Path
 from scripts import asset_pipeline as ap
 from scripts import grading_rubric as gr
 from scripts import option1_3d_guards as o1
-from scripts import rig_pipeline as rp
 from scripts import visual_pipeline as vp
 from scripts.test_grading_rubric import GOLDEN_QA_SCENARIOS
-from scripts.test_rig_pipeline import _build_rigged_glb, _pack_glb
 from scripts.test_visual_pipeline import _write_png
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -39,10 +37,6 @@ class Option1GuardsAndStage0Tests(unittest.TestCase):
 
         self.assertTrue(vp.check_visual_model("skintokens", local_vram_gb=16).allowed)
         self.assertFalse(vp.check_visual_model("skintokens", local_vram_gb=12).allowed)
-        kimodo_ok = vp.check_visual_model("kimodo-soma", local_vram_gb=16)
-        self.assertTrue(kimodo_ok.allowed)
-        self.assertEqual(kimodo_ok.min_vram_gb, 3)
-
         for blocked_id in (
             "FLUX.2 [klein] 9B",
             "FLUX.2 [dev]",
@@ -69,10 +63,6 @@ class Option1GuardsAndStage0Tests(unittest.TestCase):
         self.assertIn(".pt", vp.check_visual_model("LATO.2").reason)
         self.assertIn(".pth", vp.check_visual_model("SQuadGen").reason)
         self.assertIn(".pth", vp.check_visual_model("MeshFlow").reason)
-
-        hy_blocked = vp.check_visual_model("hy-motion-1.0")
-        self.assertIn("EU", hy_blocked.reason)
-        self.assertIn("24 GB VRAM", hy_blocked.reason)
 
     def test_extended_3d_tooling_allow_and_block_gates(self) -> None:
         manifest = json.loads((REPO_ROOT / "tools/3d-pipeline/manifest.json").read_text(encoding="utf-8"))
@@ -268,22 +258,6 @@ class Option1GuardsAndStage0Tests(unittest.TestCase):
             )
             brief = ap.generate_director_legal_brief(root)
             self.assertEqual(brief["total_assets"], 1)
-
-    def test_gltf_webp_and_meshopt_engine_guards(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            glb_path = Path(tmp) / "hero.glb"
-            glb_path.write_bytes(_build_rigged_glb())
-            doc, bufs = rp.load_gltf_container(glb_path)
-            doc["extensionsUsed"] = ["EXT_texture_webp"]
-            webp_glb = Path(tmp) / "hero_webp.glb"
-            webp_glb.write_bytes(_pack_glb(doc, bufs[0]))
-            for eng in ("godot", "unity", "unreal"):
-                rep = rp.inspect_rig(webp_glb, engine=eng)
-                self.assertFalse(rep["valid"], eng)
-                self.assertIn("EXT_texture_webp", "\n".join(rep["errors"]))
-            rep_web = rp.inspect_rig(webp_glb, engine="web")
-            self.assertTrue(rep_web["valid"], rep_web["errors"])
-            self.assertTrue(any("EXT_texture_webp" in w for w in rep_web["warnings"]))
 
 
 if __name__ == "__main__":

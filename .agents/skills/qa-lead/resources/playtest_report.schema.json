@@ -8,6 +8,11 @@
     { "$ref": "#/$defs/playtest_panel" }
   ],
   "$defs": {
+    "grading_report": {
+      "type": "object",
+      "required": ["schema_version", "grading_id", "domain", "commit_sha", "raw_score", "artifact_paths"],
+      "description": "Required by --require-grading on the submitted session or panel. The grading rubric validates the report and revision binding."
+    },
     "persona_id": {
       "type": "string",
       "enum": [
@@ -93,6 +98,7 @@
       "properties": {
         "schema_version": { "type": "string", "const": "1.0.0" },
         "persona_id": { "$ref": "#/$defs/persona_id" },
+        "grading_report": { "$ref": "#/$defs/grading_report" },
         "competency_tier": { "$ref": "#/$defs/competency_tier" },
         "information_stance": { "$ref": "#/$defs/information_stance" },
         "genre_context": {
@@ -232,6 +238,7 @@
       "properties": {
         "schema_version": { "type": "string", "const": "1.0.0" },
         "panel_id": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "grading_report": { "$ref": "#/$defs/grading_report" },
         "genre_context": { "type": "string", "minLength": 3, "pattern": "\\S" },
         "commit_sha": { "type": "string", "pattern": "^[0-9a-fA-F]{7,40}$" },
         "milestone": { "type": "string", "pattern": "^M[0-7]$" },

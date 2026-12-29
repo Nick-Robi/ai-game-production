@@ -1,0 +1,20 @@
+{
+  "root_cause": "Four named outputs were captured without configuring the mesh, shader or camera or checking the result.",
+  "prevention": "Use an isolated evaluated mesh, distinct clay, zebra and wireframe materials and cameras, and a 32-view neutral sheet. Require finished and fresh output for every frame. Verified offline via mocked operators, not Blender execution.",
+  "scope": "Checked scripts/character_studio/adversarial_visual_oracles.py and adjacent callers and tests for render receipts. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/character_studio/adversarial_visual_oracles.py",
+    "scripts/character_studio/oracle_render.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_oracle_outputs.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_oracle_outputs.py -v",
+    "failure": "Original failed test_render_receipts. AssertionError: RuntimeError not raised",
+    "success": "Regression.test_render_receipts and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous render receipts behavior in an isolated copy. test_render_receipts failed with AssertionError: RuntimeError not raised",
+    "sha256": "c679afc1b41d057649559dcaf30a67ac2d65dc1d23bc907fcad43179d0e4356d"
+  }
+}

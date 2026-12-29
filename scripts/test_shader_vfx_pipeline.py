@@ -9,6 +9,32 @@ from unittest import mock
 from scripts import shader_vfx_pipeline as svp
 
 
+def _write_demo_catalog(base: Path) -> Path:
+    (base / "library/demo/lib/01_clean.glsl").write_text(
+        "#version 300 es\nprecision highp float;\nout vec4 o;\nvoid main(){o=vec4(0.5);}\n",
+        encoding="utf-8",
+    )
+    cat = {
+        "schema_version": "1.0.0",
+        "collections": {"demo": {"total_files": 1, "studies": 1, "kind": "standalone"}},
+        "entries": [
+            {
+                "id": "demo/01_clean",
+                "collection": "demo",
+                "title": "Clean",
+                "kind": "standalone",
+                "path": "demo/lib/01_clean.glsl",
+                "has_main": True,
+                "lines": 4,
+                "uniforms": [],
+                "assembly_prepend": [],
+            }
+        ],
+    }
+    (base / "catalog.json").write_text(json.dumps(cat), encoding="utf-8")
+    return base
+
+
 class ShaderVfxPipelineTests(unittest.TestCase):
     def test_shader_linter_catches_tbdr_discard_gpl_and_strobe(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -250,29 +276,7 @@ class ShaderVfxPipelineTests(unittest.TestCase):
             (base / "library/demo/lib").mkdir(parents=True)
             for fname in ("SKILL.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "credit.md", "references/prompt.md"):
                 (base / fname).write_text("ok\n", encoding="utf-8")
-            (base / "library/demo/lib/01_clean.glsl").write_text(
-                "#version 300 es\nprecision highp float;\nout vec4 o;\nvoid main(){o=vec4(0.5);}\n",
-                encoding="utf-8",
-            )
-            cat = {
-                "schema_version": "1.0.0",
-                "collections": {"demo": {"total_files": 1, "studies": 1, "kind": "standalone"}},
-                "entries": [
-                    {
-                        "id": "demo/01_clean",
-                        "collection": "demo",
-                        "title": "Clean",
-                        "kind": "standalone",
-                        "path": "demo/lib/01_clean.glsl",
-                        "has_main": True,
-                        "lines": 4,
-                        "uniforms": [],
-                        "assembly_prepend": [],
-                    }
-                ],
-            }
-            (base / "catalog.json").write_text(json.dumps(cat), encoding="utf-8")
-            return base
+            return _write_demo_catalog(base)
 
         with tempfile.TemporaryDirectory() as tmp:
             tk = _make_mini_toolkit(Path(tmp) / "tk")
@@ -629,29 +633,7 @@ class ShaderVfxPipelineTests(unittest.TestCase):
                 "Files in [lib](lib) and credits in [credit.md](../../credit.md#credits).\n",
                 encoding="utf-8",
             )
-            (base / "library/demo/lib/01_clean.glsl").write_text(
-                "#version 300 es\nprecision highp float;\nout vec4 o;\nvoid main(){o=vec4(0.5);}\n",
-                encoding="utf-8",
-            )
-            cat = {
-                "schema_version": "1.0.0",
-                "collections": {"demo": {"total_files": 1, "studies": 1, "kind": "standalone"}},
-                "entries": [
-                    {
-                        "id": "demo/01_clean",
-                        "collection": "demo",
-                        "title": "Clean",
-                        "kind": "standalone",
-                        "path": "demo/lib/01_clean.glsl",
-                        "has_main": True,
-                        "lines": 4,
-                        "uniforms": [],
-                        "assembly_prepend": [],
-                    }
-                ],
-            }
-            (base / "catalog.json").write_text(json.dumps(cat), encoding="utf-8")
-            return base
+            return _write_demo_catalog(base)
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)

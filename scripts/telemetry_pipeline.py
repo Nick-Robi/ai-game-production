@@ -26,6 +26,11 @@ from typing import Any
 import uuid
 import zlib
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.pipeline_experiment_stats import _chi2_sf, check_srm, cuped_adjust, msprt_test
+
 SCHEMA_VERSION = "1.0.0"
 MAX_COMPRESSED_BYTES = 131072
 MAX_UNCOMPRESSED_BYTES = 524288
@@ -316,7 +321,7 @@ def _is_int(v: Any) -> bool:
 
 
 def _is_num(v: Any) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and -sys.float_info.max <= v <= sys.float_info.max
 
 
 def validate_event(
@@ -375,15 +380,15 @@ def validate_event(
         errors.append("client_ts_ms: must be integer >= 0")
     if not isinstance(event["build_sha"], str) or not BUILD_SHA_RE.match(event["build_sha"]):
         errors.append("build_sha: invalid format")
-    if event["platform"] not in ALLOWED_PLATFORMS:
+    if not isinstance(event["platform"], str) or event["platform"] not in ALLOWED_PLATFORMS:
         errors.append(f"platform: unsupported '{event['platform']}'")
-    if "engine" in event and event["engine"] not in ALLOWED_ENGINES:
+    if "engine" in event and (not isinstance(event["engine"], str) or event["engine"] not in ALLOWED_ENGINES):
         errors.append(f"engine: unsupported '{event['engine']}'")
     if not isinstance(event["ruleset_rev"], str) or not RULESET_RE.match(event["ruleset_rev"]):
         errors.append("ruleset_rev: invalid format")
-    if event["consent_tier"] not in ALLOWED_CONSENT_TIERS:
+    if not isinstance(event["consent_tier"], str) or event["consent_tier"] not in ALLOWED_CONSENT_TIERS:
         errors.append(f"consent_tier: invalid '{event['consent_tier']}'")
-    if event["source_trust"] not in ALLOWED_SOURCE_TRUST:
+    if not isinstance(event["source_trust"], str) or event["source_trust"] not in ALLOWED_SOURCE_TRUST:
         errors.append(f"source_trust: invalid '{event['source_trust']}'")
     if not _is_int(event["priority"]) or event["priority"] not in (0, 1, 2):
         errors.append("priority: must be 0, 1, or 2")
@@ -423,7 +428,7 @@ def validate_event(
                 errors.append(f"level.spatial.sample missing payload.{k}")
         if payload.get("kind") not in ("traverse", "death", "stall", "oob"):
             errors.append("level.spatial.sample invalid payload.kind")
-        for coord in ("x", "y", "z"):
+        for coord in ("x", "y", "z", "dwell_s", "tortuosity"):
             if coord in payload and not _is_num(payload[coord]):
                 errors.append(f"level.spatial.sample payload.{coord} must be finite number")
     elif ev_name == "economy.ledger.mutation":
@@ -432,6 +437,11 @@ def validate_event(
         for k in ("currency_id", "flow_type", "amount", "balance_after", "reason_code", "txn_uuid_v7"):
             if k not in payload:
                 errors.append(f"economy.ledger.mutation missing payload.{k}")
+        txn = payload.get("txn_uuid_v7")
+        if not isinstance(txn, str) or not re.fullmatch(
+            r"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", txn, re.I
+        ):
+            errors.append("economy.ledger.mutation payload.txn_uuid_v7 must be UUIDv7")
         if payload.get("flow_type") not in ("faucet", "sink"):
             errors.append("economy.ledger.mutation payload.flow_type must be faucet or sink")
         if "amount" in payload and (not _is_num(payload["amount"]) or float(payload["amount"]) <= 0):
@@ -454,6 +464,12 @@ def validate_event(
         for k in ("experiment_id", "variant", "pre_covariate_x", "post_metric_y"):
             if k not in payload:
                 errors.append(f"experiment.arm.outcome missing payload.{k}")
+        for key in ("pre_covariate_x", "post_metric_y"):
+            if key in payload and not _is_num(payload[key]):
+                errors.append(f"experiment.arm.outcome payload.{key} must be finite number")
+        split = payload.get("expected_split", 0.5)
+        if not _is_num(split) or not 0 < split < 1:
+            errors.append("experiment.arm.outcome payload.expected_split must be between 0 and 1")
         if payload.get("variant") not in ("control", "treatment"):
             errors.append("experiment.arm.outcome payload.variant must be control or treatment")
 
@@ -481,167 +497,6 @@ def decompress_bounded_gzip(compressed_bytes: bytes) -> bytes:
     return bytes(out)
 
 
-def _chi2_sf(chi2_val: float, df: int) -> float:
-    if chi2_val <= 0.0:
-        return 1.0
-    if df <= 0:
-        raise ValueError("df must be >= 1")
-    if df == 1:
-        return math.erfc(math.sqrt(chi2_val / 2.0))
-    a = 0.5 * df
-    x = 0.5 * chi2_val
-    if x < a + 1.0:
-        ap = a
-        term = 1.0 / a
-        total = term
-        for _ in range(200):
-            ap += 1.0
-            term *= x / ap
-            total += term
-            if abs(term) < abs(total) * 1e-14:
-                break
-        p = total * math.exp(-x + a * math.log(x) - math.lgamma(a))
-        return max(0.0, min(1.0, 1.0 - p))
-    tiny = 1e-30
-    b = x + 1.0 - a
-    c = 1.0 / tiny
-    d = 1.0 / b
-    h = d
-    for i in range(1, 200):
-        an = -i * (i - a)
-        b += 2.0
-        d = an * d + b
-        if abs(d) < tiny:
-            d = tiny
-        c = b + an / c
-        if abs(c) < tiny:
-            c = tiny
-        d = 1.0 / d
-        delta = d * c
-        h *= delta
-        if abs(delta - 1.0) < 1e-14:
-            break
-    q = h * math.exp(-x + a * math.log(x) - math.lgamma(a))
-    return max(0.0, min(1.0, q))
-
-
-def check_srm(
-    observed_counts: list[int], expected_ratios: list[float], *, threshold_p: float = 0.001
-) -> dict[str, Any]:
-    if len(observed_counts) < 2 or len(observed_counts) != len(expected_ratios):
-        raise ValueError("observed_counts and expected_ratios must match with >= 2 arms")
-    total_n = sum(observed_counts)
-    ratio_sum = sum(expected_ratios)
-    if total_n <= 0 or ratio_sum <= 0:
-        return {"total_n": total_n, "chi2": 0.0, "p_value": 1.0, "srm_detected": False}
-
-    chi2_val = 0.0
-    for obs, ratio in zip(observed_counts, expected_ratios):
-        exp = total_n * (ratio / ratio_sum)
-        if exp <= 0:
-            raise ValueError("expected arm count must be > 0")
-        chi2_val += ((obs - exp) ** 2) / exp
-
-    p_val = _chi2_sf(chi2_val, len(observed_counts) - 1)
-    return {
-        "total_n": total_n,
-        "chi2": round(chi2_val, 6),
-        "p_value": round(p_val, 8),
-        "srm_detected": p_val < threshold_p,
-    }
-
-
-def cuped_adjust(
-    control_xy: list[tuple[float, float]],
-    treatment_xy: list[tuple[float, float]],
-) -> dict[str, Any]:
-    pooled = control_xy + treatment_xy
-    if len(pooled) < 4 or len(control_xy) < 2 or len(treatment_xy) < 2:
-        raise ValueError("CUPED requires >= 2 observations per arm")
-
-    xs = [x for x, _ in pooled]
-    ys = [y for _, y in pooled]
-    mu_x = statistics.fmean(xs)
-    mu_y = statistics.fmean(ys)
-    n = len(pooled)
-    var_x = sum((x - mu_x) ** 2 for x in xs) / (n - 1)
-    cov_xy = sum((x - mu_x) * (y - mu_y) for x, y in pooled) / (n - 1)
-    theta = (cov_xy / var_x) if var_x > 1e-12 else 0.0
-
-    ctrl_raw = [y for _, y in control_xy]
-    trt_raw = [y for _, y in treatment_xy]
-    ctrl_adj = [y - theta * (x - mu_x) for x, y in control_xy]
-    trt_adj = [y - theta * (x - mu_x) for x, y in treatment_xy]
-
-    var_raw_diff = (statistics.variance(ctrl_raw) / len(ctrl_raw)) + (
-        statistics.variance(trt_raw) / len(trt_raw)
-    )
-    var_adj_diff = (statistics.variance(ctrl_adj) / len(ctrl_adj)) + (
-        statistics.variance(trt_adj) / len(trt_adj)
-    )
-    reduction = max(0.0, 1.0 - (var_adj_diff / var_raw_diff)) if var_raw_diff > 1e-15 else 0.0
-
-    return {
-        "theta": round(theta, 6),
-        "pooled_mean_x": round(mu_x, 6),
-        "raw_effect": round(statistics.fmean(trt_raw) - statistics.fmean(ctrl_raw), 6),
-        "cuped_effect": round(statistics.fmean(trt_adj) - statistics.fmean(ctrl_adj), 6),
-        "raw_se": round(math.sqrt(max(0.0, var_raw_diff)), 6),
-        "cuped_se": round(math.sqrt(max(0.0, var_adj_diff)), 6),
-        "variance_reduction_pct": round(reduction * 100.0, 2),
-        "control_adjusted": ctrl_adj,
-        "treatment_adjusted": trt_adj,
-    }
-
-
-def msprt_test(
-    control_vals: list[float],
-    treatment_vals: list[float],
-    *,
-    tau: float = 0.2,
-    alpha: float = 0.05,
-) -> dict[str, Any]:
-    if len(control_vals) < 2 or len(treatment_vals) < 2:
-        raise ValueError("mSPRT requires >= 2 observations per arm")
-    if tau <= 0 or not (0 < alpha < 1):
-        raise ValueError("tau must be > 0 and alpha in (0, 1)")
-
-    mean_c = statistics.fmean(control_vals)
-    mean_t = statistics.fmean(treatment_vals)
-    delta = mean_t - mean_c
-    v_n = (statistics.variance(control_vals) / len(control_vals)) + (
-        statistics.variance(treatment_vals) / len(treatment_vals)
-    )
-    if v_n <= 1e-15:
-        significant = abs(delta) > 0
-        return {
-            "effect": round(delta, 6),
-            "lambda_n": float("inf") if significant else 1.0,
-            "always_valid_p": 0.0 if significant else 1.0,
-            "ci_low": round(delta, 6),
-            "ci_high": round(delta, 6),
-            "significant": significant,
-        }
-
-    tau2 = tau * tau
-    exponent = min(700.0, (tau2 * delta * delta) / (2.0 * v_n * (v_n + tau2)))
-    lambda_n = math.sqrt(v_n / (v_n + tau2)) * math.exp(exponent)
-    p_val = min(1.0, 1.0 / max(lambda_n, 1e-300))
-
-    radius = math.sqrt(
-        ((2.0 * v_n * (v_n + tau2)) / tau2)
-        * math.log((1.0 / alpha) * math.sqrt((v_n + tau2) / v_n))
-    )
-    return {
-        "effect": round(delta, 6),
-        "lambda_n": round(lambda_n, 6),
-        "always_valid_p": round(p_val, 8),
-        "ci_low": round(delta - radius, 6),
-        "ci_high": round(delta + radius, 6),
-        "significant": p_val < alpha,
-    }
-
-
 def benjamini_hochberg(p_values: list[float], *, fdr_q: float = 0.05) -> list[dict[str, Any]]:
     m = len(p_values)
     if m == 0:
@@ -654,9 +509,9 @@ def benjamini_hochberg(p_values: list[float], *, fdr_q: float = 0.05) -> list[di
         rank = rank_rev + 1
         adj = min(1.0, (m / rank) * p)
         running_min = min(running_min, adj)
-        q_vals[orig_idx] = round(running_min, 8)
+        q_vals[orig_idx] = running_min
     return [
-        {"index": i, "p_value": round(p_values[i], 8), "q_value": q_vals[i], "reject_h0": q_vals[i] <= fdr_q}
+        {"index": i, "p_value": round(p_values[i], 8), "q_value": round(q_vals[i], 8), "reject_h0": q_vals[i] <= fdr_q}
         for i in range(m)
     ]
 
@@ -672,8 +527,6 @@ def kaplan_meier(observations: list[tuple[float, bool]]) -> list[dict[str, Any]]
     for t_i in event_times:
         n_i = sum(1 for t, _ in cleaned if t >= t_i)
         d_i = sum(1 for t, ev in cleaned if t == t_i and ev)
-        if n_i <= 0:
-            continue
         survival *= 1.0 - (d_i / n_i)
         if n_i > d_i:
             greenwood_sum += d_i / (n_i * (n_i - d_i))
@@ -742,7 +595,8 @@ def analyze_events(
 
     total_faucets = 0.0
     total_sinks = 0.0
-    latest_balance: dict[str, float] = {}
+    flows: dict[str, list[float]] = {}
+    latest_balance: dict[tuple[str, str], tuple[int, int, str, float]] = {}
     rejected_c2s_economy = 0
 
     p99_samples: list[float] = []
@@ -758,7 +612,9 @@ def analyze_events(
         if sid:
             all_sessions.add(sid)
 
-        ts_ms = ev.get("corrected_ts_ms") or ev.get("client_ts_ms") or 0
+        ts_ms = ev.get("corrected_ts_ms")
+        if not _is_int(ts_ms):
+            ts_ms = ev.get("client_ts_ms") or 0
         if phash and isinstance(ts_ms, (int, float)):
             player_days_span.setdefault(phash, []).append(float(ts_ms) / 86_400_000.0)
 
@@ -798,12 +654,18 @@ def analyze_events(
                 rejected_c2s_economy += 1
             else:
                 amt = float(payload.get("amount", 0.0))
+                currency = str(payload.get("currency_id", ""))
+                flow = flows.setdefault(currency, [0.0, 0.0])
                 if payload.get("flow_type") == "faucet":
                     total_faucets += amt
+                    flow[0] += amt
                 elif payload.get("flow_type") == "sink":
                     total_sinks += amt
+                    flow[1] += amt
                 if _is_num(payload.get("balance_after")):
-                    latest_balance[phash] = float(payload["balance_after"])
+                    wallet = (phash, currency)
+                    entry = (ts_ms, ev.get("event_seq", 0), str(ev.get("event_id", "")), float(payload["balance_after"]))
+                    latest_balance[wallet] = max(latest_balance.get(wallet, entry), entry)
         elif name == "perf.frame.window":
             if _is_num(payload.get("p99_ms")):
                 p99_samples.append(float(payload["p99_ms"]))
@@ -890,10 +752,11 @@ def analyze_events(
             if span >= 30.0:
                 d30_ret += 1
 
-    m_active = sum(latest_balance.values())
+    balances = [row[-1] for row in latest_balance.values()]
+    m_active = sum(balances)
     sink_faucet_ratio = (total_sinks / total_faucets) if total_faucets > 0 else 1.0
     velocity = total_sinks / max(1.0, m_active)
-    gini = gini_coefficient(list(latest_balance.values()))
+    gini = gini_coefficient(balances)
     if sink_faucet_ratio < 0.85:
         econ_state = "inflation_risk"
     elif sink_faucet_ratio > 1.05:
@@ -937,6 +800,8 @@ def analyze_events(
     quarantine_rate = (quarantine_count / total_ingested) if total_ingested > 0 else 0.0
 
     breaches: list[str] = []
+    if not events:
+        breaches.append("no_valid_events")
     if crash_free_rate < 0.995:
         breaches.append(f"crash_free_sessions={crash_free_rate:.4f} < 0.995")
     if median_p99_ms > 33.33:
@@ -945,8 +810,13 @@ def analyze_events(
         breaches.append(f"quarantine_rate={quarantine_rate:.4f} > 0.005")
     if any_srm:
         breaches.append("experiment_srm_detected")
-    if total_faucets > 0 and not (0.85 <= sink_faucet_ratio <= 1.10):
-        breaches.append(f"sink_faucet_ratio={sink_faucet_ratio:.3f} outside [0.85, 1.10]")
+    currencies = {}
+    for currency, (earned, spent) in sorted(flows.items()):
+        ratio = spent / earned if earned else None
+        currencies[currency] = {"faucets": earned, "sinks": spent, "sink_to_faucet_ratio": ratio}
+        if ratio is None or not 0.85 <= ratio <= 1.10:
+            value = "no_faucets" if ratio is None else f"{ratio:.3f}"
+            breaches.append(f"sink_faucet_ratio={value} outside [0.85, 1.10] ({currency})")
 
     return {
         "total_events": len(events),
@@ -960,6 +830,7 @@ def analyze_events(
             "kaplan_meier": kaplan_meier(km_inputs)[:15],
         },
         "economy_s2s": {
+            "by_currency": currencies,
             "total_faucets": round(total_faucets, 2),
             "total_sinks": round(total_sinks, 2),
             "sink_to_faucet_ratio": round(sink_faucet_ratio, 4),
@@ -1066,6 +937,8 @@ def apply_tombstone_and_compact(
     prune_older_than_days: int | None = None,
     now_ms: int | None = None,
 ) -> dict[str, int]:
+    if prune_older_than_days is not None and (not _is_int(prune_older_than_days) or prune_older_than_days < 0):
+        raise ValueError("prune_older_than_days must be a nonnegative integer")
     data_dir.mkdir(parents=True, exist_ok=True)
     now = now_ms if now_ms is not None else int(datetime.now(timezone.utc).timestamp() * 1000)
     erased = load_tombstones(data_dir)
@@ -1317,7 +1190,10 @@ class _CollectorHandler(BaseHTTPRequestHandler):
             try:
                 req_obj = json.loads(raw_body.decode("utf-8")) if raw_body else {}
             except (UnicodeDecodeError, json.JSONDecodeError):
-                req_obj = {}
+                req_obj = None
+            if not isinstance(req_obj, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "invalid_session"})
+                return
             raw_sha = re.sub(r"[^A-Za-z0-9._-]", "", str(req_obj.get("build_sha", "")))[:40]
             build_sha = raw_sha if len(raw_sha) >= 4 else "dev-local"
             sid = "s_" + uuid.uuid4().hex[:24]
@@ -1389,14 +1265,14 @@ class _CollectorHandler(BaseHTTPRequestHandler):
                         HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"error": f"unsupported_encoding:{enc}"}
                     )
                     return
+            except UnicodeDecodeError:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "invalid_utf8"})
+                return
             except ValueError as exc:
                 self._send_json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": str(exc)})
                 return
             except (gzip.BadGzipFile, EOFError, zlib.error, OSError):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": "invalid_gzip"})
-                return
-            except UnicodeDecodeError:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "invalid_utf8"})
                 return
 
             dt_str = datetime.fromtimestamp(now_ms / 1000.0, tz=timezone.utc).strftime("%Y-%m-%d")
@@ -1409,18 +1285,8 @@ class _CollectorHandler(BaseHTTPRequestHandler):
                     continue
                 try:
                     ev = json.loads(stripped)
-                except json.JSONDecodeError as exc:
-                    bad_rows.append(
-                        json.dumps(
-                            {
-                                "server_received_at_ms": now_ms,
-                                "build_sha": claims["bld"],
-                                "errors": [f"json_decode:{exc.msg}"],
-                                "raw": stripped[:2048],
-                            },
-                            sort_keys=True,
-                        )
-                    )
+                except json.JSONDecodeError:
+                    bad_rows.append(json.dumps({"server_received_at_ms": now_ms, "errors": ["json_decode"]}))
                     continue
                 if isinstance(ev, dict):
                     ev["player_hash"] = claims["sub"]
@@ -1440,17 +1306,7 @@ class _CollectorHandler(BaseHTTPRequestHandler):
 
                 errs = validate_event(ev, require_s2s_economy=True)
                 if errs:
-                    bad_rows.append(
-                        json.dumps(
-                            {
-                                "server_received_at_ms": now_ms,
-                                "build_sha": claims["bld"],
-                                "errors": errs,
-                                "raw": stripped[:2048],
-                            },
-                            sort_keys=True,
-                        )
-                    )
+                    bad_rows.append(json.dumps({"server_received_at_ms": now_ms, "errors": ["invalid_event"]}))
                 else:
                     clean_rows.append(json.dumps(ev, sort_keys=True))
 
@@ -1519,6 +1375,12 @@ def generate_synthetic_fixture(
     *, players: int = 120, seed: int = 42, build_sha: str = "a1b2c3d4"
 ) -> list[dict[str, Any]]:
     rng = random.Random(seed)
+    def transaction_id(timestamp_ms: int) -> str:
+        entropy = rng.getrandbits(128)
+        rand_a = (entropy >> 64) & 0xfff
+        rand_b = entropy & ((1 << 62) - 1)
+        return str(uuid.UUID(int=(timestamp_ms << 80) | (7 << 76) | (rand_a << 64) | (2 << 62) | rand_b))
+
     base_ts_ms = 1_760_000_000_000
     pepper = "synthetic-ci-pepper"
     events: list[dict[str, Any]] = []
@@ -1644,7 +1506,7 @@ def generate_synthetic_fixture(
                     "amount": earned,
                     "balance_after": round(bal + spent, 2),
                     "reason_code": "encounter_reward",
-                    "txn_uuid_v7": str(uuid.UUID(int=rng.getrandbits(128), version=4)),
+                    "txn_uuid_v7": transaction_id(install_ts + mono_ms + 8000),
                 },
                 ts_ms=install_ts + mono_ms + 8000,
                 mono=mono_ms + 8000,
@@ -1662,7 +1524,7 @@ def generate_synthetic_fixture(
                     "amount": spent,
                     "balance_after": bal,
                     "reason_code": "bench_upgrade",
-                    "txn_uuid_v7": str(uuid.UUID(int=rng.getrandbits(128), version=4)),
+                    "txn_uuid_v7": transaction_id(install_ts + mono_ms + 9000),
                 },
                 ts_ms=install_ts + mono_ms + 9000,
                 mono=mono_ms + 9000,
@@ -1831,6 +1693,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "tombstone":
+        if args.prune_older_than_days is not None and args.prune_older_than_days < 0:
+            print("prune_older_than_days must be nonnegative", file=sys.stderr)
+            return 1
         summary = apply_tombstone_and_compact(
             args.data_dir.resolve(),
             player_hash=args.player_hash,
@@ -1855,8 +1720,8 @@ def main(argv: list[str] | None = None) -> int:
             print(generate_duckdb_sql(str(args.target)))
             return 0
         rows = iter_jsonl_events(args.target)
-        valid_events = [parsed for _, _, parsed, err in rows if err is None and isinstance(parsed, dict)]
-        q_count = 0
+        valid_events = [parsed for _, _, parsed, err in rows if err is None and not validate_event(parsed)]
+        q_count = len(rows) - len(valid_events)
         if args.target.is_dir() and (args.target / "quarantine").is_dir():
             for qf in (args.target / "quarantine").rglob("*.jsonl"):
                 q_count += sum(1 for ln in qf.read_text(encoding="utf-8").splitlines() if ln.strip())

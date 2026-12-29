@@ -1,0 +1,19 @@
+{
+  "root_cause": "String thermal lists and skipped CSV rows suppressed independent critical states.",
+  "prevention": "Validate JSON thermal state arrays and preserve thermal and RAM evidence on rows without valid frames.",
+  "scope": "Checked mobile_release_pipeline.py and corresponding studio script variants and test callers for thermal. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/mobile_release_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_mobile_release.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_mobile_release.py -v",
+    "failure": "test_thermal failed before repair. String thermal lists and skipped CSV rows suppressed independent critical states.",
+    "success": "test_thermal passed with synthetic controls. Validate JSON thermal state arrays and preserve thermal and RAM evidence on rows without valid frames.",
+    "mutation": "Reinstating 'thermal_states = [str(st).strip().lower() for st in (doc.get(\"thermal_states\") or []) if str(st).strip()]' in an isolated copy failed test_thermal. Restoring the fix passed.",
+    "sha256": "9e3b9cbf486b61ab8203ee9d33cb0f557148a630e7da2a054781caed21f38808"
+  }
+}

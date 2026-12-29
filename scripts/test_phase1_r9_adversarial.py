@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,11 +14,11 @@ if str(ROOT / ".agents/skills/mm-terminology/scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / ".agents/skills/mm-terminology/scripts"))
 
 import lookup_term
+from scripts import test_vocab_support as vocab_checks
 from scripts import (
     routing_guards as rg,
     studio_orchestrator as so,
     sync_terminology,
-    vocab_hook,
     vocab_translator as vt,
 )
 
@@ -170,18 +169,15 @@ class Phase1Round9AdversarialTests(unittest.TestCase):
             ("Red enemy markers and green ally markers on the minimap are indistinguishable for some players", {"Accessibility (Colorblind modes, Subtitles, Remapping, Screen Reader)"}),
             ("Replaying the exact same recorded inputs on two machines produces different physics outcomes", {"Deterministic Input Tape Replay"}),
         )
-        hits = non_empty = ok_non_empty = 0
+        hits = 0
         for q, want in expectations:
             tr = vt.translate(q, root=ROOT, limit=5)
             self.assertEqual([c["term"] for c in tr["detected_concepts"] if c["matched"] == "retrieval:bm25"], [], q)
             terms = [c["term"] for c in tr["detected_concepts"]]
             if terms:
-                non_empty += 1
                 self.assertTrue(set(terms[:3]) & want, f"{q!r} -> {terms[:3]} want {want}")
-                ok_non_empty += 1
                 hits += 1
         self.assertGreaterEqual(hits, 7)
-        self.assertEqual(ok_non_empty, non_empty)
 
         curb_terms = [c["term"] for c in vt.translate("Cars flip upside down from lightly grazing a curb", root=ROOT, limit=5)["detected_concepts"]]
         self.assertNotIn("Rect Light", curb_terms)
@@ -199,21 +195,7 @@ class Phase1Round9AdversarialTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             bdir = Path(td) / "bundle"
             sync_terminology.export_bundle(ROOT, bdir)
-            for q in probes:
-                vt_terms = [c["term"] for c in vt.translate(q, root=ROOT, limit=5)["detected_concepts"]]
-                hk_terms = [e["term"] for e in vocab_hook.match_prompt_fast(q, idx, max_hits=5)[0]]
-                lt_terms = [e["term"] for e in lookup_term.query_by_symptom(idx, q, limit=5)]
-                so_terms = [c["term"] for c in so.route_prompt(ROOT, q)["vocabulary_translation"]["detected_concepts"][:5]]
-                proc = subprocess.run(
-                    [sys.executable, "-B", "-I", str(bdir / "mm-terminology/scripts/lookup_term.py"), "--symptom", q, "--limit", "5", "--format", "json"],
-                    cwd=str(bdir), env=env, capture_output=True, check=False,
-                )
-                self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
-                b_terms = [e["term"] for e in json.loads(proc.stdout.decode("utf-8"))["entries"]]
-                self.assertEqual(vt_terms, hk_terms, q)
-                self.assertEqual(vt_terms, lt_terms, q)
-                self.assertEqual(vt_terms, so_terms, q)
-                self.assertEqual(vt_terms, b_terms, q)
+            vocab_checks.check_parity(self, probes, idx, env, ROOT, bdir)
 
 
 if __name__ == "__main__":

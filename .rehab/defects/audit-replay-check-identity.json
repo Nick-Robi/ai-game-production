@@ -1,0 +1,19 @@
+{
+  "root_cause": "A diagnostic fallback label allowed an unidentified check to count as passed.",
+  "prevention": "Require a nonblank string id or name for pass credit while preserving optional evidence fields.",
+  "scope": "Searched both studio Python trees for engine QA callers and equivalent implementations, including CLI dispatch, validators and tests. Counted the affected check identity sites in scripts/engine_qa_pipeline.py for this project only. Excluded vendor code and runtime assets.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/engine_qa_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_engine_qa_replay.py",
+    "command": "python -B -m unittest -v scripts.test_engine_qa_replay",
+    "failure": "A lone check with passed=true and exit_code=0 passed without identity.",
+    "success": "test_check_identity passed. Unnamed checks fail with zero credit. Name-only and id-only checks pass without artifacts.",
+    "mutation": "Restoring the old credit path let an anonymous check produce PASS. The same test passed after reversing the isolated mutation.",
+    "sha256": "9ad921fb4db4bbd8b115e40b21e6484efffa9821c953d0e7bc843e9f122f280d"
+  }
+}

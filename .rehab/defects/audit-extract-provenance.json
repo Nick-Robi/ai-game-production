@@ -1,0 +1,19 @@
+{
+  "root_cause": "An absent or failed HEAD lookup bypassed the pin comparison. The writer and SPDX builder then substituted the expected revision for an observed commit.",
+  "prevention": "Require an observed matching HEAD for a pin. Retain the observed commit on explicit opt-out, with null provenance and unverified SPDX identifiers when unavailable. Exercise the archive, mismatch and matching cases in unittest discovery.",
+  "scope": "Searched authored Python, CLI references, manifests, JavaScript bridges and tests in SGMaka and ai-game-production for clean-room capture, verification and publication. One implementation in this repository at scripts/extract_humanoit_cleanroom.py. Its sibling is covered independently. JavaScript readers belong to a separate audit unit.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/extract_humanoit_cleanroom.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_extract_humanoit_cleanroom.py",
+    "command": "python -IB -m unittest discover -s scripts -p test_extract_humanoit_cleanroom.py -v",
+    "failure": "An archive with no .git was recorded as 29ef3b4d429ff6211194d36fe369158e784d0e1c and verified as valid.",
+    "success": "All 14 initial tests and all 19 tests after the catalog review passed. An unavailable or mismatching HEAD failed before publication. A matching HEAD passed, while explicit archive extraction emitted a null commit and no pinned SPDX identifiers.",
+    "mutation": "Restoring the truthy actual_commit guard in an isolated copy failed test_pinned_requires_observed_head with ValueError not raised. Restoring the fallback commit separately failed test_archive_does_not_claim_a_pin. Both passed after restoration.",
+    "sha256": "52bb209d967975ddcd31c47cad5d62380b7ba2faf968eff3475dd533e789f6f6"
+  }
+}

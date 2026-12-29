@@ -1,0 +1,20 @@
+{
+  "root_cause": "The negative generator probe changed other fields and accepted unrelated denials.",
+  "prevention": "Mirror the valid ingest and verify options, change only the model in a fresh root and require a named denial.",
+  "scope": "Checked scripts/studio_benchmark.py and adjacent callers and tests for model denial. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_benchmark.py",
+    "scripts/studio_benchmark_fixtures.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_benchmark.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_benchmark.py -v",
+    "failure": "Original failed test_model_denial. AssertionError: True != False",
+    "success": "Regression.test_model_denial and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous model denial behavior in an isolated copy. test_model_denial failed with AssertionError: True != False",
+    "sha256": "679096a51a757d8f3e22176da270610fb7979ebb91f679c52988140b231dc22d"
+  }
+}

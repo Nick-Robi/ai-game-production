@@ -206,6 +206,8 @@ def compute_side_volume_preservation(
     side_predicate: Callable[[Sequence[float]], bool], *, center: Sequence[float] = (0.0, 0.0, 0.0),
 ) -> float:
     cx, cy, cz = float(center[0]), float(center[1]), float(center[2])
+    if len(orig_vertices) != len(crushed_vertices):
+        raise ValueError("Volume preservation requires matching vertex counts")
     orig_vol = new_vol = 0.0
     for orig, new in zip(orig_vertices, crushed_vertices):
         if side_predicate(orig):
@@ -213,7 +215,9 @@ def compute_side_volume_preservation(
             r1 = math.sqrt((new[0] - cx) ** 2 + (new[1] - cy) ** 2 + (new[2] - cz) ** 2)
             orig_vol += r0 * r0 * r0
             new_vol += r1 * r1 * r1
-    return 1.0 if orig_vol <= 1e-12 else new_vol / orig_vol
+    if orig_vol <= 1e-12:
+        raise ValueError("No measurable side volume")
+    return new_vol / orig_vol
 
 
 def validate_rectified_strip_uvs(
@@ -279,9 +283,29 @@ def validate_neck_seam_parity(
         errors.append(f"Head neck ring count {len(head_verts)} != expected {expected_n} for {archetype}")
     if len(body_verts) != expected_n:
         errors.append(f"Body neck ring count {len(body_verts)} != expected {expected_n} for {archetype}")
-    eff_dilation = uv_dilation_px if uv_dilation_px is not None else (int(head_ring.get("uv_dilation_px", tol["min_uv_dilation_px"])) if isinstance(head_ring, Mapping) else int(tol["min_uv_dilation_px"]))
-    eff_lut = shared_skin_lut if shared_skin_lut is not None else (bool(head_ring.get("shared_skin_lut", True)) if isinstance(head_ring, Mapping) else True)
-    eff_luma = grazing_luminance_delta_pct if grazing_luminance_delta_pct is not None else (float(head_ring.get("grazing_luminance_delta_pct", 0.0)) if isinstance(head_ring, Mapping) else 0.0)
+    rings = [ring if isinstance(ring, Mapping) else {} for ring in (head_ring, body_ring)]
+    verified = True
+
+    def measurements(key, explicit):
+        nonlocal verified
+        values = [ring[key] for ring in rings if key in ring]
+        if explicit is not None:
+            values.append(explicit)
+        elif len(values) < 2:
+            verified = False
+        if key == "shared_skin_lut":
+            if any(type(v) is not bool for v in values):
+                errors.append("Neck seam shared_skin_lut must be boolean")
+            return [v is True for v in values]
+        if any(type(v) not in (int, float) or not math.isfinite(v) or v < 0 for v in values):
+            errors.append(f"Neck seam invalid {key}")
+            return []
+        return values
+
+    eff_dilation = min(measurements("uv_dilation_px", uv_dilation_px), default=None)
+    luts = measurements("shared_skin_lut", shared_skin_lut)
+    eff_lut = all(luts) if luts else None
+    eff_luma = max(measurements("grazing_luminance_delta_pct", grazing_luminance_delta_pct), default=None)
     max_pos_delta, min_normal_dot, max_weight_delta = 0.0, 1.0, 0.0
     for idx, (hv, bv) in enumerate(zip(head_verts, body_verts)):
         if hv.get("index", idx) != idx or bv.get("index", idx) != idx:
@@ -300,14 +324,15 @@ def validate_neck_seam_parity(
         errors.append(f"Neck seam min normal dot {min_normal_dot:.6f} below {tol['min_normal_dot']}")
     if max_weight_delta > float(tol["max_weight_linf_delta"]):
         errors.append(f"Neck seam weight L_inf delta {max_weight_delta:.2e} exceeds {tol['max_weight_linf_delta']:.2e}")
-    if eff_dilation < int(tol["min_uv_dilation_px"]):
+    if eff_dilation is not None and eff_dilation < int(tol["min_uv_dilation_px"]):
         errors.append(f"Neck seam UV dilation {eff_dilation} px below {tol['min_uv_dilation_px']} px")
-    if tol.get("shared_skin_lut_required") and not eff_lut:
+    if tol.get("shared_skin_lut_required") and eff_lut is False:
         errors.append("Neck seam requires shared_skin_lut=true")
-    if eff_luma > float(tol["max_grazing_luminance_delta_pct"]):
+    if eff_luma is not None and eff_luma > float(tol["max_grazing_luminance_delta_pct"]):
         errors.append(f"Neck seam grazing luminance delta {eff_luma:.3f}% exceeds {tol['max_grazing_luminance_delta_pct']}%")
     return {
         "valid": len(errors) == 0, "contract_id": contract["contract_id"], "archetype": archetype, "expected_vertex_count": expected_n,
+        "shading_verified": verified and not errors,
         "metrics": {"max_position_delta_m": max_pos_delta, "min_normal_dot": min_normal_dot, "max_weight_linf_delta": max_weight_delta, "uv_dilation_px": eff_dilation, "shared_skin_lut": eff_lut, "grazing_luminance_delta_pct": eff_luma},
         "errors": errors,
     }

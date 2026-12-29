@@ -1,0 +1,19 @@
+{
+  "root_cause": "Nonfinite action and cancellation times could pass the timing envelope.",
+  "prevention": "Parse each phase once with finite checks before duration arithmetic and preserve minimum tick validation.",
+  "scope": "Reviewed scripts/economy_systems_harness.py and callers, corresponding studio variants and local tests for finite actions. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/economy_systems_harness.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_economy.py",
+    "command": "python -IB scripts/test_audit_studio_economy.py -v",
+    "failure": "test_finite_actions failed before repair. Nonfinite action and cancellation times could pass the timing envelope.",
+    "success": "All 5 tests passed in isolation, including test_finite_actions. Parse each phase once with finite checks before duration arithmetic and preserve minimum tick validation.",
+    "mutation": "Restoring the original finite actions logic in isolation made test_finite_actions fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "50b1c70dc5e57a42afcb63c86eedbf18fd1144f2fdcf03334778c4fdebfcb903"
+  }
+}

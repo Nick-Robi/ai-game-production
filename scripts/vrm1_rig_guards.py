@@ -10,6 +10,7 @@ from scripts.outline_and_material_baker import (
     _check_seam_continuity, _dot3, _normalize3, _weld_groups,
     decode_skinned_outline_normal, skin_normal_and_tangent,
 )
+from scripts.vrm_neck_vertices import inline_vertices
 from scripts.skeleton_canonical_56 import VRM1_HUMANOID_55_BONES
 
 VRM1_REQUIRED_15_BONES: tuple[str, ...] = (
@@ -139,7 +140,7 @@ def _validate_mtoon_materials(doc: Mapping[str, Any], buffers: Sequence[bytes], 
             if not _is_color3(mtoon.get("outlineColorFactor")):
                 errors.append(f"material[{m_i}]: VRMC_materials_mtoon invalid or missing outlineColorFactor")
             owt = mtoon.get("outlineWidthMultiplyTexture")
-            if not isinstance(owt, dict) or not isinstance(owt.get("index"), int) or (textures and not (0 <= int(owt["index"]) < len(textures))):
+            if not isinstance(owt, dict) or type(owt.get("index")) is not int or not 0 <= owt["index"] < len(textures):
                 errors.append(f"material[{m_i}]: VRMC_materials_mtoon missing/invalid outlineWidthMultiplyTexture with outlines enabled")
     for mesh_i, mesh in enumerate(doc.get("meshes", [])):
         for prim_i, prim in enumerate(mesh.get("primitives", [])):
@@ -172,11 +173,11 @@ def _validate_spring_bones(doc: Mapping[str, Any], nodes: Sequence[Mapping[str, 
         return
     for c_i, col in enumerate(colliders):
         ni, shape = (col.get("node"), col.get("shape")) if isinstance(col, dict) else (None, None)
-        if not isinstance(ni, int) or not (0 <= ni < len(nodes)) or not isinstance(shape, dict) or not ({"sphere", "capsule"} & set(shape.keys())):
+        if type(ni) is not int or not (0 <= ni < len(nodes)) or not isinstance(shape, dict) or not ({"sphere", "capsule"} & set(shape.keys())):
             errors.append(f"VRMC_springBone: collider[{c_i}] invalid node or missing sphere/capsule shape")
     for g_i, grp in enumerate(cgroups):
         c_idxs = grp.get("colliders", []) if isinstance(grp, dict) else None
-        if not isinstance(c_idxs, list) or any(not isinstance(ci, int) or not (0 <= ci < len(colliders)) for ci in c_idxs):
+        if not isinstance(c_idxs, list) or any(type(ci) is not int or not (0 <= ci < len(colliders)) for ci in c_idxs):
             errors.append(f"VRMC_springBone: colliderGroup[{g_i}] references invalid collider index")
     if len(springs) > SPRING_MAX_CHAINS_LOD0:
         errors.append(f"VRMC_springBone: spring chain count {len(springs)} exceeds LOD0 cap {SPRING_MAX_CHAINS_LOD0}")
@@ -187,20 +188,20 @@ def _validate_spring_bones(doc: Mapping[str, Any], nodes: Sequence[Mapping[str, 
             errors.append(f"VRMC_springBone: spring[{s_i}] has empty joints array")
             continue
         sp_cgs = sp.get("colliderGroups", [])
-        if not isinstance(sp_cgs, list) or any(not isinstance(gi, int) or not (0 <= gi < len(cgroups)) for gi in sp_cgs):
+        if not isinstance(sp_cgs, list) or any(type(gi) is not int or not (0 <= gi < len(cgroups)) for gi in sp_cgs):
             errors.append(f"VRMC_springBone: spring[{s_i}] references invalid colliderGroup index")
         total_joints += len(joints)
         leaf_name = ""
         for j_e in joints:
             jn = j_e.get("node") if isinstance(j_e, dict) else None
-            if not isinstance(jn, int) or not (0 <= jn < len(nodes)):
+            if type(jn) is not int or not (0 <= jn < len(nodes)):
                 errors.append(f"VRMC_springBone: spring[{s_i}] joint node {jn!r} out of range")
                 continue
             jname = str(nodes[jn].get("name", ""))
             if _END_LEAK_RE.search(jname):
                 end_leaks.append(jname)
             leaf_name = jname
-        if leaf_name and not leaf_name.endswith("_Tip"):
+        if not leaf_name.endswith("_Tip"):
             missing_tips.append(f"spring[{s_i}]({leaf_name})")
     if total_joints > SPRING_MAX_JOINTS_LOD0:
         errors.append(f"VRMC_springBone: dynamic joint count {total_joints} exceeds LOD0 cap {SPRING_MAX_JOINTS_LOD0}")
@@ -260,10 +261,10 @@ def validate_outline_normals(
 
 
 def _extract_neck_ring(spec: Any, doc: Mapping[str, Any], buffers: Sequence[bytes], default_mesh: int) -> list[dict[str, Any]]:
-    if isinstance(spec, Mapping) and isinstance(spec.get("vertices"), list):
-        return [dict(v) for v in spec["vertices"]]
+    if isinstance(spec, Mapping) and "vertices" in spec:
+        return inline_vertices(spec["vertices"])
     if isinstance(spec, list) and spec and isinstance(spec[0], Mapping):
-        return [dict(v) for v in spec]
+        return inline_vertices(spec)
     if isinstance(spec, list):
         mesh_i, prim_i, idxs = default_mesh, 0, [int(x) for x in spec]
     elif isinstance(spec, Mapping):
@@ -312,7 +313,7 @@ def validate_neck_seam_in_gltf(gltf_json: Mapping[str, Any], bin_chunk: bytes | 
     try:
         head_ring = _extract_neck_ring(h_spec, gltf_json, buffers, 0)
         body_ring = _extract_neck_ring(b_spec, gltf_json, buffers, 1 if len(gltf_json.get("meshes", [])) > 1 else 0)
-    except (KeyError, ValueError) as exc:
+    except (KeyError, ValueError, IndexError, TypeError, OverflowError) as exc:
         return [f"neck_seam: {exc}"], []
     arch = str(extras.get("neck_seam_archetype", "")).strip()
     expected = {24} if arch == "stylized_anime_vrm" else ({32} if arch == "realistic_mhr" else NECK_SEAM_ALLOWED_COUNTS)
@@ -372,7 +373,7 @@ def validate_vrm1_extensions(
     eng = (target_engine or "auto").strip().lower()
     extras = gltf_json.get("extras") if isinstance(gltf_json.get("extras"), Mapping) else {}
     if eng in {"web", "webgl", "webgl2", "mobile"}:
-        bone_tex = bool(extras.get("bone_texture_skinning", False))
+        bone_tex = extras.get("bone_texture_skinning") is True
         bone_cap = WEB_BONE_TEX_CAP if bone_tex else WEB_UNIFORM_BONE_CAP
         for s_i, skin in enumerate(gltf_json.get("skins", [])):
             bcnt = len(skin.get("joints", []))

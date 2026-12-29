@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import argparse
+import heapq
 import json
 import math
 from pathlib import Path
 import random
 import sys
 from typing import Any
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.jump_physics import _simulate_jump_apex
 
 SCHEMA_VERSION = "1.0.0"
 
@@ -19,7 +25,7 @@ def _finite_float(val: Any) -> float | None:
     try:
         num = float(val)
         return num if math.isfinite(num) else None
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -82,6 +88,8 @@ def solve_markov_pity(
     monte_carlo_trials: int = 50000,
     seed: int = 42,
 ) -> dict[str, Any]:
+    if type(monte_carlo_trials) is not int or monte_carlo_trials <= 0:
+        raise ValueError("monte_carlo_trials must be a positive integer")
     if not (0.0 < base_rate <= 1.0):
         raise ValueError("base_rate must be in (0, 1]")
     if hard_pity < 1 or soft_pity_start < 1 or soft_pity_start > hard_pity:
@@ -146,9 +154,9 @@ def solve_markov_pity(
         if pulls > max_observed:
             max_observed = pulls
 
-    mc_mean = total_mc_pulls / max(1, monte_carlo_trials)
+    mc_mean = total_mc_pulls / monte_carlo_trials
     rel_err = abs(mc_mean - expected_pulls) / max(1e-9, expected_pulls)
-    mc_rel_tol = max(0.015, 4.5 / math.sqrt(max(1, monte_carlo_trials)))
+    mc_rel_tol = 0.015
     valid = (max_observed <= hard_pity) and (rel_err < mc_rel_tol)
 
     return {
@@ -186,7 +194,7 @@ def compute_prd_constant(target_p: float, *, tol: float = 1e-9) -> dict[str, Any
             surv *= 1.0 - pn
         return 1.0 / exp_n
 
-    lo, hi = 1e-12, target_p
+    lo, hi = (1.0, 1.0) if target_p == 1.0 else (1e-12, target_p)
     for _ in range(100):
         mid = 0.5 * (lo + hi)
         if expected_p(mid) < target_p:
@@ -202,6 +210,31 @@ def compute_prd_constant(target_p: float, *, tol: float = 1e-9) -> dict[str, Any
         "max_dry_streak_n": int(math.ceil(1.0 / c_val)),
         "achieved_probability": round(expected_p(c_val), 9),
     }
+
+
+def _can_spend(target: int, prices: list[int]) -> bool | None:
+    smallest = prices[0]
+    if any(target % price == 0 for price in prices):
+        return True
+    best = {0: 0}
+    pending = [0]
+    while pending:
+        spent = heapq.heappop(pending)
+        if spent != best[spent % smallest]:
+            continue
+        for price in prices[1:]:
+            total = spent + price
+            if total > target:
+                break
+            if (target - total) % smallest == 0:
+                return True
+            residue = total % smallest
+            if total < best.get(residue, target + 1):
+                if len(best) >= 100_000 and residue not in best:
+                    return None
+                best[residue] = total
+                heapq.heappush(pending, total)
+    return False
 
 
 def audit_economy_ruleset(doc: dict[str, Any]) -> dict[str, Any]:
@@ -283,12 +316,13 @@ def audit_economy_ruleset(doc: dict[str, Any]) -> dict[str, Any]:
             sp = int(pity_src.get("soft_pity_start", pity_src.get("soft_pity", hp)))
             sp_step_raw = pity_src.get("soft_pity_step")
             sp_step = float(sp_step_raw) if sp_step_raw is not None else None
+            trials = pity_src.get("monte_carlo_trials", 20000)
             pity_res = solve_markov_pity(
                 base_rate=float(pity_src["base_rate"]),
                 soft_pity_start=sp,
                 hard_pity=hp,
                 soft_pity_step=sp_step,
-                monte_carlo_trials=int(pity_src.get("monte_carlo_trials", 20000)),
+                monte_carlo_trials=int(trials) if isinstance(trials, str) else trials,
                 seed=int(pity_src.get("seed", 42)),
             )
             extra["expected_pulls"] = pity_res["expected_pulls"]
@@ -341,69 +375,26 @@ def audit_economy_ruleset(doc: dict[str, Any]) -> dict[str, Any]:
                 )
                 continue
             target = b // g
-            if target <= 100_000:
-                reachable = [False] * (target + 1)
-                reachable[0] = True
-                for np in norm_prices:
-                    for amt in range(np, target + 1):
-                        if reachable[amt - np]:
-                            reachable[amt] = True
-                if not reachable[target]:
-                    errors.append(
-                        f"EU CPC 2025 leftover-currency trap: bundle {b} cannot be spent to zero using store item prices {prices}"
-                    )
+            spendable = _can_spend(target, norm_prices)
+            if spendable is None:
+                errors.append(f"Bundle {b} spendability unverified: search limit exceeded")
+            elif not spendable:
+                errors.append(
+                    f"EU CPC 2025 leftover-currency trap: bundle {b} cannot be spent to zero using store item prices {prices}"
+                )
 
     result: dict[str, Any] = {"schema_version": SCHEMA_VERSION, "valid": len(errors) == 0, "errors": errors}
     result.update(extra)
     return result
 
 
-def _simulate_jump_apex(
-    jump_velocity: float,
-    gravity: float,
-    *,
-    render_hz: int,
-    fixed_tick_hz: int,
-    fixed_timestep: bool,
-) -> float:
-    max_time_s = max(2.0, (2.5 * jump_velocity) / max(1e-6, abs(gravity)))
-    frame_dt = 1.0 / float(render_hz)
-    fixed_dt = 1.0 / float(fixed_tick_hz)
-    y = 0.0
-    v = jump_velocity
-    max_y = 0.0
-    elapsed = 0.0
-
-    if fixed_timestep:
-        acc = 0.0
-        while elapsed < max_time_s:
-            elapsed += frame_dt
-            acc += frame_dt
-            while acc >= fixed_dt - 1e-12:
-                y += v * fixed_dt + 0.5 * gravity * fixed_dt * fixed_dt
-                v += gravity * fixed_dt
-                if y > max_y:
-                    max_y = y
-                acc -= fixed_dt
-                if y <= 0.0 and v < 0.0:
-                    return max_y
-    else:
-        while elapsed < max_time_s:
-            elapsed += frame_dt
-            v += gravity * frame_dt
-            y += v * frame_dt
-            if y > max_y:
-                max_y = y
-            if y <= 0.0 and v < 0.0:
-                return max_y
-    return max_y
-
-
 def audit_3cs_spec(doc: dict[str, Any]) -> dict[str, Any]:
     errors: list[str] = []
-    has_jump_physics = ("jump_velocity" in doc and doc["jump_velocity"] is not None) or (
-        "gravity" in doc and doc["gravity"] is not None
-    )
+    has_velocity = doc.get("jump_velocity") is not None
+    has_gravity = doc.get("gravity") is not None
+    if has_velocity != has_gravity:
+        errors.append("jump_velocity and gravity must be supplied together")
+    has_jump_physics = has_velocity and has_gravity
 
     if "coyote_ms" in doc or not has_jump_physics:
         coyote = _finite_float(doc.get("coyote_ms", 0.0))
@@ -426,19 +417,24 @@ def audit_3cs_spec(doc: dict[str, Any]) -> dict[str, Any]:
 
     for act in doc.get("actions", []):
         name = str(act.get("name", "action"))
+        phases: dict[str, float] = {}
         for phase in ("windup_ms", "active_ms", "recovery_ms"):
-            val = float(act.get(phase, -1.0))
-            if val < 0:
-                errors.append(f"action '{name}': missing or negative {phase}")
+            val = _finite_float(act.get(phase))
+            if val is None or val < 0:
+                errors.append(f"action '{name}': missing, non-finite or negative {phase}")
+            else:
+                phases[phase] = val
         if "hitstop_ms" in act and act["hitstop_ms"] is not None:
             hs = _finite_float(act["hitstop_ms"])
             if hs is None or not (0.0 <= hs <= 200.0):
                 errors.append(f"action '{name}': hitstop_ms={act['hitstop_ms']!r} outside studio [0, 200] ms range")
-        cancel = float(act.get("cancel_open_ms", 0.0))
-        total = float(act.get("windup_ms", 0.0)) + float(act.get("active_ms", 0.0)) + float(act.get("recovery_ms", 0.0))
-        if cancel > total:
+        cancel = _finite_float(act.get("cancel_open_ms", 0.0))
+        total = sum(phases.values())
+        if cancel is None or cancel < 0.0:
+            errors.append(f"action '{name}': cancel_open_ms must be finite and nonnegative")
+        elif len(phases) == 3 and cancel > total:
             errors.append(f"action '{name}': cancel_open_ms ({cancel}) exceeds total duration ({total})")
-        if float(act.get("active_ms", 0.0)) < dt_ms - 0.01:
+        if "active_ms" in phases and phases["active_ms"] < dt_ms - 0.01:
             errors.append(f"action '{name}': active_ms ({act.get('active_ms')}) < 1 fixed tick ({dt_ms:.2f} ms @ {tick_hz} Hz)")
 
     token_cfg = doc.get("aggression_tokens", {})
@@ -470,7 +466,7 @@ def audit_3cs_spec(doc: dict[str, Any]) -> dict[str, Any]:
         "fixed_tick_dt_ms": round(dt_ms, 3),
     }
 
-    if "jump_velocity" in doc and "gravity" in doc and doc["jump_velocity"] is not None and doc["gravity"] is not None:
+    if has_jump_physics:
         jv = _finite_float(doc["jump_velocity"])
         grav = _finite_float(doc["gravity"])
         raw_fixed_ts = doc.get("fixed_timestep", True)
@@ -540,6 +536,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "markov-pity":
+        if args.trials <= 0:
+            print(json.dumps({"valid": False, "errors": ["--trials must be positive"]}, indent=2))
+            return 1
         res = solve_markov_pity(
             base_rate=args.base_rate,
             soft_pity_start=args.soft_pity,

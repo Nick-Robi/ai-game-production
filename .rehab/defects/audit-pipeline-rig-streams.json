@@ -1,0 +1,19 @@
+{
+  "root_cause": "Optional secondary weights were summed even without matching joints and count checks.",
+  "prevention": "Require paired secondary streams and matching POSITION and influence counts before indexing.",
+  "scope": "Checked rig_pipeline.py and corresponding studio script variants and test callers for streams. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/rig_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_rig.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_rig.py -v",
+    "failure": "test_streams failed before repair. Optional secondary weights were summed even without matching joints and count checks.",
+    "success": "test_streams passed with synthetic controls. Require paired secondary streams and matching POSITION and influence counts before indexing.",
+    "mutation": "Reinstating 'if max_influences <= 4 and (\"JOINTS_1\" in attrs or \"WEIGHTS_1\" in attrs):' in an isolated copy failed test_streams. Restoring the fix passed.",
+    "sha256": "bc7c70de1d549db72a984da2245058e6896f3f48a2ff909d408a00a6805589e6"
+  }
+}

@@ -72,6 +72,13 @@ def audit_mobile_storefront(manifest_path: Path) -> dict[str, Any]:
         return {"schema_version": SCHEMA_VERSION, "valid": False, "errors": ["Mobile storefront manifest root must be a JSON object"], "summary": {}}
 
     errors: list[str] = []
+    for key in (
+        "third_party_login", "account_creation", "has_non_consumables_or_subscriptions",
+        "auto_sync_on_launch", "external_purchase_links", "tracks_users", "uses_iap",
+        "has_loot_boxes", "uses_paid_virtual_currency", "uses_ads",
+    ):
+        if key in doc and not isinstance(doc[key], bool):
+            errors.append(f"{key} must be a boolean")
     raw_plats = doc.get("platforms")
     platforms = {str(p).strip().lower() for p in raw_plats} if isinstance(raw_plats, list) else set()
     if not (platforms & {"ios", "android"}):
@@ -165,9 +172,17 @@ def _load_soak_trace(trace_path: Path) -> tuple[list[float], float, list[str], f
         frames = [v for raw in (doc.get("frames_ms") or []) if (v := _as_float(raw)) is not None and v > 0]
         explicit_minutes = _as_float(doc.get("duration_minutes"))
         timestamps = [v for ts in (doc.get("timestamps_s") or []) if (v := _as_float(ts)) is not None]
-        thermal_states = [str(st).strip().lower() for st in (doc.get("thermal_states") or []) if str(st).strip()]
+        states = doc.get("thermal_states", [])
+        if not isinstance(states, list) or not all(isinstance(st, str) and st.strip() for st in states):
+            errors.append("thermal_states must be a list of nonblank strings")
+        else:
+            thermal_states = [st.strip().lower() for st in states]
         peak_ram = _as_float(doc.get("peak_ram_mb"))
-        ram_samples = [v for r in (doc.get("ram_mb_samples") or []) if (v := _as_float(r)) is not None]
+        readings = doc.get("ram_mb_samples", [])
+        if not isinstance(readings, list):
+            errors.append("ram_mb_samples must be an array")
+            readings = []
+        ram_samples = [v for r in readings if (v := _as_float(r)) is not None]
     else:
         with trace_path.open("r", encoding="utf-8", errors="replace", newline="") as fh:
             for row in csv.DictReader(fh):
@@ -178,18 +193,21 @@ def _load_soak_trace(trace_path: Path) -> tuple[list[float], float, list[str], f
                     if math.isfinite(fval) and fval > 0:
                         frames.append(fval)
                 except (TypeError, ValueError):
-                    continue
+                    pass
                 for col, dst in (("timestamp_s", timestamps), ("ram_mb", ram_samples)):
                     if row.get(col):
                         try:
-                            dst.append(float(row[col]))
+                            value = float(row[col])
+                            if math.isfinite(value):
+                                dst.append(value)
                         except ValueError:
                             pass
                 if row.get("thermal_state"):
                     thermal_states.append(str(row["thermal_state"]).strip().lower())
     duration_min = explicit_minutes if explicit_minutes is not None else (max(0.0, (max(timestamps) - min(timestamps)) / 60.0) if len(timestamps) >= 2 else sum(frames) / 60000.0)
-    if peak_ram is None and ram_samples:
-        peak_ram = max(ram_samples)
+    if peak_ram is not None:
+        ram_samples.append(peak_ram)
+    peak_ram = max((val for val in ram_samples if math.isfinite(val) and val >= 0), default=None)
     return frames, duration_min, thermal_states, peak_ram, errors
 
 
@@ -228,7 +246,11 @@ def audit_mobile_soak(
     bad_states = sorted(set(thermal_states) & CRITICAL_THERMAL_STATES)
     if bad_states:
         errors.append(f"Severe OS thermal throttling detected: {bad_states}")
-    if max_ram_mb > 0 and peak_ram is not None and peak_ram > max_ram_mb:
+    if _as_float(max_ram_mb) is None:
+        errors.append("RAM ceiling must be finite")
+    elif max_ram_mb > 0 and peak_ram is None:
+        errors.append("RAM ceiling requires a finite peak or sample")
+    elif max_ram_mb > 0 and peak_ram > max_ram_mb:
         errors.append(f"Peak RAM {peak_ram:.1f} MB exceeds {max_ram_mb:.1f} MB Jetsam/device ceiling")
 
     return {

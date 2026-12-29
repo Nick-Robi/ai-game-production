@@ -1,0 +1,19 @@
+{
+  "root_cause": "The replay loop inferred success from matching lengths even when neither capture supplied a tick.",
+  "prevention": "Reject two parsed empty captures and retain the length diagnostic for one-sided data.",
+  "scope": "Searched both studio Python trees for engine QA callers and equivalent implementations, including CLI dispatch, validators and tests. Counted the affected empty captures sites in scripts/engine_qa_pipeline.py for this project only. Excluded vendor code and runtime assets.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/engine_qa_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_engine_qa_replay.py",
+    "command": "python -B -m unittest -v scripts.test_engine_qa_replay",
+    "failure": "Empty and whitespace-only inputs returned valid with zero comparisons.",
+    "success": "test_empty_captures passed. Both blank pairs fail with zero comparisons and equal populated traces pass.",
+    "mutation": "Removing the empty-capture check restored valid=true for two empty files. The same test passed after reversing the isolated mutation.",
+    "sha256": "9ad921fb4db4bbd8b115e40b21e6484efffa9821c953d0e7bc843e9f122f280d"
+  }
+}

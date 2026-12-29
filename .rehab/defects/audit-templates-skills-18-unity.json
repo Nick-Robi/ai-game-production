@@ -1,0 +1,19 @@
+{
+  "root_cause": "The Unity assembler returned early when changing to an inactive state.",
+  "prevention": "Look up each owned morph by zone and explicitly set its inverse weight to zero. Roslyn and fake renderer exercised tucked to default while preserving an unrelated weight.",
+  "scope": "Compared assigned studio sources, runtime siblings, schema consumers and installed-template tests. Other projects, pinned mirrors and actual assets excluded.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/character-artist/resources/runtime/UnityModularCharacterAssembler.cs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_template_pose.py",
+    "command": "python -IB -m unittest discover -s scripts -p test_template_pose.py -v",
+    "failure": "Restoring the active-only condition retained the 100 percent weight and failed with stale morph.",
+    "success": "Look up each owned morph by zone and explicitly set its inverse weight to zero. Roslyn and fake renderer exercised tucked to default while preserving an unrelated weight.",
+    "mutation": "Restoring the active-only condition retained the 100 percent weight and failed with stale morph. Reversing only the fault restored a passing run.",
+    "sha256": "92821dc0c7ab88199c53ff06fcbe9b4a73cb58aa5b6990768a039db5f672d2fd"
+  }
+}

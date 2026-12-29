@@ -1,0 +1,19 @@
+{
+  "root_cause": "Invalid metadata defaulted to enabled or triggered an attribute error.",
+  "prevention": "Report the plugin file and exclude servers whose opt-in state cannot be established.",
+  "scope": "Checked scripts/option1_3d_guards.py and adjacent callers and tests for plugin metadata. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/option1_3d_guards.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_plugin_metadata.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_plugin_metadata.py -v",
+    "failure": "Original failed test_plugin_metadata. AssertionError: 'probe' unexpectedly found in {'probe': {'config': {}, 'source': '.agents/plugins/synthetic/mcp_config.json', 'command': '', 'description': '', 'opt_in_disabled': False, 'plugin_name': 'synthetic'}}",
+    "success": "Regression.test_plugin_metadata and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous plugin metadata behavior in an isolated copy. test_plugin_metadata failed with AssertionError: 'probe' unexpectedly found in {'probe': {'config': {}, 'source': '.agents/plugins/synthetic/mcp_config.json', 'command': '', 'description': '', 'opt_in_disabled': False, 'plugin_name':",
+    "sha256": "6facf9b54da555d5095511b8cab17ae5b30794388b198ad5067e294f85e8a70c"
+  }
+}

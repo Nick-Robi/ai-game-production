@@ -59,6 +59,15 @@ export const INTERACTION_ZONE_STATES: Record<string, readonly string[]> = {
   thigh_pocket: ["flush", "cargo_expanded", "under_skirt"],
 };
 
+const ZONE_MORPHS: Record<string, [state: string, targets: [slot: string, morph: string, weight: number][]]> = {
+  waist_hem: ["tucked", [["top", "waist_hem_tuck_shrink", 1], ["bottom", "waistband_tuck_flare", 0.35]]],
+  ankle_cuff: ["over_pants", [["bottom", "ankle_cuff_under_boot_shrink", 1], ["footwear", "boot_cuff_over_pants_flare", 0.35]]],
+  wrist_cuff: ["under_gloves", [["top", "sleeve_cuff_under_glove_shrink", 1], ["gloves", "glove_gauntlet_flare", 0.4]]],
+  collar_neck: ["closed", [["top", "collar_closed", 1]]],
+  front_placket: ["closed", [["outerwear", "placket_closed", 1], ["top", "chest_under_jacket_shrink", 0.85]]],
+  thigh_pocket: ["under_skirt", [["bottom", "thigh_pocket_flatten", 1]]],
+};
+
 export const STENCIL_PASSES_4 = [
   { passIndex: 1, name: "Face", stencilRef: 1, compareRef: 0, eyeRevealAlpha: 1.0 },
   { passIndex: 2, name: "BrowsLashesIris", stencilRef: 2, compareRef: 0, eyeRevealAlpha: 1.0 },
@@ -130,7 +139,7 @@ export class WebModularVrmAssembler {
   private readonly _slots = new Map<string, ModularSlotEntry>();
   private readonly _sharedUniforms: Record<string, THREE.IUniform>;
   private _vrm: VRM | null = null;
-  private _textureArray: THREE.DataArrayTexture | null = null;
+  private readonly _suspendedStiffness = new WeakMap<object, number>();
 
   public constructor(archetype: CharacterArchetype = "stylized_anime_vrm", root?: THREE.Group) {
     this.archetype = archetype;
@@ -160,9 +169,11 @@ export class WebModularVrmAssembler {
   }
 
   public bindVrm(vrm: VRM): void {
+    if (this._vrm !== vrm) this._enforceSpringBoneLodCap(Infinity);
     this._vrm = vrm;
     this.root.add(vrm.scene);
     VRMUtils.combineSkeletons(this.root);
+    this._enforceSpringBoneLodCap();
   }
 
   public registerSlot(entry: ModularSlotEntry): void {
@@ -214,20 +225,21 @@ export class WebModularVrmAssembler {
     const rect = UV_QUADRANTS_4K[quadrantKey];
     const start = performance.now();
     const gl = renderer.getContext() as WebGL2RenderingContext;
-    const props = renderer.properties.get(this.atlas4K) as { __webglTexture?: WebGLTexture };
-    if (props.__webglTexture) {
-      gl.bindTexture(gl.TEXTURE_2D, props.__webglTexture);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, rect.x, rect.y, gl.RGBA, gl.UNSIGNED_BYTE, source);
-    } else {
+    let props = renderer.properties.get(this.atlas4K) as { __webglTexture?: WebGLTexture };
+    if (!props.__webglTexture) {
       this.atlas4K.needsUpdate = true;
+      renderer.initTexture(this.atlas4K);
+      props = renderer.properties.get(this.atlas4K);
+      if (!props.__webglTexture) throw new Error("Could not initialize the atlas texture");
     }
+    gl.bindTexture(gl.TEXTURE_2D, props.__webglTexture);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, rect.x, rect.y, gl.RGBA, gl.UNSIGNED_BYTE, source);
     this.lastSubBlitMs = performance.now() - start;
   }
 
   public bindWebGpuTextureArraySlice(arrayTexture: THREE.DataArrayTexture, sliceIndex: number): void {
-    this._textureArray = arrayTexture;
     this._sharedUniforms.u_tex_array_slice.value = sliceIndex;
-    this.root.userData.texture2DArray = this._textureArray;
+    this.root.userData.texture2DArray = arrayTexture;
   }
 
   public configureArchetypeMaterial(material: THREE.Material, options: ArchetypeMaterialOptions): THREE.Material {
@@ -300,21 +312,16 @@ export class WebModularVrmAssembler {
   }
 
   private _applyZoneMorphs(zone: string, state: string): void {
-    const targets: Array<[string, string, number]> =
-      zone === "waist_hem" && state === "tucked" ? [["top", "waist_hem_tuck_shrink", 1.0], ["bottom", "waistband_tuck_flare", 0.35]]
-      : zone === "ankle_cuff" && state === "over_pants" ? [["bottom", "ankle_cuff_under_boot_shrink", 1.0], ["footwear", "boot_cuff_over_pants_flare", 0.35]]
-      : zone === "wrist_cuff" && state === "under_gloves" ? [["top", "sleeve_cuff_under_glove_shrink", 1.0], ["gloves", "glove_gauntlet_flare", 0.4]]
-      : zone === "collar_neck" && state === "closed" ? [["top", "collar_closed", 1.0]]
-      : zone === "front_placket" && state === "closed" ? [["outerwear", "placket_closed", 1.0], ["top", "chest_under_jacket_shrink", 0.85]]
-      : zone === "thigh_pocket" && state === "under_skirt" ? [["bottom", "thigh_pocket_flatten", 1.0]]
-      : [];
+    const rule = ZONE_MORPHS[zone];
+    if (!rule) return;
+    const [activeState, targets] = rule;
     for (const [slotId, morphName, weight] of targets) {
       const slot = this._slots.get(slotId);
       if (!slot) continue;
       for (const mesh of slot.lodMeshes) {
         const idx = mesh.morphTargetDictionary?.[morphName];
         if (idx !== undefined && mesh.morphTargetInfluences) {
-          mesh.morphTargetInfluences[idx] = weight;
+          mesh.morphTargetInfluences[idx] = state === activeState ? weight : 0;
         }
       }
     }
@@ -356,15 +363,20 @@ export class WebModularVrmAssembler {
     this._enforceSpringBoneLodCap();
   }
 
-  private _enforceSpringBoneLodCap(): void {
+  private _enforceSpringBoneLodCap(limit = Math.min(LOD_SPRING_BUDGET[this.activeLod] * 4, MAX_DYNAMIC_JOINTS_LOD0)): void {
     const manager = this._vrm?.springBoneManager;
     if (!manager) return;
-    const cap = LOD_SPRING_BUDGET[this.activeLod];
-    const joints = Array.from(manager.joints);
-    joints.forEach((joint, idx) => {
-      const enabled = idx < Math.min(cap * 4, MAX_DYNAMIC_JOINTS_LOD0) && cap > 0;
-      joint.settings.stiffness = enabled ? Math.max(joint.settings.stiffness, 0.25) : 0.0;
-    });
+    let index = 0;
+    for (const joint of manager.joints) {
+      const saved = this._suspendedStiffness.get(joint);
+      if (index++ >= limit) {
+        if (saved === undefined) this._suspendedStiffness.set(joint, joint.settings.stiffness);
+        joint.settings.stiffness = 0;
+      } else if (saved !== undefined) {
+        joint.settings.stiffness = saved;
+        this._suspendedStiffness.delete(joint);
+      }
+    }
   }
 
   public resetDynamics(): void {

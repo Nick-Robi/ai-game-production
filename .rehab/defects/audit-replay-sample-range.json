@@ -1,0 +1,19 @@
+{
+  "root_cause": "Both scaled P6 branches converted samples exceeding maxval to RGB values outside the metric range.",
+  "prevention": "Check each decoded RGB triplet against the declared maximum before scaling and report decode failures through the diff CLI.",
+  "scope": "Searched both studio Python trees for engine QA callers and equivalent implementations, including CLI dispatch, validators and tests. Counted the affected sample range sites in scripts/engine_qa_pipeline.py for this project only. Excluded vendor code and runtime assets.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/engine_qa_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_engine_qa_replay.py",
+    "command": "python -B -m unittest -v scripts.test_engine_qa_replay",
+    "failure": "One-byte samples above 1 and two-byte samples above 256 were accepted.",
+    "success": "test_ppm_range passed. Maximum samples decode to white, excessive samples raise ValueError and diff-frames reports an error.",
+    "mutation": "Restoring the old scaled branches lost the expected ValueError. Removing the CLI failure path also broke the malformed-frame check. The same test passed after reversing the isolated mutation.",
+    "sha256": "9ad921fb4db4bbd8b115e40b21e6484efffa9821c953d0e7bc843e9f122f280d"
+  }
+}

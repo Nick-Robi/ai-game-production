@@ -1,0 +1,20 @@
+{
+  "root_cause": "Prefix matching accepted invented size directives.",
+  "prevention": "Require the exact LUT_3D_SIZE token regardless of case.",
+  "scope": "Checked visual_pipeline.py, its extracted pipeline_cube_lut.py implementation, both studio variants and their test callers. One LUT parser in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/visual_pipeline.py",
+    "scripts/pipeline_cube_lut.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_visual.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_visual.py -v",
+    "failure": "test_lut failed before repair. Prefix matching accepted invented size directives.",
+    "success": "test_lut passed with synthetic controls. Require the exact LUT_3D_SIZE token regardless of case.",
+    "mutation": "Reinstating 'if len(parts) != 2:\\n                errors.append(f\"Line {line_no}: malformed LUT_3D_SIZE directive \\'{line}\\'\")' in an isolated copy failed test_lut. Restoring the fix passed.",
+    "sha256": "eb6d3c10225d4acb0dcc430f7a6e6a9c2e88b834e3bc519af08d1aa99463abbc"
+  }
+}
