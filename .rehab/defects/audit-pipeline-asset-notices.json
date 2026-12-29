@@ -1,0 +1,19 @@
+{
+  "root_cause": "Substring searches accepted other assets as attribution.",
+  "prevention": "Match exact parenthesized asset ID on generated notice headings.",
+  "scope": "Checked asset_pipeline.py and corresponding studio script variants and test callers for notices. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/asset_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_asset.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_asset.py -v",
+    "failure": "test_notices failed before repair. Substring searches accepted other assets as attribution.",
+    "success": "test_notices passed with synthetic controls. Match exact parenthesized asset ID on generated notice headings.",
+    "mutation": "Reinstating 'elif aid not in notices_text:' in an isolated copy failed test_notices. Restoring the fix passed.",
+    "sha256": "4b10c89bafa36f4157c07f2ecaf2f518a35cd4ef74c88f8af2b1d406f3684d9d"
+  }
+}

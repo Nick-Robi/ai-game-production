@@ -9,10 +9,13 @@ import math
 from pathlib import Path
 import random
 import re
-import struct
 import sys
 from typing import Any
-import wave
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.pipeline_pcm_wav import read_pcm_wav, write_pcm_wav
 
 SCHEMA_VERSION = "1.0.0"
 
@@ -107,77 +110,6 @@ def check_audio_model(model_name: str, *, weight_file: str = "") -> AudioModelDe
         license="UNVERIFIED",
         reason=f"Audio/voice model '{raw}' is not on the verified commercial-safe allowlist.",
     )
-
-
-def read_pcm_wav(path: Path) -> dict[str, Any]:
-    with wave.open(str(path), "rb") as wf:
-        n_channels = wf.getnchannels()
-        sampwidth = wf.getsampwidth()
-        framerate = wf.getframerate()
-        n_frames = wf.getnframes()
-        raw = wf.readframes(n_frames)
-
-    if sampwidth not in (2, 3):
-        raise ValueError(f"{path.name}: unsupported WAV sample width {sampwidth * 8}-bit (expected 16-bit or 24-bit PCM)")
-    if n_channels < 1 or n_channels > 2:
-        raise ValueError(f"{path.name}: unsupported channel count {n_channels} (expected mono or stereo)")
-
-    channels: list[list[float]] = [[] for _ in range(n_channels)]
-    if sampwidth == 2:
-        total_samples = n_frames * n_channels
-        unpacked = struct.unpack(f"<{total_samples}h", raw)
-        inv = 1.0 / 32768.0
-        for idx, val in enumerate(unpacked):
-            channels[idx % n_channels].append(val * inv)
-    else:
-        inv = 1.0 / 8388608.0
-        step = 3 * n_channels
-        for f_i in range(n_frames):
-            base = f_i * step
-            for ch in range(n_channels):
-                off = base + ch * 3
-                b0, b1, b2 = raw[off], raw[off + 1], raw[off + 2]
-                ival = b0 | (b1 << 8) | (b2 << 16)
-                if ival & 0x800000:
-                    ival -= 0x1000000
-                channels[ch].append(ival * inv)
-
-    return {
-        "channels": channels,
-        "n_channels": n_channels,
-        "bit_depth": sampwidth * 8,
-        "sample_rate": framerate,
-        "n_frames": n_frames,
-        "duration_ms": round(1000.0 * n_frames / max(1, framerate), 2),
-    }
-
-
-def write_pcm_wav(path: Path, channels: list[list[float]], *, sample_rate: int = 48000, bit_depth: int = 24) -> None:
-    if bit_depth not in (16, 24):
-        raise ValueError("bit_depth must be 16 or 24")
-    n_channels = len(channels)
-    n_frames = len(channels[0]) if channels else 0
-    path.parent.mkdir(parents=True, exist_ok=True)
-    buf = bytearray()
-    if bit_depth == 16:
-        for i in range(n_frames):
-            for ch in range(n_channels):
-                s = max(-1.0, min(0.999969, channels[ch][i]))
-                buf.extend(struct.pack("<h", int(round(s * 32767.0))))
-    else:
-        for i in range(n_frames):
-            for ch in range(n_channels):
-                s = max(-1.0, min(0.9999998, channels[ch][i]))
-                ival = int(round(s * 8388607.0))
-                if ival < 0:
-                    ival += 0x1000000
-                buf.extend((ival & 0xFF, (ival >> 8) & 0xFF, (ival >> 16) & 0xFF))
-
-    with wave.open(str(path), "wb") as wf:
-        wf.setnchannels(n_channels)
-        wf.setsampwidth(bit_depth // 8)
-        wf.setframerate(sample_rate)
-        wf.writeframes(bytes(buf))
 
 
 def _lin_to_dbfs(val: float) -> float:
@@ -279,8 +211,6 @@ def _gated_lkfs_estimate(channels: list[list[float]], sample_rate: int) -> float
     ungated_lkfs = -0.691 + 10.0 * math.log10(ungated_mean)
     rel_thresh_lkfs = ungated_lkfs - 10.0
     gated = [e for e in block_energies if (-0.691 + 10.0 * math.log10(e)) >= rel_thresh_lkfs]
-    if not gated:
-        return round(ungated_lkfs, 2)
     return round(-0.691 + 10.0 * math.log10(sum(gated) / len(gated)), 2)
 
 
@@ -307,6 +237,8 @@ def analyze_wav(
 ) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
+    if not math.isfinite(target_lkfs) or not math.isfinite(lkfs_tolerance) or lkfs_tolerance < 0:
+        return {"path": str(path), "valid": False, "errors": ["Invalid loudness threshold"], "warnings": [], "metrics": {}}
     try:
         audio = read_pcm_wav(path)
     except Exception as exc:
@@ -354,11 +286,11 @@ def analyze_wav(
         if n_frames < handle_frames * 3:
             errors.append(f"Clip too short ({audio['duration_ms']} ms) for 100-200 ms head/tail room-tone handles")
         else:
-            head_rms = math.sqrt(sum(x * x for x in channels[0][:handle_frames]) / handle_frames)
-            tail_rms = math.sqrt(sum(x * x for x in channels[0][-handle_frames:]) / handle_frames)
-            head_db = round(_lin_to_dbfs(head_rms), 2)
-            tail_db = round(_lin_to_dbfs(tail_rms), 2)
-            if head_rms <= 1e-7 or tail_rms <= 1e-7:
+            heads = [math.sqrt(sum(x * x for x in ch[:handle_frames]) / handle_frames) for ch in channels]
+            tails = [math.sqrt(sum(x * x for x in ch[-handle_frames:]) / handle_frames) for ch in channels]
+            head_db = round(_lin_to_dbfs(max(heads)), 2)
+            tail_db = round(_lin_to_dbfs(max(tails)), 2)
+            if min(heads + tails) <= 1e-7:
                 errors.append(
                     f"Digital silence (-inf dBFS) head/tail cut detected (head={head_db} dBFS, tail={tail_db} dBFS); use matched <= -60 dBFS room tone"
                 )
@@ -464,7 +396,10 @@ def _safe_float(val: Any) -> float | None:
 def _extract_frame_time(frame: dict[str, Any]) -> tuple[bool, float | None]:
     for key in ("t_ms", "time_ms", "timestamp_ms", "time", "t_s", "timestamp", "timestamp_s", "t", "timeCode", "timecode", "frame", "frame_index"):
         if key in frame:
-            return True, _safe_float(frame[key])
+            value = _safe_float(frame[key])
+            if value is not None and key.endswith("_ms"):
+                value /= 1000
+            return True, value
     return False, None
 
 
@@ -514,11 +449,16 @@ def _validate_viseme_timing_meta(meta: dict[str, Any], errors: list[str], metric
 
 def _audit_viseme_frames(frames: list[Any], errors: list[str]) -> tuple[int, int]:
     prev_t: float | None = None
+    frame_basis = None
     total_weights = 0
     for idx, frame in enumerate(frames):
         if not isinstance(frame, dict):
             errors.append(f"Frame {idx}: expected JSON object")
             continue
+        indexed = "frame" in frame or "frame_index" in frame
+        if frame_basis is not None and frame_basis != indexed:
+            errors.append(f"Frame {idx}: mixed frame and time units")
+        frame_basis = indexed
         has_t, t_val = _extract_frame_time(frame)
         if not has_t or t_val is None or t_val < 0.0:
             errors.append(f"Frame {idx}: missing, negative, or non-finite timestamp")
@@ -601,6 +541,8 @@ def audit_viseme_sidecar(path: Path) -> dict[str, Any]:
         if not doc:
             errors.append("Viseme frame list is empty")
         else:
+            if isinstance(doc[0], dict):
+                _validate_viseme_timing_meta(doc[0], errors, metrics)
             n_frames, n_weights = _audit_viseme_frames(doc, errors)
             metrics["frames"] = n_frames
             metrics["weights_checked"] = n_weights
@@ -664,6 +606,8 @@ def audit_music_loop(
 ) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
+    if not math.isfinite(max_seam_delta) or max_seam_delta < 0:
+        return {"path": str(path), "valid": False, "errors": ["Invalid max_seam_delta"], "warnings": [], "metrics": {}}
     if not math.isfinite(bpm) or bpm <= 0:
         return {"path": str(path), "valid": False, "errors": [f"Invalid BPM={bpm} (must be finite > 0)"], "warnings": [], "metrics": {}}
     if beats_per_bar <= 0:
@@ -765,7 +709,11 @@ def validate_voice_manifest(
     doc = json.loads(manifest_path.read_text(encoding="utf-8"))
     errors: list[str] = []
 
-    lines: list[dict[str, Any]] = doc.get("lines", [])
+    if not isinstance(doc, dict) or not isinstance(doc.get("lines"), list):
+        return ["Voice manifest requires a lines array"]
+    lines = doc["lines"]
+    if not all(isinstance(row, dict) for row in lines):
+        return ["Voice manifest lines must be JSON objects"]
     source_durations: dict[str, float] = {}
     efforts_counts: dict[tuple[str, str], set[str]] = {}
     referenced_files: set[str] = set()
@@ -788,14 +736,13 @@ def validate_voice_manifest(
             model_res = check_audio_model(gen_model, weight_file=weight_file)
             if not model_res.allowed:
                 errors.append(f"{lid}: {model_res.reason}")
-            unauth = row.get("unauthorized_likeness", ai_prov.get("unauthorized_likeness", False))
-            if unauth is True:
+            likeness = [item["unauthorized_likeness"] for item in (row, ai_prov) if "unauthorized_likeness" in item]
+            if any(value is not False for value in likeness):
                 errors.append(f"{lid}: unauthorized real-person voice likeness prohibited (TN ELVIS / CA AB 2602 / NO FAKES)")
-            c2pa_ok = bool(
-                row.get("c2pa_signed", False)
-                or ai_prov.get("c2pa_signed", False)
-                or ai_prov.get("c2pa_manifest")
-            )
+            declarations = [item["c2pa_signed"] for item in (row, ai_prov) if "c2pa_signed" in item]
+            if any(type(value) is not bool for value in declarations) or (True in declarations and False in declarations):
+                errors.append(f"{lid}: invalid or conflicting c2pa_signed declarations")
+            c2pa_ok = bool(declarations) and all(value is True for value in declarations)
             if require_c2pa and not c2pa_ok:
                 errors.append(f"{lid}: missing EU AI Act Art. 50 c2pa_signed provenance for approved_synthetic clip")
         elif status not in ("approved_human", "scratch", "approved_synthetic"):
@@ -846,22 +793,38 @@ def validate_voice_manifest(
 
         if row.get("effort_cell"):
             ekey = (str(row.get("character_id", "")), str(row["effort_cell"]))
-            efforts_counts.setdefault(ekey, set()).add(str(row.get("filename") or f"{lid}_{row.get('take', idx)}"))
+            takes = efforts_counts.setdefault(ekey, set())
+            filename = row.get("filename")
+            take = row.get("take")
+            if isinstance(filename, str) and filename.strip():
+                takes.add(Path(filename.strip()).as_posix())
+            elif type(take) in (str, int) and str(take).strip():
+                takes.add(f"{lid}_{str(take).strip()}")
+            elif not release_gate:
+                takes.add(f"{lid}_{idx}")
 
         fname = row.get("filename")
         if fname:
-            referenced_files.add(str(fname))
-            if audio_root is not None and not (audio_root / str(fname)).is_file():
-                errors.append(f"{lid}: manifest references missing audio file '{fname}'")
+            if audio_root is not None:
+                root = audio_root.resolve()
+                candidate = (root / str(fname)).resolve()
+                if not candidate.is_relative_to(root) or not candidate.is_file():
+                    errors.append(f"{lid}: manifest references missing audio file '{fname}' or path outside audio root")
+                else:
+                    referenced_files.add(candidate.relative_to(root).as_posix())
 
     for row in lines:
         lid = str(row.get("line_id", ""))
+        if row.get("sync_mode") not in ("strict_sync", "wild_sync"):
+            errors.append(f"{lid}: invalid sync_mode")
         if row.get("sync_mode") == "strict_sync":
             inline_src = _safe_float(row.get("source_duration_ms"))
             src_dur = inline_src if (inline_src is not None and inline_src > 0) else (
                 source_durations.get(lid) if row.get("locale") not in ("en-US", "en") else None
             )
             dub_dur = _safe_float(row.get("duration_ms"))
+            if not src_dur and row.get("locale") not in ("en-US", "en"):
+                errors.append(f"{lid}: strict_sync dub requires a source duration")
             if src_dur and src_dur > 0 and dub_dur is not None:
                 drift = abs(dub_dur - src_dur) / src_dur
                 if drift > 0.10:

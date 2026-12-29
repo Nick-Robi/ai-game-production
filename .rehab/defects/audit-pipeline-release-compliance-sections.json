@@ -1,0 +1,19 @@
+{
+  "root_cause": "Empty root arrays shadowed nested declarations and malformed containers were skipped.",
+  "prevention": "Validate each root and nested model, weight file and platform array before combining declarations.",
+  "scope": "Checked release_compliance_pipeline.py and corresponding studio script variants and test callers for sections. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/release_compliance_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_release_compliance.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_release_compliance.py -v",
+    "failure": "test_sections failed before repair. Empty root arrays shadowed nested declarations and malformed containers were skipped.",
+    "success": "test_sections passed with synthetic controls. Validate each root and nested model, weight file and platform array before combining declarations.",
+    "mutation": "Reinstating 'weight_files = _bundle_get(doc, \"weight_files\", \"security\", default=[])' in an isolated copy failed test_sections. Restoring the fix passed.",
+    "sha256": "82566651d6d4193e396d0040c9f5a39c5715eec67dd1d82f9dcccef199c09f32"
+  }
+}

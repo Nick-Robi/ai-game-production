@@ -9,13 +9,13 @@ import json
 import math
 from pathlib import Path
 import re
-import struct
 import sys
 from typing import Any
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from scripts.pipeline_release_packaging import _audit_steampipe_config, audit_elf_16kb_alignment
 from scripts.check_repository import VENDORED_STUDIO_SKILLS
 from scripts.visual_pipeline import (
     ALLOWED_VISUAL_MODELS,
@@ -86,14 +86,23 @@ def audit_sbom(sbom_path: Path, *, target: str | None = None) -> dict[str, Any]:
         for comp in doc.get("components", []):
             lic_list = comp.get("licenses") or []
             lic_id = str(comp.get("spdx") or comp.get("license") or "UNKNOWN")
-            if lic_list and isinstance(lic_list[0], dict):
-                lic_obj = lic_list[0].get("license") or {}
-                lic_id = str(lic_obj.get("id") or lic_obj.get("name") or lic_list[0].get("expression") or lic_id)
+            declarations = []
+            if not isinstance(lic_list, list):
+                declarations.append("UNKNOWN")
+            else:
+                for item in lic_list:
+                    item = item if isinstance(item, dict) else {}
+                    license_obj = item.get("license")
+                    if not isinstance(license_obj, dict):
+                        license_obj = {}
+                    value = license_obj.get("id") or license_obj.get("name") or item.get("expression")
+                    declarations.append(value if isinstance(value, str) else "UNKNOWN")
             props = {p.get("name"): p.get("value") for p in comp.get("properties", []) if isinstance(p, dict)}
             link_type = _normalize_link_type(props.get("link_type") or comp.get("link") or comp.get("link_type"))
             components.append({
                 "name": str(comp.get("name", "unknown")),
                 "license": lic_id,
+                "declarations": declarations or [lic_id],
                 "link_types": [link_type] if link_type else [],
             })
     else:
@@ -101,22 +110,22 @@ def audit_sbom(sbom_path: Path, *, target: str | None = None) -> dict[str, Any]:
 
     for comp in components:
         name = comp["name"]
-        lic = comp["license"].strip()
-        upper = lic.upper()
         links = set(comp["link_types"])
-
-        if upper in ("UNKNOWN", "NOASSERTION", ""):
-            errors.append(f"{name}: missing/unverified SPDX license ({lic})")
-            continue
-        if STRONG_COPYLEFT_RE.search(upper):
-            errors.append(f"{name}: blocked copyleft/non-commercial license '{lic}'")
-        if "LGPL" in upper and eff_target == "console":
-            if "STATIC_LINK" in links and "LINKING-EXCEPTION" not in upper:
-                errors.append(
-                    f"{name}: un-exempted '{lic}' STATIC_LINK hard-blocked on closed console DRM targets"
-                )
-        if "CC-BY-4.0" in upper and eff_target == "console":
-            warnings.append(f"{name}: CC-BY-4.0 on console requires policy_analyst TPM/DRM waiver check")
+        for declaration in comp.get("declarations", [comp["license"]]):
+            lic = declaration.strip()
+            upper = lic.upper()
+            if upper in ("UNKNOWN", "NOASSERTION", ""):
+                errors.append(f"{name}: missing/unverified SPDX license ({lic})")
+                continue
+            if STRONG_COPYLEFT_RE.search(upper):
+                errors.append(f"{name}: blocked copyleft/non-commercial license '{lic}'")
+            if "LGPL" in upper and eff_target == "console":
+                if "STATIC_LINK" in links and "LINKING-EXCEPTION" not in upper:
+                    errors.append(
+                        f"{name}: un-exempted '{lic}' STATIC_LINK hard-blocked on closed console DRM targets"
+                    )
+            if "CC-BY-4.0" in upper and eff_target == "console":
+                warnings.append(f"{name}: CC-BY-4.0 on console requires policy_analyst TPM/DRM waiver check")
 
     return {
         "schema_version": SCHEMA_VERSION,
@@ -168,7 +177,7 @@ def audit_ai_compliance(
             check_model_str(f"visual:{aid}", model, str(rec.get("weight_file", "")))
             if studio_mode == "human_only":
                 errors.append(f"visual:{aid}: AI asset prohibited under studio_mode='human_only'")
-            if enforce_eu_art50 and not rec.get("c2pa_signed", False):
+            if enforce_eu_art50 and rec.get("c2pa_signed") is not True:
                 errors.append(f"visual:{aid}: missing EU AI Act Art. 50 (Aug 2026) C2PA provenance signature")
 
     spdx_path = project_root / "game/assets/manifest.spdx.json"
@@ -182,6 +191,9 @@ def audit_ai_compliance(
                 continue
             if aid not in vis_ids:
                 shipping_ai_assets += 1
+                vis_ids.add(aid)
+                if enforce_eu_art50 and ent.get("c2pa_signed") is not True:
+                    errors.append(f"asset:{aid}: missing EU AI Act Art. 50 C2PA provenance signature")
             if model:
                 pre_generated_models.add(model)
             check_model_str(f"asset:{aid}", model)
@@ -209,11 +221,7 @@ def audit_ai_compliance(
                 unauth = row.get("unauthorized_likeness", ai_prov.get("unauthorized_likeness", False))
                 if unauth is True:
                     errors.append(f"voice:{lid}: violates TN ELVIS / CA AB 2602 / NO FAKES voice-likeness ban")
-                c2pa_ok = bool(
-                    row.get("c2pa_signed", False)
-                    or ai_prov.get("c2pa_signed", False)
-                    or ai_prov.get("c2pa_manifest")
-                )
+                c2pa_ok = row.get("c2pa_signed", ai_prov.get("c2pa_signed")) is True
                 if enforce_eu_art50 and not c2pa_ok:
                     errors.append(f"voice:{lid}: missing EU AI Act Art. 50 C2PA provenance signature")
 
@@ -229,7 +237,7 @@ def audit_ai_compliance(
                 ent = entries.get(aid)
                 if ent is None:
                     errors.append(f"human_authorship_ledger: missing entry for visual asset '{aid}'")
-                elif not ent.get("human_authorship_actions"):
+                elif not _has_positive_authorship(ent.get("human_authorship_actions")):
                     if ent.get("claim_copyright", False) is True:
                         errors.append(
                             f"human_authorship_ledger: '{aid}' claims copyright with 0 human authorship actions (blocked under USCO Part 2 / Thaler v. Perlmutter)"
@@ -268,12 +276,6 @@ def _bundle_get(doc: dict[str, Any], key: str, *sections: str, default: Any = No
         if isinstance(sub, dict) and key in sub:
             return sub[key]
     return default
-
-
-def _bundle_has(doc: dict[str, Any], key: str, *sections: str) -> bool:
-    if key in doc:
-        return True
-    return any(isinstance(doc.get(sec), dict) and key in doc[sec] for sec in sections)
 
 
 def _bundle_values(doc: dict[str, Any], key: str, *sections: str) -> list[Any]:
@@ -340,8 +342,20 @@ def audit_compliance_bundle(bundle_path: Path) -> dict[str, Any]:
         if sec in doc and doc[sec] is not None and not isinstance(doc[sec], dict):
             errors.append(f"Compliance bundle section '{sec}' must be a JSON object")
 
-    raw_platforms = _bundle_get(doc, "platforms", "targets", default=[])
-    platforms = {str(p).strip().lower() for p in (raw_platforms if isinstance(raw_platforms, list) else [])}
+    def declarations(key, section):
+        result = []
+        for values in _bundle_values(doc, key, section):
+            if not isinstance(values, list):
+                errors.append(f"{key} must be an array")
+                continue
+            for value in values:
+                if isinstance(value, str) and value.strip():
+                    result.append(value.strip())
+                else:
+                    errors.append(f"{key} requires nonempty strings")
+        return result
+
+    platforms = {p.lower() for p in declarations("platforms", "targets")}
 
     backend_vals = (
         _bundle_values(doc, "backend_code_only", "steam")
@@ -409,7 +423,6 @@ def audit_compliance_bundle(bundle_path: Path) -> dict[str, Any]:
             f"EU AI Act Art. 50(4) violation: undisclosed_real_human_marketing_deepfake=true is hard-blocked (Art. 50(4) fictional/artistic carve-out excludes real-human marketing deepfakes; penalty up to {EU_ART99_4_PENALTY})"
         )
 
-    # 3. USCO Part 2 / Thaler v. Perlmutter Human Authorship & Copyright Claim
     usco_scopes: list[tuple[str, dict[str, Any]]] = []
     if any(k in doc for k in ("prompt_only", "claim_copyright", "human_authorship_actions")):
         usco_scopes.append(("root", doc))
@@ -497,7 +510,7 @@ def audit_compliance_bundle(bundle_path: Path) -> dict[str, Any]:
             raw_rider = doc.get("written_rider_id")
         else:
             raw_rider = ""
-        written_rider_id = "" if raw_rider is None or isinstance(raw_rider, bool) else str(raw_rider).strip()
+        written_rider_id = str(raw_rider).strip() if type(raw_rider) in (str, int) else ""
         rider_is_placeholder = written_rider_id.lower() in _PLACEHOLDER_RIDER_VALUES
         if scope_name != "root" and "blanket_waiver" not in scope_doc and doc.get("blanket_waiver") is True:
             scope_blanket = True
@@ -547,7 +560,7 @@ def audit_compliance_bundle(bundle_path: Path) -> dict[str, Any]:
             "itch.io generative AI anti-slop disclosure violation: itch_io_ai_disclosure must be true for projects shipping generative AI assets"
         )
 
-    models = _bundle_get(doc, "models", "steam", default=[])
+    models = declarations("models", "steam")
     if isinstance(models, list):
         for model in models:
             norm = canonical_model_id(str(model))
@@ -559,7 +572,7 @@ def audit_compliance_bundle(bundle_path: Path) -> dict[str, Any]:
                     break
             if not blocked_hit and norm and norm not in ALL_ALLOWED_AI_MODELS:
                 errors.append(f"Unverified AI model '{model}' not on commercial-safe allowlist")
-    weight_files = _bundle_get(doc, "weight_files", "security", default=[])
+    weight_files = declarations("weight_files", "security")
     if isinstance(weight_files, list):
         for wf in weight_files:
             wf_str = str(wf).strip()
@@ -589,93 +602,7 @@ def audit_compliance_bundle(bundle_path: Path) -> dict[str, Any]:
 
 
 def audit_steampipe_config(config_path: Path) -> dict[str, Any]:
-    # WHY(platform): Steam SteamPipe delta patching needs 1 MB alignment and no outer compression or encryption.
-    if not config_path.is_file():
-        return {"schema_version": SCHEMA_VERSION, "valid": False, "errors": [f"SteamPipe config not found: {config_path}"], "metrics": {}}
-    doc = json.loads(config_path.read_text(encoding="utf-8"))
-    if not isinstance(doc, dict):
-        return {"schema_version": SCHEMA_VERSION, "valid": False, "errors": ["SteamPipe config root must be a JSON object"], "metrics": {}}
-
-    errors: list[str] = []
-
-    def _check_entry(label: str, cfg: dict[str, Any]) -> None:
-        align = cfg.get("chunk_align_bytes")
-        if isinstance(align, bool) or align != 1048576:
-            errors.append(
-                f"{label}: chunk_align_bytes={align!r} != required 1048576 (1 MB SteamPipe delta-chunk boundary)"
-            )
-        if cfg.get("outer_compression") is not False:
-            errors.append(
-                f"{label}: outer_compression={cfg.get('outer_compression')!r} must be false (outer zip/zstd defeats SteamPipe chunk deduplication)"
-            )
-        if cfg.get("outer_encryption") is not False:
-            errors.append(
-                f"{label}: outer_encryption={cfg.get('outer_encryption')!r} must be false (outer archive encryption randomizes chunks and causes full-archive redownloads)"
-            )
-
-    archives = doc.get("archives")
-    if isinstance(archives, list) and archives:
-        for idx, arc in enumerate(archives):
-            if not isinstance(arc, dict):
-                errors.append(f"archives[{idx}]: expected object")
-                continue
-            _check_entry(str(arc.get("name", f"archives[{idx}]")), arc)
-    else:
-        _check_entry("steampipe", doc)
-
-    return {
-        "schema_version": SCHEMA_VERSION,
-        "valid": len(errors) == 0,
-        "errors": errors,
-        "metrics": {
-            "archives_checked": len(archives) if isinstance(archives, list) and archives else 1,
-            "chunk_align_bytes": doc.get("chunk_align_bytes"),
-            "outer_compression": doc.get("outer_compression"),
-            "outer_encryption": doc.get("outer_encryption"),
-        },
-    }
-
-
-def audit_elf_16kb_alignment(so_path: Path) -> dict[str, Any]:
-    # WHY(platform): Android 15+ 16 KB page devices load only ELF .so files whose PT_LOAD segments have p_align >= 16384.
-    data = so_path.read_bytes()
-    if len(data) < 64 or data[:4] != b"\x7fELF":
-        return {"path": str(so_path), "valid": False, "errors": [f"{so_path.name}: not a valid ELF binary"], "segments": []}
-    ei_class = data[4]
-    ei_data = data[5]
-    if ei_class != 2:
-        return {"path": str(so_path), "valid": False, "errors": [f"{so_path.name}: expected 64-bit ELF (EI_CLASS=2, got {ei_class})"], "segments": []}
-    if ei_data not in (1, 2):
-        return {"path": str(so_path), "valid": False, "errors": [f"{so_path.name}: invalid ELF endianness EI_DATA={ei_data}"], "segments": []}
-    endian = "<" if ei_data == 1 else ">"
-
-    e_phoff = struct.unpack_from(f"{endian}Q", data, 32)[0]
-    e_phentsize, e_phnum = struct.unpack_from(f"{endian}HH", data, 54)
-    if e_phentsize < 56 or e_phoff + e_phentsize * e_phnum > len(data):
-        return {"path": str(so_path), "valid": False, "errors": [f"{so_path.name}: invalid ELF64 program header table"], "segments": []}
-
-    errors: list[str] = []
-    segments: list[dict[str, Any]] = []
-    pt_load_found = 0
-    for i in range(e_phnum):
-        off = e_phoff + i * e_phentsize
-        p_type, _p_flags, p_offset, p_vaddr, _p_paddr, _p_filesz, _p_memsz, p_align = struct.unpack_from(
-            f"{endian}IIQQQQQQ", data, off
-        )
-        if p_type == 1:
-            pt_load_found += 1
-            is_pow2 = p_align > 0 and (p_align & (p_align - 1)) == 0
-            aligned = is_pow2 and (p_align >= 16384) and ((p_offset % 16384) == (p_vaddr % 16384))
-            segments.append({"index": i, "p_align": p_align, "p_offset": p_offset, "p_vaddr": p_vaddr, "aligned_16kb": aligned})
-            if not aligned:
-                errors.append(
-                    f"{so_path.name}: PT_LOAD[{i}] fails Android 15+ 16 KB alignment (p_align={p_align}, pow2={is_pow2}, offset%16K={p_offset % 16384}, vaddr%16K={p_vaddr % 16384})"
-                )
-
-    if pt_load_found == 0:
-        errors.append(f"{so_path.name}: zero PT_LOAD segments found")
-
-    return {"path": str(so_path), "valid": len(errors) == 0, "errors": errors, "segments": segments}
+    return _audit_steampipe_config(config_path, SCHEMA_VERSION)
 
 
 def audit_storefront_manifest(manifest_path: Path) -> dict[str, Any]:
@@ -698,7 +625,10 @@ def audit_storefront_manifest(manifest_path: Path) -> dict[str, Any]:
         elif len(str(desc)) > 300:
             errors.append(f"short_description[{loc}] length {len(str(desc))} exceeds Steam 300-char limit")
 
-    tags: list[str] = list(doc.get("steam_tags", []))
+    tags = doc.get("steam_tags", [])
+    if not isinstance(tags, list) or not all(isinstance(tag, str) and tag.strip() for tag in tags):
+        errors.append("steam_tags must be a list of nonempty strings")
+        tags = []
     if not (5 <= len(tags) <= 15):
         errors.append(f"steam_tags count {len(tags)} outside recommended [5, 15] tag ordering")
     norm_tags = [t.strip().lower() for t in tags]
@@ -785,11 +715,30 @@ GPL_LICENSE_TEXT_RE = re.compile(r"GNU\s+GENERAL\s+PUBLIC\s+LICENSE", re.IGNOREC
 LGPL_LICENSE_TEXT_RE = re.compile(r"GNU\s+LESSER\s+GENERAL\s+PUBLIC\s+LICENSE", re.IGNORECASE)
 HUNYUAN_COMM_TEXT_RE = re.compile(r"TENCENT\s+HUNYUAN\s+3D\s+2\.0\s+COMMUNITY\s+LICENSE", re.IGNORECASE)
 KTX_CMAKE_REF_RE = re.compile(r"\b(?:KTX-Software|libktx|ktx_read)\b", re.IGNORECASE)
-KTX_ETC_OPTOUT_RE = re.compile(r"LIBKTX_FEATURE_ETC_UNPACK\s*(?:=|\s+)['\"]?(?:NO|OFF|FALSE|0)['\"]?\b", re.IGNORECASE)
 OPENCV_CMAKE_REF_RE = re.compile(r"find_package\s*\(\s*OpenCV\b|add_subdirectory\s*\([^)]*opencv", re.IGNORECASE)
-OPENCV_FFMPEG_OPTOUT_RE = re.compile(r"WITH_FFMPEG\s*(?:=|\s+)['\"]?(?:OFF|NO|FALSE|0)['\"]?\b", re.IGNORECASE)
 ALTTESTER_CODE_REF_RE = re.compile(r"\bAltTester\b")
-ALTTESTER_GUARD_RE = re.compile(r"#\s*if[^\n]*(?:ALT_TESTER[^\n]*DEVELOPMENT_BUILD|DEVELOPMENT_BUILD[^\n]*ALT_TESTER)")
+
+def _unguarded_alttester(text: str) -> bool:
+    branches = []
+    required = {"ALT_TESTER", "DEVELOPMENT_BUILD"}
+    for line in re.sub(r"/\*.*?\*/", " ", text, flags=re.S).splitlines():
+        code = line.partition("//")[0].strip()
+        directive = re.match(r"#\s*(if|elif|else|endif)\b(.*)", code)
+        if directive:
+            kind, expr = directive.groups()
+            if kind != "if":
+                if not branches:
+                    return True
+                branches.pop()
+            if kind != "endif":
+                terms = set()
+                if re.fullmatch(r"[\w\s&()]+", expr):
+                    terms = {part.strip() for part in re.sub(r"[()]", " ", expr).split("&&")}
+                branches.append(terms)
+        elif ALTTESTER_CODE_REF_RE.search(code) and not required.issubset(set().union(*branches)):
+            return True
+    return bool(branches and ALTTESTER_CODE_REF_RE.search(text))
+
 
 SPECIFIC_QUARANTINE_PREFIXES = frozenset({
     "external/etcdec",
@@ -809,6 +758,30 @@ ALWAYS_QUARANTINED_GAME_PATTERNS = (
     ("AltTester*.dll", "GPL-3.0 AltTester Unity SDK assembly"),
     ("hy3dgen*", "Territorially restricted Hunyuan3D-2 runtime file"),
 )
+
+
+def _missing_optout(text: str, dependency: re.Pattern, key: str) -> bool:
+    text = re.sub(r"#\[(=*)\[.*?\]\1\]", " ", text, flags=re.S)
+    text = re.sub(r"(?m)#.*$", "", text)
+    disabled = False
+    referenced = False
+    depth = 0
+    for match in re.finditer(r"(\w+)\s*\(([^()]*)\)", text):
+        name, args = match.groups()
+        name = name.lower()
+        if name in ("if", "foreach", "while", "function", "macro"):
+            depth += 1
+        elif name in ("endif", "endforeach", "endwhile", "endfunction", "endmacro"):
+            depth = max(0, depth - 1)
+        tokens = args.split()
+        if name in ("set", "unset", "option") and tokens and tokens[0] == key:
+            value = tokens[1].strip("'\"").upper() if len(tokens) > 1 else ""
+            disabled = depth == 0 and name == "set" and value in {"NO", "OFF", "FALSE", "0"}
+        if dependency.search(match.group()):
+            referenced = True
+            if not disabled:
+                return True
+    return bool(dependency.search(text) and (not referenced or not disabled))
 
 
 def _file_sha256_lf(path: Path) -> str:
@@ -924,6 +897,15 @@ def audit_third_party_compliance(
             if not ((sdir / "LICENSE").is_file() or (sdir / "LICENSE.txt").is_file()):
                 errors.append(f".agents/skills/{skill_name}: missing LICENSE / LICENSE.txt file")
 
+        def check_modification_notice(sdir, skill_name):
+            skill_md = sdir / "SKILL.md"
+            if skill_md.is_file():
+                stxt = skill_md.read_text(encoding="utf-8", errors="replace")
+                if not APACHE_MOD_NOTICE_RE.search(stxt):
+                    errors.append(
+                        f".agents/skills/{skill_name}/SKILL.md: missing prominent modification notice (Apache-2.0 §4(b))"
+                    )
+
         upstream_awesome_root = project_root / "tools/gamedev-ecosystem/awesome-gamedev-agent-skills"
         for skill_name, upstream_sub in AWESOME_GAMEDEV_VENDORED_MAP.items():
             sdir = skills_root / skill_name
@@ -938,13 +920,7 @@ def audit_third_party_compliance(
                     errors.append(
                         f".agents/skills/{skill_name}/NOTICE.md: missing verbatim upstream NOTICE attribution (Apache-2.0 §4(d))"
                     )
-            skill_md = sdir / "SKILL.md"
-            if skill_md.is_file():
-                stxt = skill_md.read_text(encoding="utf-8", errors="replace")
-                if not APACHE_MOD_NOTICE_RE.search(stxt):
-                    errors.append(
-                        f".agents/skills/{skill_name}/SKILL.md: missing prominent modification notice (Apache-2.0 §4(b))"
-                    )
+            check_modification_notice(sdir, skill_name)
             up_dir = upstream_awesome_root / "skills" / upstream_sub
             if up_dir.is_dir():
                 for lf in sorted(sdir.rglob("*")):
@@ -967,23 +943,13 @@ def audit_third_party_compliance(
                 continue
             if not (sdir / "NOTICE.md").is_file():
                 errors.append(f".agents/skills/{skill_name}: missing Apache-2.0 NOTICE.md")
-            skill_md = sdir / "SKILL.md"
-            if skill_md.is_file():
-                stxt = skill_md.read_text(encoding="utf-8", errors="replace")
-                if not APACHE_MOD_NOTICE_RE.search(stxt):
-                    errors.append(
-                        f".agents/skills/{skill_name}/SKILL.md: missing prominent modification notice (Apache-2.0 §4(b))"
-                    )
+            check_modification_notice(sdir, skill_name)
 
         imp_dir = skills_root / "impeccable"
         if imp_dir.is_dir():
             if not (imp_dir / "NOTICE.md").is_file():
                 errors.append(".agents/skills/impeccable: missing Apache-2.0 NOTICE.md")
-            imp_skill = imp_dir / "SKILL.md"
-            if imp_skill.is_file():
-                itxt = imp_skill.read_text(encoding="utf-8", errors="replace")
-                if not APACHE_MOD_NOTICE_RE.search(itxt):
-                    errors.append(".agents/skills/impeccable/SKILL.md: missing prominent modification notice (Apache-2.0 §4(b))")
+            check_modification_notice(imp_dir, "impeccable")
             imp_ref = imp_dir / "reference"
             if imp_ref.is_dir():
                 for rf in sorted(imp_ref.rglob("*.md")):
@@ -1083,11 +1049,11 @@ def audit_third_party_compliance(
 
             if low_name == "cmakelists.txt" or low_name.endswith(".cmake"):
                 cmake_txt = gf.read_text(encoding="utf-8", errors="replace")
-                if KTX_CMAKE_REF_RE.search(cmake_txt) and not KTX_ETC_OPTOUT_RE.search(cmake_txt):
+                if _missing_optout(cmake_txt, KTX_CMAKE_REF_RE, "LIBKTX_FEATURE_ETC_UNPACK"):
                     errors.append(
                         f"{rel_posix}: KTX-Software referenced without LIBKTX_FEATURE_ETC_UNPACK=NO/OFF (required to exclude non-open-source Ericsson external/etcdec/etcdec.cxx)"
                     )
-                if OPENCV_CMAKE_REF_RE.search(cmake_txt) and not OPENCV_FFMPEG_OPTOUT_RE.search(cmake_txt):
+                if _missing_optout(cmake_txt, OPENCV_CMAKE_REF_RE, "WITH_FFMPEG"):
                     msg = f"{rel_posix}: OpenCV referenced without WITH_FFMPEG=OFF (excludes LGPL/GPL bundled FFmpeg backend)"
                     if eff_target == "console":
                         errors.append(msg)
@@ -1096,7 +1062,7 @@ def audit_third_party_compliance(
 
             if low_name.endswith(".cs"):
                 cs_txt = gf.read_text(encoding="utf-8", errors="replace")
-                if ALTTESTER_CODE_REF_RE.search(cs_txt) and not ALTTESTER_GUARD_RE.search(cs_txt):
+                if _unguarded_alttester(cs_txt):
                     errors.append(
                         f"{rel_posix}: AltTester (GPL-3.0) reference missing mandatory '#if ALT_TESTER && DEVELOPMENT_BUILD' release-strip guard"
                     )

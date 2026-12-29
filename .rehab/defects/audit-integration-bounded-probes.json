@@ -1,0 +1,19 @@
+{
+  "root_cause": "Applying subprocess timeouts to each CLI made serial execution exceed the existing fifteen-second benchmark limit.",
+  "prevention": "Run the ten independent pipeline probes in a bounded pool alongside repository checks. Preserve result order and start dependent slice checks only after the probes finish.",
+  "scope": "Checked all benchmark dimensions, probe output directories, process deadlines, result order and the two tests that enforce the benchmark time budget.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_benchmark.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_benchmark.py",
+    "command": "python -B -m unittest -v scripts.test_studio_benchmark.LiveRepoSanityTests.test_scorecard_schema_math_and_speed",
+    "failure": "The serial schedule exceeded the existing 15000 ms limit in the scorecard speed test.",
+    "success": "The unchanged scorecard speed test passed, and the CLI completed all 36 probes in about twelve seconds.",
+    "mutation": "Running the same code with the serial schedule took 32356.5 ms and failed the speed assertion. The bounded schedule passed the same test.",
+    "sha256": "b8047d2ce3bb70d6f8baeac28a16dbd36061e72fed4160f87b81901ff7ad7ae7"
+  }
+}

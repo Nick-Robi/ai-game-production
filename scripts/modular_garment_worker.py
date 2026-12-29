@@ -70,9 +70,9 @@ def select_cloth_drape_backend(preferred: str = "auto", *, repo_root: Path | Non
         if bid == "blender_builtin_shrinkwrap_cloth":
             return {"backend": bid, "requested": preferred, "out_of_process": False, "requires_gpu": False, "fallback_used": preferred != bid, "reason": "deterministic_ci_fallback", "tool_path": None}
         tool_dir = (root / spec["rel_dir"]).resolve()
-        has_dir = tool_dir.is_dir() and any(not p.name.startswith(".") for p in tool_dir.iterdir())
-        has_mod = any((m in available_modules) if available_modules is not None else (importlib.util.find_spec(m) is not None) for m in spec["modules"])
-        if has_gpu and (has_dir or has_mod):
+        ready = (spec["modules"][0] in available_modules if available_modules is not None
+                 else all(importlib.util.find_spec(name) is not None for name in spec["modules"]))
+        if has_gpu and ready:
             return {"backend": bid, "requested": preferred, "out_of_process": bool(spec["out_of_process"]), "requires_gpu": True, "fallback_used": preferred not in ("auto", bid), "reason": "cuda_solver_ready", "tool_path": str(tool_dir) if tool_dir.exists() else None}
     return {"backend": "blender_builtin_shrinkwrap_cloth", "requested": preferred, "out_of_process": False, "requires_gpu": False, "fallback_used": True, "reason": "deterministic_ci_fallback", "tool_path": None}
 
@@ -157,7 +157,7 @@ def measure_dihedral_angles_deg(vertices: Sequence[Vec3], faces: Sequence[Sequen
 
 
 def measure_rigid_isometry(verts_rest: Sequence[Vec3], verts_deformed: Sequence[Vec3], faces: Sequence[Sequence[int]]) -> dict[str, Any]:
-    edges = {(min(int(f[i]), int(f[(i + 1) % len(f)])), max(int(f[i]), int(f[(i + 1) % len(f)]))) for f in faces for i in range(len(f))}
+    edges = {(min(a, b), max(a, b)) for x, y, z in _triangulate_faces(faces) for a, b in ((x, y), (y, z), (z, x))}
     max_stretch = max((abs(_vnorm(_vsub(verts_deformed[b], verts_deformed[a])) - _vnorm(_vsub(verts_rest[b], verts_rest[a]))) / _vnorm(_vsub(verts_rest[b], verts_rest[a])) * 100.0 for a, b in edges if _vnorm(_vsub(verts_rest[b], verts_rest[a])) > 1e-12), default=0.0)
     ang0, ang1 = measure_dihedral_angles_deg(verts_rest, faces), measure_dihedral_angles_deg(verts_deformed, faces)
     max_drift = max((abs(ang1[e] - ang0[e]) for e in ang0 if e in ang1), default=0.0)
@@ -341,7 +341,8 @@ def resolve_interaction_states(equipped_parts: Sequence[Mapping[str, Any]], requ
             if c_name:
                 for pid in (p for s in c_slots for p in by_slot.get(s, ())):
                     culls[pid].append(c_name)
-            body_regions.update(regions)
+            if all(any(slot in by_slot for slot in slots) for slots, _, _ in m_specs):
+                body_regions.update(regions)
     valid_regions = {r for r, _ in CULL_REGIONS_24}
     bitmask = sum(1 << idx for idx, (name, _) in enumerate(CULL_REGIONS_24) if name in body_regions)
     return {"valid": len(conflicts) == 0, "resolved_states": resolved, "morph_weights": morphs, "zone_cull_masks": culls, "body_cull_regions": sorted(r for r in body_regions if r in valid_regions), "body_cull_bitmask_32": bitmask, "unresolved_conflicts": conflicts, "clearance_schedule_mm": dict(DEFAULT_LOD_CLEARANCE_MM)}
@@ -375,7 +376,8 @@ def bake_eroded_body_cull_mask(culled_regions: Sequence[str], out_png_path: Path
 
 def drape_garment_in_blender(garment_obj_name: str, body_obj_name: str, *, preferred_backend: str = "auto", rim_solidify_mm: float = 2.0, lod_level: str = "lod0", gpu_available: bool = False) -> dict[str, Any]:
     import bmesh, bpy
-    thick_mm, route = validate_rim_solidify_mm(rim_solidify_mm), select_cloth_drape_backend(preferred_backend, gpu_available=gpu_available)
+    thick_mm = validate_rim_solidify_mm(rim_solidify_mm)
+    route = select_cloth_drape_backend(preferred_backend, gpu_available=gpu_available)
     garment, body, bm = bpy.data.objects[garment_obj_name], bpy.data.objects[body_obj_name], bmesh.new()
     bm.from_mesh(garment.data)
     rim_verts = sorted(find_boundary_rim_vertices([tuple(v.index for v in f.verts) for f in bm.faces], ring_depth=1))
@@ -394,4 +396,5 @@ def drape_garment_in_blender(garment_obj_name: str, body_obj_name: str, *, prefe
     eval_mesh = eval_obj.to_mesh()
     vert_count, poly_count = len(eval_mesh.vertices), len(eval_mesh.polygons)
     eval_obj.to_mesh_clear()
-    return {"backend": route["backend"], "fallback_used": route["fallback_used"], "rim_solidify_mm": thick_mm, "rim_vertex_count": len(rim_verts), "lod_level": lod_level, "evaluated_vertices": vert_count, "evaluated_faces": poly_count}
+    return {"backend": "blender_builtin_shrinkwrap_cloth", "fallback_used": preferred_backend != "blender_builtin_shrinkwrap_cloth", "selected_backend": route["backend"],
+            "rim_solidify_mm": thick_mm, "rim_vertex_count": len(rim_verts), "lod_level": lod_level, "evaluated_vertices": vert_count, "evaluated_faces": poly_count}

@@ -436,42 +436,39 @@ class ReleaseCompliancePipelineTests(unittest.TestCase):
             self.assertFalse(b_sp["valid"])
             self.assertEqual(len(b_sp["errors"]), 3)
 
+            package = {"name": "PhysicsLib", "spdx": "LGPL-2.1-only", "link": "STATIC_LINK"}
             sbom_ps5 = root / "ps5_sbom.json"
-            sbom_ps5.write_text(json.dumps({
-                "target": "ps5",
-                "packages": [
-                    {"name": "PhysicsLib", "spdx": "LGPL-2.1-only", "link": "STATIC_LINK"},
-                ],
-            }), encoding="utf-8")
+            sbom_ps5.write_text(json.dumps({"target": "ps5", "packages": [package]}), encoding="utf-8")
             r_ps5 = rcp.audit_sbom(sbom_ps5)
             self.assertFalse(r_ps5["valid"])
             self.assertEqual(r_ps5["summary"]["target"], "console")
-            for alias in ("ps5", "xbox", "switch"):
-                r_al = rcp.audit_sbom(sbom_ps5, target=alias)
-                self.assertFalse(r_al["valid"])
-                self.assertEqual(r_al["summary"]["target"], "console")
+            pc_override = rcp.audit_sbom(sbom_ps5, target="pc")
+            self.assertTrue(pc_override["valid"], pc_override["errors"])
+            self.assertEqual(pc_override["summary"]["target"], "pc")
 
+            sbom_pc = root / "pc_sbom.json"
+            sbom_pc.write_text(json.dumps({"target": "pc", "packages": [package]}), encoding="utf-8")
+            self.assertTrue(rcp.audit_sbom(sbom_pc)["valid"])
+            for alias in ("ps5", "xbox", "switch"):
+                with self.subTest(target=alias):
+                    r_al = rcp.audit_sbom(sbom_pc, target=alias)
+                    self.assertFalse(r_al["valid"])
+                    self.assertEqual(r_al["summary"]["target"], "console")
+                    self.assertEqual(r_al["errors"], r_ps5["errors"])
+
+            publishing = {
+                "short_description_by_locale": {"en-US": "Tactical deckbuilder."},
+                "steam_tags": ["Deckbuilding", "Roguelite", "Turn-Based Tactics", "Isometric", "Procedural Generation"],
+                "trailer_gameplay_onset_s": 1.5,
+            }
+            good = {**publishing, "itch_io_ai_disclosure": True, "apple_privacy_manifest_verified": True}
+            bad = {**publishing, "itch_io_ai_disclosure": False}
             nested_sf = root / "nested_storefront.json"
-            nested_sf.write_text(json.dumps({
-                "publishing": {
-                    "short_description_by_locale": {"en-US": "Tactical deckbuilder."},
-                    "steam_tags": ["Deckbuilding", "Roguelite", "Turn-Based Tactics", "Isometric", "Procedural Generation"],
-                    "trailer_gameplay_onset_s": 1.5,
-                    "itch_io_ai_disclosure": True,
-                    "apple_privacy_manifest_verified": True,
-                }
-            }), encoding="utf-8")
+            nested_sf.write_text(json.dumps({"publishing": good}), encoding="utf-8")
             self.assertTrue(rcp.audit_storefront_manifest(nested_sf)["valid"])
 
             nested_sf_bad = root / "nested_storefront_bad.json"
-            nested_sf_bad.write_text(json.dumps({
-                "publishing": {
-                    "short_description_by_locale": {"en-US": "Tactical deckbuilder."},
-                    "steam_tags": ["Deckbuilding", "Roguelite", "Turn-Based Tactics", "Isometric", "Procedural Generation"],
-                    "trailer_gameplay_onset_s": 1.5,
-                    "itch_io_ai_disclosure": False,
-                }
-            }), encoding="utf-8")
+            nested_sf_bad.write_text(json.dumps({"publishing": bad}), encoding="utf-8")
             self.assertFalse(rcp.audit_storefront_manifest(nested_sf_bad)["valid"])
 
             sf_nan = root / "sf_nan.json"

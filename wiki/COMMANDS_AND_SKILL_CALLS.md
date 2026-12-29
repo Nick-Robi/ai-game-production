@@ -304,8 +304,8 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/hunyuan3d_pipeline.py register-asset` | Stage a cleaned Hunyuan3D asset into game/ with visual_provenance, USCO ledger, and Director legal flag. |
 | `python scripts/hunyuan3d_pipeline.py versions` | Print the complete Hunyuan3D version comparison matrix (3.6, 3.1, 3.0, 2.1, 2.0). |
 | `python scripts/mcp_reliability.py audit-registry` | Validate MCP registry invariants and live config parity. |
-| `python scripts/mcp_reliability.py run-scorecard` | Run the 8-stage MCP reliability scorecard. |
-| `python scripts/mcp_reliability.py verify-claim` | Gate capability claims against archived scorecards. |
+| `python scripts/mcp_reliability.py run-scorecard` | Run the 8-stage mock scorecard for harness diagnostics. |
+| `python scripts/mcp_reliability.py verify-claim` | Require live evidence for this capability and the pinned server version. |
 | `python scripts/mcp_reliability.py history` | List archived MCP scorecards. |
 | `python scripts/migrate_garments_to_base.py` |  |
 | `python scripts/mobile_release_pipeline.py doctor` | Probe local Android/iOS/Fastlane/Capacitor mobile toolchain availability. |
@@ -432,7 +432,7 @@ GitLab pipelines can be started from **Build → Pipelines → Run pipeline** wi
 | System | Entry point | Trigger | File |
 |---|---|---|---|
 | GitHub Actions | `Model Efficiency & Gemini Availability Check` | schedule, workflow_dispatch | [`.github/workflows/model-efficiency-check.yml`](../.github/workflows/model-efficiency-check.yml) |
-| GitHub Actions | `Studio Governance & Pipelines CI` | push, pull_request, workflow_dispatch | [`.github/workflows/studio-ci.yml`](../.github/workflows/studio-ci.yml) |
+| GitHub Actions | `Studio Governance & Pipelines CI` | push, pull_request, merge_group, workflow_dispatch | [`.github/workflows/studio-ci.yml`](../.github/workflows/studio-ci.yml) |
 | GitHub Actions | `Studio Curator Update & Freshness Check` | schedule, workflow_dispatch | [`.github/workflows/studio-curator-check.yml`](../.github/workflows/studio-curator-check.yml) |
-| GitHub Actions | `Verify changes` | push, pull_request | [`.github/workflows/verify-changes.yml`](../.github/workflows/verify-changes.yml) |
+| GitHub Actions | `Verify changes` | push, pull_request, merge_group | [`.github/workflows/verify-changes.yml`](../.github/workflows/verify-changes.yml) |
 <!-- END GENERATED:ci-entry-points -->

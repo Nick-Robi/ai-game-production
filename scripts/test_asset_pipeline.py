@@ -79,8 +79,8 @@ def _build_rigged_glb(
         "primitives": [{"attributes": {"POSITION": 0, "JOINTS_0": 1, "WEIGHTS_0": 2}, "indices": 3}],
     }
     if arkit52:
-        from scripts.rig_pipeline import ARKIT_52_BLENDSHAPES
-        mesh_obj["extras"] = {"targetNames": list(ARKIT_52_BLENDSHAPES)}
+        from scripts.test_rig_pipeline import _ARKIT_SHAPES
+        mesh_obj["extras"] = {"targetNames": list(_ARKIT_SHAPES)}
 
     animations: list[dict] = []
     if clip_name:
@@ -316,9 +316,9 @@ class AssetPipelineTests(unittest.TestCase):
             with patch.object(ap, "http_get_json", return_value=mock_detail), patch.object(
                 ap, "http_request_bytes", return_value=payload
             ):
-                with self.assertRaises(ValueError):
-                    ap.fetch_patch_asset("kenney:barrel", project_root=root, engine="unreal", console_safe=True)
-                with self.assertRaises(ValueError):
+                with self.assertRaisesRegex(ValueError, "--console-safe"):
+                    ap.fetch_patch_asset("kenney:barrel", project_root=root, engine="unreal", console_safe=True, allow_ai=True)
+                with self.assertRaisesRegex(ValueError, "flagged ai=true"):
                     ap.fetch_patch_asset("kenney:barrel", project_root=root, engine="unreal", allow_ai=False)
                 entry = ap.fetch_patch_asset("kenney:barrel", project_root=root, engine="unreal", allow_ai=True)
                 self.assertEqual(entry["raw_sha256"], good_sha)
@@ -846,7 +846,6 @@ class AssetPipelineTests(unittest.TestCase):
                     spdx_license="CC0-1.0", author="Anon", source_url="local://zip",
                 )
 
-            # 4. Non-VRM GLB with HoYoverse embedded asset.copyright MUST be blocked
             rip_doc = {
                 "asset": {"version": "2.0", "copyright": "HoYoverse / Cognosphere"},
                 "scenes": [{"nodes": [0]}],
@@ -1014,7 +1013,6 @@ class AssetPipelineTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     ap._read_zip_member_bounded(zf, zf.infolist()[0], remaining_budget=1024)
 
-            from scripts import asset_kit_retarget as akr
             draco_gltf = root / "web_skinned.gltf"
             draco_gltf.write_text(
                 json.dumps(

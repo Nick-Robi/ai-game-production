@@ -260,10 +260,7 @@ def sync_all(root: Path, *, check_only: bool = False) -> dict[str, Any]:
     }
 
 
-def export_bundle(root: Path, target_dir: Path) -> dict[str, Any]:
-    target = target_dir.resolve()
-    target.mkdir(parents=True, exist_ok=True)
-    copied: list[str] = []
+def _bundle_pairs(root: Path, target: Path) -> list[tuple[Path, Path]]:
     pairs = [
         (root / "studio/vocabulary", target / "vocabulary"),
         (root / ".agents/skills/mm-terminology", target / "mm-terminology"),
@@ -272,6 +269,26 @@ def export_bundle(root: Path, target_dir: Path) -> dict[str, Any]:
         (root / "scripts/vocab_matcher.py", target / "scripts/vocab_matcher.py"),
         (root / "scripts/vocab_hook.py", target / "scripts/vocab_hook.py"),
     ]
+    sources = [src.resolve() for src, _ in pairs]
+    sources.append((root / ".agents/rules/non-coder-translation.md").resolve())
+    outputs = [dst for _, dst in pairs]
+    outputs.extend((target / "non-coder-translation.md", target / "claude_settings_hook_snippet.json"))
+    for output in outputs:
+        resolved = output.resolve()
+        if not resolved.is_relative_to(target):
+            raise ValueError(f"Bundle output escapes its target or overlaps another tree: {output}")
+        for source in sources:
+            if (resolved.is_relative_to(source) or source.is_relative_to(resolved)
+                    or (source.exists() and resolved.exists() and source.samefile(resolved))):
+                raise ValueError(f"Bundle output overlaps source: {output}")
+    return pairs
+
+
+def export_bundle(root: Path, target_dir: Path) -> dict[str, Any]:
+    target = target_dir.resolve()
+    pairs = _bundle_pairs(root, target)
+    target.mkdir(parents=True, exist_ok=True)
+    copied: list[str] = []
     ignore = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo")
     for src, dst in pairs:
         if not src.exists():
@@ -318,8 +335,9 @@ def build_parser() -> argparse.ArgumentParser:
         description="Deterministically sync studio vocabulary packs into mm-terminology references and precompiled vocab_index.json.",
     )
     parser.add_argument("--project-root", type=Path, default=REPO_ROOT, help="Repository root directory")
-    parser.add_argument("--check", action="store_true", help="Exit non-zero if any generated reference pack or index has drifted")
-    parser.add_argument("--export-bundle", type=Path, default=None, help="Export a self-contained drop-in terminology bundle to target directory")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="Exit non-zero if any generated reference pack or index has drifted")
+    mode.add_argument("--export-bundle", type=Path, default=None, help="Export a self-contained drop-in terminology bundle to target directory")
     parser.add_argument("--format", choices=("json", "markdown"), default="json", help="Output format")
     return parser
 
@@ -329,6 +347,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     root = args.project_root.resolve()
     if args.export_bundle is not None:
+        _bundle_pairs(root, args.export_bundle.resolve())
         sync_all(root, check_only=False)
         res = export_bundle(root, args.export_bundle)
         print(json.dumps(res, indent=2))

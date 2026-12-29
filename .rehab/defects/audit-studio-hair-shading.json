@@ -1,0 +1,19 @@
+{
+  "root_cause": "Missing measurements inherited passing defaults and body discrepancies were ignored.",
+  "prevention": "Evaluate both rings and explicit measurements using the worst observed value. Preserve raw geometry-only validation with shading marked unverified.",
+  "scope": "Checked scripts/modular_hair_worker.py and adjacent callers and tests for shading. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/modular_hair_worker.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_hair.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_hair.py -v",
+    "failure": "Original failed test_shading. AssertionError: True is not false",
+    "success": "Regression.test_shading and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous shading behavior in an isolated copy. test_shading failed with AssertionError: True is not false",
+    "sha256": "2cd791716c648c38a953c710c8b63b796cd9a1b830d5f4cf6d48ce470d81128b"
+  }
+}

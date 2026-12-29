@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import base64
 import json
 import math
 from pathlib import Path
@@ -14,12 +13,9 @@ from typing import Any
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts.pipeline_gltf_container import GLB_MAGIC, CHUNK_JSON, CHUNK_BIN, load_gltf_container
 from scripts.option1_3d_guards import check_gltf_engine_extensions
 from scripts.vrm1_rig_guards import apply_vrm1_rig_guards
-
-GLB_MAGIC = 0x46546C67
-CHUNK_JSON = 0x4E4F534A
-CHUNK_BIN = 0x004E4942
 
 COMPONENT_FORMATS: dict[int, tuple[str, int]] = {
     5120: ("b", 1),
@@ -73,68 +69,6 @@ IDENTITY_MATRIX: tuple[float, ...] = (
 )
 
 
-def load_gltf_container(path: Path) -> tuple[dict[str, Any], list[bytes]]:
-    raw = path.read_bytes()
-    ext = path.suffix.lower()
-    bin_chunk: bytes | None = None
-
-    if ext in {".glb", ".vrm"} or (len(raw) >= 12 and struct.unpack_from("<I", raw, 0)[0] == GLB_MAGIC):
-        if len(raw) < 20:
-            raise ValueError(f"{path.name}: truncated GLB header (< 20 bytes)")
-        magic, version, total_len = struct.unpack_from("<III", raw, 0)
-        if magic != GLB_MAGIC:
-            raise ValueError(f"{path.name}: invalid GLB magic 0x{magic:08x}")
-        if version != 2:
-            raise ValueError(f"{path.name}: unsupported GLB version {version} (expected 2)")
-        if total_len > len(raw):
-            raise ValueError(f"{path.name}: GLB header length {total_len} exceeds file size {len(raw)}")
-
-        offset = 12
-        json_bytes: bytes | None = None
-        while offset + 8 <= total_len:
-            chunk_len, chunk_type = struct.unpack_from("<II", raw, offset)
-            offset += 8
-            if offset + chunk_len > total_len:
-                raise ValueError(f"{path.name}: chunk overruns GLB container")
-            payload = raw[offset : offset + chunk_len]
-            offset += chunk_len
-            if chunk_type == CHUNK_JSON and json_bytes is None:
-                json_bytes = payload
-            elif chunk_type == CHUNK_BIN and bin_chunk is None:
-                bin_chunk = payload
-        if json_bytes is None:
-            raise ValueError(f"{path.name}: GLB missing JSON chunk")
-        doc = json.loads(json_bytes.decode("utf-8"))
-    else:
-        doc = json.loads(raw.decode("utf-8"))
-
-    if not isinstance(doc, dict) or doc.get("asset", {}).get("version") != "2.0":
-        raise ValueError(f"{path.name}: missing or unsupported glTF asset.version (expected '2.0')")
-
-    buffers: list[bytes] = []
-    exts_used = set(doc.get("extensionsUsed", [])) | set(doc.get("extensionsRequired", []))
-    has_ext_buffer_codec = bool(exts_used & {"EXT_meshopt_compression", "KHR_draco_mesh_compression"})
-    for idx, buf_def in enumerate(doc.get("buffers", [])):
-        uri = buf_def.get("uri")
-        if uri is None:
-            if idx == 0 and bin_chunk is not None:
-                buffers.append(bin_chunk)
-            elif has_ext_buffer_codec or "EXT_meshopt_compression" in buf_def.get("extensions", {}):
-                buffers.append(b"\x00" * int(buf_def.get("byteLength", 0)))
-            else:
-                raise ValueError(f"{path.name}: buffer[{idx}] has no URI and no GLB BIN chunk")
-        elif uri.startswith("data:"):
-            _, encoded = uri.split(",", 1)
-            buffers.append(base64.b64decode(encoded))
-        else:
-            buf_path = (path.parent / uri).resolve()
-            if not buf_path.is_file():
-                raise ValueError(f"{path.name}: missing external buffer '{uri}'")
-            buffers.append(buf_path.read_bytes())
-
-    return doc, buffers
-
-
 def _dequantize(value: int | float, component_type: int, normalized: bool) -> float:
     if not normalized or component_type == 5126:
         return float(value)
@@ -167,6 +101,17 @@ def read_accessor(doc: dict[str, Any], buffers: list[bytes], accessor_idx: int) 
     elem_bytes = comp_bytes * num_comps
     unpack_fmt = f"<{num_comps}{fmt_char}"
 
+    def checked_range(view, source, data, size, width):
+        offset = int(view.get("byteOffset", 0))
+        length = int(view.get("byteLength", -1))
+        relative = int(source.get("byteOffset", 0))
+        stride = int(view.get("byteStride", width))
+        needed = relative + ((size - 1) * stride + width if size else 0)
+        if (min(offset, relative, length, size) < 0 or stride < width
+                or needed > length or offset + length > len(data)):
+            raise ValueError(f"accessor[{accessor_idx}] overruns bufferView bounds")
+        return offset + relative, stride
+
     if "bufferView" not in acc:
         rows: list[tuple[float, ...]] = [tuple(0.0 for _ in range(num_comps)) for _ in range(count)]
     else:
@@ -181,13 +126,7 @@ def read_accessor(doc: dict[str, Any], buffers: list[bytes], accessor_idx: int) 
         if not (0 <= buf_idx < len(buffers)):
             raise ValueError(f"accessor[{accessor_idx}] buffer[{buf_idx}] out of range")
         buf = buffers[buf_idx]
-        bv_offset = int(bv.get("byteOffset", 0))
-        acc_offset = int(acc.get("byteOffset", 0))
-        stride = int(bv.get("byteStride", elem_bytes))
-        start = bv_offset + acc_offset
-        end_needed = start + (count - 1) * stride + elem_bytes if count > 0 else start
-        if end_needed > len(buf):
-            raise ValueError(f"accessor[{accessor_idx}] overruns buffer bounds ({end_needed} > {len(buf)})")
+        start, stride = checked_range(bv, acc, buf, count, elem_bytes)
 
         rows = []
         for i in range(count):
@@ -220,19 +159,12 @@ def read_accessor(doc: dict[str, Any], buffers: list[bytes], accessor_idx: int) 
             raise ValueError(f"accessor[{accessor_idx}].sparse buffer out of range")
         idx_buf = buffers[idx_buf_i]
         val_buf = buffers[val_buf_i]
-        idx_start = int(idx_bv.get("byteOffset", 0)) + int(idx_info.get("byteOffset", 0))
-        val_start = int(val_bv.get("byteOffset", 0)) + int(val_info.get("byteOffset", 0))
-        val_stride = int(val_bv.get("byteStride", elem_bytes))
-
-        if idx_start + sp_count * idx_bytes > len(idx_buf):
-            raise ValueError(f"accessor[{accessor_idx}].sparse.indices overruns buffer")
-        val_end = val_start + (sp_count - 1) * val_stride + elem_bytes if sp_count > 0 else val_start
-        if val_end > len(val_buf):
-            raise ValueError(f"accessor[{accessor_idx}].sparse.values overruns buffer")
+        idx_start, idx_stride = checked_range(idx_bv, idx_info, idx_buf, sp_count, idx_bytes)
+        val_start, val_stride = checked_range(val_bv, val_info, val_buf, sp_count, elem_bytes)
 
         idx_unpack = f"<{idx_fmt}"
         for s_i in range(sp_count):
-            target_row = int(struct.unpack_from(idx_unpack, idx_buf, idx_start + s_i * idx_bytes)[0])
+            target_row = int(struct.unpack_from(idx_unpack, idx_buf, idx_start + s_i * idx_stride)[0])
             if not (0 <= target_row < count):
                 raise ValueError(f"accessor[{accessor_idx}].sparse index {target_row} out of bounds ({count})")
             raw_tuple = struct.unpack_from(unpack_fmt, val_buf, val_start + s_i * val_stride)
@@ -334,6 +266,18 @@ def inspect_rig(
             if c_idx in parent_map:
                 errors.append(f"node[{c_idx}]: multiple parents detected (invalid DAG)")
             parent_map[c_idx] = p_idx
+
+    checked = set()
+    for start in parent_map:
+        chain = set()
+        node_index = start
+        while node_index in parent_map and node_index not in checked:
+            if node_index in chain:
+                errors.append(f"node[{node_index}]: cycle in parent graph")
+                return {"path": str(path), "valid": False, "errors": errors, "warnings": warnings, "summary": {}}
+            chain.add(node_index)
+            node_index = parent_map[node_index]
+        checked.update(chain)
 
     if require_skin and not skins:
         errors.append(f"{path.name}: expected at least 1 skin, found 0")
@@ -439,10 +383,6 @@ def inspect_rig(
 
             joint_limit = len(skins[s_idx].get("joints", []))
             mesh = meshes[m_idx]
-            target_names = mesh.get("extras", {}).get("targetNames", [])
-            if isinstance(target_names, list):
-                morph_names_found.update(str(t) for t in target_names)
-
             for p_idx, prim in enumerate(mesh.get("primitives", [])):
                 attrs = prim.get("attributes", {})
                 if "POSITION" in attrs:
@@ -455,6 +395,9 @@ def inspect_rig(
                 if "JOINTS_0" not in attrs or "WEIGHTS_0" not in attrs:
                     errors.append(f"mesh[{m_idx}].prim[{p_idx}]: skinned primitive missing JOINTS_0 or WEIGHTS_0")
                     continue
+                if ("JOINTS_1" in attrs) != ("WEIGHTS_1" in attrs):
+                    errors.append(f"mesh[{m_idx}].prim[{p_idx}]: JOINTS_1 and WEIGHTS_1 must be paired")
+                    continue
                 if max_influences <= 4 and ("JOINTS_1" in attrs or "WEIGHTS_1" in attrs):
                     errors.append(
                         f"mesh[{m_idx}].prim[{p_idx}]: contains 8-bone JOINTS_1/WEIGHTS_1 stream "
@@ -465,6 +408,12 @@ def inspect_rig(
                     skin_attr_indices.append(int(attrs["JOINTS_1"]))
                 if "WEIGHTS_1" in attrs:
                     skin_attr_indices.append(int(attrs["WEIGHTS_1"]))
+                if "POSITION" in attrs and 0 <= pos_idx < len(accessors_list):
+                    count = accessors_list[pos_idx].get("count")
+                    if any(0 <= idx < len(accessors_list) and accessors_list[idx].get("count") != count
+                           for idx in skin_attr_indices):
+                        errors.append(f"mesh[{m_idx}].prim[{p_idx}]: POSITION and skin stream count mismatch")
+                        continue
                 if any(_accessor_uses_meshopt(doc, idx) for idx in skin_attr_indices):
                     unverified_checks.append(f"mesh[{m_idx}].prim[{p_idx}].skin_weights (EXT_meshopt_compression)")
                     continue
@@ -477,8 +426,8 @@ def inspect_rig(
                     errors.append(f"mesh[{m_idx}].prim[{p_idx}]: {exc}")
                     continue
 
-                if len(j0) != len(w0):
-                    errors.append(f"mesh[{m_idx}].prim[{p_idx}]: JOINTS_0/WEIGHTS_0 count mismatch")
+                if len(j0) != len(w0) or any(stream is not None and len(stream) != len(w0) for stream in (j1, w1)):
+                    errors.append(f"mesh[{m_idx}].prim[{p_idx}]: JOINTS/WEIGHTS count mismatch")
                     continue
 
                 bad_sum_v: int | None = None
@@ -631,6 +580,10 @@ def inspect_rig(
         anim_groups.setdefault(base, []).append(cname)
     for base, members in sorted(anim_groups.items()):
         if len(members) <= 1:
+            continue
+        if len(set(members)) == 1 and members[0] != base:
+            msg = f"Duplicate animation clip '{members[0]}'"
+            (warnings if allow_split_actions else errors).append(msg)
             continue
         for cname in sorted(members):
             if re.match(r"^.+?\.\d{3}$", cname):

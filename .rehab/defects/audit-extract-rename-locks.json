@@ -1,0 +1,21 @@
+{
+  "root_cause": "A short Windows sharing or access lock during a directory rename aborted a valid installation and could also prevent restoration.",
+  "prevention": "Use bounded backoff only on Windows lock errors. Recheck that the expected source identity remains and the destination is absent before a further attempt.",
+  "scope": "Compared the authored clean-room extractor, catalog loading, CLI, tests and publication helpers in both SGMaka and ai-game-production. This record covers scripts/extract_humanoit_cleanroom.py and scripts/humanoit_cleanroom_paths.py. One shared rename routine now covers backup, installation, interrupted output and restoration.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/extract_humanoit_cleanroom.py",
+    "scripts/humanoit_cleanroom_paths.py",
+    "scripts/test_extract_humanoit_publication.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_extract_humanoit_publication.py",
+    "command": "python -IB -m unittest discover -s scripts -p \"test_extract_humanoit*.py\" -v",
+    "failure": "The first injected Windows access lock prevented the intended install rejection from being reached. A native Windows run also observed WinError 5 during an otherwise valid stage rename in SGMaka.",
+    "success": "All 25 tests passed. Independent first-attempt locks on three directories exercised backup, install and rollback. The previous tree survived a later hard error and the valid retry installed the replacement.",
+    "mutation": "Replacing the bounded wait with an immediate raise failed test_temporary_windows_lock_during_publish_and_restore with temporary sharing violation instead of install rejected. The reversal passed.",
+    "sha256": "34e274fbda808e72dba974354dda6d63029d6fa9a2823cc5b04df447055b100d"
+  }
+}

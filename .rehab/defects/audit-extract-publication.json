@@ -1,0 +1,19 @@
+{
+  "root_cause": "The extractor treated the selected destination as disposable and recursively removed it before transform, license, manifest and output checks. It had no protection against overlapping paths or a failed install.",
+  "prevention": "Check disjoint paths and destination ownership, populate a private sibling stage, verify all content, then rename the previous output to a unique retained backup. Revalidate it and restore it if installation fails. Exercise staged failure, interference, aliases and retry in unittest discovery.",
+  "scope": "Searched authored Python, CLI references, manifests, JavaScript bridges and tests in SGMaka and ai-game-production for clean-room capture, verification and publication. One implementation in this repository at scripts/extract_humanoit_cleanroom.py. Its sibling is covered independently. JavaScript readers belong to a separate audit unit.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/extract_humanoit_cleanroom.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_extract_humanoit_cleanroom.py",
+    "command": "python -IB -m unittest discover -s scripts -p test_extract_humanoit_cleanroom.py -v",
+    "failure": "With an existing synthetic output, removing the clothing MeshBVH import raised ValueError but left no previous manifest or payload in either extractor.",
+    "success": "All 14 initial tests and all 19 tests after the catalog review passed. The prior tree survived invalid input, a concurrent arrival and an injected install failure. A valid retry published the updated payload. Unmanaged, overlapping, linked and escaping targets were rejected.",
+    "mutation": "Restoring the original pre-validation shutil.rmtree(dest) only in an isolated temporary copy caused test_replacement_checks_all_content_before_publish to observe an empty tree. Disabling backup restoration separately failed test_publish_failure_rolls_back_and_retry_replaces. Both passed after restoration.",
+    "sha256": "52bb209d967975ddcd31c47cad5d62380b7ba2faf968eff3475dd533e789f6f6"
+  }
+}

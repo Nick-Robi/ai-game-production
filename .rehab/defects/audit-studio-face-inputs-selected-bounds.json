@@ -1,0 +1,20 @@
+{
+  "root_cause": "Mask flags were bound but never tested.",
+  "prevention": "Check the mask length and compute landmark bounds using the selected vertices.",
+  "scope": "Checked scripts/character_face_wrap.py and adjacent callers and tests for selected bounds. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/character_face_wrap.py",
+    "scripts/character_studio/face_tps.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_face_inputs.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_face_inputs.py -v",
+    "failure": "Original failed test_selected_bounds. AssertionError: {'eye_left_outer': (21.724999999999998, 5.170000000000001, 1.[429 chars]0.8)} != {'eye_left_outer': (-0.55, 0.22, 2.16), 'eye_left_inner': (-0[340 chars]1.1)}",
+    "success": "Regression.test_selected_bounds and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous selected bounds behavior in an isolated copy. test_selected_bounds failed with AssertionError: {'eye_left_outer': (21.724999999999998, 5.170000000000001, 1.[429 chars]0.8)} != {'eye_left_outer': (-0.55, 0.22, 2.16), 'eye_left_inner': (-0[340 chars]1.1)}",
+    "sha256": "1291a24858ba8cfc1cab7935dc369cef7ad31e2d4e34336537baa71ff385a274"
+  }
+}

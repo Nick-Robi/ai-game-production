@@ -1,0 +1,19 @@
+{
+  "root_cause": "A declaration anywhere disabled all strobe diagnostics.",
+  "prevention": "Inspect each strobe expression for a flash scale or reduced-flash conditional in the same statement.",
+  "scope": "Checked shader_vfx_pipeline.py and corresponding studio script variants and test callers for strobe. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/shader_vfx_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_shader_vfx.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_shader_vfx.py -v",
+    "failure": "test_strobe failed before repair. A declaration anywhere disabled all strobe diagnostics.",
+    "success": "test_strobe passed with synthetic controls. Inspect each strobe expression for a flash scale or reduced-flash conditional in the same statement.",
+    "mutation": "Reinstating 'if \"reduced_flash\" not in code_lower and \"u_vfx_flash_scale\" not in code_lower:\\n        for freq_rad, hz in _find_time_strobes(cod' in an isolated copy failed test_strobe. Restoring the fix passed.",
+    "sha256": "170c185d7314302d54f9b91feb46e0fe23987a79039c6c3db33704b156c96249"
+  }
+}

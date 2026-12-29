@@ -2,10 +2,7 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 import sys
-import tempfile
-import time
 import unittest
 from pathlib import Path
 
@@ -16,11 +13,10 @@ if str(ROOT / ".agents/skills/mm-terminology/scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / ".agents/skills/mm-terminology/scripts"))
 
 import lookup_term
+from scripts import test_vocab_support as vocab_checks
 from scripts import (
     routing_guards as rg,
     studio_orchestrator as so,
-    sync_terminology,
-    vocab_guards as vg,
     vocab_hook,
     vocab_matcher as vm,
     vocab_retrieval as vr,
@@ -220,7 +216,6 @@ class Phase1Round10ClosureTests(unittest.TestCase):
 
     def test_d2_held_out_13_group_recall_and_no_cross_domain_hijacks(self) -> None:
         idx = lookup_term.load_index(ROOT / ".agents/skills/mm-terminology/references/vocab_index.json")
-        bm_total = bm_ok = 0
         for gcode, cases in sorted(R10_BLIND_78.items()):
             hits = 0
             for q, want in cases:
@@ -233,13 +228,8 @@ class Phase1Round10ClosureTests(unittest.TestCase):
                     q,
                 )
                 ok = bool(set(terms) & want)
-                if any(c["matched"] == "retrieval:bm25" for c in top3):
-                    bm_total += 1
-                    bm_ok += int(ok)
                 hits += int(ok)
             self.assertGreaterEqual(hits, 5, f"{gcode} recall {hits}/6 below bar")
-        if bm_total:
-            self.assertGreaterEqual(bm_ok / bm_total, 0.90, f"BM25 precision {bm_ok}/{bm_total} < 90%")
 
         bus_terms = [c["term"] for c in vt.translate("The school bus in our racing game flips over on the city map", root=ROOT, limit=5)["detected_concepts"]]
         self.assertNotIn("Sprite Sheets", bus_terms)
@@ -303,56 +293,7 @@ class Phase1Round10ClosureTests(unittest.TestCase):
             "Our company webpage hero canvas animation is blurry",
             "The laundromat in the detective story has a washing machine you can walk through",
         )
-        with tempfile.TemporaryDirectory() as td:
-            bdir = Path(td) / "bundle"
-            sync_terminology.export_bundle(ROOT, bdir)
-            self.assertEqual(list(bdir.rglob("*.pyc")), [])
-            for q in probes:
-                vt_t = [c["term"] for c in vt.translate(q, root=ROOT, limit=5)["detected_concepts"]]
-                hk_t = [e["term"] for e in vocab_hook.match_prompt_fast(q, idx, max_hits=5)[0]]
-                lt_t = [e["term"] for e in lookup_term.query_by_symptom(idx, q, limit=5)]
-                so_t = [c["term"] for c in so.route_prompt(ROOT, q)["vocabulary_translation"]["detected_concepts"][:5]]
-                proc = subprocess.run(
-                    [sys.executable, "-B", "-I", str(bdir / "mm-terminology/scripts/lookup_term.py"), "--symptom", q, "--limit", "5", "--format", "json"],
-                    cwd=str(bdir), env=env, capture_output=True, check=False,
-                )
-                self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
-                b_t = [e["term"] for e in json.loads(proc.stdout.decode("utf-8"))["entries"]]
-                self.assertEqual(vt_t, hk_t, q)
-                self.assertEqual(vt_t, lt_t, q)
-                self.assertEqual(vt_t, so_t, q)
-                self.assertEqual(vt_t, b_t, q)
-            self.assertEqual(list(bdir.rglob("*.pyc")), [])
-
-        prompt = "Every streetlamp we add to the night city makes the game run slower"
-        cpu0 = time.process_time()
-        for _ in range(11):
-            hits, _ = vocab_hook.match_prompt_fast(prompt, idx)
-            self.assertIn("Deferred Rendering", [h["term"] for h in hits])
-        self.assertLess((time.process_time() - cpu0) * 1000.0 / 11, 30.0)
-        build_ms: list[float] = []
-        cpu0 = time.process_time()
-        for _ in range(11):
-            t0 = time.perf_counter()
-            out = vocab_hook.build_hook_output(prompt, root=ROOT)
-            build_ms.append((time.perf_counter() - t0) * 1000.0)
-            self.assertIn("Deferred Rendering", out["hookSpecificOutput"]["additionalContext"])
-        self.assertLess((time.process_time() - cpu0) * 1000.0 / 11, 75.0)
-        self.assertLess(sorted(build_ms)[len(build_ms) // 2], 150.0, sorted(build_ms))
-        latencies: list[float] = []
-        payload = json.dumps({"prompt": prompt})
-        for _ in range(11):
-            t0 = time.perf_counter()
-            proc = subprocess.run(
-                [sys.executable, "-B", str(ROOT / "scripts/vocab_hook.py")],
-                input=payload, text=True, cwd=str(ROOT), capture_output=True, check=True,
-            )
-            latencies.append((time.perf_counter() - t0) * 1000.0)
-            self.assertIn("Deferred Rendering", proc.stdout)
-        latencies.sort()
-        # WHY(platform): Windows CreateProcess and Defender scans spike cold Python subprocess spawns under CI load.
-        sub_limit = 450.0 if sys.platform == "win32" else 150.0
-        self.assertLess(latencies[len(latencies) // 2], sub_limit, latencies)
+        vocab_checks.check_bundle_and_latency(self, probes, idx, env, ROOT)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,19 @@
+{
+  "root_cause": "The failed-handoff test retained a forbidden reviewer and omitted the evaluation score, hiding a possible status bypass.",
+  "prevention": "Exercise the production evaluator with the same authorized reviewer and score for all cases. Flip valid and verdict independently and inspect the rejection reason.",
+  "scope": "Reviewed ai-game-production grading and evidence readers, CLI paths, callers, sibling studio variants, unittest discovery and CI workflows. Counted 1 affected site in scripts/test_audit_gates.py. Offline synthetic inputs only.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/test_audit_gates.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates.py",
+    "command": "python -IB scripts/test_audit_gates.py DoneGateTests.test_handoff_status_independent_of_grade",
+    "failure": "The original test could still receive zero from its non-grader or absent score while bypassing handoff status.",
+    "success": "Valid PASS yields 9.25 and each independent status failure returns zero specifically for handoff not PASS. Exit 0 in isolated projection.",
+    "mutation": "Removed the valid check and then the PASS check independently. Each returned 9.25 instead of zero. handoff-valid FAILED (failures=1). handoff-verdict FAILED (failures=1). Restored the edited expression after each mutation and reran successfully.",
+    "sha256": "5d3e48f6fb30cd2209f7d46f65c017dea947846a8f476657688eb1bad291533e"
+  }
+}

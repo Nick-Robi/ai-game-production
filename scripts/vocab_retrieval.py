@@ -4,7 +4,6 @@ from collections import Counter
 from functools import lru_cache
 import math
 from pathlib import Path
-import re
 from re import _parser as _re_parser
 import sys
 from typing import Any
@@ -83,10 +82,8 @@ def stem_token(word: str, overrides: dict[str, str]) -> str:
 
 
 def tokenize_text(text: str, stopwords: frozenset[str], overrides: dict[str, str]) -> list[str]:
-    raw = re.sub(r"\bforward\+", "forward plus", (text or "").casefold())
-    raw = re.sub(r"\bwi fi\b", "wifi", " ".join(WORD_RE.findall(raw))).replace("colour", "color")
     return [
-        st for tok in raw.split()
+        st for tok in vg.normalize(text).split()
         if len(tok) > 1 and tok not in stopwords
         and len(st := stem_token(tok, overrides)) >= 2 and st not in stopwords
     ]
@@ -202,7 +199,7 @@ def _bm25_field(
         if qt in used:
             continue
         best_tok, best = "", 0.0
-        for syn in syns:
+        for syn in sorted(syns):
             if syn not in used and (sf := tf.get(syn, 0)):
                 if (cand := 0.45 * idf.get(syn, 0.0) * (sf * 2.2) / (sf + denom)) > best:
                     best_tok, best = syn, cand
@@ -228,7 +225,7 @@ def _score_one(
     syn_doc: set[str] = set()
     for qt, syns in q_exp:
         if qt not in exact_doc and (avail := (syns & all_doc) - exact_doc - syn_doc):
-            syn_doc.add(max(avail, key=lambda t: idf.get(t, 0.0)))
+            syn_doc.add(min(avail, key=lambda t: (-idf.get(t, 0.0), t)))
     ex_hits, any_hits = len(exact_doc), len(exact_doc) + len(syn_doc)
     ts_ex = {qt for qt, _ in q_exp if qt in ts_doc}
     ts_syn = {qt for qt, syns in q_exp if qt not in ts_ex and ((syns & ts_doc) - ts_ex)}

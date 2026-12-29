@@ -1,0 +1,19 @@
+{
+  "root_cause": "Numeric payloads reached float conversion and sample ratio calculations unchecked.",
+  "prevention": "Validate finite observations, dwell and tortuosity, with expected split strictly between zero and one.",
+  "scope": "Checked telemetry_pipeline.py and corresponding studio script variants and test callers for measurements. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/telemetry_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_telemetry.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_telemetry.py -v",
+    "failure": "test_measurements failed before repair. Numeric payloads reached float conversion and sample ratio calculations unchecked.",
+    "success": "test_measurements passed with synthetic controls. Validate finite observations, dwell and tortuosity, with expected split strictly between zero and one.",
+    "mutation": "Reinstating 'if payload.get(\"variant\") not in (\"control\", \"treatment\"):' in an isolated copy failed test_measurements. Restoring the fix passed.",
+    "sha256": "25a6abb7fd5c6ad4a0c3e67e34ce868c5120192478e674a944e84ec43ed7688a"
+  }
+}

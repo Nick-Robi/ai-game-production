@@ -173,6 +173,11 @@ test("unslop-anything detect.js lists all 33 rules and discriminates clean vs sl
 
     const failOnCritRes = runDetect([slopWebDir, "--json", "--fail-on", "critical"], tmpDir);
     assert.equal(failOnCritRes.status, 0, "--fail-on critical should report findings without failing");
+    const criticalReport = JSON.parse(failOnCritRes.stdout);
+    assert.deepEqual(
+      criticalReport.findings.map((finding) => finding.rule).sort(),
+      slopWebJson.findings.map((finding) => finding.rule).sort(),
+    );
 
     const slopMobileDir = path.join(tmpDir, "slop-mobile");
     fs.mkdirSync(slopMobileDir, { recursive: true });

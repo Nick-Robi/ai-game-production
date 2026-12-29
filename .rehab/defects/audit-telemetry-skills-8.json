@@ -1,0 +1,19 @@
+{
+  "root_cause": "Five rejection branches persisted raw rejected text.",
+  "prevention": "Store only server receipt time and fixed diagnostic codes. Six synthetic rejections retained reasons and no reserved address.",
+  "scope": "Inspected both studio-owned installers, their templates, collector limits, sibling queue, replay and retry paths. Counts refer to this distribution. Pinned copies and unrelated collectors are outside this unit.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    ".agents/skills/telemetry-analyst/resources/cloudflare_worker.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_telemetry_delivery.mjs",
+    "command": "node --test scripts/test_telemetry_delivery.mjs",
+    "failure": "Adding a raw excerpt to the quarantine row failed the exact metadata assertion.",
+    "success": "Store only server receipt time and fixed diagnostic codes. Six synthetic rejections retained reasons and no reserved address.",
+    "mutation": "Adding a raw excerpt to the quarantine row failed the exact metadata assertion. Reversing only the fault restored a passing run.",
+    "sha256": "08f0b51da4859ba835f2cb6c4d2969db29f57c01a3dd567aadfb1e7b1d2df38d"
+  }
+}

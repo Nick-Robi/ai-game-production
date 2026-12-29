@@ -18,6 +18,15 @@ import zlib
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from scripts.asset_kit_transforms import (
+    _compute_node_world_matrices,
+    _mat4_mul,
+    _mat4_transform_point,
+    _node_local_mat4,
+    _quat_norm,
+    _quat_slerp,
+    _trs_to_mat4,
+)
 from scripts import rig_pipeline as rp
 from scripts.visual_pipeline import PNG_SIG, decode_png
 
@@ -99,150 +108,6 @@ VRM_DISALLOWED_LICENSE_RE = re.compile(
 )
 
 
-def _quat_norm(q: tuple[float, float, float, float]) -> tuple[float, float, float, float]:
-    x, y, z, w = q
-    n = math.sqrt(x * x + y * y + z * z + w * w)
-    if n <= 1e-12:
-        return (0.0, 0.0, 0.0, 1.0)
-    return (x / n, y / n, z / n, w / n)
-
-
-def _quat_slerp(
-    q0: tuple[float, float, float, float],
-    q1: tuple[float, float, float, float],
-    alpha: float,
-) -> tuple[float, float, float, float]:
-    x0, y0, z0, w0 = _quat_norm(q0)
-    x1, y1, z1, w1 = _quat_norm(q1)
-    dot = x0 * x1 + y0 * y1 + z0 * z1 + w0 * w1
-    if dot < 0.0:
-        x1, y1, z1, w1 = -x1, -y1, -z1, -w1
-        dot = -dot
-    if dot > 0.9995:
-        return _quat_norm((
-            x0 + alpha * (x1 - x0),
-            y0 + alpha * (y1 - y0),
-            z0 + alpha * (z1 - z0),
-            w0 + alpha * (w1 - w0),
-        ))
-    theta_0 = math.acos(max(-1.0, min(1.0, dot)))
-    sin_0 = math.sin(theta_0)
-    s0 = math.sin((1.0 - alpha) * theta_0) / sin_0
-    s1 = math.sin(alpha * theta_0) / sin_0
-    return _quat_norm((
-        s0 * x0 + s1 * x1,
-        s0 * y0 + s1 * y1,
-        s0 * z0 + s1 * z1,
-        s0 * w0 + s1 * w1,
-    ))
-
-
-def _trs_to_mat4(
-    t: tuple[float, float, float],
-    r: tuple[float, float, float, float],
-    s: tuple[float, float, float],
-) -> list[float]:
-    qx, qy, qz, qw = _quat_norm(r)
-    xx, yy, zz = qx * qx, qy * qy, qz * qz
-    xy, xz, yz = qx * qy, qx * qz, qy * qz
-    wx, wy, wz = qw * qx, qw * qy, qw * qz
-    r00 = 1.0 - 2.0 * (yy + zz)
-    r01 = 2.0 * (xy - wz)
-    r02 = 2.0 * (xz + wy)
-    r10 = 2.0 * (xy + wz)
-    r11 = 1.0 - 2.0 * (xx + zz)
-    r12 = 2.0 * (yz - wx)
-    r20 = 2.0 * (xz - wy)
-    r21 = 2.0 * (yz + wx)
-    r22 = 1.0 - 2.0 * (xx + yy)
-    sx, sy, sz = s
-    tx, ty, tz = t
-    return [
-        r00 * sx, r01 * sy, r02 * sz, tx,
-        r10 * sx, r11 * sy, r12 * sz, ty,
-        r20 * sx, r21 * sy, r22 * sz, tz,
-        0.0,      0.0,      0.0,      1.0,
-    ]
-
-
-def _mat4_mul(a: list[float], b: list[float]) -> list[float]:
-    out = [0.0] * 16
-    for row in range(4):
-        r4 = row * 4
-        a0, a1, a2, a3 = a[r4], a[r4 + 1], a[r4 + 2], a[r4 + 3]
-        for col in range(4):
-            out[r4 + col] = (
-                a0 * b[col]
-                + a1 * b[4 + col]
-                + a2 * b[8 + col]
-                + a3 * b[12 + col]
-            )
-    return out
-
-
-def _mat4_transform_point(m: list[float], p: tuple[float, float, float]) -> tuple[float, float, float]:
-    x, y, z = p
-    return (
-        m[0] * x + m[1] * y + m[2] * z + m[3],
-        m[4] * x + m[5] * y + m[6] * z + m[7],
-        m[8] * x + m[9] * y + m[10] * z + m[11],
-    )
-
-
-def _node_local_mat4(node: dict[str, Any], override: dict[str, Any] | None = None) -> list[float]:
-    if override is None and isinstance(node.get("matrix"), list) and len(node["matrix"]) == 16:
-        # WHY(spec): glTF node.matrix is column-major; it is converted to row-major here.
-        cm = [float(v) for v in node["matrix"]]
-        return [
-            cm[0], cm[4], cm[8],  cm[12],
-            cm[1], cm[5], cm[9],  cm[13],
-            cm[2], cm[6], cm[10], cm[14],
-            cm[3], cm[7], cm[11], cm[15],
-        ]
-    t_raw = (override or {}).get("translation", node.get("translation", (0.0, 0.0, 0.0)))
-    r_raw = (override or {}).get("rotation", node.get("rotation", (0.0, 0.0, 0.0, 1.0)))
-    s_raw = (override or {}).get("scale", node.get("scale", (1.0, 1.0, 1.0)))
-    return _trs_to_mat4(
-        (float(t_raw[0]), float(t_raw[1]), float(t_raw[2])),
-        (float(r_raw[0]), float(r_raw[1]), float(r_raw[2]), float(r_raw[3])),
-        (float(s_raw[0]), float(s_raw[1]), float(s_raw[2])),
-    )
-
-
-def _compute_node_world_matrices(
-    doc: dict[str, Any],
-    overrides: dict[int, dict[str, Any]] | None = None,
-) -> dict[int, list[float]]:
-    nodes = doc.get("nodes") or []
-    parent_of: dict[int, int] = {}
-    for p_idx, nd in enumerate(nodes):
-        for ch in nd.get("children") or []:
-            if isinstance(ch, int) and 0 <= ch < len(nodes):
-                parent_of[ch] = p_idx
-
-    world: dict[int, list[float]] = {}
-    visiting: set[int] = set()
-
-    def _resolve(idx: int) -> list[float]:
-        if idx in world:
-            return world[idx]
-        if idx in visiting:
-            return [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
-        visiting.add(idx)
-        local_m = _node_local_mat4(nodes[idx], (overrides or {}).get(idx))
-        if idx in parent_of:
-            wm = _mat4_mul(_resolve(parent_of[idx]), local_m)
-        else:
-            wm = local_m
-        visiting.discard(idx)
-        world[idx] = wm
-        return wm
-
-    for i in range(len(nodes)):
-        _resolve(i)
-    return world
-
-
 def _match_canonical_slot(bone_name: str) -> str | None:
     low = bone_name.strip().lower()
     cleaned = re.sub(r"^(?:def-|mixamorig\d*:|bip001\s+|armature[._/]|valvebiped\.bip01_)", "", low)
@@ -274,9 +139,9 @@ def audit_vrm_meta(
         commercial = str(meta.get("commercialUsage") or "").strip()
         modification = str(meta.get("modification") or "").strip()
         allow_redist = meta.get("allowRedistribution")
-        allow_violent = bool(meta.get("allowExcessivelyViolentUsage", False))
-        allow_sexual = bool(meta.get("allowExcessivelySexualUsage", False))
-        allow_political = bool(meta.get("allowPoliticalOrReligiousUsage", False))
+        allow_violent = meta.get("allowExcessivelyViolentUsage") is True
+        allow_sexual = meta.get("allowExcessivelySexualUsage") is True
+        allow_political = meta.get("allowPoliticalOrReligiousUsage") is True
         credit_notation = str(meta.get("creditNotation") or "required")
         license_url = str(meta.get("licenseUrl") or "")
 
@@ -526,6 +391,8 @@ def inspect_3d_asset(
                 if isinstance(out_acc, int) and 0 <= out_acc < len(accessors):
                     try:
                         vals = rp.read_accessor(doc, buffers, out_acc)
+                        if samp.get("interpolation") == "CUBICSPLINE":
+                            vals = vals[1::3]
                         if len(vals) >= 2:
                             dx = float(vals[-1][0]) - float(vals[0][0])
                             dz = float(vals[-1][2]) - float(vals[0][2])
@@ -559,13 +426,17 @@ def inspect_3d_asset(
         m_min = [float("inf"), float("inf"), float("inf")]
         m_max = [float("-inf"), float("-inf"), float("-inf")]
         for prim in mesh.get("primitives") or []:
-            if "indices" in prim and 0 <= int(prim["indices"]) < len(accessors):
-                total_tris += int(accessors[int(prim["indices"])].get("count", 0)) // 3
             pos_idx = (prim.get("attributes") or {}).get("POSITION")
+            index = prim.get("indices", pos_idx)
+            if isinstance(index, int) and 0 <= index < len(accessors):
+                count = int(accessors[index].get("count", 0))
+                mode = prim.get("mode", 4)
+                if mode == 4:
+                    total_tris += count // 3
+                elif mode in (5, 6):
+                    total_tris += max(0, count - 2)
             if isinstance(pos_idx, int) and 0 <= pos_idx < len(accessors):
                 pos_acc = accessors[pos_idx]
-                if "indices" not in prim:
-                    total_tris += int(pos_acc.get("count", 0)) // 3
                 pmin = pos_acc.get("min")
                 pmax = pos_acc.get("max")
                 if isinstance(pmin, list) and len(pmin) == 3 and isinstance(pmax, list) and len(pmax) == 3:
@@ -899,6 +770,18 @@ def _sample_gltf_track(
     alpha = (t - times[lo]) / (times[hi] - times[lo])
     v0 = _val_at(lo)
     v1 = _val_at(hi)
+    if stride == 3:
+        duration = times[hi] - times[lo]
+        blend = alpha * alpha * (3.0 - 2.0 * alpha)
+        outgoing = duration * alpha * (1.0 - alpha) ** 2
+        incoming = duration * alpha ** 2 * (alpha - 1.0)
+        sampled = tuple(
+            (1.0 - blend) * a + blend * b + outgoing * da + incoming * db
+            for a, b, da, db in zip(v0, v1, values[lo * stride + 2], values[hi * stride])
+        )
+        if path == "rotation" and len(sampled) == 4:
+            return _quat_norm((sampled[0], sampled[1], sampled[2], sampled[3]))
+        return sampled
     if path == "rotation" and len(v0) >= 4 and len(v1) >= 4:
         return _quat_slerp(
             (float(v0[0]), float(v0[1]), float(v0[2]), float(v0[3])),
@@ -1277,6 +1160,14 @@ def normalize_modular_kit(
     if not glb_files:
         return {"schema_version": SCHEMA_VERSION, "valid": False, "errors": [f"No .glb/.gltf pieces found in {kit_dir}"], "pieces": []}
 
+    seen_stems: dict[str, Path] = {}
+    for piece in glb_files:
+        key = piece.stem.casefold()
+        if key in seen_stems:
+            error = f"Duplicate kit piece ID {piece.stem!r}: {seen_stems[key]} and {piece}"
+            return {"schema_version": SCHEMA_VERSION, "valid": False, "errors": [error], "pieces": [], "normalized_count": 0}
+        seen_stems[key] = piece
+
     if grid_m is not None and grid_m not in MODULAR_GRID_UNITS_M:
         return {
             "schema_version": SCHEMA_VERSION,
@@ -1335,7 +1226,7 @@ def normalize_modular_kit(
         emit_script_path.write_text(BLENDER_KIT_NORMALIZE_SCRIPT.lstrip(), encoding="utf-8")
 
     normalized_count = 0
-    if execute:
+    if execute and not errors:
         exe = blender_bin or shutil.which("blender")
         if not exe:
             errors.append("Local Blender binary not found on PATH for --execute kit normalization")
@@ -1346,27 +1237,40 @@ def normalize_modular_kit(
             try:
                 norm_dir = kit_dir / "normalized"
                 norm_dir.mkdir(parents=True, exist_ok=True)
-                target_g = grid_m or (detected_grids[0] if detected_grids else 2.0)
-                for fp, piece_rec in pieces_by_src.items():
-                    dst = norm_dir / f"{fp.stem}.glb"
-                    proc = subprocess.run(
-                        [exe, "--background", "--factory-startup", "--python-exit-code", "1",
-                         "--python", str(script_tmp), "--", str(fp.resolve()), str(dst.resolve()), engine, str(target_g)],
-                        capture_output=True, text=True, check=False,
-                    )
-                    if proc.returncode != 0:
-                        errors.append(f"Blender normalize failed for {fp.name}: {proc.stderr or proc.stdout}")
-                    else:
-                        normalized_count += 1
-                        if dst.is_file():
-                            norm_info = inspect_3d_asset(dst, engine=engine)
+                with tempfile.TemporaryDirectory(dir=norm_dir) as temporary:
+                    staging = Path(temporary)
+                    target_g = grid_m or (detected_grids[0] if detected_grids else 2.0)
+                    for fp, piece_rec in pieces_by_src.items():
+                        dst = staging / f"{fp.stem}.glb"
+                        proc = subprocess.run(
+                            [exe, "--background", "--factory-startup", "--python-exit-code", "1",
+                             "--python", str(script_tmp), "--", str(fp.resolve()), str(dst.resolve()), engine, str(target_g)],
+                            capture_output=True, text=True, check=False,
+                        )
+                        if proc.returncode != 0:
+                            errors.append(f"Blender normalize failed for {fp.name}: {proc.stderr or proc.stdout}")
+                    if not errors:
+                        for fp, piece_rec in pieces_by_src.items():
+                            staged = staging / f"{fp.stem}.glb"
+                            if not staged.is_file() or not staged.stat().st_size or staged.is_symlink():
+                                errors.append(f"Missing or empty normalized output for {fp.name}")
+                                continue
+                            norm_info = inspect_3d_asset(staged, engine=engine)
+                            if not norm_info.get("is_gltf"):
+                                errors.append(f"Invalid normalized glTF for {fp.name}: {norm_info.get('error')}")
+                                continue
+                            dst = norm_dir / staged.name
                             piece_rec["normalized_path"] = (
                                 dst.resolve().relative_to(project_root.resolve()).as_posix()
-                                if dst.resolve().is_relative_to(project_root.resolve())
-                                else str(dst)
+                                if dst.resolve().is_relative_to(project_root.resolve()) else str(dst)
                             )
                             piece_rec["normalized_pivot_grounded"] = bool(norm_info.get("pivot_grounded"))
                             piece_rec["normalized_dims_m"] = norm_info.get("dims_m")
+                    if not errors:
+                        for fp in pieces_by_src:
+                            name = f"{fp.stem}.glb"
+                            (staging / name).replace(norm_dir / name)
+                            normalized_count += 1
             finally:
                 script_tmp.unlink(missing_ok=True)
 
@@ -1381,12 +1285,13 @@ def normalize_modular_kit(
         "pieces": pieces,
     }
     cat_out = output_catalog_path or (project_root / "game/assets/kit_catalog.json")
-    cat_out.parent.mkdir(parents=True, exist_ok=True)
-    existing = json.loads(cat_out.read_text(encoding="utf-8")) if cat_out.is_file() else {"schema_version": SCHEMA_VERSION, "kits": []}
-    kits_list = [k for k in existing.get("kits", []) if k.get("kit_name") != kit_name]
-    kits_list.append(catalog_doc)
-    existing["kits"] = kits_list
-    cat_out.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
+    if not errors:
+        cat_out.parent.mkdir(parents=True, exist_ok=True)
+        existing = json.loads(cat_out.read_text(encoding="utf-8")) if cat_out.is_file() else {"schema_version": SCHEMA_VERSION, "kits": []}
+        kits_list = [k for k in existing.get("kits", []) if k.get("kit_name") != kit_name]
+        kits_list.append(catalog_doc)
+        existing["kits"] = kits_list
+        cat_out.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
 
     return {
         "schema_version": SCHEMA_VERSION,
@@ -1451,7 +1356,7 @@ def normalize_style_to_m0(
         if a < 16:
             out_pixels.append((r, g, b, a))
             continue
-        if max(r, g, b) < 30 or min(r, g, b) > 240:
+        if min(r, g, b) < 30 or max(r, g, b) > 240:
             clamped_before += 1
         nr = max(30, min(240, r))
         ng = max(30, min(240, g))

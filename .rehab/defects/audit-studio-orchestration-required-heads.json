@@ -1,0 +1,19 @@
+{
+  "root_cause": "An empty roster passed all per-profile checks without providing any required head roles.",
+  "prevention": "Check for each configured head before validating existing agents individually.",
+  "scope": "Reviewed scripts/studio_orchestrator.py and callers, corresponding studio variants and local tests for required heads. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_orchestrator.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_orchestration.py",
+    "command": "python -IB scripts/test_audit_studio_orchestration.py -v",
+    "failure": "test_required_heads failed before repair. An empty roster passed all per-profile checks without providing any required head roles.",
+    "success": "All 5 tests passed in isolation, including test_required_heads. Check for each configured head before validating existing agents individually.",
+    "mutation": "Restoring the original required heads logic in isolation made test_required_heads fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "56b14f240ecc301ad2e0b178e10f1f421718418ae35a3048ff2d407cbd167744"
+  }
+}

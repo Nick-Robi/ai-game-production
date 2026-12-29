@@ -1,0 +1,19 @@
+{
+  "root_cause": "Awaited opt-in could register an interval after opt-out.",
+  "prevention": "Check the same generation before timer registration and ignore late session results. A superseded opt-in left no timer.",
+  "scope": "Inspected both studio-owned installers, their templates, collector limits, sibling queue, replay and retry paths. Counts refer to this distribution. Pinned copies and unrelated collectors are outside this unit.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/telemetry-analyst/resources/web_telemetry_client.ts"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_telemetry_delivery.mjs",
+    "command": "node --test scripts/test_telemetry_delivery.mjs",
+    "failure": "The original timer condition installed an obsolete interval.",
+    "success": "Check the same generation before timer registration and ignore late session results. A superseded opt-in left no timer.",
+    "mutation": "The original timer condition installed an obsolete interval. Reversing only the fault restored a passing run.",
+    "sha256": "08f0b51da4859ba835f2cb6c4d2969db29f57c01a3dd567aadfb1e7b1d2df38d"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root_cause": "Default add-task only synchronized card views and ignored document synchronization errors.",
+  "prevention": "Synchronize milestone and card changes and report structural drift before writing the contract. Keep dry runs and alternate contracts independent.",
+  "scope": "Reviewed ai-game-production grading and evidence readers, CLI paths, callers, sibling studio variants, unittest discovery and CI workflows. Counted 1 affected site in scripts/done_contract.py. Offline synthetic inputs only.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/done_contract.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates.py",
+    "command": "python -IB scripts/test_audit_gates.py DoneGateTests.test_milestone_updates_docs_only_for_default",
+    "failure": "A newly added milestone left a stale product block despite returning success.",
+    "success": "The generated product view is current, broken markers fail without adding a milestone, and dry-run and custom operations preserve the default document. Exit 0 in isolated projection.",
+    "mutation": "Restored card-only synchronization. The product block was stale. docs FAILED (failures=1). Restored the edited expression after each mutation and reran successfully.",
+    "sha256": "5d3e48f6fb30cd2209f7d46f65c017dea947846a8f476657688eb1bad291533e"
+  }
+}

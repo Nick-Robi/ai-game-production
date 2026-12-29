@@ -1,0 +1,19 @@
+{
+  "root_cause": "The selector was reported as the executed implementation.",
+  "prevention": "Keep the recommendation separately and report the evaluated Blender stack and actual fallback.",
+  "scope": "Checked scripts/modular_garment_worker.py and adjacent callers and tests for execution. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/modular_garment_worker.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_garment.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_garment.py -v",
+    "failure": "Original failed test_execution. AssertionError: 'ac9_cloth_sim' != 'blender_builtin_shrinkwrap_cloth'",
+    "success": "Regression.test_execution and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous execution behavior in an isolated copy. test_execution failed with AssertionError: 'ac9_cloth_sim' != 'blender_builtin_shrinkwrap_cloth'",
+    "sha256": "524070c2df2f3e2f8aa7e1b7de13c20be1ed3b9526d33c5ae87a9bac8efc1689"
+  }
+}

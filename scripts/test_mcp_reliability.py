@@ -203,6 +203,16 @@ class McpReliabilityTests(unittest.TestCase):
             self.assertEqual(timed_out["stages"]["cold_handshake"]["status"], "HOLD")
             self.assertEqual(timed_out["verdict"], "HOLD")
 
+    def _live_fixture(self, history: Path) -> dict[str, Any]:
+        registry = self._clone()
+        _find(registry, "unity")["pinned_version"] = "2.0"
+        self._write_card(history, "live.json", {
+            "server_id": "unity", "timestamp": "2026-12-20T00:00:00Z", "verdict": "PASS",
+            "evidence_kind": "live", "server_version": "2.0", "verified_capabilities": ["unity_ready", "scene_rw"],
+            "stages": {name: {"passed": True, "status": "PASS"} for name in SCORECARD_STAGES},
+        })
+        return registry
+
     def test_verify_claim_gates_missing_stale_unapproved_and_passing(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             base = Path(td)
@@ -235,7 +245,16 @@ class McpReliabilityTests(unittest.TestCase):
             self.assertFalse(stale_res["allowed"])
             self.assertTrue(any(r.startswith("scorecard_stale:") for r in stale_res["reasons"]))
 
-            ok_res = verify_claim("unity", "unity_ready", history_dir=fresh_dir, registry=self.registry, today="2026-12-22")
+            self.assertEqual(fresh_card["verdict"], "PASS")
+            self.assertEqual(fresh_card["evidence_kind"], "mock")
+            self.assertEqual(fresh_card["server_version"], "1.0.0")
+            mock_res = verify_claim("unity", "unity_ready", history_dir=fresh_dir, registry=self.registry, today="2026-12-22")
+            self.assertFalse(mock_res["allowed"])
+            self.assertIn("production_evidence_required", mock_res["reasons"])
+
+            live_dir = base / "live"
+            registry = self._live_fixture(live_dir)
+            ok_res = verify_claim("unity", "unity_ready", history_dir=live_dir, registry=registry, today="2026-12-22")
             self.assertTrue(ok_res["allowed"])
             self.assertEqual(ok_res["verdict"], "PASS")
             self.assertEqual(ok_res["reasons"], [])
@@ -243,10 +262,14 @@ class McpReliabilityTests(unittest.TestCase):
     def test_cli_subcommands_json_and_markdown(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             hist, reg = str(Path(td) / "history"), str(REGISTRY_PATH)
+            live = Path(td) / "live"
+            live_registry = Path(td) / "pinned.json"
+            live_registry.write_text(json.dumps(self._live_fixture(live)), encoding="utf-8")
             cases = (
                 (["audit-registry", "--registry", reg, "--repo-root", str(ROOT), "--today", "2026-12-22"], 0, lambda d: d["valid"] is True, "# MCP Registry Audit: PASS"),
                 (["run-scorecard", "--registry", reg, "--server", "unity", "--mode", "healthy", "--history-dir", hist, "--today", "2026-12-22"], 0, lambda d: d["verdict"] == "PASS", "# MCP Scorecard `unity`: PASS"),
-                (["verify-claim", "--registry", reg, "--server", "unity", "--claim", "scene_rw", "--history-dir", hist, "--today", "2026-12-22"], 0, lambda d: d["allowed"] is True, "# Claim Verification `unity`: PASS"),
+                (["verify-claim", "--registry", reg, "--server", "unity", "--claim", "scene_rw", "--history-dir", hist, "--today", "2026-12-22"], 1, lambda d: d["allowed"] is False, "# Claim Verification `unity`: FAIL"),
+                (["verify-claim", "--registry", str(live_registry), "--server", "unity", "--claim", "scene_rw", "--history-dir", str(live), "--today", "2026-12-22"], 0, lambda d: d["allowed"] is True, "# Claim Verification `unity`: PASS"),
                 (["verify-claim", "--registry", reg, "--server", "meshy", "--claim", "paid_ok", "--history-dir", hist, "--today", "2026-12-22"], 1, lambda d: d["allowed"] is False, "# Claim Verification `meshy`: FAIL"),
                 (["history", "--server", "unity", "--history-dir", hist], 0, lambda d: d["count"] == 2, "# MCP Scorecard History (2)"),
             )

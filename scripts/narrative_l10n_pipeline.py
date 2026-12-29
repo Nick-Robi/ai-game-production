@@ -11,6 +11,16 @@ import struct
 import sys
 from typing import Any
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.pipeline_message_syntax import (
+    _find_matching_brace,
+    _split_top_level_commas,
+    _find_matching_mf2_pattern,
+    _extract_mf2_var,
+)
+
 SCHEMA_VERSION = "1.0.0"
 PLACEHOLDER_RE = re.compile(r"\{([A-Za-z0-9_$.]+)(?:,[^}]+)?\}")
 DLG_KEY_RE = re.compile(r"^dlg\.[a-z0-9_]+(?:\.[a-z0-9_]+){0,4}$")
@@ -37,6 +47,8 @@ PSEUDO_MAP = str.maketrans(
 
 
 def audit_dialogue_graph(doc: dict[str, Any], *, max_cpl: int = 42, max_cps: float = 20.0) -> dict[str, Any]:
+    if type(max_cps) not in (float, int) or not math.isfinite(max_cps) or max_cps <= 0:
+        return {"valid": False, "errors": ["max_cps must be finite and positive"], "warnings": [], "summary": {}}
     if not isinstance(doc, dict):
         return {"valid": False, "errors": ["Dialogue graph root must be a JSON object"], "warnings": [], "summary": {}}
 
@@ -111,7 +123,7 @@ def audit_dialogue_graph(doc: dict[str, Any], *, max_cpl: int = 42, max_cps: flo
             errors.append(f"{nid}: missing immutable dlg.* string_key")
 
         for meta_req in ("speaker", "speaker_gender", "sync_mode"):
-            if not str(node.get(meta_req, "")).strip():
+            if not isinstance(node.get(meta_req), str) or not node[meta_req].strip():
                 errors.append(f"{nid}: missing required localization/VO metadata '{meta_req}'")
 
         text = str(node.get("text", ""))
@@ -220,58 +232,6 @@ def audit_dialogue_graph(doc: dict[str, Any], *, max_cpl: int = 42, max_cps: flo
 
 
 ICU_BRANCH_TYPES = frozenset({"plural", "select", "selectordinal"})
-
-
-def _find_matching_brace(text: str, open_idx: int) -> int:
-    depth = 0
-    for i in range(open_idx, len(text)):
-        if text[i] == "{":
-            depth += 1
-        elif text[i] == "}":
-            depth -= 1
-            if depth == 0:
-                return i
-    return -1
-
-
-def _split_top_level_commas(inner: str, max_splits: int = 2) -> list[str]:
-    parts: list[str] = []
-    depth = 0
-    start = 0
-    for i, ch in enumerate(inner):
-        if ch == "{":
-            depth += 1
-        elif ch == "}":
-            depth -= 1
-        elif ch == "," and depth == 0 and len(parts) < max_splits:
-            parts.append(inner[start:i])
-            start = i + 1
-    parts.append(inner[start:])
-    return parts
-
-
-def _find_matching_mf2_pattern(text: str, open_idx: int) -> int:
-    n = len(text)
-    j = open_idx + 2
-    inner_depth = 0
-    while j < n:
-        if inner_depth == 0 and text[j : j + 2] == "}}":
-            return j
-        ch = text[j]
-        if ch == "\\":
-            j += 2
-            continue
-        if ch == "{":
-            inner_depth += 1
-        elif ch == "}" and inner_depth > 0:
-            inner_depth -= 1
-        j += 1
-    return -1
-
-
-def _extract_mf2_var(inner: str) -> str | None:
-    m = re.match(r"^\s*(\$[A-Za-z0-9_.]+)(?:\s|:|$)", inner)
-    return m.group(1) if m else None
 
 
 def _extract_placeholders(text: str) -> set[str]:
@@ -481,8 +441,6 @@ def _is_span_bidi_isolated(text: str, start: int, end: int) -> bool:
 
 def _check_kinsoku_lines(label: str, text: str) -> list[str]:
     errs: list[str] = []
-    if "\n" not in text:
-        return errs
     lines = text.splitlines()
     for li, ln in enumerate(lines):
         if li > 0 and ln and ln[0] in KINSOKU_NO_START:
@@ -511,7 +469,10 @@ def audit_l10n_catalogs(base_catalog: dict[str, str], locales: dict[str, dict[st
         req_plurals = CLDR_REQUIRED_PLURALS.get(lang_subtag)
 
         for key in sorted(base_keys & loc_keys):
-            val = str(catalog[key])
+            val = catalog[key]
+            if not isinstance(val, str):
+                errors.append(f"[{loc}] '{key}': translation must be a string")
+                continue
             got_ph = _extract_placeholders(val)
             exp_ph = base_placeholders[key]
             if got_ph != exp_ph:
@@ -533,7 +494,7 @@ def audit_l10n_catalogs(base_catalog: dict[str, str], locales: dict[str, dict[st
                             f"[{loc}] '{key}': RTL placeholder '{{{ph}}}' missing UAX #9 BiDi isolate FSI (U+2068)...PDI (U+2069)"
                         )
 
-            if is_cjk and "\n" in val:
+            if is_cjk:
                 errors.extend(_check_kinsoku_lines(f"[{loc}] '{key}'", val))
 
     return {
@@ -578,7 +539,7 @@ def audit_font_rfn(font_path: Path, *, reserved_names: str | list[str]) -> dict[
 
     _fmt, count, str_offset = struct.unpack_from(">HHH", data, name_off)
     storage_base = name_off + str_offset
-    if name_off + 6 + count * 12 > len(data) or storage_base > name_off + name_len:
+    if not 6 + count * 12 <= str_offset <= name_len:
         return {"schema_version": SCHEMA_VERSION, "path": str(font_path), "valid": False, "errors": ["Malformed SFNT 'name' record table bounds"], "metrics": {}}
 
     errors: list[str] = []
@@ -642,6 +603,8 @@ def audit_font_rfn(font_path: Path, *, reserved_names: str | list[str]) -> dict[
 
 
 def audit_kinsoku(path: Path, *, max_cjk_cps: float = 10.0, duration_ms: float | None = None) -> dict[str, Any]:
+    if type(max_cjk_cps) not in (float, int) or not math.isfinite(max_cjk_cps) or max_cjk_cps <= 0:
+        return {"valid": False, "errors": ["max_cjk_cps must be finite and positive"], "metrics": {}}
     if not path.is_file():
         return {"schema_version": SCHEMA_VERSION, "path": str(path), "valid": False, "errors": [f"Input file not found: {path}"], "metrics": {}}
 
@@ -651,8 +614,8 @@ def audit_kinsoku(path: Path, *, max_cjk_cps: float = 10.0, duration_ms: float |
 
     if path.suffix.lower() == ".json":
         doc = json.loads(raw)
-        if isinstance(doc, list):
-            for idx, entry in enumerate(doc):
+        def append_items(sequence):
+            for idx, entry in enumerate(sequence):
                 if isinstance(entry, dict):
                     eid = str(entry.get("id", entry.get("key", f"item_{idx}")))
                     txt = str(entry.get("text", ""))
@@ -662,6 +625,9 @@ def audit_kinsoku(path: Path, *, max_cjk_cps: float = 10.0, duration_ms: float |
                     items.append((eid, txt, float(dms) if dms is not None else None))
                 else:
                     items.append((f"item_{idx}", str(entry), None))
+
+        if isinstance(doc, list):
+            append_items(doc)
         elif isinstance(doc, dict):
             seq = None
             for seq_key in ("lines", "subtitles", "nodes", "entries"):
@@ -669,16 +635,7 @@ def audit_kinsoku(path: Path, *, max_cjk_cps: float = 10.0, duration_ms: float |
                     seq = doc[seq_key]
                     break
             if seq is not None:
-                for idx, entry in enumerate(seq):
-                    if isinstance(entry, dict):
-                        eid = str(entry.get("id", entry.get("key", f"item_{idx}")))
-                        txt = str(entry.get("text", ""))
-                        dms = entry.get("duration_ms")
-                        if dms is None and entry.get("duration_s") is not None:
-                            dms = float(entry["duration_s"]) * 1000.0
-                        items.append((eid, txt, float(dms) if dms is not None else None))
-                    else:
-                        items.append((f"item_{idx}", str(entry), None))
+                append_items(seq)
             elif "text" in doc and isinstance(doc["text"], str):
                 dms = doc.get("duration_ms")
                 if dms is None and doc.get("duration_s") is not None:
@@ -829,6 +786,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if res["valid"] else 1
     if args.command == "audit-l10n":
         base = json.loads(args.base_json.read_text(encoding="utf-8"))
+        stems = [path.stem.casefold() for path in args.locale_files]
+        if len(stems) != len(set(stems)):
+            print(json.dumps({"valid": False, "errors": ["Duplicate locale filenames"]}))
+            return 1
         locales = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in args.locale_files}
         res = audit_l10n_catalogs(base, locales)
         print(json.dumps(res, indent=2))
@@ -849,7 +810,10 @@ def main(argv: list[str] | None = None) -> int:
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(text, encoding="utf-8")
         else:
-            print(text)
+            try:
+                print(text)
+            except UnicodeEncodeError:
+                print(json.dumps(res, indent=2, ensure_ascii=True))
         return 0
     return 2
 

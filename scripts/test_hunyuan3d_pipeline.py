@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts import asset_pipeline as ap
 from scripts import hunyuan3d_pipeline as hy
@@ -36,8 +37,6 @@ def _build_minimal_glb() -> bytes:
     while len(json_bytes) % 4 != 0:
         json_bytes += b" "
     bin_bytes = verts
-    while len(bin_bytes) % 4 != 0:
-        bin_bytes += b"\x00"
     total_len = 12 + 8 + len(json_bytes) + 8 + len(bin_bytes)
     header = struct.pack("<III", 0x46546C67, 2, total_len)
     chunk0 = struct.pack("<II", len(json_bytes), 0x4E4F534A) + json_bytes
@@ -131,13 +130,13 @@ class Hunyuan3DPipelineTests(unittest.TestCase):
                     prompt="Genshin Impact Raiden Shogun anime hero mesh",
                 )
 
-            with self.assertRaises(PermissionError):
-                old_key = os.environ.pop("TENCENT_TOKENHUB_API_KEY", None)
-                try:
+            ready = hy.build_generation_request(image_urls=["https://example.invalid/front.png"])
+            with patch.object(hy.os, "environ", {}), patch.object(hy, "urlopen") as transport:
+                with self.assertRaisesRegex(ValueError, "unresolved local image"):
                     hy.execute_tokenhub_request(req)
-                finally:
-                    if old_key is not None:
-                        os.environ["TENCENT_TOKENHUB_API_KEY"] = old_key
+                with self.assertRaisesRegex(PermissionError, "TENCENT_TOKENHUB_API_KEY"):
+                    hy.execute_tokenhub_request(ready)
+                transport.assert_not_called()
 
     def test_blender_cleanup_script_engine_guides_and_register_asset_e2e(self) -> None:
         script_godot = hy.emit_blender_cleanup_script(engine="godot", preset="anime-hero", add_collision_hull=True)

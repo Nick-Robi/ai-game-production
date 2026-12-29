@@ -6,7 +6,7 @@ import runpy
 import subprocess
 import sys
 
-from scripts import game_bootstrap, game_catalog, game_guard, vocab_guards, vocab_hook, vocab_matcher, vocab_retrieval
+from scripts import game_bootstrap, game_catalog, game_guard
 
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -111,7 +111,15 @@ def _studio(root: Path, brief: dict, pin: str) -> set[str]:
         paths.extend(sorted(REVIEW_FILES))
     paths.extend(f".gemini/agents/{role}.md" for role in sorted(roles))
     paths.extend(f".agents/skills/{name}" for name in sorted(skills - KIT_SKILLS))
-    files = game_catalog.snapshot(SOURCE, pin, paths)
+    launchers = {
+        "scripts/game_catalog.py": "scripts/studio_orchestrator.py",
+        "scripts/game_guard.py": "scripts/game_guard.py",
+        "scripts/vocab_hook.py": game_guard.VOCAB_HOOK,
+        "scripts/vocab_guards.py": game_guard.VOCAB_GUARDS,
+        "scripts/vocab_retrieval.py": game_guard.VOCAB_RETRIEVAL,
+        "scripts/vocab_matcher.py": game_guard.VOCAB_MATCHER,
+    }
+    files = game_catalog.snapshot(SOURCE, pin, [*paths, *launchers])
     written = set()
     for name, content in files.items():
         if name not in REVIEW_MODULES and name not in ALLOWED_SKILL_SCRIPTS and Path(name).suffix not in (".md", ".txt", ".toml", ".json") and Path(name).name != "LICENSE":
@@ -121,8 +129,8 @@ def _studio(root: Path, brief: dict, pin: str) -> set[str]:
             text = _profile(text, skills)
         _write(root, name, text)
         written.add(name)
-    for module, target in ((game_catalog, "scripts/studio_orchestrator.py"), (game_guard, "scripts/game_guard.py"), (vocab_hook, game_guard.VOCAB_HOOK), (vocab_guards, game_guard.VOCAB_GUARDS), (vocab_retrieval, game_guard.VOCAB_RETRIEVAL), (vocab_matcher, game_guard.VOCAB_MATCHER)):
-        _write(root, target, Path(module.__file__).read_text(encoding="utf-8"))
+    for source, target in launchers.items():
+        _write(root, target, files[source].decode("utf-8").replace("\r\n", "\n"))
         written.add(target)
     shims = []
     if brief["dimensions"] == "3d":

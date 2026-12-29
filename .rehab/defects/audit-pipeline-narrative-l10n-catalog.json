@@ -1,0 +1,19 @@
+{
+  "root_cause": "String conversion hid null translations and absent metadata.",
+  "prevention": "Reject non-string translations before placeholder and plural checks.",
+  "scope": "Checked narrative_l10n_pipeline.py and corresponding studio script variants and test callers for catalog. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/narrative_l10n_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_narrative_l10n.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_narrative_l10n.py -v",
+    "failure": "test_catalog failed before repair. String conversion hid null translations and absent metadata.",
+    "success": "test_catalog passed with synthetic controls. Reject non-string translations before placeholder and plural checks.",
+    "mutation": "Reinstating 'val = str(catalog[key])' in an isolated copy failed test_catalog. Restoring the fix passed.",
+    "sha256": "28e7e6b34b16a91be316f23f316bdd6b554874dd807efe6052e4d045a4038570"
+  }
+}

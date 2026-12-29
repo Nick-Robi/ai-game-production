@@ -1,0 +1,19 @@
+{
+  "root_cause": "Godot conflated an empty file with an unsuccessful read.",
+  "prevention": "Require successful open, error status and expected length before handling an empty segment. Translated read failure retained the segment, and an empty read retired it.",
+  "scope": "Inspected both studio-owned installers, their templates, collector limits, sibling queue, replay and retry paths. Counts refer to this distribution. Pinned copies and unrelated collectors are outside this unit.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/telemetry-analyst/resources/godot_telemetry_client.gd"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_telemetry_godot.py",
+    "command": "python -IB scripts/test_telemetry_godot.py -v",
+    "failure": "Deleting on failed open failed the unreadable-segment assertion.",
+    "success": "Require successful open, error status and expected length before handling an empty segment. Translated read failure retained the segment, and an empty read retired it.",
+    "mutation": "Deleting on failed open failed the unreadable-segment assertion. Reversing only the fault restored a passing run.",
+    "sha256": "906089204832f2fdc31588e5d65c37e3b6d7cd03178c1e009971525f0f1104ed"
+  }
+}

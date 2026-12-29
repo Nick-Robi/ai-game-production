@@ -1,0 +1,20 @@
+{
+  "root_cause": "The original input order broke ties between coincident vertices even if they had different face neighborhoods.",
+  "prevention": "Order tied vertices by oriented face and material neighborhoods, refining and comparing ambiguous components without welding seams.",
+  "scope": "Searched studio Python for cache_store, cache_lookup, canonicalize_mesh_order, hash_canonical_mesh and quantize_coords, including closed_loop_3d_driver and the canonical fixture. One shared implementation per operation.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/pipeline_dag_cache.py",
+    "scripts/pipeline_mesh_order.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_dag_cache.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_dag_cache.py -v",
+    "failure": "test_seams changed remapped faces on swapping two origins. test_coincident_layers got different hashes for equivalent layers.",
+    "success": "Both permutation tests passed. Distinct seams remained separate, winding changes remained detectable and the original native controls passed.",
+    "mutation": "Bypassing order_coincident_vertices after coordinate sorting separately failed test_seams and test_coincident_layers. Restoring the call passed both.",
+    "sha256": "740a5e55ac97478d22f7bd35ee36a5ec04c8cd515d6945276b932cdb4da6d456"
+  }
+}

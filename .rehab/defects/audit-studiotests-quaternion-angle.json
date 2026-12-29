@@ -1,0 +1,19 @@
+{
+  "root_cause": "The chord formula measured the separation of the two unit quaternions instead of the physical rotation angle.",
+  "prevention": "Scale atan2 by four and check a quarter turn, small error, half turn, identity and antipodal representations.",
+  "scope": "Searched studio tests for quaternion distance helpers and their swing, twist and IK consumers. Only this signed chord comparison used half the rotation angle.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/test_rig_solvers.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_rig_solvers.py",
+    "command": "python -IB -X utf8 isolated.py scripts.test_rig_solvers normal",
+    "failure": "The old helper returned 0.785398 radians for a quarter turn, expected 1.570796.",
+    "success": "All eight isolated solver tests passed at the original rotation tolerances.",
+    "mutation": "Restoring the factor of two failed the quarter-turn case. Four restored all eight passes.",
+    "sha256": "67187bb619f6436e6462af69082939343c76d9c191495cf4237fcad7ccb79958"
+  }
+}

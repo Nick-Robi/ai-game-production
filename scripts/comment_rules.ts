@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { changedPaths } from "./comment_rules_paths.ts";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -19,7 +20,7 @@ type RuleCode =
   | "no-unresolved-why-anchor"
   | "no-unjustified-why-removal";
 
-export type AnchorResolver = (anchor: string) => boolean;
+export type AnchorResolver = (anchor: string, rationale?: string) => boolean;
 
 type Verdict = { rule: RuleCode; message: string };
 
@@ -346,7 +347,7 @@ function countOccurrences(haystack: string, needle: string): number {
 }
 
 function sameFileResolver(source: string): AnchorResolver {
-  return (anchor) => countOccurrences(source, anchor) >= 2;
+  return (anchor, rationale = "") => countOccurrences(source, anchor) > countOccurrences(rationale, anchor);
 }
 
 function classifyWhy(body: string, resolveAnchor: AnchorResolver): Verdict | null {
@@ -404,7 +405,7 @@ function classifyWhy(body: string, resolveAnchor: AnchorResolver): Verdict | nul
         message: `WHY(${kind}) must name the code, schema, or file it depends on in backticks.`,
       };
     }
-    const missing = anchors.filter((anchor) => !resolveAnchor(anchor));
+    const missing = anchors.filter((anchor) => !resolveAnchor(anchor, body));
     if (missing.length > 0) {
       return {
         rule: "no-unresolved-why-anchor",
@@ -1342,9 +1343,9 @@ function scanHashAndPython(source: string, family: "python" | "hash" | "powershe
       const quote = ch;
       advance();
       while (i < n && source[i] !== quote) {
-        if (source[i] === "\\" && (quote === '"' || family !== "hash")) {
+        if (source[i] === "\\" && family !== "powershell" && (quote === '"' || family !== "hash")) {
           advance(2);
-        } else if (family === "powershell" && source[i] === "`") {
+        } else if (family === "powershell" && quote === '"' && source[i] === "`") {
           advance(2);
         } else {
           advance();
@@ -1523,26 +1524,6 @@ function isIgnoredAutoPath(relPosix: string): boolean {
   return IGNORED_SUBTREES.some((prefix) => relPosix.startsWith(prefix));
 }
 
-function gitChangedFiles(args: string[], cwd: string): string[] {
-  const topLevel = execFileSync("git", ["rev-parse", "--show-toplevel"], {
-    cwd,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  }).trim();
-  const baseDir = topLevel || cwd;
-  const out = execFileSync("git", [...args, "-z"], {
-    cwd: baseDir,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  return out
-    .split("\0")
-    .filter((rel) => rel.length > 0)
-    .filter((rel) => !isIgnoredAutoPath(normalizePosix(rel)))
-    .map((rel) => path.resolve(baseDir, rel))
-    .filter((abs) => fs.existsSync(abs) && fs.statSync(abs).isFile());
-}
-
 function gitTopLevel(cwd: string): string | null {
   try {
     const top = execFileSync("git", ["rev-parse", "--show-toplevel"], {
@@ -1599,8 +1580,8 @@ function makeRepoResolver(topLevel: string | null): (absPath: string, source: st
     cache.set(anchor, files);
     return files;
   };
-  return (absPath, source) => (anchor) => {
-    if (countOccurrences(source, anchor) >= 2) {
+  return (absPath, source) => (anchor, rationale = "") => {
+    if (countOccurrences(source, anchor) > countOccurrences(rationale, anchor)) {
       return true;
     }
     const base = topLevel ?? path.dirname(absPath);
@@ -1725,8 +1706,15 @@ function collectWhyDiff(
       }
     }
   }
-  const addedTexts = new Set(added.map((change) => change.text));
-  return { added, removed: removed.filter((change) => !addedTexts.has(change.text)), addedViolations };
+  const counts = new Map<string, number>();
+  for (const { text } of added) counts.set(text, (counts.get(text) ?? 0) + 1);
+  const unmatched = removed.filter(({ text }) => {
+    const remaining = counts.get(text) ?? 0;
+    if (!remaining) return true;
+    counts.set(text, remaining - 1);
+    return false;
+  });
+  return { added, removed: unmatched, addedViolations };
 }
 
 function parseArgs(argv: string[]): CliOptions {
@@ -1796,17 +1784,9 @@ function main(argv: string[]): number {
       if (!opts.staged && opts.diffRef === null) {
         throw new Error("--why-only requires --staged or --diff <ref>.");
       }
-    } else if (opts.staged) {
-      for (const f of gitChangedFiles(["diff", "--cached", "--name-only", "--diff-filter=ACMR"], cwd)) {
-        fileSet.add(f);
-      }
-    } else if (opts.diffRef !== null) {
-      for (const f of gitChangedFiles(
-        ["diff", "--name-only", "--diff-filter=ACMR", `${opts.diffRef}...HEAD`],
-        cwd,
-      )) {
-        fileSet.add(f);
-      }
+    } else if (opts.staged || opts.diffRef !== null) {
+      const revision = opts.staged ? "--cached" : opts.diffRef + "...HEAD";
+      for (const file of changedPaths(cwd, revision, isIgnoredAutoPath)) fileSet.add(file);
     } else if (opts.paths.length > 0) {
       for (const target of opts.paths) {
         const isExplicitDir = fs.existsSync(path.resolve(cwd, target)) && fs.statSync(path.resolve(cwd, target)).isDirectory();
@@ -1829,6 +1809,11 @@ function main(argv: string[]): number {
   const allViolations: Violation[] = [];
   let checkedCount = 0;
   const topLevel = gitTopLevel(cwd);
+  const gitMode = opts.staged || opts.diffRef !== null;
+  if (gitMode && !topLevel) {
+    process.stderr.write("Git mode requires a repository.\n");
+    return 2;
+  }
   const repoResolver = makeRepoResolver(topLevel);
 
   for (const absPath of files) {
@@ -1840,7 +1825,13 @@ function main(argv: string[]): number {
     }
     checkedCount++;
     const relLabel = normalizePosix(path.relative(cwd, absPath) || path.basename(absPath));
-    const source = fs.readFileSync(absPath, "utf8");
+    const source = gitMode && topLevel
+      ? gitShow(topLevel, (opts.staged ? ":" : "HEAD:") + normalizePosix(path.relative(topLevel, absPath)))
+      : fs.readFileSync(absPath, "utf8");
+    if (source === null) {
+      process.stderr.write("Unable to read Git snapshot for " + relLabel + "\n");
+      return 2;
+    }
     allViolations.push(...checkSource(relLabel, source, opts.strict, opts.context, repoResolver(absPath, source)));
   }
 

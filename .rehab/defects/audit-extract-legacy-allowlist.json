@@ -1,0 +1,19 @@
+{
+  "root_cause": "verify_cleanroom and emit_sbom had no allowlist_path parameter. Neither command accepted --allowlist. Legacy custom outputs lacked an embedded catalog and could only be compared with the studio catalog.",
+  "prevention": "Both public operations accept the original external catalog through a keyword-only parameter and a shared CLI option. Rebuild with that catalog for old and new manifests. Keep the original commit, graph and payload bytes intact.",
+  "scope": "Traced verify_cleanroom and emit_sbom through Python imports, CLI entry points and tests in both projects. Two public operations per repository were missing the input. The same two in the sibling implementation are recorded there. Extraction already accepted the path.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/extract_humanoit_cleanroom.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_extract_humanoit_cleanroom.py",
+    "command": "python -IB -m unittest discover -s scripts -p test_extract_humanoit_cleanroom.py -v",
+    "failure": "The pre-repair extractor created a pinned custom tree with LICENSE and module.js. The new verifier and emitter each failed on studio-only required.js despite acceptance by _managed with the original catalog. The API rejected the keyword and neither CLI exposed it.",
+    "success": "All 19 tests passed. Legacy and current custom trees verified and emitted identical SPDX under the original trusted external catalog via API and CLI. Both failed under the broader studio catalog. The old writer fixture passed with its original commit and graph.",
+    "mutation": "Dropping allowlist forwarding from verification or emission, separately at the API and CLI boundaries, failed test_legacy_and_current_custom_catalogs four times in isolated copies. Verification returned false or exit 1 and emission raised FileNotFoundError for required.js. Each restored test exited 0.",
+    "sha256": "52bb209d967975ddcd31c47cad5d62380b7ba2faf968eff3475dd533e789f6f6"
+  }
+}

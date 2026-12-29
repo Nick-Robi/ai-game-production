@@ -12,6 +12,10 @@ export interface TelemetryClientOptions {
 const MAX_QUEUE_EVENTS = 1024;
 const HIGH_WATERMARK = 820;
 const BATCH_MAX_EVENTS = 200;
+const MAX_RAW_BYTES = 524288;
+const MAX_GZIP_BYTES = 131072;
+const RATIO_THRESHOLD = 65536;
+const MAX_GZIP_RATIO = 20;
 const KEEPALIVE_SAFE_BYTES = 49152;
 
 export class WebTelemetryClient {
@@ -23,9 +27,10 @@ export class WebTelemetryClient {
   private droppedTotal = 0;
   private bootMonoMs = performance.now();
   private queue: Record<string, unknown>[] = [];
-  private keepaliveSlice = "";
+  private revocation = 0;
+  private downgrade = 0;
+  private keepaliveSlice: { prefix: string; bytes: number }[] = [];
   private keepaliveBytes = 0;
-  private keepaliveCount = 0;
   private flushing = false;
   private sessionPromise: Promise<void> | null = null;
   private timerId: ReturnType<typeof setInterval> | null = null;
@@ -48,17 +53,25 @@ export class WebTelemetryClient {
   }
 
   public async setConsent(tier: ConsentTier): Promise<void> {
+    if (tier === "strictly_necessary" && this.consent === "consented_analytics") {
+      this.downgrade++;
+      this.queue = this.queue.filter(ev => ev.consent_tier === tier);
+      this.rebuildKeepaliveSlice();
+    }
     this.consent = tier;
     if (tier === "opted_out") {
+      this.revocation++;
+      this.sessionPromise = null;
       this.queue = [];
       this.resetKeepaliveSlice();
       this.bearerToken = "";
-      if (this.timerId) clearInterval(this.timerId);
+      if (this.timerId !== null) clearInterval(this.timerId);
       this.timerId = null;
       return;
     }
+    const generation = this.revocation;
     if (!this.bearerToken) await this.openSession();
-    if (!this.timerId) {
+    if (generation === this.revocation && this.timerId === null) {
       this.timerId = setInterval(() => void this.flushAsync(), this.opts.flushIntervalMs ?? 20_000);
     }
   }
@@ -96,31 +109,43 @@ export class WebTelemetryClient {
     this.queue.push(ev);
 
     // WHY(invariant): `keepaliveSlice` only grows contiguously from index 0 so `flushKeepaliveSync` splices the exact sent prefix.
-    if (this.keepaliveCount === this.queue.length - 1) {
-      const line = JSON.stringify(ev) + "\n";
-      const lineBytes = this.encoder.encode(line).byteLength;
-      if (this.keepaliveBytes + lineBytes <= KEEPALIVE_SAFE_BYTES) {
-        this.keepaliveSlice += line;
-        this.keepaliveBytes += lineBytes;
-        this.keepaliveCount += 1;
-      }
-    }
+    if (this.keepaliveSlice.length === this.queue.length - 1) this.cacheKeepaliveLine(ev);
   }
 
   public async flushAsync(): Promise<void> {
     if (this.consent === "opted_out" || this.queue.length === 0 || this.flushing) return;
+    const generation = this.revocation;
     if (!this.bearerToken) {
       await this.openSession();
-      if (!this.bearerToken) return;
+      if (generation !== this.revocation || !this.bearerToken || this.flushing) return;
     }
+    const tierRevision = this.downgrade;
     this.flushing = true;
     try {
       const batchMonoMs = Math.max(0, Math.round(performance.now() - this.bootMonoMs));
-      const rawBatch = this.queue.splice(0, BATCH_MAX_EVENTS);
+      const rawBatch = [];
+      const lines = [];
+      let rawBytes = 0;
+      let consumed = 0;
+      for (const ev of this.queue) {
+        if (rawBatch.length === BATCH_MAX_EVENTS) break;
+        const line = JSON.stringify({ ...ev, batch_sent_mono_ms: batchMonoMs }) + "\n";
+        const size = this.encoder.encode(line).byteLength;
+        if (size > MAX_RAW_BYTES) {
+          this.droppedTotal++;
+          consumed++;
+          continue;
+        }
+        if (rawBytes + size > MAX_RAW_BYTES) break;
+        rawBytes += size;
+        rawBatch.push(ev);
+        lines.push(line);
+        consumed++;
+      }
+      this.queue.splice(0, consumed);
       this.rebuildKeepaliveSlice();
-
-      const batch = rawBatch.map((ev) => ({ ...ev, batch_sent_mono_ms: batchMonoMs }));
-      const ndjson = batch.map((r) => JSON.stringify(r)).join("\n") + "\n";
+      if (rawBatch.length === 0) return;
+      const ndjson = lines.join("");
 
       let body: BodyInit = ndjson;
       const headers: Record<string, string> = {
@@ -129,24 +154,36 @@ export class WebTelemetryClient {
       };
 
       if (typeof CompressionStream !== "undefined") {
-        const stream = new Blob([ndjson]).stream().pipeThrough(new CompressionStream("gzip"));
-        body = await new Response(stream).arrayBuffer();
-        headers["Content-Encoding"] = "gzip";
+        try {
+          const stream = new Blob([ndjson]).stream().pipeThrough(new CompressionStream("gzip"));
+          const gzip = await new Response(stream).arrayBuffer();
+          if (gzip.byteLength <= MAX_GZIP_BYTES && (rawBytes <= RATIO_THRESHOLD || rawBytes <= gzip.byteLength * MAX_GZIP_RATIO)) {
+            body = gzip;
+            headers["Content-Encoding"] = "gzip";
+          }
+        } catch {
+          body = ndjson;
+        }
       }
 
+      if (generation !== this.revocation) return;
+      if (tierRevision !== this.downgrade) {
+        this.requeueFront(rawBatch, tierRevision);
+        return;
+      }
       const res = await fetch(`${this.baseUrl}/v1/telemetry/batch`, {
         method: "POST",
         headers,
         body,
       }).catch(() => null);
 
-      if (this.consent === "opted_out") return;
+      if (generation !== this.revocation) return;
       const status = res ? res.status : 0;
       if (status === 401) {
         this.bearerToken = "";
-        this.requeueFront(rawBatch);
+        this.requeueFront(rawBatch, tierRevision);
       } else if (!res || status >= 500 || status === 429) {
-        this.requeueFront(rawBatch);
+        this.requeueFront(rawBatch, tierRevision);
       }
     } finally {
       this.flushing = false;
@@ -154,11 +191,19 @@ export class WebTelemetryClient {
   }
 
   private flushKeepaliveSync(): void {
-    if (this.consent === "opted_out" || !this.keepaliveSlice || this.keepaliveCount === 0 || !this.bearerToken) {
-      return;
+    if (this.consent === "opted_out" || !this.bearerToken) return;
+    const sentMono = Math.max(0, Math.round(performance.now() - this.bootMonoMs));
+    const suffix = ',"batch_sent_mono_ms":' + sentMono + '}\n';
+    const lines = [];
+    let bytes = 0;
+    for (const line of this.keepaliveSlice) {
+      bytes += line.bytes + suffix.length;
+      if (bytes > KEEPALIVE_SAFE_BYTES) break;
+      lines.push(line.prefix + suffix);
     }
-    const payload = this.keepaliveSlice;
-    const sentCount = this.keepaliveCount;
+    const sentCount = lines.length;
+    if (!sentCount) return;
+    const payload = lines.join("");
     this.queue.splice(0, sentCount);
     this.rebuildKeepaliveSlice();
 
@@ -173,7 +218,8 @@ export class WebTelemetryClient {
     }).catch(() => undefined);
   }
 
-  private requeueFront(events: Record<string, unknown>[]): void {
+  private requeueFront(events: Record<string, unknown>[], tierRevision: number): void {
+    if (tierRevision !== this.downgrade) events = events.filter(ev => ev.consent_tier === "strictly_necessary");
     const room = Math.max(0, MAX_QUEUE_EVENTS - this.queue.length);
     if (room === 0) {
       this.droppedTotal += events.length;
@@ -186,44 +232,50 @@ export class WebTelemetryClient {
   }
 
   private resetKeepaliveSlice(): void {
-    this.keepaliveSlice = "";
+    this.keepaliveSlice = [];
     this.keepaliveBytes = 0;
-    this.keepaliveCount = 0;
+  }
+
+  private cacheKeepaliveLine(ev: Record<string, unknown>): boolean {
+    const { batch_sent_mono_ms, ...rest } = ev;
+    const prefix = JSON.stringify(rest).slice(0, -1);
+    const prefixBytes = this.encoder.encode(prefix).byteLength;
+    const bytes = prefixBytes + ',"batch_sent_mono_ms":0}\n'.length;
+    if (this.keepaliveBytes + bytes > KEEPALIVE_SAFE_BYTES) return false;
+    this.keepaliveSlice.push({ prefix, bytes: prefixBytes });
+    this.keepaliveBytes += bytes;
+    return true;
   }
 
   private rebuildKeepaliveSlice(): void {
     this.resetKeepaliveSlice();
     for (const ev of this.queue) {
-      const line = JSON.stringify(ev) + "\n";
-      const lineBytes = this.encoder.encode(line).byteLength;
-      if (this.keepaliveBytes + lineBytes > KEEPALIVE_SAFE_BYTES) break;
-      this.keepaliveSlice += line;
-      this.keepaliveBytes += lineBytes;
-      this.keepaliveCount += 1;
+      if (!this.cacheKeepaliveLine(ev)) break;
     }
   }
 
   private async openSession(): Promise<void> {
     if (this.consent === "opted_out") return;
     if (this.sessionPromise) return this.sessionPromise;
+    const generation = this.revocation;
     this.sessionPromise = (async () => {
       const res = await fetch(`${this.baseUrl}/v1/telemetry/session`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ build_sha: this.opts.buildSha, platform: "web" }),
       }).catch(() => null);
-      if (!res || !res.ok || this.consent === "opted_out") return;
+      if (!res || !res.ok || generation !== this.revocation) return;
       const data = (await res.json().catch(() => null)) as {
         token?: string;
         session_id?: string;
         player_hash?: string;
       } | null;
-      if (!data || !data.token || this.consent === "opted_out") return;
+      if (!data || !data.token || generation !== this.revocation) return;
       this.bearerToken = data.token;
       if (data.session_id) this.sessionId = data.session_id;
       if (data.player_hash) this.playerHash = data.player_hash;
     })().finally(() => {
-      this.sessionPromise = null;
+      if (generation === this.revocation) this.sessionPromise = null;
     });
     return this.sessionPromise;
   }

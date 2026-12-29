@@ -1,0 +1,19 @@
+{
+  "root_cause": "Artifact presence checked size only when the target was already a file, granting directories full credit.",
+  "prevention": "Require nonempty regular files after resolution for every supplied artifact.",
+  "scope": "Reviewed ai-game-production grading and evidence readers, CLI paths, callers, sibling studio variants, unittest discovery and CI workflows. Counted 1 affected site in scripts/done_contract.py. Offline synthetic inputs only.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/done_contract.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates.py",
+    "command": "python -IB scripts/test_audit_gates.py DoneGateTests.test_artifact_requires_every_nonempty_file",
+    "failure": "An existing directory received full artifact credit.",
+    "success": "Directories, empty files and missing paths score zero. Nonempty file evidence passes. Exit 0 in isolated projection.",
+    "mutation": "Restored each exists-and-conditional-size predicate independently. artifact FAILED (failures=1). Restored the edited expression after each mutation and reran successfully.",
+    "sha256": "5d3e48f6fb30cd2209f7d46f65c017dea947846a8f476657688eb1bad291533e"
+  }
+}

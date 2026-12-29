@@ -1,0 +1,19 @@
+{
+  "root_cause": "Engine readers confused a decoded null with read failure or assumed a mapping before checking it.",
+  "prevention": "Use one checked object loader for the Unity, Unreal and custom engine manifests.",
+  "scope": "Searched both studio Python trees for engine QA callers and equivalent implementations, including CLI dispatch, validators and tests. Counted the affected manifest shape sites in scripts/engine_qa_pipeline.py for this project only. Excluded vendor code and runtime assets.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "scripts/engine_qa_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_engine_qa_replay.py",
+    "command": "python -B -m unittest -v scripts.test_engine_qa_replay",
+    "failure": "Null passed custom and Unreal validation and raised AttributeError in Unity.",
+    "success": "test_engine_objects passed. Three real object fixtures pass. Null, arrays, booleans and truncated JSON return one error each.",
+    "mutation": "Reinstating each original loader separately reproduced the Unity exception and the two false passes. The same test passed after reversing the isolated mutation.",
+    "sha256": "9ad921fb4db4bbd8b115e40b21e6484efffa9821c953d0e7bc843e9f122f280d"
+  }
+}

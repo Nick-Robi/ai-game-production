@@ -1,0 +1,19 @@
+{
+  "root_cause": "Verification used the manifest itself as the entire file catalog and only examined licenses of SPDX nodes that happened to exist. Empty and internally incomplete documents could therefore pass.",
+  "prevention": "Reconstruct expected records from the catalog, sanctioned generated content and actual bytes. Compare the complete manifest and SPDX graph, rejecting duplicate keys, unexpected paths and unreadable inputs. Test both built-in and explicitly supplied allowlists.",
+  "scope": "Searched authored Python, CLI references, manifests, JavaScript bridges and tests in SGMaka and ai-game-production for clean-room capture, verification and publication. One implementation in this repository at scripts/extract_humanoit_cleanroom.py. Its sibling is covered independently. JavaScript readers belong to a separate audit unit.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/extract_humanoit_cleanroom.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_extract_humanoit_cleanroom.py",
+    "command": "python -IB -m unittest discover -s scripts -p test_extract_humanoit_cleanroom.py -v",
+    "failure": "A directory containing only an empty JSON object and the SPDX context with an empty graph verified as valid with zero payload files. Malformed records could also escape as exceptions.",
+    "success": "All 14 initial tests and all 19 tests after the catalog review passed. Empty or malformed documents returned a structured failing verdict. Rehashed omissions of LICENSE, the terms shim or bridge failed. The full synthetic pinned output matched all 106 original files byte for byte.",
+    "mutation": "Substituting the previous verifier in a disposable copy made test_empty_and_malformed_metadata_fail_closed report exit 0 instead of 1 and let rehashed omissions pass. Restoring the structure-only graph check separately admitted a truncated graph. The restored checks passed.",
+    "sha256": "52bb209d967975ddcd31c47cad5d62380b7ba2faf968eff3475dd533e789f6f6"
+  }
+}

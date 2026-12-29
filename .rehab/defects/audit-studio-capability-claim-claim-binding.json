@@ -1,0 +1,19 @@
+{
+  "root_cause": "Only the server-wide score and three stages gated claims. An unrelated capability or mock pass could therefore authorize a production claim.",
+  "prevention": "Archive the observed handshake version separately from the pin and identify every harness result as mock. Gate production on live evidence, the configured version, a matching capability and eight passing stages.",
+  "scope": "Traced the sole verify_claim gate through run_scorecard, the archive reader, MCP fixture dispatch, registry, CLI, playbook and existing test callers across studio Python and configuration.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/mcp_reliability.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_capability_claim.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_capability_claim.py -v",
+    "failure": "Original allowed a healthy mock and returned CLI 0 for an unrelated claim. An unpinned registry value also passed.",
+    "success": "Four offline test methods passed. A pinned matching capability was accepted and a mock, a different capability, old evidence, a placeholder pin and incomplete stages were rejected.",
+    "mutation": "Removed each of five guards independently. Mock and mismatched-version checks allowed invalid evidence, unrelated CLI returned 0, missing stages passed, or mock timeout falsely recorded version 2.0. Each restoration passed.",
+    "sha256": "d825379b4fdabd5443987c3877db9dcfc9145729f25f8ae1131f11fc58ee3d34"
+  }
+}

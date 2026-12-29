@@ -1,0 +1,19 @@
+{
+  "root_cause": "Reading referenced JSON as plain UTF-8 rejected a valid BOM and let decoding errors escape.",
+  "prevention": "Decode configuration JSON as UTF-8 with optional BOM, preserve quoted JSONC text and diagnose malformed bytes and options.",
+  "scope": "Compared project validation, config loaders, reference handling and their engine CLI callers and tests across both studios. One affected logic site in this validator. Excludes vendored tools and assets.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/engine_qa_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_engine_qa_tsconfig.py",
+    "command": "python -B -m unittest scripts.test_engine_qa_tsconfig",
+    "failure": "The original reviewer fixture rejected a valid strict app with UTF-8 BOM and raised UnicodeDecodeError for byte ff.",
+    "success": "BOM at app and root passes with strict enabled. Bad bytes and strict false fail with normal CLI diagnostics.",
+    "mutation": "Replacing utf-8-sig with utf-8 failed two BOM checks. Both passed with the original parser restored.",
+    "sha256": "f0cc47d1b46259d0a050edd87f7606dd9cf5299a5da64d345e976662a2a224c9"
+  }
+}

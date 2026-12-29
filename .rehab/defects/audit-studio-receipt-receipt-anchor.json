@@ -1,0 +1,19 @@
+{
+  "root_cause": "A hexadecimal receipt was counted as an anchor even if no chain could be verified.",
+  "prevention": "Require an independently checked document digest or the verified chain ending at the supplied receipt.",
+  "scope": "Checked scripts/ai_asset_benchmark.py and adjacent callers and tests for receipt anchor. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/ai_asset_benchmark.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_receipt.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_receipt.py -v",
+    "failure": "Original failed test_receipt_anchor. AssertionError: True is not false",
+    "success": "Regression.test_receipt_anchor and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous receipt anchor behavior in an isolated copy. test_receipt_anchor failed with AssertionError: True is not false",
+    "sha256": "44b30e34325da23986e707ca650b3ec7838f5de1a0d54f0a33fc0d43eaf8a199"
+  }
+}

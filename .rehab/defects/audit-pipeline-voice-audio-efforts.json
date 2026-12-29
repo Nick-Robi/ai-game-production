@@ -1,0 +1,19 @@
+{
+  "root_cause": "Row indices fabricated unique takes for identical effort entries.",
+  "prevention": "Count distinct nonblank filenames or explicit take IDs at release.",
+  "scope": "Checked voice_audio_pipeline.py and corresponding studio script variants and test callers for efforts. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/voice_audio_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_voice_audio.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_voice_audio.py -v",
+    "failure": "test_efforts failed before repair. Row indices fabricated unique takes for identical effort entries.",
+    "success": "test_efforts passed with synthetic controls. Count distinct nonblank filenames or explicit take IDs at release.",
+    "mutation": "Reinstating 'efforts_counts.setdefault(ekey, set()).add(str(row.get(\"filename\") or f\"{lid}_{row.get(\\'take\\', idx)}\"))' in an isolated copy failed test_efforts. Restoring the fix passed.",
+    "sha256": "5bcd05e17bfe055e2a315f38a9b6b079897f3cb9a044c7177e4e6ac2b95636e8"
+  }
+}

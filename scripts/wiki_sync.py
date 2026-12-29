@@ -4,7 +4,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -41,7 +40,7 @@ SKILL_PATH_RE = re.compile(r"\.agents/skills/([a-z0-9-]+)/SKILL\.md")
 SCRIPT_FALLBACK_PURPOSE = {
     "check_repository.py": "Validate repository structure, agent/skill/roster parity, wiki indexes, CLI references, and studio governance invariants.",
 }
-LIBRARY_MODULES = frozenset({"ai_asset_metrics.py", "asset_kit_retarget.py", "blender_character_worker.py", "calibration_diff_oracle.py", "character_face_wrap.py", "character_mesh_segment.py", "character_retopo_guards.py", "colab_compute_guards.py", "contract_reader.py", "extended_3d_guards.py", "mcp_fixtures.py", "mobile_audit_helpers.py", "modular_character_guards.py", "modular_cloth_motion.py", "modular_garment_worker.py", "modular_hair_worker.py", "option1_3d_guards.py", "outline_and_material_baker.py", "parametric_3d_dsl.py", "reference_image_audit.py", "repository_discovery.py", "repository_frontmatter.py", "routing_guards.py", "skeleton_canonical_56.py", "skill_routing.py", "ue58_guards.py", "ue_version_guards.py", "vocab_guards.py", "vocab_hook.py", "vocab_matcher.py", "vocab_retrieval.py", "vocab_translator.py", "vrm1_rig_guards.py"})
+LIBRARY_MODULES = frozenset({"ai_asset_metrics.py", "asset_kit_retarget.py", "asset_kit_transforms.py", "blender_character_worker.py", "calibration_diff_oracle.py", "character_face_wrap.py", "character_mesh_segment.py", "character_retopo_guards.py", "check_telemetry_schema.py", "colab_compute_guards.py", "contract_reader.py", "done_delivery_gates.py", "extended_3d_guards.py", "humanoit_cleanroom_paths.py", "jump_physics.py", "mcp_fixtures.py", "mobile_audit_helpers.py", "modular_character_guards.py", "modular_cloth_motion.py", "modular_garment_worker.py", "modular_hair_worker.py", "optimizer_identity.py", "option1_3d_guards.py", "outline_and_material_baker.py", "parametric_3d_dsl.py", "pipeline_asset_capabilities.py", "pipeline_cube_lut.py", "pipeline_experiment_stats.py", "pipeline_flash_duration.py", "pipeline_gltf_container.py", "pipeline_hunyuan_regions.py", "pipeline_mesh_order.py", "pipeline_message_syntax.py", "pipeline_pcm_wav.py", "pipeline_release_packaging.py", "pipeline_vork_scene.py", "reference_image_audit.py", "repository_discovery.py", "repository_frontmatter.py", "routing_guards.py", "skeleton_canonical_56.py", "skill_routing.py", "studio_benchmark_fixtures.py", "studio_shell_commands.py", "ue58_guards.py", "ue_version_guards.py", "vocab_guards.py", "vocab_hook.py", "vocab_matcher.py", "vocab_retrieval.py", "vocab_translator.py", "vrm1_rig_guards.py", "vrm_neck_vertices.py"})
 GITLAB_RESERVED_KEYS = frozenset({"variables", "workflow", "stages", "default", "include", "image", "services", "cache", "before_script", "after_script"})
 
 
@@ -142,15 +141,15 @@ def load_ci_entry_points(root: Path) -> list[dict[str, str]]:
     for wf in sorted((root / ".github/workflows").glob("*.yml")):
         text = wf.read_text(encoding="utf-8")
         name_m = re.search(r"^name:\s*['\"]?(.+?)['\"]?\s*$", text, re.MULTILINE)
-        triggers = [t for t in ("push", "pull_request", "schedule", "workflow_dispatch") if re.search(rf"^\s{{2}}{t}:", text, re.MULTILINE)]
+        triggers = [t for t in ("push", "pull_request", "merge_group", "schedule", "workflow_dispatch") if re.search(rf"^\s{{2}}{t}:", text, re.MULTILINE)]
         rows.append({"system": "GitHub Actions", "entry": name_m.group(1) if name_m else wf.stem, "file": wf.relative_to(root).as_posix(), "trigger": ", ".join(triggers)})
     gitlab = root / ".gitlab-ci.yml"
     if gitlab.is_file():
         text = gitlab.read_text(encoding="utf-8")
-        for job in re.findall(r"^([A-Za-z0-9_][A-Za-z0-9_-]*):\s*$", text, re.MULTILINE):
+        for match in re.finditer(r"^([A-Za-z0-9_][A-Za-z0-9_-]*):[ \t]*\n((?:[ \t].*(?:\n|$)|\n)*)", text + "\n", re.MULTILINE):
+            job, block = match.groups()
             if job in GITLAB_RESERVED_KEYS:
                 continue
-            block = text.split(f"\n{job}:", 1)[1].split("\n\n", 1)[0]
             stage = re.search(r"^\s+stage:\s*(\S+)", block, re.MULTILINE)
             notes = [f"stage `{stage.group(1) if stage else 'test'}`"]
             mode_rule = re.search(r"\$PIPELINE_MODE == \"([a-z-]+)\"'\s*\n\s+when:\s*(\w+)", block)
@@ -230,13 +229,12 @@ def build_index_blocks(root: Path) -> dict[str, str]:
 
 
 def render_index(page_text: str, blocks: dict[str, str]) -> tuple[str, list[str]]:
-    missing = [k for k in blocks if f"<!-- BEGIN GENERATED:{k} -->" not in page_text]
+    complete = {m.group(2) for m in GENERATED_BLOCK_RE.finditer(page_text)}
+    missing = [k for k in blocks if k not in complete]
 
     def repl(m: re.Match[str]) -> str:
         key = m.group(2)
-        if key not in blocks:
-            return m.group(0)
-        return f"{m.group(1)}{blocks[key]}\n{m.group(4)}"
+        return f"{m.group(1)}{blocks[key]}\n{m.group(4)}" if key in blocks else m.group(0)
 
     return GENERATED_BLOCK_RE.sub(repl, page_text), missing
 
@@ -376,13 +374,13 @@ def rewrite_markdown_links(text: str, source_dir: Path, root: Path, project_url:
     out: list[str] = []
     fence: str | None = None
     for line in text.split("\n"):
-        fm = FENCE_RE.match(line)
-        if fm:
-            marker = fm.group(1)[0]
-            fence = marker if fence is None else (None if marker == fence else fence)
+        if fence is not None:
+            if re.fullmatch(r" {0,3}" + fence[0] + "{" + str(len(fence)) + r",}[ \t]*", line):
+                fence = None
             out.append(line)
             continue
-        if fence is not None:
+        if fm := FENCE_RE.match(line):
+            fence = fm.group(1)
             out.append(line)
             continue
         out.append(MD_LINK_RE.sub(lambda m: f"{m.group(1)}({rewrite_link(m.group(2), source_dir, root, project_url, branch, platform=platform, raw=m.group(1).startswith('!'))}{m.group(3) or ''})", line))
@@ -410,7 +408,7 @@ def build_sidebar(root: Path, *, platform: str = "gitlab") -> str:
 
 def _render_pages(root: Path, project_url: str, branch: str = DEFAULT_BRANCH, commit: str = "", *, platform: str = "gitlab") -> dict[str, str]:
     home_page, sidebar_page, url_mid = _platform_spec(platform)
-    project_url = project_url.rstrip("/")
+    project_url = normalize_project_url(project_url)
     wiki_dir = root / "wiki"
     pages: dict[str, str] = {}
     for md in sorted(wiki_dir.glob("*.md")):
@@ -444,15 +442,15 @@ def normalize_project_url(remote: str) -> str:
     url = (remote or "").strip()
     ssh = re.match(r"^(?:ssh://)?git@([^:/]+)[:/](.+?)(?:\.git)?/?$", url)
     if ssh:
-        return f"https://{ssh.group(1)}/{ssh.group(2)}"
-    url = re.sub(r"^(https?://)[^/@]+@", r"\1", url)
+        url = f"https://{ssh.group(1)}/{ssh.group(2)}"
+    url = re.sub(r"(?i)^((?:https?|ssh|git)://)[^/?#]*@", r"\1", url)
     return re.sub(r"\.git/?$", "", url).rstrip("/")
 
 
 def detect_project_url(root: Path) -> str:
     env_url = os.environ.get("CI_PROJECT_URL", "").strip()
     if env_url:
-        return env_url.rstrip("/")
+        return normalize_project_url(env_url)
     gh_srv, gh_repo = os.environ.get("GITHUB_SERVER_URL", "").strip(), os.environ.get("GITHUB_REPOSITORY", "").strip()
     if gh_srv and gh_repo:
         return f"{gh_srv.rstrip('/')}/{gh_repo.strip('/')}"
@@ -480,6 +478,7 @@ def commit_label(commit: str) -> str:
 
 
 def _publish_wiki(root: Path, *, project_url: str, wiki_url: str, branch: str = DEFAULT_BRANCH, push: bool = False, prune: bool = False, message: str | None = None, platform: str = "gitlab") -> dict[str, Any]:
+    project_url = normalize_project_url(project_url)
     commit = detect_commit(root)
     pages = _render_pages(root, project_url, branch, commit, platform=platform)
     with tempfile.TemporaryDirectory(prefix="wiki-sync-") as tmp:
@@ -498,7 +497,7 @@ def _publish_wiki(root: Path, *, project_url: str, wiki_url: str, branch: str = 
         status = _git(["status", "--porcelain"], clone).stdout.splitlines()
         changed = sorted(line[3:] for line in status if line.strip())
         result: dict[str, Any] = {
-            "schema_version": SCHEMA_VERSION, "wiki_url": re.sub(r"//[^/@]+@", "//", wiki_url),
+            "schema_version": SCHEMA_VERSION, "wiki_url": re.sub(r"//[^/?#]*@", "//", wiki_url),
             "project_url": project_url, "source_commit": commit, "pages": sorted(pages),
             "changed": changed, "unmanaged_pages": sorted(existing - set(pages) - set(removed)),
             "removed": removed, "pushed": False,

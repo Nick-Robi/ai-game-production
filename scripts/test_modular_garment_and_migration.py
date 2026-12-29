@@ -133,9 +133,11 @@ def _count_non_adjacent_self_intersections(verts: list[tuple[float, float, float
             tj = tris[j]
             if si.intersection(tj):
                 continue
-            va, vb, vc = verts[tj[0]], verts[tj[1]], verts[tj[2]]
-            edges = ((verts[ti[0]], verts[ti[1]]), (verts[ti[1]], verts[ti[2]]), (verts[ti[2]], verts[ti[0]]))
-            if any(_seg_tri_intersect(a, b, va, vb, vc) for a, b in edges):
+            if any(
+                _seg_tri_intersect(verts[edge[k]], verts[edge[k - 1]], verts[a], verts[b], verts[c])
+                for edge, (a, b, c) in ((ti, tj), (tj, ti))
+                for k in range(3)
+            ):
                 hits += 1
     return hits
 
@@ -214,6 +216,14 @@ class ModularGarmentKernelTests(unittest.TestCase):
         naive_iso = measure_rigid_isometry(buckle_v, naive_v, buckle_f)
         self.assertFalse(naive_iso["passes"])
         self.assertGreater(naive_iso["max_edge_stretch_pct"], 20.0)
+
+    def test_self_intersection_count_is_independent_of_triangle_order(self) -> None:
+        verts = [(0, 0, 0), (6, 0, 0), (0, 6, 0), (1, 1, -1), (1, 1, 1), (2, 1, 1)]
+        faces = [(0, 1, 2), (3, 4, 5)]
+        for pair in (faces, faces[::-1]):
+            self.assertEqual(_count_non_adjacent_self_intersections(verts, pair), 1)
+        verts[3] = (1, 2, 1)
+        self.assertEqual(_count_non_adjacent_self_intersections(verts, faces), 0)
 
     def test_pleated_skirt_green_coordinates_hip_expansion_gate(self) -> None:
         cage_v0, cage_f = _make_closed_cylinder([(0.40, 0.24, 0.24), (0.65, 0.23, 0.23), (0.85, 0.22, 0.22), (1.00, 0.21, 0.21)], n_seg=12)

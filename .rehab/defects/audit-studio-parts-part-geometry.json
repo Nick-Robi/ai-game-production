@@ -1,0 +1,19 @@
+{
+  "root_cause": "The wrapper exported missing meshes as placeholder triangles and reported the requested part count for incomplete outputs.",
+  "prevention": "Validate all parts and positive finite surface area on geometry-bearing meshes before creating any output or receipt.",
+  "scope": "Reviewed scripts/partcrafter_clean_wrapper.py and callers, corresponding studio variants and local tests for part geometry. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/partcrafter_clean_wrapper.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_parts.py",
+    "command": "python -IB scripts/test_audit_studio_parts.py -v",
+    "failure": "test_part_geometry failed before repair. The wrapper exported missing meshes as placeholder triangles and reported the requested part count for incomplete outputs.",
+    "success": "All 2 tests passed in isolation, including test_part_geometry. Validate all parts and positive finite surface area on geometry-bearing meshes before creating any output or receipt.",
+    "mutation": "Restoring the original part geometry logic in isolation made test_part_geometry fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "89e8a610233654a7f95e3488ff0f71f70e87c0c49adf5bb63696bae4237257ef"
+  }
+}

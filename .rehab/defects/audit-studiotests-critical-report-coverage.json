@@ -1,0 +1,19 @@
+{
+ "root_cause": "The critical threshold test checked exit status alone and could silently lose all reported web findings.",
+ "prevention": "Parse both JSON reports, compare sorted rule IDs with multiplicity, and retain the exit-code, clean, mobile and rule-list checks.",
+ "scope": "Searched studio script tests for critical threshold runs, process status and JSON findings comparisons. One affected comparison in this checkout.",
+ "found": 1,
+ "fixed": 1,
+ "paths": [
+  "scripts/test_unslop_anything.mjs"
+ ],
+ "exceptions": [],
+ "proof": {
+  "test": "scripts/test_unslop_anything.mjs",
+  "command": "node --test \"--test-name-pattern=lists all 33\" scripts/test_unslop_anything.mjs",
+  "failure": "Returning zero with empty findings only for the critical threshold passed the original test.",
+  "success": "The isolated Node smoke case passed including 33 rules, five web findings and the mobile checks.",
+  "mutation": "Empty critical findings failed against the five expected web IDs. Restoring detector output passed.",
+  "sha256": "8041ad734ccb9406ed430b483395cfc8ff0f632c6e1aa3ff67c7f8e8615c69fb"
+ }
+}

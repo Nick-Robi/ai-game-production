@@ -221,7 +221,16 @@ def audit_unreal_version_and_acp(
                 if not isinstance(srv_cfg, dict) or "unreal" not in str(srv_name).lower():
                     continue
                 raw_url = str(srv_cfg.get("url") or srv_cfg.get("serverUrl") or "").strip()
-                if raw_url and (urlsplit(raw_url).hostname or "").lower() not in LOOPBACK_HOSTS:
+                if not raw_url:
+                    continue
+                try:
+                    endpoint = urlsplit(raw_url)
+                    host = (endpoint.hostname or "").lower()
+                    port = endpoint.port
+                except ValueError as exc:
+                    errors.append(f".mcp.json: server '{srv_name}' has an invalid URL ({exc}).")
+                    continue
+                if host not in LOOPBACK_HOSTS or port == 0:
                     errors.append(f".mcp.json: server '{srv_name}' must target loopback (127.0.0.1/localhost), got '{raw_url}'.")
 
     enhanced_input_enabled = "EnhancedInput" in enabled_plugins

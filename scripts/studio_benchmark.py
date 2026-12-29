@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 import hashlib
 import importlib.util
 import inspect
-import io
 import json
 import math
 import os
@@ -19,15 +18,16 @@ import subprocess
 import sys
 import tempfile
 import time
-import traceback
 from typing import Any, Callable
-import wave
-import zlib
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.option1_3d_guards import load_all_mcp_servers
+from scripts.studio_benchmark_fixtures import (
+    _compliance_bundle, _png_chunk, _voice_manifest_doc, build_cube_lut, build_elf64_so,
+    build_ppm, build_sfnt_name_font, build_solid_png, build_wav_sine,
+)
 from scripts.rig_pipeline import ARKIT_52_BLENDSHAPES, IDENTITY_MATRIX
 
 SCHEMA_VERSION = "1.0.0"
@@ -205,39 +205,6 @@ def _run_py(
     timeout: float = 8.0,
     force_subprocess: bool = False,
 ) -> subprocess.CompletedProcess[str]:
-    if not force_subprocess and cwd is None and script_path.is_file():
-        mod = _load_module(script_path, script_path.stem)
-        main_fn = getattr(mod, "main", None) if mod is not None else None
-        if callable(main_fn):
-            try:
-                sig = inspect.signature(main_fn)
-                accepts_argv = len(sig.parameters) >= 1
-            except (TypeError, ValueError):
-                accepts_argv = False
-            if accepts_argv:
-                out_buf, err_buf = io.StringIO(), io.StringIO()
-                rc = 0
-                try:
-                    with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
-                        ret = main_fn(list(args))
-                    rc = int(ret) if isinstance(ret, int) else 0
-                except SystemExit as exc:
-                    if exc.code is None:
-                        rc = 0
-                    elif isinstance(exc.code, int):
-                        rc = exc.code
-                    else:
-                        err_buf.write(str(exc.code) + "\n")
-                        rc = 1
-                except Exception:
-                    err_buf.write(traceback.format_exc())
-                    rc = 1
-                return subprocess.CompletedProcess(
-                    args=[sys.executable, str(script_path), *args],
-                    returncode=rc,
-                    stdout=out_buf.getvalue(),
-                    stderr=err_buf.getvalue(),
-                )
     return subprocess.run(
         [sys.executable, str(script_path), *args],
         cwd=str(cwd) if cwd else None,
@@ -447,130 +414,6 @@ def build_rigged_glb(
     return header + json_chunk + bin_chunk
 
 
-def _png_chunk(tag: bytes, data: bytes) -> bytes:
-    crc = zlib.crc32(tag + data) & 0xFFFFFFFF
-    return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
-
-
-def build_solid_png(
-    width: int,
-    height: int,
-    color: tuple[int, ...],
-    *,
-    secondary_band_color: tuple[int, ...] | None = None,
-) -> bytes:
-    is_rgba = len(color) == 4
-    color_type = 6 if is_rgba else 2
-    ihdr = struct.pack(">IIBBBBB", width, height, 8, color_type, 0, 0, 0)
-    row_a = b"\x00" + bytes(color) * width
-    if secondary_band_color is None:
-        raw = row_a * height
-    else:
-        row_b = b"\x00" + bytes(secondary_band_color) * width
-        half = height // 2
-        raw = (row_a * half) + (row_b * (height - half))
-    idat = zlib.compress(raw, level=1)
-    return (
-        b"\x89PNG\r\n\x1a\n"
-        + _png_chunk(b"IHDR", ihdr)
-        + _png_chunk(b"IDAT", idat)
-        + _png_chunk(b"IEND", b"")
-    )
-
-
-def build_ppm(width: int, height: int, rgb: tuple[int, int, int]) -> bytes:
-    header = f"P6\n{width} {height}\n255\n".encode("ascii")
-    return header + bytes(rgb) * (width * height)
-
-
-def build_wav_sine(
-    path: Path,
-    *,
-    duration_s: float = 1.0,
-    sample_rate: int = 48000,
-    channels: int = 1,
-    freq_hz: float = 1000.0,
-    amplitude: float = 0.0966,
-    antiphase: bool = False,
-) -> Path:
-    total_frames = int(round(duration_s * sample_rate))
-    max_int16 = 32767
-    if freq_hz == 1000.0 and sample_rate == 48000:
-        period = 48
-        one_cycle = bytearray()
-        for i in range(period):
-            s = math.sin(2.0 * math.pi * i / period) * amplitude
-            v = max(-max_int16, min(max_int16, int(round(s * max_int16))))
-            if channels == 1:
-                one_cycle.extend(struct.pack("<h", v))
-            else:
-                v2 = -v if antiphase else v
-                one_cycle.extend(struct.pack("<hh", v, v2))
-        reps, rem = divmod(total_frames, period)
-        frame_bytes = bytes(one_cycle) * reps + bytes(one_cycle[: rem * 2 * channels])
-    else:
-        buf = bytearray()
-        two_pi_f = 2.0 * math.pi * freq_hz / sample_rate
-        for i in range(total_frames):
-            v = max(-max_int16, min(max_int16, int(round(math.sin(two_pi_f * i) * amplitude * max_int16))))
-            if channels == 1:
-                buf.extend(struct.pack("<h", v))
-            else:
-                buf.extend(struct.pack("<hh", v, -v if antiphase else v))
-        frame_bytes = bytes(buf)
-
-    with wave.open(str(path), "wb") as wf:
-        wf.setnchannels(channels)
-        wf.setsampwidth(2)
-        wf.setframerate(sample_rate)
-        wf.writeframes(frame_bytes)
-    return path
-
-
-def build_elf64_so(p_align: int) -> bytes:
-    e_ident = b"\x7fELF\x02\x01\x01" + b"\x00" * 9
-    ehdr = struct.pack(
-        "<HHIQQQIHHHHHH",
-        3, 183, 1, 0, 64, 0, 0, 64, 56, 1, 0, 0, 0,
-    )
-    phdr = struct.pack("<IIQQQQQQ", 1, 5, 0, 0, 0, 120, 120, p_align)
-    return e_ident + ehdr + phdr
-
-
-def build_sfnt_name_font(name_records: dict[int, str]) -> bytes:
-    items = sorted(name_records.items())
-    count = len(items)
-    string_offset = 6 + 12 * count
-    rec_buf = bytearray()
-    str_buf = bytearray()
-    for name_id, text in items:
-        encoded = text.encode("utf-16-be")
-        rec_buf.extend(struct.pack(">HHHHHH", 3, 1, 0x0409, name_id, len(encoded), len(str_buf)))
-        str_buf.extend(encoded)
-    name_table = struct.pack(">HHH", 0, count, string_offset) + bytes(rec_buf) + bytes(str_buf)
-    padded_table = name_table + b"\x00" * ((4 - len(name_table) % 4) % 4)
-    offset_table = struct.pack(">IHHHH", 0x00010000, 1, 16, 0, 0)
-    table_dir = struct.pack(">4sIII", b"name", 0, 28, len(name_table))
-    return offset_table + table_dir + padded_table
-
-
-def build_cube_lut(*, corrupt: bool = False) -> str:
-    lines = ['TITLE "Studio_M0_Neutral"', "LUT_3D_SIZE 2", "DOMAIN_MIN 0.0 0.0 0.0", "DOMAIN_MAX 1.0 1.0 1.0"]
-    entries = [
-        "0.000000 0.000000 0.000000",
-        "1.000000 0.000000 0.000000",
-        "0.000000 1.000000 0.000000",
-        "1.000000 1.000000 0.000000",
-        "0.000000 0.000000 1.000000",
-        "1.000000 0.000000 1.000000",
-        "0.000000 1.000000 1.000000",
-        "1.000000 1.000000 1.000000",
-    ]
-    if corrupt:
-        entries = entries[:5] + ["NaN 1.000000 1.000000"]
-    return "\n".join(lines + entries) + "\n"
-
-
 def _discover_parser(mod: Any) -> argparse.ArgumentParser | None:
     if mod is None:
         return None
@@ -773,6 +616,24 @@ def _run_discriminating_probe(
     return False, diag
 
 
+def _isolated_reviewer(meta: dict[str, Any]) -> bool:
+    if meta.get("read_only") is True:
+        return True
+    paths = []
+    for key in ("write_globs", "allowed_write_paths", "write_paths"):
+        value = meta.get(key, [])
+        if isinstance(value, str):
+            value = [value]
+        if not isinstance(value, list):
+            return False
+        paths.extend(value)
+    return bool(paths) and all(
+        isinstance(path, str) and path.startswith(("game/tests/", "tests/", "reports/", "docs/reports/"))
+        and "\\" not in path and ":" not in path and not {"", ".", ".."}.intersection(path.split("/"))
+        for path in paths
+    )
+
+
 def evaluate_d1(root: Path) -> DimensionResult:
     dim = DimensionResult(id="D1", name="Harness & Profile Integrity", max_score=15.0)
 
@@ -801,8 +662,14 @@ def evaluate_d1(root: Path) -> DimensionResult:
             sample_yaml_list = "---\nname: qa_lead\ndescription: Independent reviewer\nkind: local\nmodel: inherit\nread_only: true\ntools:\n  - read_file\n  - run_command\nwrite_globs:\n  - game/tests/**\nmcp:\n  - godot\n---\n\nBody text.\n"
             try:
                 parsed = mod.parse_frontmatter(sample_yaml_list)
-                ev_1["yaml_list_frontmatter_ok"] = parsed is not None
-                if parsed is not None:
+                fields, body = parsed
+                ev_1["yaml_list_frontmatter_ok"] = (
+                    fields.get("tools") == ["read_file", "run_command"]
+                    and fields.get("write_globs") == ["game/tests/**"]
+                    and fields.get("mcp") == ["godot"]
+                    and body.strip() == "Body text."
+                )
+                if ev_1["yaml_list_frontmatter_ok"]:
                     score_1 += 1.0
             except Exception as exc:
                 ev_1["yaml_list_frontmatter_ok"] = False
@@ -841,17 +708,7 @@ def evaluate_d1(root: Path) -> DimensionResult:
         if has_tools and has_writes and has_mcp_or_role:
             structured_count += 1
         if prof.stem in reviewer_roles:
-            ro = meta.get("read_only")
-            wglobs = meta.get("write_globs") or meta.get("allowed_write_paths") or meta.get("write_paths") or []
-            if isinstance(wglobs, str):
-                wglobs = [wglobs]
-            writes_src = any(
-                "game/src" in str(g)
-                or "game/assets" in str(g)
-                or str(g) in {"*", "**", "**/*", "game/**", "game/*"}
-                for g in wglobs
-            )
-            if ro is True or (has_writes and not writes_src):
+            if _isolated_reviewer(meta):
                 isolated_reviewers.append(prof.stem)
 
     score_2 = 0.0
@@ -921,6 +778,8 @@ def evaluate_d1(root: Path) -> DimensionResult:
     skill_dirs = {d.name for d in skills_dir.iterdir() if d.is_dir()} if skills_dir.is_dir() else set()
 
     link_issues: list[str] = []
+    if len(roster_pairs) != len(roster_ids):
+        link_issues.append("Duplicate roster role")
     if not roster_ids:
         link_issues.append("Empty ROSTER.md role table")
     for missing in sorted(roster_ids - profile_ids):
@@ -1454,6 +1313,24 @@ def evaluate_d2(root: Path) -> DimensionResult:
     return dim
 
 
+def _json_object(text: str) -> dict[str, Any]:
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _rig_rejected(proc: subprocess.CompletedProcess[str], *reasons: str) -> bool:
+    report = _json_object(proc.stdout)
+    errors = report.get("errors")
+    return (
+        proc.returncode == 1 and "Traceback" not in proc.stderr and report.get("valid") is False
+        and isinstance(errors, list)
+        and any(isinstance(error, str) and all(reason in error for reason in reasons) for error in errors)
+    )
+
+
 def _probe_rig_pipeline(root: Path, tmp: Path) -> ProbeResult:
     script = root / "scripts/rig_pipeline.py"
     if not script.is_file():
@@ -1467,7 +1344,7 @@ def _probe_rig_pipeline(root: Path, tmp: Path) -> ProbeResult:
     pole_glb = rdir / "pole_leak.glb"
     pole_glb.write_bytes(build_rigged_glb(bone_names=("root", "Pole_Knee_L")))
     p_pole = _run_py(script, ["validate", str(pole_glb), "--deform-only"])
-    pole_caught = p_pole.returncode != 0
+    pole_caught = _rig_rejected(p_pole, "non-deform helper/leaf bones leaked", "Pole_Knee_L")
     ev["pole_knee_caught"] = pole_caught
     if pole_caught:
         score += 1.0
@@ -1475,7 +1352,7 @@ def _probe_rig_pipeline(root: Path, tmp: Path) -> ProbeResult:
     split_glb = rdir / "slotted_split.glb"
     split_glb.write_bytes(build_rigged_glb(slotted_split_anim=True))
     p_split = _run_py(script, ["validate", str(split_glb), "--engine", "godot"])
-    split_error = p_split.returncode != 0
+    split_error = _rig_rejected(p_split, "Split animation clip")
     ev["slotted_001_error"] = split_error
     if split_error:
         score += 1.0
@@ -1484,7 +1361,7 @@ def _probe_rig_pipeline(root: Path, tmp: Path) -> ProbeResult:
     meshopt_glb.write_bytes(build_rigged_glb(meshopt_ext=True, meshopt_required=True))
     p_mg = _run_py(script, ["validate", str(meshopt_glb), "--engine", "godot"])
     p_ma = _run_py(script, ["validate", str(meshopt_glb), "--engine", "unity"])
-    godot_blocked = p_mg.returncode != 0
+    godot_blocked = _rig_rejected(p_mg, "EXT_meshopt_compression", "rejected by stock Godot")
     transparent_skip = False
     try:
         rep_ma = json.loads(p_ma.stdout)
@@ -1687,18 +1564,20 @@ def _probe_asset_pipeline(root: Path, tmp: Path) -> ProbeResult:
             )
             if model_flag:
                 proj_bad_ai = adir / "proj_bad_ai"
-                bad_argv = [
-                    "ingest-local", str(src_glb), "--id", "ai:bad_nc", "--type", "model",
-                    "--license", "CC0-1.0", "--author", "Bad", "--engine", "godot",
-                    "--project-root", str(proj_bad_ai), "--ai-generated",
-                    model_flag, "FLUX.1 Kontext [dev]",
-                ]
-                p_nc = _run_py(script, bad_argv)
-                if p_nc.returncode == 0:
-                    p_nc_ver = _run_py(script, ["verify", "--project-root", str(proj_bad_ai)] + (["--allow-ai"] if "--allow-ai" in ver_opts else []))
-                    ai_redlist_blocked = p_nc_ver.returncode != 0
-                else:
-                    ai_redlist_blocked = True
+                blocked_model = "FLUX.1 Kontext [dev]"
+                bad_argv = list(base_argv)
+                bad_argv[bad_argv.index(model_flag) + 1] = blocked_model
+                bad_argv[bad_argv.index("--project-root") + 1] = str(proj_bad_ai)
+                denial = _run_py(script, bad_argv)
+                if denial.returncode == 0:
+                    bad_verify = list(ver_argv)
+                    bad_verify[bad_verify.index("--project-root") + 1] = str(proj_bad_ai)
+                    denial = _run_py(script, bad_verify)
+                reason = denial.stderr.strip().splitlines()[-1:] or [""]
+                ai_redlist_blocked = (
+                    ai_prov_ok and denial.returncode == 1 and blocked_model in reason[0]
+                    and "blocked non-commercial" in reason[0].lower() and "AI generator" in reason[0]
+                )
     ev["ai_generated_provenance_ok"] = ai_prov_ok
     ev["ai_redlist_blocked"] = ai_redlist_blocked
     if ai_prov_ok and ai_redlist_blocked:
@@ -1789,7 +1668,9 @@ def _extract_template_envelope_keys_and_validate(root: Path, tp_mod: Any) -> dic
         "session_auth": un_session_auth,
         "bg_thread_gzip": un_bg_gzip,
         "refresh_401": un_401_refresh,
-        "no_hardcoded_batch_mono": not un_bad_batch_mono,
+        "no_hardcoded_batch_mono": not un_bad_batch_mono and bool(
+            re.search(r'\\"batch_sent_mono_ms\\"\s*:\s*(?:\{batchMonoMs\}|"\)\.Append\(batchMonoMs\)|"\s*\+\s*_monoClock\.ElapsedMilliseconds\s*(?=,))', un_txt)
+        ),
         "envelope_errors": un_envelope_errs,
         "envelope_valid": len(un_envelope_errs) == 0,
     }
@@ -1831,9 +1712,8 @@ def _extract_template_envelope_keys_and_validate(root: Path, tp_mod: Any) -> dic
         m_wev = re.search(r"const\s+ev\s*=\s*\{(.*?)\};", web_txt, re.DOTALL)
         if m_wev:
             top_keys = re.findall(r"^\s*([a-z0-9_]+)\s*[:,]", m_wev.group(1), re.MULTILINE)
-            ev_web = {k: sample_values.get(k, 0) for k in top_keys}
-            ev_web["platform"] = "web"
-            ev_web["engine"] = "web_ts"
+            web_values = dict(sample_values, platform="web", engine="web_ts")
+            ev_web = {k: web_values.get(k, 0) for k in top_keys}
             web_envelope_errs = tp_mod.validate_event(ev_web)
         else:
             web_envelope_errs = ["could not parse web emit object"]
@@ -1874,8 +1754,12 @@ def _probe_telemetry_pipeline(root: Path, tmp: Path) -> ProbeResult:
     p_sim = _run_py(script, ["simulate", "--output", str(sim_file), "--players", "40", "--seed", "7"])
     p_val = _run_py(script, ["validate", str(sim_file)])
     p_ana = _run_py(script, ["analyze", str(sim_file), "--enforce-guardrails"])
-    bad_file = tdir / "bad.jsonl"
-    first_ev = json.loads(sim_file.read_text(encoding="utf-8").splitlines()[0]) if sim_file.is_file() else {}
+    try:
+        first_ev = json.loads(_read_text(sim_file).splitlines()[0])
+    except (ValueError, IndexError):
+        first_ev = {}
+    if not isinstance(first_ev, dict):
+        first_ev = {}
     pii_ev = dict(first_ev, payload={"email": "player@example.com"})
     c2s_econ = dict(
         first_ev,
@@ -1886,9 +1770,18 @@ def _probe_telemetry_pipeline(root: Path, tmp: Path) -> ProbeResult:
             "balance_after": 50, "reason_code": "drop", "txn_uuid_v7": "11111111-2222-4333-8444-555555555555",
         },
     )
-    bad_file.write_text(json.dumps(pii_ev) + "\n" + json.dumps(c2s_econ) + "\n", encoding="utf-8")
-    p_bad = _run_py(script, ["validate", str(bad_file)])
-    core_ok = p_sim.returncode == 0 and p_val.returncode == 0 and p_ana.returncode == 0 and p_bad.returncode != 0
+    for name, event, diagnostic in (
+        ("pii", pii_ev, "forbidden PII field"),
+        ("trust", c2s_econ, "requires source_trust == 's2s_ledger'"),
+    ):
+        target = tdir / f"{name}.jsonl"
+        target.write_text(json.dumps(event) + "\n", encoding="utf-8")
+        rejection = _run_py(script, ["validate", str(target)])
+        ev[name + "_blocked"] = (
+            rejection.returncode == 1 and diagnostic in rejection.stderr and "Traceback" not in rejection.stderr
+        )
+    core_ok = bool(first_ev) and p_sim.returncode == p_val.returncode == p_ana.returncode == 0
+    core_ok = core_ok and ev["pii_blocked"] and ev["trust_blocked"]
     ev["core_cli_pii_s2s_ok"] = core_ok
     if core_ok:
         score += 1.0
@@ -2118,37 +2011,6 @@ def _probe_voice_audio_pipeline(root: Path, tmp: Path) -> ProbeResult:
     ev["phase"] = d2
     if ok2:
         score += 0.75
-
-    def _voice_manifest_doc(status_val: str) -> dict[str, Any]:
-        return {
-            "schema_version": "1.0.0",
-            "lines": [
-                {
-                    "character_id": "npc_01",
-                    "line_id": "dlg.intro.001",
-                    "script_rev": "1",
-                    "locale": "en-US",
-                    "performer_id": "ai_parametric_01",
-                    "take": 1,
-                    "sync_mode": "strict_sync",
-                    "rights_id": "rights_ai_parametric_01",
-                    "transcript": "Systems online.",
-                    "duration_ms": 1200,
-                    "source_duration_ms": 1200,
-                    "loudness_lkfs": -24.0,
-                    "status": status_val,
-                    "generator_model": "qwen3-tts",
-                    "c2pa_signed": True,
-                    "ai_provenance": {
-                        "model": "qwen3-tts",
-                        "rights_id": "rights_ai_parametric_01",
-                        "c2pa": "urn:uuid:11111111-2222-4333-8444-555555555555",
-                        "wer": 0.01,
-                        "speaker_sim": 0.92,
-                    },
-                }
-            ],
-        }
 
     vm_bad = audir / "voice_manifest_scratch.json"
     vm_bad.write_text(json.dumps(_voice_manifest_doc("scratch"), indent=2), encoding="utf-8")
@@ -2437,7 +2299,7 @@ def _probe_engine_qa_pipeline(root: Path, tmp: Path) -> ProbeResult:
         encoding="utf-8",
     )
     pcg_bad.write_text(
-        json.dumps({"grid": [[0, 1, 0], [1, 1, 1], [0, 1, 0]], "spawn": [0, 0], "goal": [2, 2], "corridor_width": 0.6, "agent_radius": 0.5, "active_attackers": 5, "token_cap": 3}),
+        json.dumps({"grid": [[0, 1, 0], [1, 1, 1], [0, 1, 0]], "spawn": [0, 0], "goal": [2, 0], "corridor_width": 2.4, "agent_radius": 0.5, "active_attackers": 2, "token_cap": 3}),
         encoding="utf-8",
     )
     ok4a, d4a = _run_discriminating_probe(
@@ -2533,7 +2395,7 @@ def _probe_narrative_l10n_pipeline(root: Path, tmp: Path) -> ProbeResult:
 
     en_strings = {"dlg.score": "Earned {$count} shards", "dlg.plural": ".input {$n :number} .match $n one {{1 item}} * {{{$n} items}}"}
     ru_ok_strings = {"dlg.score": "Получено {$count} осколков", "dlg.plural": ".input {$n :number} .match $n one {{{$n} предмет}} few {{{$n} предмета}} many {{{$n} предметов}} * {{{$n} предмета}}"}
-    ru_bad_strings = {"dlg.score": "Получено осколков", "dlg.plural": ".input {$n :number} .match $n * {{{$n} предмета}}"}
+    ru_bad_strings = {"dlg.score": ru_ok_strings["dlg.score"], "dlg.plural": ".input {$n :number} .match $n * {{{$n} предмета}}"}
     cat_ok = ndir / "catalog_ok.json"
     cat_bad = ndir / "catalog_bad.json"
     cat_ok.write_text(json.dumps({"source_locale": "en-US", "locales": {"en-US": en_strings, "ru-RU": ru_ok_strings}}), encoding="utf-8")
@@ -2572,10 +2434,13 @@ def _probe_narrative_l10n_pipeline(root: Path, tmp: Path) -> ProbeResult:
         cmd_name, subp = pseudo_match
         p_xa = _run_py(script, [cmd_name] + _build_cli_args_for_subparser(subp, src_cat, {"--locale": "en-XA", "--mode": "en-XA"}))
         p_xb = _run_py(script, [cmd_name] + _build_cli_args_for_subparser(subp, src_cat, {"--locale": "ar-XB", "--mode": "ar-XB"}))
-        xa_out = p_xa.stdout
-        xb_out = p_xb.stdout
-        xa_ok = p_xa.returncode == 0 and "{$ammo}" in xa_out and len(xa_out) >= int(len("Found {$ammo} shells in depot") * 1.30)
-        xb_ok = p_xb.returncode == 0 and "\u2068{$ammo}\u2069" in xb_out
+        xa_out = _json_object(p_xa.stdout).get("dlg.ammo")
+        xb_out = _json_object(p_xb.stdout).get("dlg.ammo")
+        xa_ok = (
+            p_xa.returncode == 0 and isinstance(xa_out, str) and "{$ammo}" in xa_out
+            and len(xa_out) >= math.ceil(len("Found {$ammo} shells in depot") * 1.30)
+        )
+        xb_ok = p_xb.returncode == 0 and isinstance(xb_out, str) and "\u2068{$ammo}\u2069" in xb_out
         ok3 = xa_ok and xb_ok
         d3 = {"mode": "cli", "subcommand": cmd_name, "en_xa_ok": xa_ok, "ar_xb_bidi_ok": xb_ok}
     ev["pseudo_l10n"] = d3
@@ -2650,69 +2515,7 @@ def _probe_release_compliance_pipeline(root: Path, tmp: Path) -> ProbeResult:
     if ok1:
         score += 0.50
 
-    clean_comp: dict[str, Any] = {
-        "steam": {
-            "backend_code_ai_only": False,
-            "pre_generated_ai": True,
-            "pre_generated_disclosed": True,
-            "live_generated_ai": False,
-            "adult_only_live_gen": False,
-        },
-        "eu_ai_act": {
-            "c2pa_preserved": True,
-            "fictional_art50_4_disclosed": True,
-            "undisclosed_real_human_marketing_deepfake": False,
-        },
-        "mobile_and_indie": {
-            "google_play_in_app_ai_reporting": True,
-            "apple_section_1_2_ugc_reporting": True,
-            "apple_section_2_5_19_disclosed": True,
-            "apple_privacy_manifest_verified": True,
-            "itch_io_ai_disclosure": True,
-        },
-        "human_authorship_ledger": [
-            {
-                "asset_id": "slice_level_01",
-                "prompt_only": False,
-                "claim_copyright": True,
-                "human_selection_arrangement": True,
-                "perceptible_human_edits": ["retopo", "uv_layout", "lighting_grade"],
-            }
-        ],
-        "voice_likeness": {
-            "parametric_voice_design": True,
-            "real_person_clone": False,
-            "written_rider_id": "N/A",
-        },
-        "publishing": {
-            "short_descriptions": {
-                "en-US": "Tactical roguelite dungeon crawler with deterministic combat and procedural rooms.",
-                "de-DE": "Taktischer Roguelite-Dungeon-Crawler mit deterministischem Kampf und prozeduralen Räumen.",
-                "ja-JP": "決定論的バトルと自動生成ダンジョンを備えた戦術ローグライト。",
-            },
-            "tags": [
-                "Roguelite", "Tactical", "Turn-Based", "Deckbuilder", "Dungeon Crawler",
-                "Grid-Based Movement", "Procedural Generation", "Replay Value", "Singleplayer",
-                "Stylized", "Sci-Fi", "Resource Management", "Controller", "Moddable", "Isometric",
-            ],
-            "trailer_gameplay_onset_s": 2.5,
-            "ftc_ad_disclosure": True,
-            "eu_cpc_real_money_parity": True,
-        },
-        "short_description_by_locale": {
-            "en-US": "Tactical roguelite dungeon crawler with deterministic combat and procedural rooms.",
-            "de-DE": "Taktischer Roguelite-Dungeon-Crawler mit deterministischem Kampf und prozeduralen Räumen.",
-            "ja-JP": "決定論的バトルと自動生成ダンジョンを備えた戦術ローグライト。",
-        },
-        "steam_tags": [
-            "Roguelite", "Tactical", "Turn-Based", "Deckbuilder", "Dungeon Crawler",
-            "Grid-Based Movement", "Procedural Generation", "Replay Value", "Singleplayer",
-            "Stylized", "Sci-Fi", "Resource Management", "Controller", "Moddable", "Isometric",
-        ],
-        "trailer_gameplay_onset_s": 2.5,
-        "ftc_ad_disclosure": True,
-        "eu_cpc_real_money_parity": True,
-    }
+    clean_comp = _compliance_bundle()
     comp_ok = cdir / "compliance_ok.json"
     comp_ok.write_text(json.dumps(clean_comp, indent=2), encoding="utf-8")
 
@@ -2777,7 +2580,7 @@ def _probe_release_compliance_pipeline(root: Path, tmp: Path) -> ProbeResult:
     sp_ok = cdir / "steampipe_ok.json"
     sp_bad = cdir / "steampipe_bad.json"
     sp_ok.write_text(json.dumps({"chunk_align_bytes": 1048576, "outer_compression": False, "outer_encryption": False}), encoding="utf-8")
-    sp_bad.write_text(json.dumps({"chunk_align_bytes": 4096, "outer_compression": True, "outer_encryption": True}), encoding="utf-8")
+    sp_bad.write_text(json.dumps({"chunk_align_bytes": 4096, "outer_compression": False, "outer_encryption": False}), encoding="utf-8")
     ok3, d3 = _run_discriminating_probe(
         script, mod, subs,
         subcmd_keywords=["audit-steampipe", "steampipe", "chunk", "package", "depot"],
@@ -2939,16 +2742,13 @@ def _probe_economy_systems_harness(root: Path, tmp: Path) -> ProbeResult:
 
 def evaluate_d3(root: Path, tmp: Path) -> DimensionResult:
     dim = DimensionResult(id="D3", name="Executable Pipeline Functional Probes", max_score=30.0)
-    dim.probes.append(_probe_rig_pipeline(root, tmp))
-    dim.probes.append(_probe_asset_pipeline(root, tmp))
-    dim.probes.append(_probe_telemetry_pipeline(root, tmp))
-    dim.probes.append(_probe_visual_pipeline(root, tmp))
-    dim.probes.append(_probe_voice_audio_pipeline(root, tmp))
-    dim.probes.append(_probe_shader_vfx_pipeline(root, tmp))
-    dim.probes.append(_probe_engine_qa_pipeline(root, tmp))
-    dim.probes.append(_probe_narrative_l10n_pipeline(root, tmp))
-    dim.probes.append(_probe_release_compliance_pipeline(root, tmp))
-    dim.probes.append(_probe_economy_systems_harness(root, tmp))
+    probes = (
+        _probe_rig_pipeline, _probe_asset_pipeline, _probe_telemetry_pipeline, _probe_visual_pipeline,
+        _probe_voice_audio_pipeline, _probe_shader_vfx_pipeline, _probe_engine_qa_pipeline,
+        _probe_narrative_l10n_pipeline, _probe_release_compliance_pipeline, _probe_economy_systems_harness,
+    )
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        dim.probes.extend(pool.map(lambda probe: probe(root, tmp), probes))
     return dim
 
 
@@ -2961,6 +2761,45 @@ def _run_slice_stage_cli(script: Path, subcmd_keywords: list[str], target: Path,
     cmd_name, subp = matched
     proc = _run_py(script, [cmd_name] + _build_cli_args_for_subparser(subp, target, flags))
     return proc.returncode == 0, proc.stdout
+
+
+def _slice_assets_match(project: Path, assets: dict[str, tuple[Path, str, str]]) -> bool:
+    manifest = _json_object(_read_text(project / "game/assets/manifest.spdx.json"))
+    entries = manifest.get("assets")
+    if not isinstance(entries, list) or len(entries) != len(assets):
+        return False
+    for asset_id, (source, model, provenance) in assets.items():
+        matches = [row for row in entries if isinstance(row, dict) and row.get("asset_id") == asset_id]
+        if len(matches) != 1:
+            return False
+        row = matches[0]
+        outputs = row.get("derived_outputs")
+        if not (
+            row.get("ai_generated") is True and row.get("generator_model") == model
+            and row.get("c2pa") == provenance and row.get("seed") == 42
+            and re.fullmatch("[0-9a-f]{64}", str(row.get("license_snapshot_sha256", "")))
+            and isinstance(outputs, list)
+        ):
+            return False
+        digest = _sha256_file(source)
+        if not any(isinstance(item, dict) and item.get("sha256") == digest for item in outputs):
+            return False
+    return True
+
+
+def _audit_slice_ledger(script: Path, path: Path, assets: dict[str, tuple[Path, str, str]]) -> bool:
+    if not script.is_file():
+        return False
+    bundle = _compliance_bundle()
+    ledger = [
+        dict(bundle["human_authorship_ledger"][0], asset_id=key, sha256=_sha256_file(src),
+             human_authorship_actions=["selection", "arrangement"], claim_copyright=False)
+        for key, (src, _, _) in assets.items()
+    ]
+    bundle["human_authorship_ledger"] = ledger
+    path.write_text(json.dumps(bundle), encoding="utf-8")
+    audit = _run_py(script, ["audit-compliance", str(path)])
+    return audit.returncode == 0 and _json_object(_read_text(path)).get("human_authorship_ledger") == ledger
 
 
 def evaluate_d4(root: Path, tmp: Path, d3: DimensionResult) -> DimensionResult:
@@ -2992,6 +2831,7 @@ def evaluate_d4(root: Path, tmp: Path, d3: DimensionResult) -> DimensionResult:
     _record_contract("s1_3cs_economy", {"schema_version": "1.0.0", "passed": s1_score >= 3.0, "item_id": "shard_01", "quest_id": "q_slice_01", "fixed_hz": 60})
     dim.probes.append(ProbeResult("d4.s1_3cs_economy", "M0/M1 · 3Cs & Economy Typed Contract", "D4", s1_score, 3.0, s1_status, s1_detail))
 
+    line_id = "dlg.slice.npc01.001"
     s2_script = root / "scripts/narrative_l10n_pipeline.py"
     l10n_p = d3_map.get("d3.narrative_l10n_pipeline")
     if not s2_script.is_file():
@@ -3001,10 +2841,10 @@ def evaluate_d4(root: Path, tmp: Path, d3: DimensionResult) -> DimensionResult:
         s2_story.write_text(
             json.dumps({
                 "schema_version": "1.0.0",
-                "start": "dlg.slice.npc01.001",
+                "start": line_id,
                 "terminals": ["dlg.slice.npc01.002"],
                 "nodes": [
-                    {"id": "dlg.slice.npc01.001", "string_key": "dlg.slice.npc01.001", "speaker": "npc01", "speaker_gender": "neutral", "sync_mode": "wild_sync", "text": "Collect {$count} shard_01.", "next": ["dlg.slice.npc01.002"], "terminal": False},
+                    {"id": line_id, "string_key": line_id, "speaker": "npc01", "speaker_gender": "neutral", "sync_mode": "wild_sync", "text": "Collect {$count} shard_01.", "next": ["dlg.slice.npc01.002"], "terminal": False},
                     {"id": "dlg.slice.npc01.002", "string_key": "dlg.slice.npc01.002", "speaker": "npc01", "speaker_gender": "neutral", "sync_mode": "wild_sync", "text": "Slice clear.", "next": [], "terminal": True},
                 ],
             }),
@@ -3015,30 +2855,55 @@ def evaluate_d4(root: Path, tmp: Path, d3: DimensionResult) -> DimensionResult:
         s2_score = 3.0 if s2_ok else (1.5 if s2_ran and l10n_p and l10n_p.score > 0 else 0.0)
         s2_status = _status_for(s2_score, 3.0)
         s2_detail = "Slice dlg.* storylet + MF2/en-XA/ar-XB contract verified" if s2_ok else "Slice narrative/L10n stage incomplete"
-    _record_contract("s2_narrative_l10n", {"schema_version": "1.0.0", "upstream_sha256": chain_hashes["s1_3cs_economy"], "passed": s2_score >= 3.0, "dlg_keys": ["dlg.slice.npc01.001"]})
+    _record_contract("s2_narrative_l10n", {"schema_version": "1.0.0", "upstream_sha256": chain_hashes["s1_3cs_economy"], "passed": s2_score >= 3.0, "dlg_keys": [line_id]})
     dim.probes.append(ProbeResult("d4.s2_narrative_l10n", "M2 · Narrative dlg.* -> L10n (+40%/RTL) Contract", "D4", s2_score, 3.0, s2_status, s2_detail))
 
     s3_script = root / "scripts/voice_audio_pipeline.py"
     va_p = d3_map.get("d3.voice_audio_pipeline")
-    slice_wav = build_wav_sine(sdir / "dlg_slice_intro_001.wav", duration_s=1.0, channels=1, amplitude=0.0966)
+    voice_dir = sdir / "voice"
+    voice_dir.mkdir(exist_ok=True)
+    voice_proof = _voice_manifest_doc("approved_synthetic")
+    voice_line = voice_proof["lines"][0]
+    slice_wav = build_wav_sine(voice_dir / "dlg_slice_npc01_001.wav", duration_s=1.0, channels=1, amplitude=0.0966)
     slice_mix_wav = build_wav_sine(sdir / "slice_mix_120bpm.wav", duration_s=2.0, channels=2, amplitude=0.0683)
     if not s3_script.is_file():
         s3_score, s4_score = 0.0, 0.0
         s3_status = s4_status = "missing_script"
         s3_detail = s4_detail = "Blocked: scripts/voice_audio_pipeline.py absent"
     else:
-        s3_vis = sdir / "dlg_slice_intro_001_viseme.json"
-        s3_vis.write_text(json.dumps({"line_id": "dlg.slice.intro.001", "offset_ms": 12.0, "source_duration_ms": 1000, "dub_duration_ms": 1040, "frames": [{"time_ms": 0, "jawOpen": 0.1}, {"time_ms": 200, "jawOpen": 0.6}]}), encoding="utf-8")
+        s3_vis = sdir / "dlg_slice_npc01_001_viseme.json"
+        viseme = {
+            "line_id": line_id, "offset_ms": 12.0, "source_duration_ms": 1000, "dub_duration_ms": 1000,
+            "wav_sha256": _sha256_file(slice_wav), "frames": [{"time_ms": 0, "jawOpen": 0.1}, {"time_ms": 200, "jawOpen": 0.6}],
+        }
+        s3_vis.write_text(json.dumps(viseme), encoding="utf-8")
+        voice_line.update(
+            line_id=line_id, filename=slice_wav.name, sha256=viseme["wav_sha256"], character_id="npc01",
+            transcript="Collect {$count} shard_01.", sync_mode="wild_sync", duration_ms=1000, source_duration_ms=1000,
+        )
+        vm = sdir / "slice_voice_manifest.json"
+        vm.write_text(json.dumps(voice_proof), encoding="utf-8")
         s3_ran, _ = _run_slice_stage_cli(s3_script, ["audit-viseme", "viseme", "lipsync", "sync"], s3_vis)
-        s4_ran, _ = _run_slice_stage_cli(s3_script, ["audit-wav", "loudness", "wav", "audio"], slice_mix_wav)
-        s3_ok = s3_ran and bool(va_p and va_p.passed)
+        wav_ok = _run_py(s3_script, ["analyze-wav", str(slice_wav), "--require-mono"]).returncode == 0
+        manifest_ok = _run_py(s3_script, ["validate-manifest", str(vm), "--audio-root", str(voice_dir)]).returncode == 0
+        s4_ran, _ = _run_slice_stage_cli(s3_script, ["analyze-wav", "loudness", "wav", "audio"], slice_mix_wav)
+        s3_ok = (
+            s2_score >= 3.0 and s3_ran and wav_ok and manifest_ok
+            and _json_object(_read_text(s3_vis)) == viseme and _json_object(_read_text(vm)) == voice_proof
+            and _sha256_file(slice_wav) == voice_line["sha256"]
+            and any(
+                isinstance(node, dict) and node.get("id") == node.get("string_key") == line_id
+                and node.get("text") == voice_line["transcript"] and node.get("speaker") == voice_line["character_id"]
+                for node in _json_object(_read_text(s2_story)).get("nodes", [])
+            )
+        )
         s4_ok = s4_ran and bool(va_p and va_p.passed)
         s3_score = 3.0 if s3_ok else (1.5 if s3_ran and va_p and va_p.score >= 1.5 else 0.0)
         s4_score = 3.0 if s4_ok else (1.5 if s4_ran and va_p and va_p.score >= 1.5 else 0.0)
         s3_status, s4_status = _status_for(s3_score, 3.0), _status_for(s4_score, 3.0)
         s3_detail = "Slice WAV + AI provenance + viseme sidecar verified" if s3_ok else "Slice voice/viseme stage incomplete"
         s4_detail = "Slice stereo -24 LKFS / phase / BPM mix verified" if s4_ok else "Slice audio mix stage incomplete"
-    _record_contract("s3_voice_viseme", {"schema_version": "1.0.0", "upstream_sha256": chain_hashes["s2_narrative_l10n"], "passed": s3_score >= 3.0, "wav_sha256": _sha256_file(slice_wav)})
+    _record_contract("s3_voice_viseme", {"schema_version": "1.0.0", "upstream_sha256": chain_hashes["s2_narrative_l10n"], "passed": s3_score >= 3.0, "line_id": line_id, "wav_sha256": _sha256_file(slice_wav)})
     _record_contract("s4_audio_mix", {"schema_version": "1.0.0", "upstream_sha256": chain_hashes["s3_voice_viseme"], "passed": s4_score >= 3.0, "mix_sha256": _sha256_file(slice_mix_wav)})
     dim.probes.append(ProbeResult("d4.s3_voice_viseme", "M3 · Voice WAV + Viseme Sidecar Contract", "D4", s3_score, 3.0, s3_status, s3_detail))
     dim.probes.append(ProbeResult("d4.s4_audio_mix", "M3 · Audio -24 LKFS / Phase / Loop Mix Contract", "D4", s4_score, 3.0, s4_status, s4_detail))
@@ -3073,13 +2938,26 @@ def evaluate_d4(root: Path, tmp: Path, d3: DimensionResult) -> DimensionResult:
     s6_score = 0.0
     asset_basic = False
     asset_full_ai = False
+    assets = {
+        "slice:hero_01": (slice_glb, "trellis-2-mit", "urn:uuid:11111111-2222-4333-8444-555555555556"),
+        "slice:vo_01": (slice_wav, voice_line["generator_model"], voice_line["ai_provenance"]["c2pa"]),
+    }
     if asset_script.is_file():
-        p_in1 = _run_py(asset_script, ["ingest-local", str(slice_glb), "--id", "slice:hero_01", "--type", "model", "--license", "CC0-1.0", "--author", "Studio", "--engine", "godot", "--project-root", str(s6_proj)])
-        p_in2 = _run_py(asset_script, ["ingest-local", str(slice_wav), "--id", "slice:vo_01", "--type", "audio", "--license", "CC0-1.0", "--author", "Studio", "--engine", "godot", "--project-root", str(s6_proj)])
-        p_vf = _run_py(asset_script, ["verify", "--project-root", str(s6_proj)])
-        asset_basic = p_in1.returncode == 0 and p_in2.returncode == 0 and p_vf.returncode == 0
-        ap_probe = d3_map.get("d3.asset_pipeline")
-        asset_full_ai = bool(asset_basic and ap_probe and ap_probe.evidence.get("ai_generated_provenance_ok") and ap_probe.evidence.get("godot_import_nonfail"))
+        ingested = []
+        for asset_id, (src, model, provenance) in assets.items():
+            response = _run_py(asset_script, [
+                "ingest-local", str(src), "--id", asset_id, "--type", "model" if src == slice_glb else "audio",
+                "--license", "CC0-1.0", "--author", "Studio", "--engine", "godot", "--project-root", str(s6_proj),
+                "--ai-generated", "--generator-model", model, "--seed", "42", "--c2pa", provenance,
+            ])
+            ingested.append(response.returncode == 0)
+        p_vf = _run_py(asset_script, ["verify", "--project-root", str(s6_proj), "--mode", "ai_first_autonomous"])
+        asset_basic = all(ingested) and p_vf.returncode == 0
+        asset_full_ai = (
+            asset_basic and s3_score >= 3.0 and rig_ok and _slice_assets_match(s6_proj, assets)
+            and _sha256_file(slice_wav) == voice_line["sha256"]
+            and _sha256_file(slice_glb) == _json_object(_read_text(sdir / "s5_visual_rig_vfx_contract.json")).get("glb_sha256")
+        )
         if asset_full_ai:
             s6_score += 1.5
         elif asset_basic:
@@ -3096,13 +2974,18 @@ def evaluate_d4(root: Path, tmp: Path, d3: DimensionResult) -> DimensionResult:
             s6_score += 1.0
 
     rc_p = d3_map.get("d3.release_compliance_pipeline")
-    ledger_linked = bool(asset_full_ai and rc_p and rc_p.passed)
+    ledger_linked = asset_full_ai and _audit_slice_ledger(
+        asset_script.with_name("release_compliance_pipeline.py"), sdir / "slice_compliance.json", assets
+    )
     if ledger_linked:
         s6_score += 1.0
 
     _record_contract(
         "s6_provenance_telemetry",
-        {"schema_version": "1.0.0", "upstream_sha256": chain_hashes["s5_visual_rig_vfx"], "passed": s6_score >= 3.5, "asset_basic": asset_basic, "asset_full_ai": asset_full_ai, "telemetry_ok": tel_ok, "ledger_linked": ledger_linked},
+        {"schema_version": "1.0.0", "upstream_sha256": chain_hashes["s5_visual_rig_vfx"], "passed": s6_score >= 3.5, "asset_basic": asset_basic, "asset_full_ai": asset_full_ai,
+         "telemetry_ok": tel_ok, "ledger_linked": ledger_linked,
+         "asset_hashes": {key: _sha256_file(value[0]) for key, value in assets.items()},
+         "ledger_sha256": _sha256_file(sdir / "slice_compliance.json") if ledger_linked else None},
     )
     dim.probes.append(
         ProbeResult("d4.s6_provenance_telemetry", "M5 · Asset Provenance (GLB+WAV) + Telemetry + Authorship Ledger", "D4", round(s6_score, 2), 3.5, _status_for(s6_score, 3.5), f"asset_basic={asset_basic}, asset_ai_import={asset_full_ai}, telemetry={tel_ok}, ledger={ledger_linked}")
@@ -3300,10 +3183,14 @@ def evaluate_d5(root: Path, d1: DimensionResult, d3: DimensionResult, d4: Dimens
             or len(list((root / ".agents").rglob("*.schema.json"))) >= 2
         )
     )
+    readonly_eval_guard = bool(
+        frontmatter_p and {"qa_lead", "security_engineer", "policy_analyst"}.issubset(
+            frontmatter_p.evidence.get("isolated_reviewers", [])
+        )
+    )
     single_writer_distinct_reviewer = bool(
         re.search(r"one writer.*different reviewer|single-writer.*reviewer", docs_corpus, re.IGNORECASE)
-        and frontmatter_p
-        and frontmatter_p.score >= 1.5
+        and readonly_eval_guard
     )
     grading_anti_inflation_verified: bool | None = None
     grading_script = root / "scripts/grading_rubric.py"
@@ -3363,10 +3250,7 @@ def evaluate_d5(root: Path, d1: DimensionResult, d3: DimensionResult, d4: Dimens
         and qa_d3.evidence.get("default_fail_gate", {}).get("bad_rc", 0) != 0
         and qa_d4 is not None
         and qa_d4.passed
-        and (grading_anti_inflation_verified is not False)
-    )
-    readonly_eval_guard = bool(
-        frontmatter_p and len(frontmatter_p.evidence.get("isolated_reviewers", [])) >= 3
+        and grading_anti_inflation_verified is True
     )
     score_4 = (
         (1.0 if typed_contracts else 0.0)
@@ -3405,9 +3289,11 @@ def run_benchmark(root: Path) -> dict[str, Any]:
     root = root.resolve()
     with tempfile.TemporaryDirectory(prefix="studio_bench_") as tmp_name:
         tmp = Path(tmp_name)
-        d1 = evaluate_d1(root)
-        d2 = evaluate_d2(root)
-        d3 = evaluate_d3(root, tmp)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            pipelines = pool.submit(evaluate_d3, root, tmp)
+            d1 = evaluate_d1(root)
+            d2 = evaluate_d2(root)
+            d3 = pipelines.result()
         d4 = evaluate_d4(root, tmp, d3)
         d5 = evaluate_d5(root, d1, d3, d4)
 

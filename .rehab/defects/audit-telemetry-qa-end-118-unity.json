@@ -1,0 +1,19 @@
+{
+  "root_cause": "Unity cleared the queue and rotated prior files ahead of successful writes.",
+  "prevention": "Flush a staged segment, verify length, publish before eviction, and remove only its queued prefix. A blocked directory retained both rows, and successful rotation kept seven older files.",
+  "scope": "Inspected both studio-owned installers, their templates, collector limits, sibling queue, replay and retry paths. Counts refer to this distribution. Pinned copies and unrelated collectors are outside this unit.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/telemetry-analyst/resources/unity_telemetry_client.cs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_telemetry_native.py",
+    "command": "python -IB scripts/test_telemetry_native.py -v",
+    "failure": "Ignoring failed publication removed queued records in the blocked-directory case.",
+    "success": "Flush a staged segment, verify length, publish before eviction, and remove only its queued prefix. A blocked directory retained both rows, and successful rotation kept seven older files.",
+    "mutation": "Ignoring failed publication removed queued records in the blocked-directory case. Reversing only the fault restored a passing run.",
+    "sha256": "072e2911af1972f2628920de59f71f73dff28a79994aaf7dbb9f005c44bda970"
+  }
+}

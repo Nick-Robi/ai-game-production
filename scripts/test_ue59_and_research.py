@@ -31,6 +31,27 @@ REQUIRED_RESEARCH_IDS = {
 }
 
 
+def _make_uproject(root: Path, *, assoc: str, plugins: list[str], de_ini: str) -> Path:
+    (root / "Config").mkdir(parents=True, exist_ok=True)
+    (root / "Content").mkdir(parents=True, exist_ok=True)
+    (root / "Source/Demo").mkdir(parents=True, exist_ok=True)
+    uproj = {
+        "FileVersion": 3,
+        "EngineAssociation": assoc,
+        "Modules": [{"Name": "Demo", "Type": "Runtime", "LoadingPhase": "Default"}],
+        "Plugins": [{"Name": p, "Enabled": True} for p in plugins],
+    }
+    (root / "Demo.uproject").write_text(json.dumps(uproj, indent=2), encoding="utf-8")
+    (root / "Config/DefaultEngine.ini").write_text(de_ini, encoding="utf-8")
+    (root / "Config/DefaultGame.ini").write_text("[/Script/EngineSettings.GeneralProjectSettings]\nProjectName=Demo\n", encoding="utf-8")
+    (root / "Config/DefaultInput.ini").write_text("[/Script/Engine.InputSettings]\nDefaultPlayerInputClass=/Script/EnhancedInput.EnhancedPlayerInput\n", encoding="utf-8")
+    (root / "Source/Demo/Demo.Build.cs").write_text(
+        'PublicDependencyModuleNames.AddRange(new string[] { "Core", "EnhancedInput" });',
+        encoding="utf-8",
+    )
+    return root
+
+
 class Ue59AndResearchIntelligenceTests(unittest.TestCase):
     def test_detect_unreal_version_and_select_profile(self) -> None:
         v58 = uvg.detect_unreal_version("5.8")
@@ -54,30 +75,10 @@ class Ue59AndResearchIntelligenceTests(unittest.TestCase):
             self.assertEqual(res["status"], "HOLD", f"expected HOLD for {bad!r}")
             self.assertTrue(res["reason"])
 
-    def _make_uproject(self, root: Path, *, assoc: str, plugins: list[str], de_ini: str) -> Path:
-        (root / "Config").mkdir(parents=True, exist_ok=True)
-        (root / "Content").mkdir(parents=True, exist_ok=True)
-        (root / "Source/Demo").mkdir(parents=True, exist_ok=True)
-        uproj = {
-            "FileVersion": 3,
-            "EngineAssociation": assoc,
-            "Modules": [{"Name": "Demo", "Type": "Runtime", "LoadingPhase": "Default"}],
-            "Plugins": [{"Name": p, "Enabled": True} for p in plugins],
-        }
-        (root / "Demo.uproject").write_text(json.dumps(uproj, indent=2), encoding="utf-8")
-        (root / "Config/DefaultEngine.ini").write_text(de_ini, encoding="utf-8")
-        (root / "Config/DefaultGame.ini").write_text("[/Script/EngineSettings.GeneralProjectSettings]\nProjectName=Demo\n", encoding="utf-8")
-        (root / "Config/DefaultInput.ini").write_text("[/Script/Engine.InputSettings]\nDefaultPlayerInputClass=/Script/EnhancedInput.EnhancedPlayerInput\n", encoding="utf-8")
-        (root / "Source/Demo/Demo.Build.cs").write_text(
-            'PublicDependencyModuleNames.AddRange(new string[] { "Core", "EnhancedInput" });',
-            encoding="utf-8",
-        )
-        return root
-
     def test_verify_unreal_project_ue59_valid_remote_acp_blocked_and_version_mismatch(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             base = Path(td)
-            p59 = self._make_uproject(
+            p59 = _make_uproject(
                 base / "p59",
                 assoc="5.9",
                 plugins=["ModelContextProtocol", "EditorToolset", "AgentClientProtocol", "UnrealInsightsMCP", "EnhancedInput"],
@@ -89,7 +90,7 @@ class Ue59AndResearchIntelligenceTests(unittest.TestCase):
             self.assertEqual(res["summary"]["ue_profile_id"], "ue59_acp_mcp")
             self.assertTrue(res["summary"]["acp_supported"])
 
-            p59_bad = self._make_uproject(
+            p59_bad = _make_uproject(
                 base / "p59_bad",
                 assoc="5.9",
                 plugins=["ModelContextProtocol", "EditorToolset", "AgentClientProtocol", "EnhancedInput"],
@@ -99,7 +100,7 @@ class Ue59AndResearchIntelligenceTests(unittest.TestCase):
             self.assertFalse(res_bad["valid"])
             self.assertTrue(any("bAllowRemoteExternalAgents" in e for e in res_bad["errors"]))
 
-            p58_acp = self._make_uproject(
+            p58_acp = _make_uproject(
                 base / "p58_acp",
                 assoc="5.8",
                 plugins=["ModelContextProtocol", "EditorToolset", "AgentClientProtocol", "EnhancedInput"],
@@ -109,7 +110,7 @@ class Ue59AndResearchIntelligenceTests(unittest.TestCase):
             self.assertFalse(res_58["valid"])
             self.assertTrue(any("UE 5.9+" in e for e in res_58["errors"]))
 
-            p54 = self._make_uproject(
+            p54 = _make_uproject(
                 base / "p54",
                 assoc="5.4",
                 plugins=["EnhancedInput"],
@@ -119,7 +120,7 @@ class Ue59AndResearchIntelligenceTests(unittest.TestCase):
             self.assertEqual(res_54["summary"]["ue_version_status"], "HOLD")
             self.assertTrue(any("HOLD" in w for w in res_54["warnings"]))
 
-            p59_lan = self._make_uproject(
+            p59_lan = _make_uproject(
                 base / "p59_lan",
                 assoc="5.9",
                 plugins=["ModelContextProtocol", "EditorToolset", "AgentClientProtocol", "EnhancedInput"],
@@ -130,7 +131,7 @@ class Ue59AndResearchIntelligenceTests(unittest.TestCase):
             self.assertTrue(any("192.168.1.50" in e for e in res_lan["errors"]))
             self.assertTrue(any("bAllowRemoteExternalAgents" in e for e in res_lan["errors"]))
 
-            p_empty_mcp = self._make_uproject(
+            p_empty_mcp = _make_uproject(
                 base / "p_empty_mcp",
                 assoc="",
                 plugins=["ModelContextProtocol", "EditorToolset", "EnhancedInput"],
@@ -141,7 +142,7 @@ class Ue59AndResearchIntelligenceTests(unittest.TestCase):
             self.assertEqual(res_empty["summary"]["ue_version_status"], "HOLD")
             self.assertTrue(any("HOLD" in e for e in res_empty["errors"]))
 
-            p54_mcp = self._make_uproject(
+            p54_mcp = _make_uproject(
                 base / "p54_mcp",
                 assoc="5.4",
                 plugins=["ModelContextProtocol", "EditorToolset", "EnhancedInput"],
@@ -213,7 +214,7 @@ class Ue59AndResearchIntelligenceTests(unittest.TestCase):
     def test_ue_acp_plugin_token_matching_quoted_loopback_and_top_level_import(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             base = Path(td)
-            p58_mac = self._make_uproject(
+            p58_mac = _make_uproject(
                 base / "p58_mac",
                 assoc="5.8",
                 plugins=["ModelContextProtocol", "EditorToolset", "MacPlatform", "MacPlatformEditor", "EnhancedInput"],
@@ -223,7 +224,7 @@ class Ue59AndResearchIntelligenceTests(unittest.TestCase):
             self.assertTrue(res_mac["valid"], res_mac)
 
             for quoted_loopback in ('"127.0.0.1"', "'localhost'", '"[::1]"'):
-                p_ok = self._make_uproject(
+                p_ok = _make_uproject(
                     base / f"ok_{abs(hash(quoted_loopback))}",
                     assoc="5.9",
                     plugins=["ModelContextProtocol", "EditorToolset", "AgentClientProtocol", "EnhancedInput"],
@@ -233,7 +234,7 @@ class Ue59AndResearchIntelligenceTests(unittest.TestCase):
                 self.assertTrue(r_ok["valid"], f"failed for {quoted_loopback}: {r_ok}")
 
             for quoted_lan in ('"0.0.0.0"', "'192.168.1.50'"):
-                p_bad = self._make_uproject(
+                p_bad = _make_uproject(
                     base / f"bad_{abs(hash(quoted_lan))}",
                     assoc="5.9",
                     plugins=["ModelContextProtocol", "EditorToolset", "EnhancedInput"],
@@ -244,7 +245,7 @@ class Ue59AndResearchIntelligenceTests(unittest.TestCase):
                 self.assertTrue(any("DefaultBindAddress" in e for e in r_bad["errors"]))
 
             for real_acp in ("ACPBridge", "UnrealACP", "ACP"):
-                p58_real_acp = self._make_uproject(
+                p58_real_acp = _make_uproject(
                     base / f"p58_{real_acp}",
                     assoc="5.8",
                     plugins=["ModelContextProtocol", "EditorToolset", real_acp, "EnhancedInput"],

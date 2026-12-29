@@ -1,0 +1,19 @@
+{
+  "root_cause": "The product latch checked only its local node digest, which omits child definitions, before evaluating owner approval.",
+  "prevention": "Snapshot the product and milestone definition digest on delivery. Reuse the latch only when both the current approval and the delivered snapshot agree. Retain card subtask latches.",
+  "scope": "Reviewed ai-game-production grading and evidence readers, CLI paths, callers, sibling studio variants, unittest discovery and CI workflows. Counted 1 affected site in scripts/done_contract.py. Offline synthetic inputs only.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/done_contract.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates.py",
+    "command": "python -IB scripts/test_audit_gates.py DoneGateTests.test_definition_and_owner_decision",
+    "failure": "An accepted product continued to report latched DONE without approval or after changing the milestone statement.",
+    "success": "Removing approval and editing the milestone block DONE. New approval evaluates fresh grades. Reads preserve the original accepted record. Exit 0 in isolated projection.",
+    "mutation": "Bypassed the product approval branch, then separately ignored the saved definition. Each incorrectly returned DONE. approval FAILED (failures=1). binding FAILED (failures=1). Restored the edited expression after each mutation and reran successfully.",
+    "sha256": "5d3e48f6fb30cd2209f7d46f65c017dea947846a8f476657688eb1bad291533e"
+  }
+}

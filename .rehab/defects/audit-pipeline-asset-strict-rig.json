@@ -1,0 +1,19 @@
+{
+  "root_cause": "Only the first staged model could fail strict validation after publication.",
+  "prevention": "Inspect every loose or archived glTF candidate during the existing preflight before staging.",
+  "scope": "Checked asset_pipeline.py and corresponding studio script variants and test callers for strict rig. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/asset_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_asset.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_asset.py -v",
+    "failure": "test_strict_rig failed before repair. Only the first staged model could fail strict validation after publication.",
+    "success": "test_strict_rig passed with synthetic controls. Inspect every loose or archived glTF candidate during the existing preflight before staging.",
+    "mutation": "Reinstating 'if not probe.get(\"is_gltf\"):\\n            return' in an isolated copy failed test_strict_rig. Restoring the fix passed.",
+    "sha256": "4b10c89bafa36f4157c07f2ecaf2f518a35cd4ef74c88f8af2b1d406f3684d9d"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root_cause": "Delivery reevaluated command criteria without offering a way to opt in to execution.",
+  "prevention": "Forward explicit deliver --run-commands consent with a false default and continue to require a successful exit.",
+  "scope": "Reviewed ai-game-production grading and evidence readers, CLI paths, callers, sibling studio variants, unittest discovery and CI workflows. Counted 1 affected site in scripts/done_contract.py. Offline synthetic inputs only.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/done_contract.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates.py",
+    "command": "python -IB scripts/test_audit_gates.py DoneGateTests.test_command_delivery_needs_consent_and_preserves_arguments",
+    "failure": "The delivery parser rejected --run-commands and no command-bearing node could complete delivery.",
+    "success": "Without consent no marker is created, a failed command cannot deliver and a successful consented command latches DONE. Exit 0 in isolated projection.",
+    "mutation": "Dropped the run_commands argument during delivery evaluation, which then returned failure instead of success. commands FAILED (failures=1). Restored the edited expression after each mutation and reran successfully.",
+    "sha256": "5d3e48f6fb30cd2209f7d46f65c017dea947846a8f476657688eb1bad291533e"
+  }
+}

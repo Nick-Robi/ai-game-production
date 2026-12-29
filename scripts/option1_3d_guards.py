@@ -300,15 +300,17 @@ def load_all_mcp_servers(root: Path) -> tuple[dict[str, dict[str, Any]], list[tu
 
     for rel_src, cfg_path in sources:
         is_plugin = rel_src != ".gemini/settings.json"
-        disabled = False
-        pdesc = ""
+        disabled, pdesc = False, ""
         if is_plugin and (cfg_path.parent / "plugin.json").is_file():
             try:
                 pmeta = json.loads((cfg_path.parent / "plugin.json").read_text(encoding="utf-8"))
-                disabled = bool(pmeta.get("disabled", False))
+                if not isinstance(pmeta, dict) or type(pmeta.get("disabled", False)) is not bool:
+                    raise ValueError("Expected plugin object with a boolean disabled flag")
+                disabled = pmeta.get("disabled", False)
                 pdesc = str(pmeta.get("description", "")).strip()
-            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-                pass
+            except (OSError, ValueError) as exc:
+                errors.append(((cfg_path.parent / "plugin.json").relative_to(root).as_posix(), str(exc)))
+                continue
         try:
             doc = json.loads(cfg_path.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:

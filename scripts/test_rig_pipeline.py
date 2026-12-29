@@ -7,6 +7,21 @@ import unittest
 from scripts import rig_pipeline as rp
 
 
+_ARKIT_SHAPES = (
+    "browInnerUp", "cheekPuff", "jawForward", "jawLeft", "jawOpen", "jawRight",
+    "mouthClose", "mouthFunnel", "mouthLeft", "mouthPucker", "mouthRight",
+    "mouthRollLower", "mouthRollUpper", "mouthShrugLower", "mouthShrugUpper", "tongueOut",
+) + tuple(
+    stem + side
+    for stem in (
+        "browDown", "browOuterUp", "cheekSquint", "eyeBlink", "eyeLookDown", "eyeLookIn",
+        "eyeLookOut", "eyeLookUp", "eyeSquint", "eyeWide", "mouthDimple", "mouthFrown",
+        "mouthLowerDown", "mouthPress", "mouthSmile", "mouthStretch", "mouthUpperUp", "noseSneer",
+    )
+    for side in ("Left", "Right")
+)
+
+
 def _pack_glb(doc: dict, bin_payload: bytes) -> bytes:
     json_raw = json.dumps(doc, separators=(",", ":")).encode("utf-8")
     while len(json_raw) % 4 != 0:
@@ -32,6 +47,7 @@ def _build_rigged_glb(
     anim_times: tuple[float, float] = (0.0, 0.5),
     root_scale_anim: tuple[float, float, float] | None = None,
     include_arkit52: bool = False,
+    arkit_shapes: tuple[str, ...] = _ARKIT_SHAPES,
 ) -> bytes:
     bin_parts: list[bytes] = []
     buffer_views: list[dict] = []
@@ -89,7 +105,7 @@ def _build_rigged_glb(
 
     mesh_def: dict = {"name": "HeroBody", "primitives": [{"attributes": attrs}]}
     if include_arkit52:
-        mesh_def["extras"] = {"targetNames": list(rp.ARKIT_52_BLENDSHAPES)}
+        mesh_def["extras"] = {"targetNames": list(arkit_shapes)}
 
     bin_blob = b"".join(bin_parts)
     doc = {
@@ -113,6 +129,8 @@ class RigPipelineTests(unittest.TestCase):
 
             report = rp.inspect_rig(glb_path, max_influences=4, max_bones=64, check_arkit52=True)
             self.assertTrue(report["valid"], report["errors"])
+            self.assertEqual(report["summary"]["morph_targets_named"], 52)
+            self.assertEqual(report["summary"]["arkit52_missing"], 0)
             self.assertEqual(report["summary"]["skins"][0]["bones"], 2)
             anim = report["summary"]["animations"][0]
             self.assertEqual(anim["duration_ms"], 500.0)
@@ -133,6 +151,20 @@ class RigPipelineTests(unittest.TestCase):
                 ]
             )
             self.assertEqual(exit_code, 0)
+
+    def test_arkit_requires_each_of_the_52_named_shapes(self) -> None:
+        self.assertEqual(len(set(_ARKIT_SHAPES)), 52)
+        self.assertCountEqual(rp.ARKIT_52_BLENDSHAPES, _ARKIT_SHAPES)
+        with tempfile.TemporaryDirectory() as tmp:
+            glb_path = Path(tmp) / "one_missing.glb"
+            shapes = tuple(name for name in _ARKIT_SHAPES if name != "tongueOut")
+            glb_path.write_bytes(_build_rigged_glb(include_arkit52=True, arkit_shapes=shapes))
+            self.assertTrue(rp.inspect_rig(glb_path)["valid"])
+            report = rp.inspect_rig(glb_path, check_arkit52=True)
+            self.assertFalse(report["valid"])
+            self.assertEqual(report["summary"]["arkit52_missing"], 1)
+            self.assertEqual(len(report["errors"]), 1)
+            self.assertRegex(report["errors"][0], r"ARKit 52 audit failed: missing 1/52 .*tongueOut")
 
     def test_catches_skinned_node_transform_and_helper_bone_leaks(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

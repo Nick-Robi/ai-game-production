@@ -1,0 +1,20 @@
+{
+  "root_cause": "Integer accessor values reached the TPS fit in storage units.",
+  "prevention": "Decode signed and unsigned normalized glTF components, retaining offsets and stride.",
+  "scope": "Checked scripts/character_face_wrap.py and adjacent callers and tests for accessor units. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/character_face_wrap.py",
+    "scripts/character_studio/face_tps.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_face_inputs.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_face_inputs.py -v",
+    "failure": "Original failed test_accessor_units. AssertionError: Lists differ: [(0.0, 255.0), (255.0, 0.0)] != [(0.0, 1.0), (1.0, 0.0)]",
+    "success": "Regression.test_accessor_units and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous accessor units behavior in an isolated copy. test_accessor_units failed with AssertionError: Lists differ: [(0.0, 255.0), (255.0, 0.0)] != [(0.0, 1.0), (1.0, 0.0)]",
+    "sha256": "1291a24858ba8cfc1cab7935dc369cef7ad31e2d4e34336537baa71ff385a274"
+  }
+}

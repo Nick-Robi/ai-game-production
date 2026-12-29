@@ -148,7 +148,7 @@ def verify_receipt(receipt_doc: Any, expected_stages: list[str] | tuple[str, ...
                 errors.append("receipt_digest_mismatch")
             break
     if "receipt" in receipt_doc:
-        has_top_anchor = True
+        has_top_anchor = has_top_anchor or chain_verified
         if not _is_hex64(receipt_doc["receipt"]):
             errors.append("invalid_receipt_hash")
         elif chain_verified and chain_prev is not None and receipt_doc["receipt"] != chain_prev:

@@ -1,0 +1,20 @@
+{
+  "root_cause": "Discovery silently filtered malformed or non-object deliverables and did not catch invalid UTF-8.",
+  "prevention": "Retain one result per matched path. Fail with path-qualified diagnostics, count every match and list only validated deliveries.",
+  "scope": "Reviewed ai-game-production grading and evidence readers, CLI paths, callers, sibling studio variants, unittest discovery and CI workflows. Counted 1 affected site in scripts/done_contract.py, scripts/done_delivery_gates.py. Offline synthetic inputs only.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/done_contract.py",
+    "scripts/done_delivery_gates.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates.py",
+    "command": "python -IB scripts/test_audit_gates.py DoneGateTests.test_corrupt_delivery_counts_and_paths",
+    "failure": "Lists and malformed JSON vanished from reports and counts and invalid UTF-8 raised UnicodeDecodeError.",
+    "success": "The valid neighbor remains accessible, CI counts all four files and identifies every corrupt path, and bulk report fails. Exit 0 in isolated projection.",
+    "mutation": "Discarded malformed records in the scanner. CI returned valid despite corrupt files. dropped FAILED (failures=1). Restored the edited expression after each mutation and reran successfully.",
+    "sha256": "5d3e48f6fb30cd2209f7d46f65c017dea947846a8f476657688eb1bad291533e"
+  }
+}

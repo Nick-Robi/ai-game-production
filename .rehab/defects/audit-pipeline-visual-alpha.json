@@ -1,0 +1,19 @@
+{
+  "root_cause": "NaN disabled the minimum coverage threshold.",
+  "prevention": "Require finite numeric alpha coverage in the closed unit interval.",
+  "scope": "Checked visual_pipeline.py and corresponding studio script variants and test callers for alpha. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/visual_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_visual.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_visual.py -v",
+    "failure": "test_alpha failed before repair. NaN disabled the minimum coverage threshold.",
+    "success": "test_alpha passed with synthetic controls. Require finite numeric alpha coverage in the closed unit interval.",
+    "mutation": "Reinstating 'if check_alpha_coverage:\\n        if not has_alpha:' in an isolated copy failed test_alpha. Restoring the fix passed.",
+    "sha256": "eb6d3c10225d4acb0dcc430f7a6e6a9c2e88b834e3bc519af08d1aa99463abbc"
+  }
+}

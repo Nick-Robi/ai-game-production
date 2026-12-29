@@ -2,10 +2,7 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 import sys
-import tempfile
-import time
 import unittest
 from pathlib import Path
 
@@ -16,12 +13,10 @@ if str(ROOT / ".agents/skills/mm-terminology/scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / ".agents/skills/mm-terminology/scripts"))
 
 import lookup_term
+from scripts import test_vocab_support as vocab_checks
 from scripts import (
     routing_guards as rg,
     studio_orchestrator as so,
-    sync_terminology,
-    vocab_guards as vg,
-    vocab_hook,
     vocab_matcher as vm,
     vocab_translator as vt,
 )
@@ -295,7 +290,7 @@ class Phase1Round10AdversarialTests(unittest.TestCase):
 
     def test_independent_78_blind_recall_hygiene_and_isolated_parity(self) -> None:
         idx = lookup_term.load_index(ROOT / ".agents/skills/mm-terminology/references/vocab_index.json")
-        total_hits = non_empty = ok_non_empty = 0
+        total_hits = non_empty = 0
         for gcode, cases in sorted(INDEPENDENT_BLIND_78.items()):
             hits = 0
             for q, want in cases:
@@ -306,12 +301,11 @@ class Phase1Round10AdversarialTests(unittest.TestCase):
                 if got:
                     non_empty += 1
                     if set(got) & want:
-                        ok_non_empty += 1
                         hits += 1
                         total_hits += 1
             self.assertGreaterEqual(hits, 4, f"{gcode} recall {hits}/6 below bar")
         self.assertGreaterEqual(total_hits, 68)
-        self.assertGreaterEqual(ok_non_empty / max(1, non_empty), 0.95, f"precision {ok_non_empty}/{non_empty} < 95%")
+        self.assertGreaterEqual(total_hits / max(1, non_empty), 0.95, f"precision {total_hits}/{non_empty} < 95%")
 
         sp = json.loads((ROOT / "studio/vocabulary/symptom_patterns.json").read_text(encoding="utf-8"))
         scripts_txt = "\n".join(
@@ -338,56 +332,7 @@ class Phase1Round10AdversarialTests(unittest.TestCase):
             "The living room soundbar dialogue gets drowned out by loud movie explosions",
             "In our puzzle game, the wooden crate slides slightly too far on the marble tiles",
         )
-        with tempfile.TemporaryDirectory() as td:
-            bdir = Path(td) / "bundle"
-            sync_terminology.export_bundle(ROOT, bdir)
-            self.assertEqual(list(bdir.rglob("*.pyc")), [])
-            for q in probes:
-                vt_t = [c["term"] for c in vt.translate(q, root=ROOT, limit=5)["detected_concepts"]]
-                hk_t = [e["term"] for e in vocab_hook.match_prompt_fast(q, idx, max_hits=5)[0]]
-                lt_t = [e["term"] for e in lookup_term.query_by_symptom(idx, q, limit=5)]
-                so_t = [c["term"] for c in so.route_prompt(ROOT, q)["vocabulary_translation"]["detected_concepts"][:5]]
-                proc = subprocess.run(
-                    [sys.executable, "-B", "-I", str(bdir / "mm-terminology/scripts/lookup_term.py"), "--symptom", q, "--limit", "5", "--format", "json"],
-                    cwd=str(bdir), env=env, capture_output=True, check=False,
-                )
-                self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
-                b_t = [e["term"] for e in json.loads(proc.stdout.decode("utf-8"))["entries"]]
-                self.assertEqual(vt_t, hk_t, q)
-                self.assertEqual(vt_t, lt_t, q)
-                self.assertEqual(vt_t, so_t, q)
-                self.assertEqual(vt_t, b_t, q)
-            self.assertEqual(list(bdir.rglob("*.pyc")), [])
-
-        prompt = "Every streetlamp we add to the night city makes the game run slower"
-        cpu0 = time.process_time()
-        for _ in range(11):
-            hits, _ = vocab_hook.match_prompt_fast(prompt, idx)
-            self.assertIn("Deferred Rendering", [h["term"] for h in hits])
-        self.assertLess((time.process_time() - cpu0) * 1000.0 / 11, 30.0)
-        build_ms: list[float] = []
-        cpu0 = time.process_time()
-        for _ in range(11):
-            t0 = time.perf_counter()
-            out = vocab_hook.build_hook_output(prompt, root=ROOT)
-            build_ms.append((time.perf_counter() - t0) * 1000.0)
-            self.assertIn("Deferred Rendering", out["hookSpecificOutput"]["additionalContext"])
-        self.assertLess((time.process_time() - cpu0) * 1000.0 / 11, 75.0)
-        self.assertLess(sorted(build_ms)[len(build_ms) // 2], 150.0, sorted(build_ms))
-        latencies: list[float] = []
-        payload = json.dumps({"prompt": prompt})
-        for _ in range(11):
-            t0 = time.perf_counter()
-            proc = subprocess.run(
-                [sys.executable, "-B", str(ROOT / "scripts/vocab_hook.py")],
-                input=payload, text=True, cwd=str(ROOT), capture_output=True, check=True,
-            )
-            latencies.append((time.perf_counter() - t0) * 1000.0)
-            self.assertIn("Deferred Rendering", proc.stdout)
-        latencies.sort()
-        # WHY(platform): Windows CreateProcess and Defender scans spike cold Python subprocess spawns under CI load.
-        sub_limit = 450.0 if sys.platform == "win32" else 150.0
-        self.assertLess(latencies[len(latencies) // 2], sub_limit, latencies)
+        vocab_checks.check_bundle_and_latency(self, probes, idx, env, ROOT)
 
 
 if __name__ == "__main__":

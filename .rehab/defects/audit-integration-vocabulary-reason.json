@@ -1,0 +1,19 @@
+{
+  "root_cause": "Moving the Windows latency check into a shared test helper left its rationale without a platform tag.",
+  "prevention": "Keep the Windows rationale next to the shared latency threshold and enforce the platform category with the strict comment scanner.",
+  "scope": "Scanned all governed files and checked the three vocabulary suites that call the shared latency helper.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/test_vocab_support.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_comment_rules.mjs",
+    "command": "node scripts/comment_rules.ts --strict .",
+    "failure": "The strict scan rejected the untyped rationale in test_vocab_support.py with no-untyped-why.",
+    "success": "The strict scan passed all 293 files. All 66 Node tests passed with a POSIX shell available.",
+    "mutation": "The untyped version produced the single no-untyped-why finding. Adding the platform category cleared it without changing either latency threshold.",
+    "sha256": "051ab0aab5710f559f2f0c99341fba38972e86105f1f347fbad432f4c44b7717"
+  }
+}

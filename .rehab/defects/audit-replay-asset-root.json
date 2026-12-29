@@ -1,0 +1,19 @@
+{
+  "root_cause": "An absent Unity asset directory skipped sidecar traversal without reporting incomplete input.",
+  "prevention": "Require an asset directory before traversal and support both accepted casings.",
+  "scope": "Searched both studio Python trees for engine QA callers and equivalent implementations, including CLI dispatch, validators and tests. Counted the affected asset root sites in scripts/engine_qa_pipeline.py for this project only. Excluded vendor code and runtime assets.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/engine_qa_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_engine_qa_replay.py",
+    "command": "python -B -m unittest -v scripts.test_engine_qa_replay",
+    "failure": "A settings file and package manifest alone passed with zero sidecar counts.",
+    "success": "test_missing_assets_root passed. A missing directory fails, while a present asset directory permits a valid report.",
+    "mutation": "Restoring the old conditional traversal accepted a project with no asset root. The same test passed after reversing the isolated mutation.",
+    "sha256": "9ad921fb4db4bbd8b115e40b21e6484efffa9821c953d0e7bc843e9f122f280d"
+  }
+}

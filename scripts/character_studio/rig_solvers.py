@@ -386,10 +386,15 @@ def repair_degenerate_tangents(normals: Sequence[Sequence[float]], tangents: Seq
     for n_raw, t_raw in zip(normals, tangents):
         tx, ty, tz = float(t_raw[0]), float(t_raw[1]), float(t_raw[2])
         sign_w = -1.0 if (len(t_raw) >= 4 and math.isfinite(float(t_raw[3])) and float(t_raw[3]) < 0.0) else 1.0
-        if all(math.isfinite(c) for c in (tx, ty, tz)) and abs(tx * tx + ty * ty + tz * tz - 1.0) <= 0.01:
-            repaired.append((tx, ty, tz, sign_w))
-            continue
         p = _v_norm(_v3(n_raw))
+        t = (tx, ty, tz)
+        if all(math.isfinite(c) for c in t) and abs(_v_dot(t, t) - 1.0) <= 0.01:
+            projection = _v_dot(p, t)
+            if abs(projection) < 1.0 - 1e-8:
+                direction = _v_sub(t, tuple(projection * c for c in p))
+                if _v_dot(direction, direction) > 1e-12:
+                    repaired.append((*_v_norm(direction), sign_w))
+                    continue
         u = _v_norm(_v_cross((0.0, 1.0, 0.0) if abs(p[1]) < 0.9 else (1.0, 0.0, 0.0), p if _v_dot(p, p) > 1e-12 else (0.0, 0.0, 1.0)))
         repaired.append((u[0], u[1], u[2], sign_w))
     return repaired

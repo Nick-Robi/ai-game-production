@@ -1,0 +1,19 @@
+{
+  "root_cause": "The export test compiled into a shared source cache and unconditionally unlinked all its entries on exit.",
+  "prevention": "Stage only the bundle inputs in a temporary source tree. Inject a bytecode file there, require it to survive export, and continue rejecting exported caches.",
+  "scope": "Searched script tests for py_compile, bundle exports, cache removals and bytecode checks. One test compiled to and cleared a shared source directory. All destructive behavior was reproduced only on synthetic scratch files.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/test_phase1_r2_fixes.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_phase1_r2_fixes.py",
+    "command": "python -IB -X utf8 isolated.py scripts.test_phase1_r2_fixes.Phase1Round2FixesTests.test_export_bundle_clean_importable_and_resolves_bundle_pack_paths bundle",
+    "failure": "In a disposable source projection, the old test passed while removing an unrelated cache marker.",
+    "success": "The independent marker survived, the staged pyc remained intact, and imports, hook, lookup and exported paths passed.",
+    "mutation": "Restoring source compilation and cleanup lost the synthetic marker. Disabling cache filtering failed the bytecode assertion. Restoring both passed.",
+    "sha256": "0692c291a67ba59bea4c5a15b571a05e4bc1d6ce6f642e1a7dad85b220b2ae9c"
+  }
+}

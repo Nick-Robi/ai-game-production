@@ -20,42 +20,28 @@ VALID_CAPABILITY_TIERS = frozenset({
 })
 VALID_PROVIDER_POLICIES = frozenset({"gemini_first_adaptive", "gemini_only"})
 CORE_SHARED_STUDIO_SKILLS = (
-    "3d-model-design",
-    "3d-rigging-animation",
+    "3d-model-design", "3d-rigging-animation",
     "ai-asset-benchmarking",
-    "deep-research",
-    "game-data-architecture",
+    "deep-research", "game-data-architecture",
     "gamedev-research-intelligence",
     "gemini-frontend-design",
-    "mcp-reliability-engineer",
-    "mobile-game-production",
+    "mcp-reliability-engineer", "mobile-game-production",
     "skill-scout",
     "web-threejs-vite-game",
 )
 
 VENDORED_STUDIO_SKILLS = (
-    "design-taste-frontend",
-    "emil-design-eng",
-    "glsl-shader-toolkit",
-    "godot-export",
-    "godot-gdscript-headless-testing",
-    "godot-multiplayer",
-    "hd2d-world-builder",
-    "impeccable",
-    "make-interfaces-feel-better",
-    "mcp-builder",
-    "mm-terminology",
-    "skill-creator",
-    "steam-publish",
-    "threejs-gltf-loading",
-    "unity-build-pipeline",
-    "unity-csharp-scripting",
-    "unreal-cpp-gameplay",
-    "unreal-niagara",
-    "unreal-packaging",
-    "unslop-anything",
-    "web-design-guidelines",
-    "webapp-testing",
+    "design-taste-frontend", "emil-design-eng",
+    "glsl-shader-toolkit", "godot-export",
+    "godot-gdscript-headless-testing", "godot-multiplayer",
+    "hd2d-world-builder", "impeccable",
+    "make-interfaces-feel-better", "mcp-builder",
+    "mm-terminology", "skill-creator",
+    "steam-publish", "threejs-gltf-loading",
+    "unity-build-pipeline", "unity-csharp-scripting",
+    "unreal-cpp-gameplay", "unreal-niagara",
+    "unreal-packaging", "unslop-anything",
+    "web-design-guidelines", "webapp-testing",
 )
 
 
@@ -266,8 +252,12 @@ def _walk_cli_scope(
                     no_help = _is_add_help_false(call)
                     for name in tgt_names:
                         parser_flags_by_var.setdefault(name, set() if no_help else {"-h", "--help"})
-                        if no_help:
-                            parent_only_vars.add(name)
+                        for option in call.keywords:
+                            if option.arg == "parents" and isinstance(option.value, (ast.List, ast.Tuple)):
+                                for parent in option.value.elts:
+                                    if isinstance(parent, ast.Name):
+                                        parent_only_vars.add(parent.id)
+                                        parser_flags_by_var[name].update(parser_flags_by_var.get(parent.id, ()))
                 elif isinstance(call.func, ast.Attribute) and call.func.attr == "add_parser" and call.args:
                     cmds = _register_add_parser(call, loop_bindings)
                     for name in tgt_names:
@@ -372,7 +362,7 @@ def _discover_script_cli_specs(scripts_dir: Path) -> dict[str, tuple[dict[str, s
     specs: dict[str, tuple[dict[str, set[str]], set[str]]] = {}
     for py_path, tree, funcs in parsed:
         subcmd_flags: dict[str, set[str]] = {}
-        top_flags: set[str] = {"-h", "--help"}
+        top_flags: set[str] = set()
         helper_flags = _collect_parser_helper_flags(tree, funcs=funcs)
         imported_helpers = _collect_imported_helpers(tree, module_funcs)
 
@@ -380,6 +370,23 @@ def _discover_script_cli_specs(scripts_dir: Path) -> dict[str, tuple[dict[str, s
         for node in funcs:
             _walk_cli_scope(node.body, subcmd_flags, top_flags, helper_flags, imported_helpers)
 
-        if subcmd_flags or len(top_flags) > 2:
+        if subcmd_flags or top_flags - {"-h", "--help"}:
             specs[py_path.name] = (subcmd_flags, top_flags)
     return specs
+
+
+def _extract_cargo_package_version(cargo_txt: str) -> str | None:
+    in_pkg_section = False
+    for raw_line in cargo_txt.splitlines():
+        line = raw_line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            sec = line[1:-1].strip()
+            in_pkg_section = sec in ("package", "workspace.package")
+            continue
+        if in_pkg_section:
+            m = re.match(r'^version\s*=\s*"([^"]+)"\s*$', line)
+            if m:
+                return m.group(1)
+    return None

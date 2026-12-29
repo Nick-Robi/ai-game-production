@@ -1,0 +1,19 @@
+{
+  "root_cause": "Closed session and panel schemas omitted grading_report.",
+  "prevention": "Allow a structured grading report on both variants, preserving the optional ungraded mode. Both schema and audit_playtest_report now accept graded cases and reject invalid grades.",
+  "scope": "Compared assigned studio sources, runtime siblings, schema consumers and installed-template tests. Other projects, pinned mirrors and actual assets excluded.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    ".agents/skills/qa-lead/resources/playtest_report.schema.json"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_template_contracts.py",
+    "command": "python -IB -m unittest discover -s scripts -p test_template_contracts.py -v",
+    "failure": "Restoring the original closed definitions failed both graded cases.",
+    "success": "Allow a structured grading report on both variants, preserving the optional ungraded mode. Both schema and audit_playtest_report now accept graded cases and reject invalid grades.",
+    "mutation": "Restoring the original closed definitions failed both graded cases. Reversing only the fault restored a passing run.",
+    "sha256": "366e8e4776ca296113ff7c15c55b19495d0dc4ecc9dbe39cd005999ed6218bd5"
+  }
+}

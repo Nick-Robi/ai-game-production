@@ -1,0 +1,19 @@
+{
+  "root_cause": "A previous dimension mismatch also attributed an error to the next correctly sized frame.",
+  "prevention": "Report only a current size mismatch and compare pairs only when both sizes match the reference.",
+  "scope": "Searched both studio Python trees for engine QA callers and equivalent implementations, including CLI dispatch, validators and tests. Counted the affected frame recovery sites in scripts/engine_qa_pipeline.py for this project only. Excluded vendor code and runtime assets.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/engine_qa_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_engine_qa_replay.py",
+    "command": "python -B -m unittest -v scripts.test_engine_qa_replay",
+    "failure": "Widths 1, 2, 1, 1 produced the extra recovery diagnostic 1x1 != 1x1.",
+    "success": "test_size_recovery passed. Only the second frame is diagnosed. The last pair contributes a nontrivial SSIM value.",
+    "mutation": "Restoring the combined previous and current predicate reported a valid recovery frame as mismatched. The same test passed after reversing the isolated mutation.",
+    "sha256": "9ad921fb4db4bbd8b115e40b21e6484efffa9821c953d0e7bc843e9f122f280d"
+  }
+}

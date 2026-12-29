@@ -1,0 +1,19 @@
+{
+  "root_cause": "A strict solution bypassed reference checks and malformed entries were silently skipped in the loop.",
+  "prevention": "Inspect every declared solution reference independently of root strictness and reject missing paths.",
+  "scope": "Searched both studio Python trees for engine QA callers and equivalent implementations, including CLI dispatch, validators and tests. Counted the affected solution references sites in scripts/engine_qa_pipeline.py for this project only. Excluded vendor code and runtime assets.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/engine_qa_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_engine_qa_replay.py",
+    "command": "python -B -m unittest -v scripts.test_engine_qa_replay",
+    "failure": "A strict solution pointing to a missing configuration passed.",
+    "success": "test_solution_references passed. Missing, non-strict and malformed references fail. A valid strict target passes under either solution setting.",
+    "mutation": "Restoring the root shortcut or dropping the malformed-entry error independently produced a false pass. The same test passed after reversing the isolated mutation.",
+    "sha256": "9ad921fb4db4bbd8b115e40b21e6484efffa9821c953d0e7bc843e9f122f280d"
+  }
+}

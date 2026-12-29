@@ -1,0 +1,19 @@
+{
+  "root_cause": "Iteration failures were nested below the formatter lookup.",
+  "prevention": "Render nested audit diagnostics without modifying result JSON.",
+  "scope": "Checked vork_pipeline.py and corresponding studio script variants and test callers for nested. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/vork_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_vork.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_vork.py -v",
+    "failure": "test_nested failed before repair. Iteration failures were nested below the formatter lookup.",
+    "success": "test_nested passed with synthetic controls. Render nested audit diagnostics without modifying result JSON.",
+    "mutation": "Reinstating 'return \"\\\\n\".join(lines)' in an isolated copy failed test_nested. Restoring the fix passed.",
+    "sha256": "6b18339149d7b61c1b3ef37e37fbcc4c4fcd4b2eb69491580fefc5de467c2724"
+  }
+}

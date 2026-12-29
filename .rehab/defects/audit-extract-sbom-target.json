@@ -1,0 +1,19 @@
+{
+  "root_cause": "The standalone SPDX writer opened a caller-selected path for truncation without verifying the payload or establishing that the target could safely receive metadata.",
+  "prevention": "Verify catalog and payload before emission. Restrict internal outputs to supported SPDX names, accept identical documents without writing and publish new documents from a completed adjacent file with no overwrite.",
+  "scope": "Searched authored Python, CLI references, manifests, JavaScript bridges and tests in SGMaka and ai-game-production for clean-room capture, verification and publication. One implementation in this repository at scripts/extract_humanoit_cleanroom.py. Its sibling is covered independently. JavaScript readers belong to a separate audit unit.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/extract_humanoit_cleanroom.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_extract_humanoit_cleanroom.py",
+    "command": "python -IB -m unittest discover -s scripts -p test_extract_humanoit_cleanroom.py -v",
+    "failure": "The prior emitter overwrote an unrelated synthetic output and accepted the manifest or an existing payload as its output path.",
+    "success": "All 14 initial tests and all 19 tests after the catalog review passed. Existing unrelated, manifest and payload files stayed byte-identical. New external and supported internal exports matched the generated SPDX bytes.",
+    "mutation": "Restoring the old emit_sbom body only in a disposable test copy caused test_sbom_cannot_overwrite_another_file to report that ValueError or FileExistsError was not raised. Restoring the new emitter passed.",
+    "sha256": "52bb209d967975ddcd31c47cad5d62380b7ba2faf968eff3475dd533e789f6f6"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root_cause": "Playtest membership tests hashed arbitrary JSON values before validating their type.",
+  "prevention": "Check string types before membership for severity, priority, evidence type, status and both verdicts.",
+  "scope": "Searched both studio Python trees for engine QA callers and equivalent implementations, including CLI dispatch, validators and tests. Counted the affected playtest fields sites in scripts/engine_qa_pipeline.py for this project only. Excluded vendor code and runtime assets.",
+  "found": 6,
+  "fixed": 6,
+  "paths": [
+    "scripts/engine_qa_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_engine_qa_replay.py",
+    "command": "python -B -m unittest -v scripts.test_engine_qa_replay",
+    "failure": "A list in a playtest enum raised an unhashable type error.",
+    "success": "test_playtest_enums passed. All six malformed fields return named diagnostics and the unchanged panel passes.",
+    "mutation": "Removing each type guard independently raised TypeError for a list value. The same test passed after reversing the isolated mutation.",
+    "sha256": "9ad921fb4db4bbd8b115e40b21e6484efffa9821c953d0e7bc843e9f122f280d"
+  }
+}

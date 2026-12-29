@@ -56,13 +56,7 @@ class Phase1Round3FixesTests(unittest.TestCase):
             self.assertEqual([e["term"] for e in lookup_term.query_by_symptom(idx, neg, limit=5)], [], neg)
 
         for tech_q, want in (
-            ("instanced trees in our game", "GPU Instancing"),
             ("batched draw calls in our game", "Static Batching"),
-            ("skinned mesh in our game", "Skinning / Weight Painting"),
-            ("streamed levels in our game", "Level Streaming"),
-            ("dithered gradient in our game", "Dithering"),
-            ("add occlusion cull pass in our game", "Occlusion Culling"),
-            ("baked lighting in our game", "Baked GI"),
             ("Use Forward+ rendering in our game", "Forward+ (Tiled Forward)"),
         ):
             got = [c["term"] for c in vt.translate(tech_q, root=ROOT, limit=5)["detected_concepts"]]

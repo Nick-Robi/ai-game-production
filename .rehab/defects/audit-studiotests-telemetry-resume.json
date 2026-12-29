@@ -1,0 +1,19 @@
+{
+  "root_cause": "The positive persisted replay case was missing required session, build, consent and identity fields after the envelope guard was tightened.",
+  "prevention": "Give only the positive replay row the full required schema and preserve the three independent quarantine reasons and timestamp checks.",
+  "scope": "Searched worker regression fixtures across AI game production and SGMaka. One incomplete positive row in this checkout.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/test_telemetry_web_worker.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_telemetry_web_worker.mjs",
+    "command": "node --test scripts/test_telemetry_web_worker.mjs",
+    "failure": "The incomplete session.resume row was quarantined. The expected accepted count of one was zero.",
+    "success": "All four worker and client cases passed with the full authenticated synthetic session. Exactly one event was stored and three invalid rows quarantined with their original reasons.",
+    "mutation": "Removing the eleven envelope fields in isolation failed the accepted count with 0 !== 1. Restoration passed all four cases.",
+    "sha256": "88450530c8b526559a8a2a3f5b23779d670bc94da9440f37a196b2c6651d507b"
+  }
+}

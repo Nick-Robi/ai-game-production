@@ -1,0 +1,19 @@
+{
+  "root_cause": "Unreal ignored write failures and evicted earlier segments prematurely.",
+  "prevention": "Check staged write, actual byte count and publication before rotating files and removing the queued prefix. A refused write and a short write kept eight prior segments.",
+  "scope": "Inspected both studio-owned installers, their templates, collector limits, sibling queue, replay and retry paths. Counts refer to this distribution. Pinned copies and unrelated collectors are outside this unit.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/telemetry-analyst/resources/unreal_telemetry_subsystem.h"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_telemetry_native.py",
+    "command": "python -IB scripts/test_telemetry_native.py -v",
+    "failure": "Ignoring the write result lost the pending row and omitting the size check published truncated data.",
+    "success": "Check staged write, actual byte count and publication before rotating files and removing the queued prefix. A refused write and a short write kept eight prior segments.",
+    "mutation": "Ignoring the write result lost the pending row and omitting the size check published truncated data. Reversing only the fault restored a passing run.",
+    "sha256": "072e2911af1972f2628920de59f71f73dff28a79994aaf7dbb9f005c44bda970"
+  }
+}

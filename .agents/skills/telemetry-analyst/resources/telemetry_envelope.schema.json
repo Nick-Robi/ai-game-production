@@ -154,6 +154,32 @@
       "description": "Domain-specific event properties; zero PII keys or values permitted."
     }
   },
+  "allOf": [
+    {
+      "if": { "properties": { "event_name": { "const": "ftue.step.complete" } } },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/ftue.step.complete" } } }
+    },
+    {
+      "if": { "properties": { "event_name": { "const": "level.spatial.sample" } } },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/level.spatial.sample" } } }
+    },
+    {
+      "if": { "properties": { "event_name": { "const": "economy.ledger.mutation" } } },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/economy.ledger.mutation" } } }
+    },
+    {
+      "if": { "properties": { "event_name": { "const": "perf.frame.window" } } },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/perf.frame.window" } } }
+    },
+    {
+      "if": { "properties": { "event_name": { "const": "perf.hitch.spike" } } },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/perf.hitch.spike" } } }
+    },
+    {
+      "if": { "properties": { "event_name": { "const": "experiment.arm.outcome" } } },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/experiment.arm.outcome" } } }
+    }
+  ],
   "$defs": {
     "ftue.step.complete": {
       "required": ["step_id", "step_index", "duration_ms"],

@@ -1,0 +1,19 @@
+{
+  "root_cause": "A zero exit could pass using stale or empty GLB output.",
+  "prevention": "Require a new nonempty regular-file stamp after a successful tool call.",
+  "scope": "Reviewed scripts/engine_smoke_runner.py and callers, corresponding studio variants and local tests for normalized output. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/engine_smoke_runner.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_smoke.py",
+    "command": "python -IB scripts/test_audit_studio_smoke.py -v",
+    "failure": "test_normalized_output failed before repair. A zero exit could pass using stale or empty GLB output.",
+    "success": "All 2 tests passed in isolation, including test_normalized_output. Require a new nonempty regular-file stamp after a successful tool call.",
+    "mutation": "Restoring the original normalized output logic in isolation made test_normalized_output fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "aa73b17f70a7b4d4e8480d827dae19cac779429dfb84758fda12d26d5d4c4331"
+  }
+}
