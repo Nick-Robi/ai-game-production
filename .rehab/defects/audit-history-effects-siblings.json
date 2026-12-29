@@ -1,0 +1,20 @@
+{
+  "root_cause": "Effects reconstructed an object from picks alone after reading a valid shared history. Serializing that projection erased other picker lists and user metadata.",
+  "prevention": "Retain the parsed object and update only its picks list. Accept legacy lists of effect IDs and records. Regression tests check sibling data and existing pick metadata across several commands.",
+  "scope": "Searched the repository for history readers and writers, picks reconstruction and legacy array handling. The one lossy projection in this checkout was effects pick, tracked as arch_end_next-174. The shared reader lives in moments.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/design-taste-frontend/scripts/effects.mjs",
+    ".agents/skills/design-taste-frontend/scripts/moments.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_history.py",
+    "command": "python -IB scripts/test_studio_history.py -v",
+    "failure": "Starting with an empty picks list and one moments entry left no moments key after an effects deal. The independent valid legacy list still worked.",
+    "success": "All 15 tests passed. The effects CLI retained the moments entry, prior pick metadata and unrelated nested values, and appended a deal to a legacy ID list.",
+    "mutation": "Deleting hist.moments on the picks update line caused the sibling assertion to fail with a missing moments key. Restoring the line passed both fixtures.",
+    "sha256": "7c00f00b9471aef00e559f9faa62a4a7ef98382a68346345a4297f4e56a7d878"
+  }
+}

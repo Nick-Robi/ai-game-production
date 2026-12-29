@@ -1,0 +1,20 @@
+{
+  "root_cause": "Performance startup removed arbitrary run-number folders and reused a predictable PID directory. Shutdown could recursively remove a directory after a timeout without confirming exit or identity.",
+  "prevention": "Never enumerate and purge prior runs. Only remove a fresh directory recorded in this process for a matching exited browser, after checking path identity and absence of Chrome lock markers.",
+  "scope": "Reviewed performance startup and shutdown as one lifecycle, plus the consistency and layout cleanup calls sharing the same owner check. The two performance cleanup sites are counted here. Other launchers are independently integrated.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    ".agents/skills/design-taste-frontend/scripts/perf.mjs",
+    ".agents/skills/design-taste-frontend/scripts/studio-profile.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_browser.py",
+    "command": "python -IB scripts/test_studio_browser.py BrowserStudioTests.test_perf_cleanup_requires_owned_inactive_identity -v",
+    "failure": "The original startup attempted to remove a synthetic pre-existing run folder solely because the name matched the current PID.",
+    "success": "An old folder, a running child, a mismatched child, a locked directory and a replaced directory all survived. An owned inactive synthetic directory was removable.",
+    "mutation": "Removing either the exit guard or the identity comparison made the test observe unexpected cleanup. Restoring each guard returned the test to green.",
+    "sha256": "69d5538a910783ab2d5583c90bd6836af009ba5231c815eb192084c469536a64"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "root_cause": "The review generator inserted raw JSON into a script. The viewer then combined decoded fields with markup and reused a text escape in a quoted title.",
+  "prevention": "Escape less-than in the serialized JSON, then escape report text and quotes where HTML is constructed. Execute the generated viewer script offline in Node and parse its rendered grades, benchmark and title.",
+  "scope": "Traced the installed review generator and template, benchmark inputs, other report generators and eval-set placeholders. Count covers one inline JSON insertion and 17 field uses in the review viewer: three grade counts, three metadata values, three deltas, two configuration labels, four run cells and two title values. The manual eval-set template has no generator in this flow.",
+  "found": 18,
+  "fixed": 18,
+  "paths": [
+    ".agents/skills/skill-creator/eval-viewer/generate_review.py",
+    ".agents/skills/skill-creator/eval-viewer/viewer.html"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_skill_io.py",
+    "command": "python -IB -X utf8 scripts/test_studio_skill_io.py -v",
+    "sha256": "ae58d007ed26b6ba1afaf3a3a04e60a4ba1698e83d776843eedb7033a75e2360",
+    "failure": "The original emitted a literal mixed-case closing script tag in the JSON. Only two of five inert labels survived as grade text.",
+    "success": "All serialized data round-tripped. The parsed viewer preserved 21 labels as text across grades and benchmark, both quoted title values and ordinary numeric results.",
+    "mutation": "Removing the JSON escape failed test_embedded_data. Separate changes omitting timestamp, count, configuration or quote escaping each failed test_rendered_fields. The unescaped title ended at the first double quote."
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "root_cause": "History readers treated read errors, malformed JSON or an invalid list as a new history. The next deal could overwrite user data, and start armed the build before checking the project and optional recent files.",
+  "prevention": "Use one reader for all picker commands. Only missing files start empty. Decode UTF-8 strictly with initial BOM support, validate the owned fields before output, check for intervening edits and rename a staged file. Exercise the shared reader through the native CLI entry points.",
+  "scope": "Searched repository scripts and vendored skills for history flags, readHistory, histFile, direct history writers and TASTE_SKILL_RECENT. Six input boundaries per studio comprise effects, moments, backgrounds, layout, start project history shared by deal and css, and opt-in recent history. This covers toolsread-13, toolsread-27 and arch_end_next_next-6 in this checkout.",
+  "found": 6,
+  "fixed": 6,
+  "paths": [
+    ".agents/skills/design-taste-frontend/scripts/effects.mjs",
+    ".agents/skills/design-taste-frontend/scripts/moments.mjs",
+    ".agents/skills/design-taste-frontend/assets/backgrounds/pick.mjs",
+    ".agents/skills/design-taste-frontend/assets/layout/deal.mjs",
+    ".agents/skills/design-taste-frontend/scripts/start.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_history.py",
+    "command": "python -IB scripts/test_studio_history.py -v",
+    "failure": "With an existing truncated object or a simulated EACCES on history.json, all six CLI routes succeeded and rewrote the fixture. A malformed recent file was also replaced and the build marker appeared.",
+    "success": "All 15 offline tests passed. Malformed, unreadable and changed histories survived byte-for-byte, including a failed layout rename. New files, BOM-prefixed objects, no-recent, no-record and valid deals succeeded.",
+    "mutation": "Replacing the decoder error with an empty object caused 12 failures across all six CLI routes. Ignoring the recent file caused five failures. Direct copying instead of renaming failed the layout fault test. Disabling BOM consumption broke the shared history test. All restored controls passed.",
+    "sha256": "7c00f00b9471aef00e559f9faa62a4a7ef98382a68346345a4297f4e56a7d878"
+  }
+}

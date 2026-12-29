@@ -1,0 +1,19 @@
+{
+  "root_cause": "The consistency startup sweep treated every JPEG matching a width pattern as disposable and later wrote crops and stops to reusable names.",
+  "prevention": "Leave prior files in place. Create a unique crop directory lazily, reject path components in crop names and write both crops and stop frames exclusively. Preserve relative crop references in findings.",
+  "scope": "Inspected consistency output creation, cropTo, all crop callers, stop-frame writes and report references. The startup sweep and two image publication sites shared this naming assumption. The separate shoot utility is outside this record.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    ".agents/skills/design-taste-frontend/scripts/consistency.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_browser.py",
+    "command": "python -IB scripts/test_studio_browser.py BrowserStudioTests.test_consistency_preserves_existing_jpegs_and_repeated_crops -v",
+    "failure": "The original startup passed synthetic user JPEG paths to the deletion spy even before browser startup.",
+    "success": "Both mocked runs wrote distinct readable crop and stop files, five original placeholders survived, and an escaping name was rejected.",
+    "mutation": "Changing exclusive wx creation to w failed the write-mode assertion. The restored implementation passed.",
+    "sha256": "69d5538a910783ab2d5583c90bd6836af009ba5231c815eb192084c469536a64"
+  }
+}

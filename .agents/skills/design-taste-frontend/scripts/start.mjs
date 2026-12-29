@@ -52,6 +52,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { color } from '../assets/effects/fx.js';
+import { readHistory } from './moments.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const lib = f => JSON.parse(fs.readFileSync(path.join(here, '..', 'library', f), 'utf8'));
@@ -65,18 +66,6 @@ const paletteOk = p => color.chroma(p.bg) < 0.045 && !isViolet(p.accent) && !p.t
 
 const palettes = lib('palettes.json').filter(paletteOk);
 
-// the history file is shared with moments.mjs and others: keep their keys, make sure ours exist
-function readHistory(file) {
-  let h = {};
-  try { h = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* none yet */ }
-  if (!h || typeof h !== 'object' || Array.isArray(h)) h = {};
-  for (const k of ['palettes', 'types', 'dealt']) if (!Array.isArray(h[k])) h[k] = [];
-  return h;
-}
-function writeHistory(file, h) {
-  fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(h, null, 2));
-}
 // fresh ones first in a random order, then the recent ones, the oldest first: n of them
 function drawFresh(list, n, recent) {
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -89,13 +78,17 @@ function drawFresh(list, n, recent) {
 // --history, so without it two cafes built one after the other are dealt from the same start. Opt-in: only a path
 // set in TASTE_SKILL_RECENT is read or written; by default nothing is written outside the project.
 const RECENT_FILE = process.env.TASTE_SKILL_RECENT || null;
-function readRecent() {
-  if (!RECENT_FILE || opt('no-recent')) return null;
-  try { const r = JSON.parse(fs.readFileSync(RECENT_FILE, 'utf8')); return r && typeof r === 'object' && !Array.isArray(r) ? r : {}; } catch { return {}; }
-}
-function writeRecent(r) {
-  if (!r) return;
-  try { fs.mkdirSync(path.dirname(RECENT_FILE), { recursive: true }); fs.writeFileSync(RECENT_FILE, JSON.stringify(r, null, 1) + '\n'); } catch { /* optional: never stop a deal over it */ }
+function readRecent(key) {
+  if (!RECENT_FILE || opt('no-recent') || opt('types-only')) return null;
+  if (!path.relative(histFile, RECENT_FILE)) throw new Error('start: TASTE_SKILL_RECENT must be separate from --history');
+  const recent = readHistory(RECENT_FILE);
+  if (!Object.hasOwn(recent.data, 'palettes')) recent.data.palettes = {};
+  const { palettes } = recent.data;
+  if (!palettes || typeof palettes !== 'object' || Array.isArray(palettes)
+    || (Object.hasOwn(palettes, key) && (!Array.isArray(palettes[key]) || palettes[key].some(id => typeof id !== 'string' || !id.trim())))) {
+    throw new Error('start: invalid palettes in TASTE_SKILL_RECENT');
+  }
+  return recent;
 }
 
 // ---------------------------------------------------------------- trades
@@ -204,6 +197,10 @@ if (cmd === 'deal' && !page) {
 let placePage = page === 'place';
 let techPage = TECH.has(page);
 const setPage = p => { page = p; placePage = p === 'place'; techPage = TECH.has(p); };
+
+const histFile = opt('history', '.taste-skill/history.json');
+const history = cmd === 'deal' || cmd === 'css' ? readHistory(histFile, ['palettes', 'types', 'dealt']) : null;
+const recent = cmd === 'deal' ? readRecent(trade || page) : null;
 
 // the finish gate (scripts/gate.mjs) holds a build open from a deal until its checks pass. Only a deal arms it (a
 // css or brand run restyles a page that may be finished): a folder with an open build keeps it, a folder one or two below
@@ -385,10 +382,8 @@ function describe(t, withLink) {
   return s;
 }
 
-const histFile = opt('history', '.taste-skill/history.json');
-
 if (cmd === 'deal') {
-  const h = readHistory(histFile);
+  const h = history.data;
   const tys = dealTypes(h, { axis: !!opt('axis') });
   if (!opt('types-only')) {
     let pals = palettes;
@@ -398,9 +393,8 @@ if (cmd === 'deal') {
     if (placePage) pals = pals.filter(placeGround);   // a place's ground: light and quiet (backgrounds.md, --g-main)
     // the palettes made for the trade first, away from this folder's last ones and (with TASTE_SKILL_RECENT) the trade's
     // last six in the shared file; topped up from the rest of the kind only when fewer than three are made for it
-    const recent = readRecent();
     const key = trade || page;
-    const shared = recent && recent.palettes && Array.isArray(recent.palettes[key]) ? recent.palettes[key] : [];
+    const shared = recent?.data.palettes[key] ?? [];
     const avoid = [...shared.slice(-6), ...h.palettes.slice(-12)];
     const fit = trade ? pals.filter(p => (p.trades || []).includes(trade)) : [];
     const dealt = drawFresh(fit, 3, avoid);
@@ -419,16 +413,15 @@ if (cmd === 'deal') {
       console.log(`  plan line 2: "palette ${p.id}" and one sentence on why it fits ${trade ? TRADE_NAME[trade] : 'the client'}: what in the trade its ${groundWord(tk.bg)} ground and ${hueWord(tk.accent)} accent answer (the room, the material, the goods; never a fact the brief does not give)`);
     }
     if (recent && !opt('no-record')) {
-      recent.palettes = recent.palettes && typeof recent.palettes === 'object' && !Array.isArray(recent.palettes) ? recent.palettes : {};
-      recent.palettes[key] = [...shared, ...dealt.map(p => p.id)].slice(-12);
-      writeRecent(recent);
+      recent.data.palettes[key] = [...shared, ...dealt.map(p => p.id)].slice(-12);
+      recent.save();
     }
   }
   console.log(`TYPE for ${page}${placePage && PLACE_GROUP[trade] ? ` (${TRADE_NAME[trade]}: ${GROUPS[PLACE_GROUP[trade]]} first)` : ''} (take the first; all Google Fonts; headlines ${techPage ? '400 or 500' : '400'}, text 400, 500 for buttons and labels; sentence case, sizes come from system.css):`);
   for (const t of tys) console.log(describe(t, false));
   if (!tys.length) console.log('  (no pairing matches; drop --axis)');
   h.dealt = [...(h.dealt || []), ...tys.map(t => t.id)].slice(-30);
-  if (!opt('no-record')) writeHistory(histFile, h);
+  if (!opt('no-record')) history.save(2, false);
   if (!opt('axis') && !placePage) console.log('  (a word or editorial hero needs a weight or width axis: deal again with --axis)');
   const self = fileURLToPath(import.meta.url).split(path.sep).join('/');
   console.log(`\nthen: node ${/\s/.test(self) ? `"${self}"` : self} css --page ${page} --palette <id> --type <id> --radius soft --history ${histFile}${placePage ? '\n  (the client\'s own colours, a painted shopfront or a logo the brief gives, in place of the palette: start.mjs brand)' : ''}`);
@@ -461,9 +454,9 @@ if (cmd === 'deal') {
   const radius = ['sharp', 'soft', 'round'].includes(opt('radius')) ? opt('radius') : 'soft';
   console.log(block(tokens(p), typeVars(t), radius));
   if (cmd === 'css') {
-    const h = readHistory(histFile);
+    const h = history.data;
     h.palettes.push(p.id); h.types.push(t.id);
-    writeHistory(histFile, h);
+    history.save(2, false);
   }
 } else {
   console.log('usage: node scripts/start.mjs deal --page <kind> | css --page <kind> --palette <id> --type <id> [--radius soft] | brand --page <kind> --bg .. --ink .. --accent .. --type <id> | types --page <kind>\n  kind: ' + PAGES.join(' | '));

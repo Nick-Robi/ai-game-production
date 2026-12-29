@@ -241,9 +241,14 @@ const fileAt = f => { try { if (fs.statSync(f).isDirectory()) f = path.join(f, '
 // { url } or { file }, or null
 function findPage(proj, marker) {
   if (isUrl(positional)) return { url: positional };
-  if (positional) { const f = fileAt(path.resolve(base, positional)); if (f) return { file: f }; }
-  if (isUrl(marker.url)) return { url: marker.url };
-  for (const p of [marker.page, 'index.html']) { if (typeof p !== 'string' || !p) continue; const f = fileAt(path.resolve(proj, p)); if (f) return { file: f }; }
+  if (!positional && marker.url != null) return isUrl(marker.url) ? { url: marker.url } : null;
+  const named = positional || marker.page;
+  if (named != null) {
+    const file = typeof named === 'string' && named && fileAt(path.resolve(positional ? base : proj, named));
+    return file ? { file } : null;
+  }
+  const index = fileAt(path.join(proj, 'index.html'));
+  if (index) return { file: index };
   let names = [];
   try { names = fs.readdirSync(proj).filter(n => /\.html?$/i.test(n) && !/^credits/i.test(n)); } catch { /* none */ }
   if (names.length === 1) return { file: path.join(proj, names[0]) };
@@ -426,20 +431,19 @@ function killTree(c) {
   if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(c.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
   else { try { process.kill(-c.pid, 'SIGKILL'); } catch { try { c.kill('SIGKILL'); } catch { /* gone */ } } }
 }
-// a watchdog per check: it holds a pipe from the gate, and when the gate dies without saying "ok" (a host killed the
-// hook) it kills that check's tree and removes its profile; Windows does not take a killed process's children with it
-const WATCHDOG = `let ok=false;const fin=()=>{if(ok)process.exit(0);const[pid,...dirs]=process.argv.slice(1);const cp=require('child_process'),fs=require('fs');
+// WHY(compat): Studio checkers own the profiles under `profileBase`. The watchdog owns only the check's process tree.
+const WATCHDOG = `let ok=false;const fin=()=>{if(ok)process.exit(0);const pid=process.argv[1];const cp=require('child_process');
 try{if(process.platform==='win32')cp.spawnSync('taskkill',['/pid',pid,'/T','/F'],{stdio:'ignore',windowsHide:true});else process.kill(-Number(pid),'SIGKILL');}catch{}
-setTimeout(()=>{for(const d of dirs){try{fs.rmSync(d,{recursive:true,force:true});}catch{}}process.exit(0);},1500);};
+process.exit(0);};
 process.stdin.on('data',d=>{if(String(d).includes('ok'))ok=true;});process.stdin.on('end',fin);process.stdin.on('error',fin);process.stdin.resume();`;
 const left = () => BUDGET - (Date.now() - T0);
-function run(script, argv, cwd, limit, dirs) {
+function run(script, argv, cwd, limit) {
   return new Promise(res => {
     const ms = Math.max(5000, Math.min(limit, left() - 10000));
     const c = spawn(process.execPath, [script, ...argv], { cwd, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: process.platform !== 'win32' });
     children.add(c);
     let wd = null;
-    try { wd = spawn(process.execPath, ['-e', WATCHDOG, String(c.pid), ...dirs], { stdio: ['pipe', 'ignore', 'ignore'], detached: true, windowsHide: true }); wd.on('error', () => {}); wd.stdin.on('error', () => {}); wd.unref(); } catch { wd = null; }
+    try { wd = spawn(process.execPath, ['-e', WATCHDOG, String(c.pid)], { stdio: ['pipe', 'ignore', 'ignore'], detached: true, windowsHide: true }); wd.on('error', () => {}); wd.stdin.on('error', () => {}); wd.unref(); } catch { wd = null; }
     const settle = () => { try { wd && wd.stdin.end('ok'); } catch { /* gone */ } };
     let out = '', err = '', timedOut = false;
     c.stdout.on('data', d => { out += d; });
@@ -460,9 +464,6 @@ const inProject = (p, name) => {
   return to;
 };
 const profileBase = () => path.resolve(typeof opt('profile') === 'string' ? inProject(opt('profile'), 'gate') : process.env.TASTE_SKILL_TMP ? path.join(process.env.TASTE_SKILL_TMP, 'chrome') : os.tmpdir());
-const freshProfile = name => { const d = path.join(profileBase(), `gate-${process.pid}-${name}-${Date.now().toString(36)}`); fs.mkdirSync(d, { recursive: true }); return d; };
-// Chrome's helpers can hold the profile's files for a moment after it exits
-const rmProfile = d => { for (let i = 0; i < 20; i++) { try { fs.rmSync(d, { recursive: true, force: true }); return; } catch { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250); } } };
 const parseJson = t => { try { return JSON.parse(t); } catch { const i = t.indexOf('{'), j = t.indexOf('['); const k = [i, j].filter(x => x >= 0).sort((a, b) => a - b)[0]; try { return k >= 0 ? JSON.parse(t.slice(k)) : null; } catch { return null; } } };
 
 // the line of a child's stderr that says what went wrong: Node's own "XError: ..." line before a quoted source line
@@ -480,25 +481,54 @@ const LAYOUT_FIX = {
 // two house rules the checker only WARNs (its own kit demos carry neither) and the gate holds: every hero enters
 // once on load, and every page deals a moment (SKILL.md house rules 5 and 8)
 const HELD = new Set(['hero-enter', 'moment-none']);
+const VIEWPORTS = [[1440, 900], [390, 844]];
+const SWEEP = [1280, 1152, 1024, 896, 768];
+function covers(rows, expected, matches) {
+  return Array.isArray(rows) && rows.length === expected.length &&
+    expected.every(([w, h]) => rows.some(row => row && !row.failed && Array.isArray(row.findings) && matches(row, w, h)));
+}
+function validConsistency(rep, code, target, out) {
+  if (rep?.page !== target || rep.out !== out || (rep.notCheckedAt !== undefined &&
+      (!Array.isArray(rep.notCheckedAt) || rep.notCheckedAt.length))) return false;
+  if (!covers(rep.widths, VIEWPORTS, (row, w, h) => row.width === w && row.height === h &&
+      Number.isInteger(row.screens) && row.screens > 0)) return false;
+  const { narrow, sweep } = rep;
+  if (narrow?.width !== 320 || narrow.height !== 640 || narrow.failed || !Array.isArray(narrow.findings) ||
+      !Array.isArray(narrow.errors) || narrow.errors.length) return false;
+  if (!Array.isArray(sweep?.widths) || sweep.widths.length !== SWEEP.length ||
+      !SWEEP.every(w => sweep.widths.includes(w)) || sweep.failed || !Array.isArray(sweep.findings) ||
+      !Array.isArray(sweep.errors) || sweep.errors.length) return false;
+  const findings = [...rep.widths, narrow, sweep].flatMap(row => row.findings);
+  if (!findings.every(f => typeof f?.check === 'string' && f.check && ['FAIL', 'WARN'].includes(f.sev))) return false;
+  const fails = findings.filter(f => f.sev === 'FAIL').length;
+  return rep.counts?.FAIL === fails && rep.counts.WARN === findings.length - fails && code === (fails ? 1 : 0);
+}
+function validLayout(rep, code, sizes) {
+  return covers(rep, sizes, (row, w, h) => row.size === `${w}x${h}` && row.vw === w && row.vh === h &&
+    row.findings.every(f => typeof f?.rule === 'string' && f.rule && typeof f.where === 'string')) &&
+    code === (rep.some(row => row.findings.length) ? 1 : 0);
+}
 async function browserChecks(target, proj, opts, gateDir) {
   const res = { fails: [], warns: [], crashed: [], seconds: {} };
   // 390 always, the quick look too (the phone is where sections run into each other); the 320 pass (overflow, collide, tap-size) comes with it
-  const widths = '1440,390', sizes = QUICK ? '1440x900' : '1440x900,390x844';
+  const widths = VIEWPORTS.map(([w]) => w).join(','), sizes = QUICK ? VIEWPORTS.slice(0, 1) : VIEWPORTS;
+  const prof = profileBase();
   const root = opts.root && !isUrl(target) ? ['--root', opts.root] : [];
   // consistency.mjs, with what step 6 passes it
   {
-    const prof = freshProfile('consistency'), out = path.join(gateDir, 'consistency'), t = Date.now();
-    try { fs.rmSync(path.join(out, 'rendered.html'), { force: true }); } catch { /* none */ }
+    const parent = path.join(gateDir, 'consistency'), t = Date.now();
+    fs.mkdirSync(parent, { recursive: true });
+    const out = fs.mkdtempSync(path.join(parent, 'run-'));
+    res.out = out;
     const argv = [target, '--quick', '--widths', widths, '--json', '--profile', prof, '--out', out, ...root,
       ...(opts.kind ? ['--page', opts.kind] : []), ...(opts.category ? ['--category', opts.category] : []), ...(opts.primary ? ['--primary', opts.primary] : [])];
-    const r = await run(path.join(here, 'consistency.mjs'), argv, proj, 420000, [prof]);
-    rmProfile(prof); res.seconds.consistency = Math.round((Date.now() - t) / 1000);
+    const r = await run(path.join(here, 'consistency.mjs'), argv, proj, 420000);
+    res.seconds.consistency = Math.round((Date.now() - t) / 1000);
     const rep = parseJson(r.out) || readJson(path.join(out, 'report.json'), null);
     if (r.timedOut) res.crashed.push('consistency.mjs timed out');
-    else if (!rep || !Array.isArray(rep.widths)) res.crashed.push(`consistency.mjs gave no report (exit ${r.code}${errLine(r.err)})`);
+    else if (!validConsistency(rep, r.code, target, out)) res.crashed.push(`consistency.mjs gave an invalid or incomplete report for ${widths} and 320 (exit ${r.code}${errLine(r.err)})`);
     else {
-      if (r.code === 2 || (rep.notCheckedAt || []).length) res.crashed.push(`consistency.mjs could not walk ${(rep.notCheckedAt || []).join(', ') || 'every width'}`);
-      const lists = [...rep.widths.map(w => w.findings.map(f => ({ ...f, width: w.width }))), ...(rep.sweep ? [rep.sweep.findings] : []), ...(rep.narrow ? [rep.narrow.findings] : [])];
+      const lists = [...rep.widths.map(w => w.findings.map(f => ({ ...f, width: w.width }))), rep.sweep.findings, rep.narrow.findings];
       for (const f of lists.flat()) {
         const item = { check: f.check, where: (f.sel || '(the page)') + (f.text ? ` "${String(f.text).slice(0, 40)}"` : ''), msg: f.msg || '', fix: f.fix || '', widths: [f.width].filter(Boolean), from: 'consistency' };
         (f.sev === 'FAIL' || HELD.has(f.check) ? res.fails : res.warns).push(item);
@@ -507,13 +537,13 @@ async function browserChecks(target, proj, opts, gateDir) {
   }
   // check.mjs: every finding fails
   if (left() > 60000) {
-    const prof = freshProfile('layout'), t = Date.now();
-    const r = await run(path.join(SKILL, 'assets', 'layout', 'check.mjs'), ['--url', target, '--profile', prof, '--sizes', sizes, '--json', ...root], proj, 300000, [prof]);
-    rmProfile(prof); res.seconds.layout = Math.round((Date.now() - t) / 1000);
+    const t = Date.now(), requested = sizes.map(size => size.join('x')).join(',');
+    const r = await run(path.join(SKILL, 'assets', 'layout', 'check.mjs'), ['--url', target, '--profile', prof, '--sizes', requested, '--json', ...root], proj, 300000);
+    res.seconds.layout = Math.round((Date.now() - t) / 1000);
     const rep = parseJson(r.out);
     if (r.timedOut) res.crashed.push('check.mjs timed out');
-    else if (r.code === 2 || !Array.isArray(rep)) res.crashed.push(`check.mjs could not run (exit ${r.code}${errLine(r.err)})`);
-    else for (const s of rep) for (const f of s.findings || []) res.fails.push({ check: f.rule, where: f.where, msg: f.detail || '', fix: LAYOUT_FIX[f.rule] || 'layout-v4.md', widths: [Number(String(s.size).split('x')[0])], from: 'layout' });
+    else if (!validLayout(rep, r.code, sizes)) res.crashed.push(`check.mjs gave an invalid or incomplete report for ${requested} (exit ${r.code}${errLine(r.err)})`);
+    else for (const s of rep) for (const f of s.findings) res.fails.push({ check: f.rule, where: f.where, msg: f.detail || '', fix: LAYOUT_FIX[f.rule] || 'layout-v4.md', widths: [s.vw], from: 'layout' });
   } else res.crashed.push('no time left for check.mjs');
   return res;
 }
@@ -612,7 +642,7 @@ const kindArg = () => { const k = (str('kind') || str('page') || '').toLowerCase
 function applyFlags(m) {
   if (positional) {
     if (isUrl(positional)) { m.url = positional; m.page = null; }
-    else { const f = fileAt(path.resolve(base, positional)); m.page = slash(path.relative(projDir, f || path.resolve(base, positional))); m.url = null; }
+    else { const f = fileAt(path.resolve(base, positional)); m.page = slash(path.relative(projDir, f || path.resolve(base, positional))) || '.'; m.url = null; }
   }
   if (str('root')) m.root = slash(path.relative(projDir, path.resolve(base, str('root')))) || '.';
   if (kindArg()) m.kind = kindArg();
@@ -704,7 +734,7 @@ const print = HOOK ? () => {} : (...a) => console.log(...a);
 const HOW = `${GATE} --start <page.html> (a framework build: --start http://localhost:<port>/ with its dev server running, or --start dist/index.html --root dist after a build), then ${GATE}`;
 const P = findPage(projDir, marker);
 let html = '', setup = null;
-if (!P) setup = `no page was found in ${projDir}`;
+if (!P) setup = `no page was found for ${positional || marker.url || marker.page || projDir}`;
 else if (P.url && !isLocalUrl(P.url)) setup = `${P.url} is not local: ${NOT_LOCAL}`;
 else if (P.file) {
   try { html = fs.readFileSync(P.file, 'utf8'); } catch { html = ''; }
@@ -739,6 +769,7 @@ for (const f of files) {
   try { const st = fs.statSync(f); fp.update(f + '\0' + (/\.(html?|m?js|css|jsx|tsx?|vue|svelte|astro)$/i.test(f) && st.size < 2e6 ? fs.readFileSync(f) : `${st.size}:${st.mtimeMs}`)); } catch { /* gone */ }
 }
 const FP = fp.digest('hex').slice(0, 16) + (QUICK ? '-quick' : '');
+const REPORT_VERSION = 2;
 let waiverText = ''; try { waiverText = fs.readFileSync(waiverFile, 'utf8'); } catch { /* none */ }
 const ROUND_KEY = FP + ':' + crypto.createHash('sha1').update(waiverText).digest('hex').slice(0, 8);
 
@@ -748,7 +779,8 @@ const guard = setTimeout(() => {
   for (const c of children) killTree(c);
   state.errors = (state.errors || 0) + 1; state.note = 'the checks ran past 9.5 minutes';
   // stored as this page's crashed result, so a stop on the same page counts it toward "crashed twice" and is not run again
-  state.fp = FP; state.found = { fails: [], warns: [], crashed: ['the checks ran past 9.5 minutes'], seconds: {} };
+  state.fp = FP; state.reportVersion = REPORT_VERSION;
+  state.found = { fails: [], warns: [], crashed: ['the checks ran past 9.5 minutes'], seconds: {} };
   if (HOOK && !state.errorTold) { state.errorTold = true; block(errorReason('the checks ran past 9.5 minutes')); }
   try { save(); } catch { /* best effort */ }
   if (HOOK) allow('checks timed out; stop allowed');
@@ -756,8 +788,9 @@ const guard = setTimeout(() => {
 }, BUDGET);
 
 let found, reused = false;
-if (state.fp === FP && state.found && Array.isArray(state.found.crashed) && !state.found.crashed.length) { found = state.found; reused = true; }
-else if (state.fp === FP && state.found && Array.isArray(state.found.crashed) && (state.errors >= 2 || (HOOK && state.errorTold))) {
+const cached = P.file && state.fp === FP && state.reportVersion === REPORT_VERSION && Array.isArray(state.found?.crashed);
+if (cached && !state.found.crashed.length) { found = state.found; reused = true; }
+else if (cached && (state.errors >= 2 || (HOOK && state.errorTold))) {
   // the checks crashed twice on this very page, or crashed on it and the agent was told to report it: do not spend
   // minutes on another try (a crashed run that found FAILs still lists them)
   clearTimeout(guard);
@@ -768,8 +801,8 @@ else if (state.fp === FP && state.found && Array.isArray(state.found.crashed) &&
   try {
     const stat = staticChecks(P.file, html, projDir, files);
     const b = await browserChecks(target, projDir, opts, gateDir);
-    const c = copyChecks(P, kind, html, path.join(gateDir, 'consistency', 'rendered.html'));
-    found = { fails: mergeFamilies(merge([...stat, ...b.fails, ...c.fails])), warns: merge([...b.warns, ...c.warns]), crashed: [...c.crashed, ...b.crashed], seconds: b.seconds };
+    const c = copyChecks(P, kind, html, path.join(b.out, 'rendered.html'));
+    found = { fails: mergeFamilies(merge([...stat, ...b.fails, ...c.fails])), warns: merge([...b.warns, ...c.warns]), crashed: [...c.crashed, ...b.crashed], seconds: b.seconds, reportDir: slash(path.relative(projDir, b.out)) };
   } catch (e) {
     for (const c of children) killTree(c);
     found = { fails: [], warns: [], crashed: ['the gate itself failed: ' + e.message], seconds: {} };
@@ -801,7 +834,7 @@ function printAll(head) {
   if (crashed) print(`  not checked: ${found.crashed.join('; ')}`);
 }
 const record = (status, extra = {}) => {
-  Object.assign(state, { status, fp: FP, page: relPage, found, open: open.map(({ hard, ...f }) => f), waived: W.waived, warnCount: found.warns.length, ...extra });
+  Object.assign(state, { status, fp: FP, reportVersion: REPORT_VERSION, page: relPage, found, open: open.map(({ hard, ...f }) => f), waived: W.waived, warnCount: found.warns.length, ...extra });
   const entry = { at: new Date().toISOString(), mode: HOOK ? 'hook' : QUICK ? 'quick' : 'manual', ...(HOOK ? { host: HOOK } : {}), status, fails: n, round: state.round, reused, stopHookActive: !!input.stop_hook_active };
   state.history = [...(state.history || []), entry].slice(-20);
   if (HOOK && !T.done) T.entry = entry;
@@ -811,6 +844,7 @@ const record = (status, extra = {}) => {
 if (QUICK) {
   // a look between rounds: no round, never closes the build
   printAll(`gate (quick look at 1440 and 390): ${n} FAIL${crashed ? ', some checks did not run' : ''}`);
+  if (!HOOK && crashed) { console.log(`GATE: ERROR (${found.crashed.join('; ')})`); process.exit(2); }
   if (!HOOK) { console.log(`GATE: QUICK ${n} (not a round; run without --quick to finish)`); process.exit(n ? 1 : 0); }
   allow('a --quick run never blocks');
 }

@@ -277,8 +277,9 @@
 // the crops go to --out, else to .taste-skill/consistency beside the page file (.taste-skill/consistency-<name> for a page
 // not named index.html, so two pages in one folder keep their own), or to a temp folder for a URL: never into the current
 // directory.
+import { createProfile, removeProfile } from './studio-profile.mjs';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, writeFileSync, statSync, createReadStream, readdirSync, unlinkSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync, statSync, createReadStream, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir, homedir } from 'node:os';
 import { join, resolve, dirname, basename, extname, relative, sep, isAbsolute } from 'node:path';
@@ -4622,7 +4623,14 @@ else {
   outDir = resolve(OUT || join(dirname(file), '.taste-skill', basename(file) === 'index.html' ? 'consistency' : 'consistency-' + slug(basename(file, extname(file)))));
 }
 mkdirSync(outDir, { recursive: true });
-for (const f of readdirSync(outDir)) if (/^(sweep-)?\d{3,4}-.+\.jpg$/.test(f)) unlinkSync(join(outDir, f));
+let cropDir;
+function writeJpeg(name, b64) {
+  if (!/^[a-z0-9_.-]+\.jpg$/i.test(name)) throw new Error('Invalid crop filename');
+  cropDir ??= mkdtempSync(join(outDir, 'crops-'));
+  const file = join(cropDir, name);
+  writeFileSync(file, Buffer.from(b64, 'base64'), { flag: 'wx' });
+  return relative(outDir, file).split(sep).join('/');
+}
 
 // ---------------------------------------------------------------- our own Chrome: own profile, stopped by its own PID
 function findChrome() {
@@ -4643,8 +4651,7 @@ async function launch() {
   if (typeof WebSocket === 'undefined') throw new Error('Node 22+ is required (no built-in WebSocket in ' + process.version + ')');
   const exe = findChrome();
   if (!exe) throw new Error('No Chrome, Edge or Chromium found; set CHROME_PATH.');
-  const dir = join(PROFILE, `run-${process.pid}-${Date.now().toString(36)}`);
-  mkdirSync(dir, { recursive: true });
+  const dir = createProfile(PROFILE);
   const proc = spawn(exe, [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check',
     '--mute-audio', '--hide-scrollbars', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
@@ -4656,23 +4663,24 @@ async function launch() {
   let stopped = false;
   const stop = () => {
     if (stopped) return; stopped = true;
-    if (pid && proc.exitCode === null) {
+    if (pid && proc.exitCode === null && proc.signalCode == null) {
       if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' });
       else { try { process.kill(pid, 'SIGKILL'); } catch {} }
     }
-    try { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch {}
+    removeProfile(dir, proc);
   };
   // the normal end: let Chrome exit after Browser.close (killed by its PID if it does not), then remove its profile
   // folder, trying for up to 10s while its helper processes let go of their files
   const close = async () => {
     if (stopped) return;
-    if (pid && proc.exitCode === null) await Promise.race([new Promise((r) => proc.once('exit', r)), sleep(5000)]);
-    if (pid && proc.exitCode === null) {
+    if (pid && proc.exitCode === null && proc.signalCode == null) await Promise.race([new Promise((r) => proc.once('exit', r)), sleep(5000)]);
+    if (pid && proc.exitCode === null && proc.signalCode == null) {
       if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' });
       else { try { process.kill(pid, 'SIGKILL'); } catch {} }
     }
     stopped = true;
-    for (let i = 0; i < 40 && existsSync(dir); i++) { try { rmSync(dir, { recursive: true, force: true }); } catch {} if (existsSync(dir)) await sleep(250); }
+    if (proc.exitCode === null && proc.signalCode == null) await Promise.race([new Promise(r => proc.once('exit', r)), sleep(4000)]);
+    removeProfile(dir, proc);
   };
   process.once('exit', stop);
   for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(s, () => { stop(); process.exit(130); });
@@ -4886,7 +4894,12 @@ class Tab {
     return r.result?.value;
   }
   async shot(q = 85) { const { data } = await this.send('Page.captureScreenshot', { format: 'jpeg', quality: q }, 45000); return data; }
-  async close() { try { await this.cdp.send('Target.closeTarget', { targetId: this.targetId }, undefined, 5000); } catch {} }
+  async close() {
+    try {
+      const closed = await this.cdp.send('Target.closeTarget', { targetId: this.targetId }, undefined, 5000);
+      if (closed?.success) this.releaseForms?.();
+    } catch {}
+  }
 }
 
 // ---------------------------------------------------------------- the in-page probe (serialised into the page)
@@ -10226,7 +10239,7 @@ async function cropTo(helper, shot, f, vw, vh, name) {
   const reg = region(f.rects, vw, vh); if (!reg) return;
   await helper.eval(`window.__h.use("shot", ${JSON.stringify(shot)})`);
   const b64 = await helper.eval(`window.__h.crop("shot", ${JSON.stringify(reg)}, ${JSON.stringify(f.rects)})`);
-  f.crop = name; writeFileSync(join(outDir, name), Buffer.from(b64, 'base64'));
+  f.crop = writeJpeg(name, b64);
 }
 
 const MOD_DONE = new Set(); // blocks told once a page
@@ -10242,6 +10255,42 @@ const sameFault = (f, L) => {
   if (f.check === 'section-tile') return tilesMod.dupOf(f, L);
   return false;
 };
+async function isolateForms(tab) {
+  const sent = [], nav = [];
+  const stopFetch = tab.cdp.on(tab.sid, 'Fetch.requestPaused', p => {
+    const type = p.resourceType || '';
+    if (!/^(Image|Font|Stylesheet|Media)$/.test(type)) sent.push({ method: p.request.method, type });
+    tab.send('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/plain' }], body: '' }).catch(() => {});
+  });
+  const stopNav = tab.cdp.on(tab.sid, 'Page.frameRequestedNavigation', p => nav.push(p.url));
+  tab.releaseForms = () => { stopFetch(); stopNav(); };
+  for (const [method, params] of [
+    ['Network.enable', {}],
+    ['Network.setBypassServiceWorker', { bypass: true }],
+    ['Fetch.enable', { patterns: [{ urlPattern: '*' }] }],
+    ['Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 }],
+  ]) {
+    const ack = await tab.send(method, params);
+    if (!ack || typeof ack !== 'object' || Array.isArray(ack) || ack.error) throw new Error('Form isolation failed at ' + method);
+  }
+  const verify = async () => {
+    const { frameTree } = await tab.send('Page.getFrameTree');
+    if (!isLocal() || new URL(frameTree.frame.url).origin !== new URL(url).origin || await tab.eval('navigator.onLine === false') !== true) {
+      throw new Error('Local offline form context could not be verified');
+    }
+  };
+  return async (fm, vh) => {
+    if (!Number.isSafeInteger(fm.id)) throw new Error('Invalid form identifier');
+    await verify();
+    await tab.eval(`window.__cc.scrollTo(${Math.max(0, Math.round(fm.doc.top - vh * 0.1))})`); await sleep(300);
+    await verify();
+    sent.length = nav.length = 0;
+    const res = await tab.eval(`window.__cc.trySubmit(${fm.id})`, 20000);
+    await sleep(300);
+    return { sent: sent.slice(), nav: nav.slice(), res };
+  };
+}
+
 async function runWidth(cdp, helper, { w: width, h }, first) {
   const height = h || HEIGHTS[width] || (width < 700 ? 844 : 900);
   const mobile = width < 700;
@@ -10390,7 +10439,7 @@ async function runWidth(cdp, helper, { w: width, h }, first) {
       vw = m.vw; vh = m.vh; docWidth = Math.max(docWidth, m.docWidth); stopY[k] = m.scrollY; stops = k + 1;
       if (k === 0) secCount = m.sections.length;
       shots[k] = await tab.shot();
-      if (keepStops) writeFileSync(join(outDir, `${width}-stop-${String(k).padStart(2, '0')}.jpg`), Buffer.from(shots[k], 'base64'));
+      if (keepStops) writeJpeg(`${width}-stop-${String(k).padStart(2, '0')}.jpg`, shots[k]);
       takePage(errors, m.errors, `stop ${k}: `);
       for (const f of m.findings) F.push(Object.assign(f, { stop: k }));
       for (const x of m.ink) inks.push(Object.assign(x, { stop: k }));
@@ -11107,26 +11156,25 @@ async function runWidth(cdp, helper, { w: width, h }, first) {
       }
       // forms: filled with test values and submitted, with every request held inside the browser
       const forms = (await safe('forms', () => tab.eval('window.__cc.formsList()'))) || [];
-      if (forms.length && !isLocal()) report.notChecked = [...(report.notChecked || []), 'forms (a remote page is never submitted)'];
-      else for (const fm of forms.slice(0, 4)) {
-        await tab.eval(`window.__cc.scrollTo(${Math.max(0, Math.round(fm.doc.top - vh * 0.1))})`); await sleep(300);
-        const sent = [], nav = [];
-        const off1 = cdp.on(tab.sid, 'Fetch.requestPaused', (p) => {
-          const rt = p.resourceType || '';
-          if (!/^(Image|Font|Stylesheet|Media)$/.test(rt)) sent.push({ url: p.request.url, method: p.request.method, type: rt });
-          tab.send('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/plain' }], body: '' }).catch(() => {});
-        });
-        const off2 = cdp.on(tab.sid, 'Page.frameRequestedNavigation', (p) => nav.push(p.url));
-        await tab.send('Fetch.enable', { patterns: [{ urlPattern: '*' }] }).catch(() => {});
-        const res = await safe('forms', () => tab.eval(`window.__cc.trySubmit(${fm.id})`, 20000));
-        await sleep(300);
-        await tab.send('Fetch.disable').catch(() => {}); off1(); off2();
+      let submit;
+      if (forms.length && isLocal()) submit = await safe('forms', () => isolateForms(tab));
+      if (forms.length && !submit) report.notChecked = [...(report.notChecked || []), 'forms (no verified local offline context)'];
+      if (submit) for (const fm of forms.slice(0, 4)) {
+        const attempt = await safe('forms', () => submit(fm, vh));
+        if (!attempt) break;
+        const { sent, nav, res } = attempt;
         if (!res) continue;
         const act = res.actionUrl, actRaw = (res.action || '').trim();
-        const nativeOk = res.native && !res.prevented && act && actRaw !== '#' && actRaw !== '' && (await pageExists(act));
+        const native = res.native && !res.prevented && act && actRaw !== '#' && actRaw !== '';
+        const localAction = native && new URL(act).origin === new URL(url).origin;
+        const nativeOk = localAction && server && serveRoot && (await pageExists(act));
         const mail = nav.some((u) => /^mailto:/i.test(u)) || res.opened.some((u) => /^mailto:/i.test(u)) || /^mailto:/i.test(actRaw);
         const posted = sent.filter((q) => q.method !== 'GET' || /^(XHR|Fetch|Ping|Document|Other|EventSource)$/.test(q.type));
         if (posted.length || mail || nativeOk) continue;
+        if (native && (!localAction || !server || !serveRoot)) {
+          lose(errors, 'forms', null, 'Native form destination cannot be checked offline');
+          continue;
+        }
         const why = res.native && !res.prevented ? (actRaw === '' || actRaw === '#' ? `it submits to "${actRaw}" (this page)` : `it posts to ${actRaw}, which does not exist here`) : 'its submit handler sends no request and opens no mail';
         F.push(Object.assign({ check: 'forms', sev: 'FAIL', id: fm.id, sel: fm.sel, text: fm.text, msg: `the form sends nothing when submitted: ${why}${res.after !== res.before ? ' (it only changes its own text)' : ''}` }, place(fm.doc)));
       }
@@ -11221,8 +11269,6 @@ async function runWidth(cdp, helper, { w: width, h }, first) {
       F.forEach((f, i) => { if (scene[i] && !inside[i]) { f.msg += ' (inside a held section or scroll scene, whose motion --quick does not check)'; f.sev = 'WARN'; } });
     }
     groupSame(F);
-  } catch (e) {
-    errors.push(e.message);
   } finally {
     await tab.close();
   }

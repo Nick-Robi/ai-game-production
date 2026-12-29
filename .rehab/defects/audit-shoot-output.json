@@ -1,0 +1,19 @@
+{
+ "root_cause": "Section capture deleted JPEGs by name before the page was ready, then reused the same paths for new tiles.",
+ "prevention": "Create each JPEG exclusively and give name collisions their own filename in the section manifest.",
+ "scope": "Checked the section capture loop, its report and other automatic JPEG cleanup in the studio consistency tools.",
+ "found": 1,
+ "fixed": 1,
+ "paths": [
+  ".agents/skills/design-taste-frontend/scripts/shoot.mjs"
+ ],
+ "exceptions": [],
+ "proof": {
+  "test": "scripts/test_studio_tiles.py",
+  "command": "python -IB -m unittest discover -s scripts -p test_studio_tiles.py -v",
+  "failure": "The prior capture deleted desktop-sec-97-f.jpg before the first mocked screenshot failed.",
+  "success": "Failed and repeated captures preserved the two existing photos. The current manifest resolved to the second capture.",
+  "mutation": "Changing the first exclusive JPEG write to ordinary write changed the original photo and failed the test. Restoring exclusive creation passed.",
+  "sha256": "18f43527abb8eba8592df2d345213dca57bbf8b65b22c233921ebe9c80f3fa29"
+ }
+}

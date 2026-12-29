@@ -1,0 +1,19 @@
+{
+  "root_cause": "The packager opened the final archive for writing before walking the input tree. The walk could include its own output and a failed write could truncate a prior package.",
+  "prevention": "Stage the ZIP beside its destination, skip both files by filesystem identity, close before replacement and clean up failed writes. Tests bound self-inclusion before reading and check archive members, aliases, validation and failure recovery.",
+  "scope": "Searched tracked sources for archive writers, skill packaging entry points and recursive source walks. One installed skill archive writer both traversed its destination and wrote to the final path directly.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/skill-creator/scripts/package_skill.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_skill_io.py",
+    "command": "python -IB -X utf8 scripts/test_studio_skill_io.py -v",
+    "sha256": "ae58d007ed26b6ba1afaf3a3a04e60a4ba1698e83d776843eedb7033a75e2360",
+    "failure": "A bounded write guard rejected the original in-source package and a hard-link alias. An injected write error left an empty ZIP in place of a valid package.",
+    "success": "Two in-source runs produced only the expected files with valid CRCs. The alias stayed unchanged, invalid input produced no package, and write and publication failures preserved existing bytes with no temporary file left behind.",
+    "mutation": "Omitting either output exclusion failed test_repeat_in_source. Comparing names alone included the alias. Direct writes failed test_write_failure_preserves_archive and omitting cleanup failed test_publish_failure_preserves_archive."
+  }
+}

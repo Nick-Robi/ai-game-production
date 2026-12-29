@@ -1,0 +1,19 @@
+{
+  "root_cause": "Cleanup terminated and waited for only the shell process. Its descendants could keep serving while the helper announced a successful shutdown.",
+  "prevention": "Use a private POSIX session and preserve the group leader PID until signaling is complete. On Windows assign a gated launcher to a kill-on-close job before starting the shell. Unwind all owned groups and jobs, wait for exit and check listeners before reporting success.",
+  "scope": "Searched studio scripts and hidden skills for server launch and cleanup, Popen, killpg, taskkill and with_server.py references. One shared cleanup path handled all webapp-testing servers in this repository. Other launchers and skill implementations are distinct tools.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/webapp-testing/scripts/with_server.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_servers.py",
+    "command": "python -IB -X utf8 scripts/test_studio_servers.py -v",
+    "failure": "The original lacked a dedicated process group. Both test_group_still_alive_is_not_announced_as_stopped and test_windows_descendant_outlives_shell failed with RuntimeError not raised.",
+    "success": "All 19 offline tests passed. Empty jobs and groups permitted success, surviving descendants blocked it and failure during one cleanup still unwound the other groups. No process was selected by listening port.",
+    "mutation": "Skipping the group exit check in memory made test_group_still_alive_is_not_announced_as_stopped fail with RuntimeError not raised. Returning true for every job count caused the same failure in test_windows_descendant_outlives_shell. Reverting each fault restored the passing test.",
+    "sha256": "f89f6dc82208141b2ab239a147064e721a88cf6265aa16a9cc8022d93b9bfdd3"
+  }
+}

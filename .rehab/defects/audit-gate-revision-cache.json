@@ -1,0 +1,19 @@
+{
+  "root_cause": "The gate used the local source fingerprint as proof of a served URL revision for both normal results and repeated errors. Neither proves what a server currently returns.",
+  "prevention": "Limit both reuse branches to fingerprinted files with the current validation version. Recheck URLs each time and keep the round key independent of validation version.",
+  "scope": "Searched studio JavaScript and script callers for gate.json, state.fp, found.crashed and result reuse. The gate has two cache branches, one for finished checks and one for repeated errors.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    ".agents/skills/design-taste-frontend/scripts/gate.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_gate.py",
+    "command": "python -IB scripts/test_studio_gate.py -v",
+    "failure": "The same URL reused a past FAIL after the synthetic response changed and reused ERROR after the checker recovered. Unversioned static results also bypassed validation. A version 1 result masked an incomplete sweep.",
+    "success": "Both URL cases run again and pass. Matching verified static results reuse without children, edits rerun checks and legacy results are rechecked without an extra round. Version 1 results now rerun and expose the sweep error.",
+    "mutation": "Removing the file requirement replayed a stale URL FAIL. Removing the version requirement separately skipped all three calls for legacy results. Both tests passed after restoration. Reverting to version 1 reused a previous FAIL instead of detecting the incomplete sweep.",
+    "sha256": "6025000022acce26012ff8630480d3c30518cc88f1b50e2054e7b2f8c31f9d36"
+  }
+}
