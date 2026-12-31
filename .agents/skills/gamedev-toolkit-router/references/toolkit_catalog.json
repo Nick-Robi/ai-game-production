@@ -5949,8 +5949,8 @@
       "manifest": "tools/3d-pipeline/manifest.json",
       "category": "mcp_and_dev",
       "spdx_license": "Apache-2.0",
-      "when_to_use": "Mainlined Option 1 primary Blender 5.2+/5.3 live MCP (21 typed tools + 200-op atomic batch, 30x faster than Python bridges).",
-      "why_useful": "Apache-2.0 Rust MCP replacing removed mcp-for-blender and blender-mcp-server.",
+      "when_to_use": "Local Blender authoring with rust-blender-mcp --exec guarded.",
+      "why_useful": "Use @el4cteo/rust-blender-mcp@0.6.0 in an isolated authoring environment. Discovery listed 21 tools.",
       "engine": "blender",
       "roles": [
         "ai_pipeline_artist",
@@ -6326,7 +6326,7 @@
       "category": "mcp_bridges",
       "spdx_license": "Apache-2.0",
       "when_to_use": "Official Microsoft Playwright MCP server (@playwright/mcp) wired into .gemini/settings.json so QA, harness, UI, and playtester agents can inspect and drive real WebGL2/WebGPU/Three.js game builds and web portals.",
-      "why_useful": "Runs local headless Chromium via npx -y @playwright/mcp@latest; bind local game dev servers strictly to 127.0.0.1 and never expose MCP ports externally.",
+      "why_useful": "Run npx -y @playwright/mcp@0.0.88 --headless. Bind local development servers to 127.0.0.1 and keep MCP ports private.",
       "engine": "web",
       "roles": [
         "autonomous_qa_engineer",
@@ -6608,7 +6608,7 @@
       "category": "assets_and_shaders",
       "spdx_license": "MIT",
       "when_to_use": "glTF 2.0 SDK & CLI for meshopt/Draco compression, KTX2 texture conversion, deduplication, pruning, and vertex-attribute auditing.",
-      "why_useful": "MIT TypeScript/Node CLI (`npx @gltf-transform/cli`); offline deterministic asset processing.",
+      "why_useful": "Use the CLI from the pinned glTF Transform source for offline asset processing.",
       "engine": "all",
       "roles": [
         "ai_pipeline_artist",
@@ -7010,7 +7010,7 @@
       "manifest": "tools/gamedev-ecosystem/manifest.json",
       "category": "mcp_bridges",
       "spdx_license": "MIT",
-      "when_to_use": "Primary open-source MIT Unreal Engine 5.0-5.8 MCP server & C++ Editor plugin (EngineWire, 1k+ stars, 450+ capabilities across actors, Blueprints, UMG, Materials, Niagara, PCG, Sequencer, PIE, screenshots, and packaging). Wired as `unreal` in .gemini/settings.json.",
+      "when_to_use": "EngineWire C++ editor plugin and optional stdio proxy unreal-engine-mcp-server@0.6.0 in .agents/plugins/unreal-mcp. Prefer Epic's native loopback MCP on UE 5.8 and 5.9.",
       "why_useful": "Listens strictly on 127.0.0.1 with capability token authentication (`X-MCP-Capability-Token` / `UE_PROJECT_PATH`). Editor-only plugin.",
       "engine": "unreal",
       "roles": [
@@ -7801,7 +7801,7 @@
         "mandatory_game_flags": "-kn -km -ke (preserve node names, materials, and extras for rigged/scripted assets)",
         "texture_split": "-tu normal,attrib -tc color (UASTC normals/ORM to avoid banding, ETC1S albedo)",
         "lod_chain": "-si R -se 0.02 -slb (or -sp for point/loose bounds) + -r report.json for automated QA gates",
-        "draco_caveat": "gltfpack rejects KHR_draco_mesh_compression inputs; decode first via npx @gltf-transform/cli copy in.glb decoded.glb",
+        "draco_caveat": "gltfpack rejects KHR_draco_mesh_compression inputs. Use the pinned glTF Transform CLI to run gltf-transform copy in.glb decoded.glb",
         "threejs_r187_web": "gltfpack -i in.glb -o out.glb -cc -kn -km -ke -tc color -tu normal,attrib -tl 2048 (or -tw WebP; -cz supported in r187; requires setMeshoptDecoder + KTX2Loader)",
         "unity6_gltfast": "EXT_meshopt_compression ONLY (NEVER -cz / -ce khr, NO -tw WebP); needs com.unity.meshopt.decompress (MESHOPT) for -c/-cc and com.unity.cloud.ktx (KTX_UNITY) for -tc/-tu; without companion packages use -kn -km -ke or -noq -kn -km -ke; NEVER run gltfpack on .vrm / UniVRM avatars (strips VRM/VRMC_vrm extensions)",
         "godot4": "gltfpack -i in.glb -o out.glb -noq -kn -km -ke (core GLTFDocument lacks native meshopt and required quantization)",
@@ -7854,7 +7854,7 @@
         "playwright"
       ],
       "when_to_use": "Headless Chromium browser automation for Three.js/WebGL2/WebGPU builds, web portals, console/network error capture, and visual QA.",
-      "why_useful": "Enabled by default via Windows-safe cmd /c npx -y @playwright/mcp@0.0.86 --headless with zero personal paths.",
+      "why_useful": "Enabled by default via Windows-safe cmd /c npx -y @playwright/mcp@0.0.88 --headless with zero personal paths.",
       "engine": "web",
       "roles": [
         "autonomous_qa_engineer",
@@ -7881,7 +7881,7 @@
         "blender_cli"
       ],
       "when_to_use": "Enable when authoring, rigging, baking, or exporting 3D assets with local Blender 5.2+.",
-      "why_useful": "Bundles mainlined EL4CTEO/rust-blender-mcp (21 typed tools) and headless saved-file blender-mcp (_for_cli) while staying disabled until needed.",
+      "why_useful": "Optional guarded @el4cteo/rust-blender-mcp@0.6.0 launcher and headless blender-mcp (_for_cli) fallback for saved files.",
       "engine": "blender",
       "roles": [
         "ai_pipeline_artist",
@@ -7909,7 +7909,7 @@
         "unity"
       ],
       "when_to_use": "Enable for Unity 6 prefab wiring, batchmode inspection, and UTF loops via PyPI mcpforunityserver.",
-      "why_useful": "Replaces broken 404 npm @coplaydev/unity-mcp with verified uvx --from mcpforunityserver mcp-for-unity --transport stdio.",
+      "why_useful": "Run uvx --from mcpforunityserver==10.3.0 mcp-for-unity --transport stdio with DISABLE_TELEMETRY=true.",
       "engine": "unity",
       "roles": [
         "2d_art_animation_specialist",
@@ -7965,7 +7965,7 @@
         "godot_ai"
       ],
       "when_to_use": "Enable for Godot 4.7+ scene inspection, headless CLI runs, and live editor MCP operations.",
-      "why_useful": "Wraps @coding-solo/godot-mcp with Windows-safe cmd /c npx plus telemetry-disabled hi-godot/godot-ai over stdio.",
+      "why_useful": "The optional cmd /c npx -y @coding-solo/godot-mcp@0.1.1 fallback complements hi-godot/godot-ai with telemetry disabled.",
       "engine": "godot",
       "roles": [
         "2d_art_animation_specialist",
@@ -8003,8 +8003,8 @@
         "unreal_official",
         "unreal"
       ],
-      "when_to_use": "Enable for UE 5.8 Epic native HTTP MCP primary (http://127.0.0.1:8000/mcp, 3-plugin scoped ModelContextProtocol + Editor Toolset + domain toolsets) with EngineWire (:3000) fallback for UE 5.5-5.7; pair with .agents/rules/unreal-mcp.md and .agents/skills/engine-harness-engineer/references/ue58-live-workflow.md.",
-      "why_useful": "Uses Epic UE 5.8 official MCP (ModelContextProtocol.GenerateClientConfig Gemini) with scoped toolsets instead of AllToolsets schema bloat, keeping Windows-safe EngineWire fallback and zero startup cost while disabled.",
+      "when_to_use": "Enable for UE 5.8 and 5.9 Epic native HTTP MCP primary (http://127.0.0.1:8000/mcp, 3-plugin scoped ModelContextProtocol + Editor Toolset + domain toolsets) with EngineWire (:3000) fallback for UE 5.5-5.7. Pair with .agents/rules/unreal-mcp.md and .agents/skills/engine-harness-engineer/references/ue58-live-workflow.md.",
+      "why_useful": "Use ModelContextProtocol.GenerateClientConfig Gemini with scoped toolsets. For the EngineWire fallback on Windows use cmd /c npx -y unreal-engine-mcp-server@0.6.0.",
       "engine": "unreal",
       "roles": [
         "autonomous_qa_engineer",
@@ -8026,8 +8026,8 @@
       "mcp_servers": [
         "forma"
       ],
-      "when_to_use": "Enable for zero-GPU headless Rust/Forma-Pipe hard-surface, parametric prop, and CSG blockout authoring outside game/.",
-      "why_useful": "1.5 MB native binary with semantic selectors and 4-view PNG previews (GPL-3.0-or-later authoring-only; pair with xatlas/gltfpack for UVs/optimization).",
+      "when_to_use": "Use Sculta-Pipe for headless hard-surface modeling, parametric props and CSG blockouts in a disposable working directory outside game/ and product/.",
+      "why_useful": "Sculta renders four-view PNG previews and exports GLB on CPU. Use cmd /c npx -y -p sculta-3d@0.4.7 sculta-mcp --root . on Windows. Keep this GPL-3.0-or-later authoring tool out of all builds.",
       "engine": "blender",
       "roles": [
         "ai_pipeline_artist",
@@ -8047,8 +8047,8 @@
       "mcp_servers": [
         "meshy"
       ],
-      "when_to_use": "ON-HOLD Option 3 paid commercial tier (Meshy 7.5 Pro, MIT @meshy-ai/meshy-mcp-server); enable only after M0 owner budget sign-off and browser ToS check.",
-      "why_useful": "Rapidata #2 paid Image-to-3D + add_low_poly + auto-rig via official MCP (free tier CC-BY-4.0 blocked).",
+      "when_to_use": "ON-HOLD Option 3 paid commercial tier (Meshy 7.5 Pro, MIT @meshy-ai/meshy-mcp-server@0.7.0). Requires M0 owner budget sign-off and browser ToS check.",
+      "why_useful": "Paid image-to-3D and rigging bridge. Free tier CC-BY-4.0 outputs remain blocked for shipping.",
       "engine": "all",
       "roles": [
         "ai_pipeline_artist",
@@ -8065,7 +8065,7 @@
       "mcp_servers": [
         "hi3d"
       ],
-      "when_to_use": "ON-HOLD Option 3 paid commercial tier (Hi3D v3.0 / hitem3d.ai, Rapidata #1 Elo 1378); enable only after M0 owner budget sign-off and browser ToS \u00a74.3 check.",
+      "when_to_use": "ON-HOLD Option 3 paid commercial tier (Hi3D v3.0 / hitem3d.ai). Enable only after M0 owner budget sign-off and browser ToS \u00a74.3 check.",
       "why_useful": "Highest-ranked 2048^3 + 8K PBR paid hero/hard-surface 3D API via official MCP.",
       "engine": "all",
       "roles": [
@@ -8126,7 +8126,7 @@
       "name": "option1-ai-3d-pipeline",
       "engine": "all",
       "relative_path": ".agents/skills/ai-pipeline-artist/references/option1-ai-3d-pipeline.md",
-      "when_to_use": "Complete Option 1 ($0 RTX 5080 + Google AI Ultra Nano Banana credits + colab CLI Linux GPU burst) Stage 0-11 3D AI asset playbook across Godot 4.7+, Unity 6, UE 5.8, Web/Three.js, and Custom engines, plus Option 3 ON-HOLD activation checklist.",
+      "when_to_use": "Complete Option 1 (local GPU, approved AI Studio API use and colab CLI Linux GPU burst) Stage 0-11 3D AI asset playbook across Godot 4.7+, Unity 6, UE 5.8, Web/Three.js, and Custom engines, plus Option 3 ON-HOLD activation checklist.",
       "roles": [
         "ai_pipeline_artist",
         "art_director",

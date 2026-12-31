@@ -16,14 +16,15 @@
       "upstream": "https://github.com/EL4CTEO/rust-blender-mcp",
       "clone_mode": "npm_package",
       "spdx_license": "Apache-2.0",
-      "commit": "ab9824e14a944b4db0b0cbb003fc7e310efe6ec8",
+      "commit": "5eea21104a68ec7e6d10d7f17fa48698a03ed24a",
+      "npm_git_head": "7c116152e713579f695f4a8e02b76b42de45e138",
       "skills": [
         "3d-model-design",
         "3d-rigging-animation"
       ],
-      "blender_versions": "4.2+ / 5.2+ / 5.3 (verified live v0.5.0 via rust-blender-mcp doctor on Blender 5.2.3 LTS)",
-      "purpose": "Mainlined Option 1 primary Blender MCP server (21 typed tools + 200-op atomic undo batch, wireframe/clay/UV/face-orientation look diagnostics, API inspect, --exec guarded, 30x faster than Python bridges). Replaces removed mcp-for-blender and blender-mcp-server.",
-      "security_notes": "Root crate and extension manifest are Apache-2.0; Blender extension loads inside Blender's GPL-3.0-or-later bpy runtime (guarded as authoring-only, never shipped in game/). Install via npm i -g @el4cteo/rust-blender-mcp && rust-blender-mcp install.",
+      "blender_versions": "4.2+ (upstream support)",
+      "purpose": "Primary Blender authoring bridge. Run rust-blender-mcp --exec guarded for scene inspection, modeling and atomic batches.",
+      "security_notes": "Install @el4cteo/rust-blender-mcp@0.6.0 in an isolated authoring environment. The release commit identifies the v0.6.0 tag. The npm commit adds the bridge checksum. The Apache-2.0 extension loads in Blender's GPL-3.0-or-later bpy runtime. Never ship it in game/.",
       "embedded_subcomponent_guards": [
         {
           "id": "rust-blender-mcp-bpy-extension",
@@ -293,7 +294,8 @@
       "upstream": "https://github.com/Victor-IX/Blender-Launcher-V2",
       "clone_mode": "git_submodule",
       "local_path": "tools/3d-pipeline/Blender-Launcher-V2",
-      "commit": "c44e7f2be3f9809553aa5fb1a392f13e7ead3447",
+      "version": "v2.8.3",
+      "commit": "f43f0c202c6327942d322b3657277a2bb3b46058",
       "spdx_license": "GPL-3.0-only",
       "skills": [
         "3d-model-design",

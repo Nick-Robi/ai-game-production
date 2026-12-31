@@ -1,0 +1,20 @@
+{
+  "root_cause": "The glTF library discards unknown morph target properties during typed parsing. In the new importer a supported POSITION displacement masked an unsupported COLOR_0 entry in the same target.",
+  "prevention": "Validate the original target maps before typed conversion. Accept only POSITION and NORMAL with unsigned accessor indices, then verify types and dimensions before reading. A paired fixture adds an unsupported property to a valid target.",
+  "scope": "Searched workspace Rust sources for morph_targets, targets, check_target_keys and Document::from_json, excluding generated targets and quarantined tools. GLB and glTF use one conversion boundary. The other readers only access validated typed data.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/src/source.rs",
+    "scripts/studio_render/src/deform.rs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/src/deform.rs",
+    "command": "cargo test --locked --offline --manifest-path scripts/studio_render/Cargo.toml",
+    "failure": "The intermediate CLI accepted a target containing POSITION plus COLOR_0 and reported one triangle, the same as the valid POSITION-only neighbor.",
+    "success": "The regression passed. The CLI rejected the extra COLOR_0 property as an unsupported morph target attribute and retained the valid POSITION-only case.",
+    "mutation": "Removing the pre-conversion check_target_keys call in an isolated copy made rejects_unknown_target_keys_alongside_positions exit 101. The unsupported attribute no longer raised an error. Restoring the exact original bytes returned that test to exit 0.",
+    "sha256": "3b1b1495ea4ec6318342c79b2954bc4cda61f710df1e7607d7a5321ebb20e37d"
+  }
+}

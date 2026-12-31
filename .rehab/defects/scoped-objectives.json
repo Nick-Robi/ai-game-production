@@ -1,0 +1,19 @@
+{
+  "root_cause": "The dispatcher filtered worker skills but built each objective from the entire request. Commands could repeat a paid or unrelated task and copy shell metacharacters from a query.",
+  "prevention": "Construct each objective from the assigned skill names. Preserve plain query context only for a single unambiguous match using a bounded character allowlist. Parse the resulting commands and pass them back through build-brief without a shell.",
+  "scope": "Searched the repository for brief_command, dispatch_plans, query objectives and build-brief consumers. One shared command builder feeds JSON and Markdown plans. Checked named owners, shared and distinct assignments, advisory-only skills, safe queries and ambiguous or unsafe input.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/skill_routing.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_scoped_objectives.py",
+    "command": "python -B -m unittest scripts.test_scoped_objectives scripts.test_skill_routing scripts.test_dispatch_contract scripts.test_prompt_owners -v",
+    "failure": "Before repair the 29-test run had 22 failures. The scenario-audio and deep-research request told the curator to execute both. Different workers shared the same objective and commands retained shell markers.",
+    "success": "All 29 tests passed. Each brief command used only assigned skills. Two ordinary queries retained their context, paid-only requests produced no plans, and the generated arguments round-tripped through the brief parser.",
+    "mutation": "In memory, returning a mixed paid objective failed three query cases. Forwarding unrestricted input failed all fourteen ambiguous and unsafe input checks. Each case passed after the original function was restored.",
+    "sha256": "b7d3d1f1d27eda33656885293ff22829a0c25d00fb9d353623ec931499334695"
+  }
+}

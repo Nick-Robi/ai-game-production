@@ -1,8 +1,8 @@
-# Option 1 End-to-End 100% AI 3D Game Asset Playbook (`$0` Sovereign RTX 5080 + Google AI Ultra Credits + `colab` CLI GPU Burst)
+# Option 1 AI 3D game asset workflow
 
 Authoritative execution manual for designing, generating, cleaning, rigging, animating, look-deving, and shipping commercial-safe 3D game assets across **Godot 4.7+**, **Unity 6 (`glTFast 6.2`)**, **Unreal Engine 5.8**, **Web (`Three.js r187` / WebGL2 / WebGPU)**, and **Custom (`C++` / `Rust` / `wgpu` / `SDL3`)** engines.
 
-> **Default Architecture:** **Mainlined Option 1 (`$0` marginal cost)** combines local RTX 5080 (`16 GB sm_120`, CUDA 12.8+) FP8/GGUF execution, your **Google AI Ultra** monthly GenAI & Cloud credits (`gemini-nano-banana-2.1` / `nano-banana-pro` via paid Cloud Billing `GEMINI_API_KEY`), and your active **`colab` CLI** (`colab-operator`) for Linux CUDA bursts — orchestrated through Apache-2.0 **`rust_blender`** (`EL4CTEO/rust-blender-mcp` `v0.5.0+`, 21 typed tools + 200-op atomic undo) + headless `blender_cli`.
+> **Option 1** uses a local RTX 5080 (`16 GB sm_120`, CUDA 12.8+) for FP8/GGUF jobs, approved Google AI Studio requests and optional `colab` CLI Linux CUDA jobs (`colab-operator`). For Blender, keep `@el4cteo/rust-blender-mcp@0.6.0` (Apache-2.0) on `PATH` in an isolated authoring environment. Launch `rust-blender-mcp --exec guarded` for live work or opt into `blender_cli` for saved files.
 >
 > **Option 3 Status (`ON-HOLD`):** **Hi3D v3.0** (`.agents/plugins/hi3d-mcp`), **Meshy 7.5 Pro** (`.agents/plugins/meshy-mcp`), and **Tencent Hunyuan3D 3.6** (`hy-3d-3.6` TokenHub via `hunyuan3d_specialist`) remain **`"disabled": true`** until M0 owner budget sign-off and browser ToS review. Legacy `mcp-for-blender`, `blender-mcp-server`, and regionally restricted `Hunyuan3D-2` have been removed.
 
@@ -28,12 +28,12 @@ python scripts/visual_pipeline.py audit-reference <ref.png> --generator <pixal3d
 | **6. Held weapons / overlapping accessories in hand** | Sword/staff fuses permanently into fingers and pelvis mesh | Remove held objects at Stage 0 (`gemini-nano-banana-2.1` or `Qwen-Image-Edit-2511`) so the character body generates cleanly; author modular props separately via Route A Blender `Geometry Script`. |
 | **7. Low-res `<1024px`, JPEG blocking, or flat 2D cel fills** | Muddy surface normals (`TRELLIS.2` color/depth drift on unshaded cel art) | Upscale / repaint softly shaded matte 3D-maquette studio lighting at **`>= 1024×1024`** (`--min-res 1024`; resolve `flat_cel_risk` warnings before `trellis2`). |
 
-### 2. Two Canonicalization Paths (`Path 0B` Primary Ultra API vs `Path 0A` 100% Offline)
+### 2. Canonicalization in AI Studio or offline
 
-- **Path 0B — Primary Google AI Ultra Paid API (`$0` Incremental via Monthly Credits):**
-  1. Ensure your `GEMINI_API_KEY` belongs to the Google Cloud project linked to your **Google AI Ultra** monthly GenAI & Cloud credits (`My Billing Account` with **`Always use this billing account`** enabled — paid tier waives consumer prompt-training retention and provides higher RPM/quota).
+- **Path 0B for approved Google AI Studio requests**
+  1. Use only the dedicated AI Studio project's restricted `GEMINI_API_KEY`. Stop if the key is missing or retrieval times out. Never switch to Vertex AI, use `gcloud` credentials or change billing. Set `vertexai=False` on `genai.Client`. Use the Batch API for more than 10 calls and back off immediately on HTTP 429.
   2. Call **`gemini-nano-banana-2.1`** / **`nano-banana-pro`** using positive-naming canonicalization prompts (above `1024px`), then run MIT **`BiRefNet`** matting for transparent RGBA where needed (`pixal3d-sv`, `pixal3d-mv`).
-- **Path 0A — 100% Sovereign Local Offline Fallback (RTX 5080 `16 GB`):**
+- **Path 0A for offline work on the RTX 5080 (`16 GB`)**
   1. Emit reproducible ComfyUI API graph (`FLUX.2-klein-4B` Apache-2.0 + `Qwen3-4B` + `BiRefNetMatting` MIT):
      `python scripts/visual_pipeline.py emit-comfy-workflow --preset stage0_canonical --prompt "<canonical prompt>" --seed 42`
   2. Chain **`SAM 2`** (Apache-2.0) -> **`BiRefNet`** (MIT) -> **`Qwen-Image-Edit-2511`** (Apache-2.0 GGUF) / **`IC-Light v1`** (Apache-2.0) -> **`MV-Adapter`** (Apache-2.0) for 4-view orthogonal turnarounds (`front`, `right`, `back`, `left`).
@@ -60,10 +60,10 @@ python scripts/visual_pipeline.py audit-reference <ref.png> --generator <pixal3d
 
 ## Steps 1–11 End-to-End Option 1 Pipeline Execution
 
-| Step | Stage | Primary Option 1 Tools (`$0` / Ultra / `colab`) | Mandatory Gates & Exact Practices |
+| Step | Stage | Primary Option 1 Tools | Mandatory Gates & Exact Practices |
 |---|---|---|---|
 | **1** | **Concept & Reference** | `art_director` pinned `M0` reference frame, **`gemini-nano-banana-2.1`** (Ultra) or **`FLUX.2-klein-4B`** (Apache-2.0) | Stage 0 **`audit-reference` (`--emit-grading-flags`)**, dielectric swatches `[30–240 sRGB]`, zero NC weights (`FLUX.1 Kontext [dev]`, `FLUX.2 [klein] 9B`, `Qwen-Image 2.1`, `IC-Light v2`, `BRIA RMBG 2.0`). |
-| **2** | **Blockout / Greybox** | **`rust_blender`** (`rust-blender-mcp` `v0.5.0`, Apache-2.0) + **`1.8 m` scale proxy** + **`Geometry Script`** / opt-in **`Forma`** / **`manifold3d`** | `1 unit = 1 m`, `+Y` up export convention, bottom-center pivot `(0,0,0)`; verify silhouette early via **`audit-silhouette <render.png> <concept.png> --min-iou 0.50 --align-bbox`**. |
+| **2** | **Blockout / Greybox** | **`rust_blender`** (`rust-blender-mcp` `v0.6.0`, Apache-2.0) + **`1.8 m` scale proxy** + **`Geometry Script`** / opt-in **`Sculta`** (formerly Forma) / **`manifold3d`** | `1 unit = 1 m`, `+Y` up export convention, bottom-center pivot `(0,0,0)`; verify silhouette early via **`audit-silhouette <render.png> <concept.png> --min-iou 0.50 --align-bbox`**. |
 | **3** | **High-Poly Sculpt / AI 3D Gen (Gate 1 Grey-Clay Stop)** | **Route Selector (Pick ONE):** (A) `Geometry Script` / parametric CAD (`CadQuery` `v2.8.0`, MIT `text-to-cad` `cad==0.11.30` `skills/cad`, headless `FreeCAD` `26.3` — mandatory for rigid/enterable architecture, hinges, clasps & weapons), (B) `image-to-sculpt`, (C) **MIT `raven38/pixal3d.cpp`** (sculptural ornaments/monuments/organic only; local RTX 5080 Vulkan/CUDA GGUF or **`colab` CLI** Linux CUDA `f16` `1024³`) or **MIT `PartCrafter`** (`.safetensors` via clean `PartCrafterPipeline` wrapper with MIT `BiRefNet` pre-matting & explicit `--num_parts` — stock `wgsxm/PartCrafter` `inference_partcrafter.py`, `--part_suggest`/`--style_transfer`, and 3D-FRONT `PartCrafter-Scene` banned), (E) offline **`COLMAP`+`Brush`+`SuperSplat`** reference/vista capture (hard-block `ml-sharp` & `sam-3d-body`) | **Always pass `--webp off`** (`EXT_texture_webp` breaks Godot/Unity/UE5 stock importers). Keep **SV & MV** model dirs separate. For `PartCrafter`, **BAN** stock `wgsxm/PartCrafter` `inference_partcrafter.py` (unconditionally downloads NC `briaai/RMBG-1.4` `.pth`/`.bin` even without `--rmbg`). **Gate 1 Stop:** inspect untextured 5-view grey-clay renders (silhouette, back view, floor-plate removal, crisp non-melted structural planes) *before* UV/texturing/baking. **Meta `DINOv3 §1(b)(v)` bar:** never generate firearms/military assets with `pixal3d.cpp`/`TRELLIS.2` (use Route A `Geometry Script`/`CadQuery` or Option 3). Log **`visual_pipeline.py record-provenance`**. |
 | **4** | **Retopo & Optimization (Low-Poly)** | Headless **Blender 5.2.3 LTS / 5.3** (`character_retopo_pipeline.py run-all` for characters; **`QRemeshify`** `GPL-3.0-or-later` outside `game/` or **`quadriflow_remesh`** + **`WEIGHTED_NORMAL`** for static arch/props) | **Characters (Model-First Hybrid):** preserve AI head/face geometry intact with tilted-ellipsoid custom normals & layered eye/mouth anchors (`face-polish` — never blind full-head cage Shrinkwrap); route garments/collar/boots to `QRemeshify`/`quadriflow_remesh` and hair tips/accessories to curvature QEM `decimate`; keep painted `eyes` inside `face_zone` masks. **Static Architecture & Non-Character Props (Surface-to-Artist-Mesh Contract):** treat Stage 1 AI mesh strictly as a dense guiding surface -> feature-preserving quad retopo (`QRemeshify`/`quadriflow_remesh`, `gltfpack -si` QEM fallback) behind a swappable `vertex_budget <= 20K` + local `(K, 15% R, U\R)` repair-mask interface + `~38°` sharp creases & `WEIGHTED_NORMAL` (`keep_sharp=True`) — **never** blind all-smooth decimation. Block NC/pickle `PartField`/`PartUV`/`PartPacker`/`EdgeRunner`/`SAMesh`/`P3-SAM`/`BPT`/`LATO.2`/`SQuadGen`/`MeshFlow` & paper-only `Kiln` (static-only watchlist); generate `LOD0–LOD3`. |
 | **5** | **UV Unwrapping & Packing** | Blender **SLIM** unwrap + **`TexTools-Blender`** + **`xatlas`** (`MIT`) | Hard edge = UV seam (`4–8 px` island bleed padding), target texel density (**Hero `10.24–20.48 px/cm`**, **3P `5.12–10.24 px/cm`**, **Env `5.12–10.24 px/cm`**), non-overlapping **`UV1`** lightmap (`>=2–4` texel pad). Hard-block NC `PartField`/`PartUV`. |
@@ -98,7 +98,7 @@ pixal3d-cli -m models/trellis2-4b --trellis2-mv --views front.png right.png back
 
 ---
 
-## Google AI Ultra `colab` CLI Blackwell (`G4` 96 GB `sm_120`) GPU Burst Runbook (`colab-operator`)
+## `colab` CLI Blackwell (`G4` 96 GB `sm_120`) GPU Burst Runbook (`colab-operator`)
 
 Per `.agents/rules/colab-blackwell-compute.md`, keep single-asset drafts `<= 16 GB` on local Windows RTX 5080 (`0 CU`) and burst `>16 GB`, `bf16`/`NVFP4`/`FP8`, Linux CUDA wheels (`CuMesh`, `o_voxel`, `flash-attn`, `spconv`, `torch_scatter`, TensorRT `10.13+`), or `5–20` asset batches onto **Colab `G4` Blackwell (`RTX PRO 6000 Blackwell`, `sm_120`, `~96 GB` VRAM, `~176 GB` RAM, `~8.8–9.0 CU/hr`)** (or **`L4` `24 GB` ~`1.7–4 CU/hr`** for lightweight `8–22 GB` Linux jobs; `A100` fallback only with explicit user approval file):
 
@@ -141,7 +141,7 @@ colab usage             # verify CU ledger (80 CU/day limit, >= 200 CU floor)
 ## Option 3 ON-HOLD Activation Checklist (M0 Paid Opt-In Only)
 
 Do **NOT** enable Option 3 APIs or plugins in `.agents/plugins/*` unless the project owner explicitly signs off M0 API spend and verifies live browser Terms of Service:
-1. **Hi3D v3.0** (`hi3d-v3.0`, Rapidata #1 Elo 1378, `2048³` + 8K PBR): Read `https://hi3d.ai/terms` §4.3 in browser -> enable `.agents/plugins/hi3d-mcp` -> export API key in local env (never commit).
-2. **Meshy 7.5 Pro** (`meshy-7.5`, Rapidata #2, `add_low_poly` + auto-rig): Confirm Pro/API commercial ownership at `https://www.meshy.ai/terms-of-use` (free tier CC-BY-4.0 is blocked) -> enable `.agents/plugins/meshy-mcp` -> export `MESHY_API_KEY`.
-3. **Tencent Hunyuan3D 3.6** (`hy-3d-3.6`, commercial TokenHub API via `hunyuan3d_specialist`): Accept Tencent Cloud International ToS + HY 3D Global Online Terms -> claim 100-credit trial or `$0.02/credit` billing -> export `TENCENT_TOKENHUB_API_KEY` -> run `python scripts/hunyuan3d_pipeline.py preflight --model hy-3d-3.6`.
+1. **Hi3D v3.0** (`hi3d-v3.0`, `2048³` + 8K PBR): Read `https://hi3d.ai/terms` §4.3 in browser -> enable `.agents/plugins/hi3d-mcp` -> export API key in local env (never commit).
+2. **Meshy 7.5 Pro** (`meshy-7.5`, `add_low_poly` + auto-rig): Confirm Pro/API commercial ownership at `https://www.meshy.ai/terms-of-use` (free tier CC-BY-4.0 is blocked) -> enable `.agents/plugins/meshy-mcp` -> export `MESHY_API_KEY`.
+3. **Tencent Hunyuan3D 3.6** (`hy-3d-3.6`, commercial TokenHub API via `hunyuan3d_specialist`): Accept Tencent Cloud International ToS + HY 3D Global Online Terms -> verify the owner-approved budget and current terms -> export `TENCENT_TOKENHUB_API_KEY` -> run `python scripts/hunyuan3d_pipeline.py preflight --model hy-3d-3.6`.
 4. **Provenance for ALL Option 3 outputs:** Run mandatory Blender Stage 4–11 cleanup + `visual_pipeline.py record-provenance` + `asset_pipeline.py legal-brief --format markdown`.

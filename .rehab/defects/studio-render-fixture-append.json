@@ -1,0 +1,21 @@
+{
+  "root_cause": "Two renderer tests attempted to extend a three-element serde_json array by assigning index 3. Indexed assignment requires an existing element, so both fixtures panicked before rendering.",
+  "prevention": "The shared fixture_with_node helper appends with Vec::push and registers the previous length as the node index in the scene. The lighting and depth tests both exercise it.",
+  "scope": "Searched workspace Rust code for numeric index assignments and inspected the corresponding array sizes. Found two out-of-bounds writes in the point and spot light test and the overlapping triangle test. Generated targets and quarantined tools were excluded.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/studio_render/src/geometry.rs",
+    "scripts/studio_render/src/passes.rs",
+    "scripts/studio_render/src/raster.rs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/src/geometry.rs",
+    "command": "cargo test --locked --manifest-path scripts/studio_render/Cargo.toml",
+    "failure": "point_and_spot_lights_use_distance_and_direction and nearest_triangle_wins_in_both_orders panicked with cannot access index 3 of JSON array of length 3.",
+    "success": "Both fixtures loaded, then the tests passed their numeric light attenuation and depth order assertions.",
+    "mutation": "Replacing nodes.push(node) with data[\"nodes\"][index] = node in a disposable copy reproduced both panics and exit 101. Restoring the helper yielded exit 0.",
+    "sha256": "b840111220601700a566619807c936f647f146d000a9df4bbb1c3f24e67cf28d"
+  }
+}

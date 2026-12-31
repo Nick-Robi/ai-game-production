@@ -1,0 +1,19 @@
+{
+  "root_cause": "The wiki summary stored public definition counts by hand. A regression test covered vocab_retrieval.py alone, so edits to other modules could leave stale counts in place.",
+  "prevention": "The new unittest parses every Python script listed in the summary without importing it. It compares both columns to the public top-level class, function and async function definitions. Native test discovery runs this check locally and in CI.",
+  "scope": "Searched studio Markdown for tables of public classes and functions and Python tests for existing count checks. The one summary table lists 70 Python modules. Eleven function counts differed from their syntax trees. All class counts matched. Node export counts and CLI command totals use different definitions.",
+  "found": 11,
+  "fixed": 11,
+  "paths": [
+    "wiki/SCRIPTS_AND_FUNCTIONS.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_wiki_inventory.py",
+    "command": "python -B -m unittest scripts.test_wiki_inventory -v",
+    "failure": "Running the new test on an isolated copy of 3bf0d38 returned exit 1 with 11 failures across 70 Python rows. For example, character_face_wrap.py listed 10 public functions while its source defined 11.",
+    "success": "The updated table passed all 70 module comparisons with exit 0. An independent syntax tree audit also found zero differences.",
+    "mutation": "Changing only the character_face_wrap.py function count from 11 to 10 in a temporary copy triggered one assertion failure and exit 1. Restoring the exact original bytes returned exit 0.",
+    "sha256": "4c29a3c932397060e8e046d071af0e50b682cf797e29686b2ddc780698d05918"
+  }
+}

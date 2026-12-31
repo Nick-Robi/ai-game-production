@@ -1,0 +1,20 @@
+{
+  "root_cause": "The skill matcher used the sole activation owner as the only candidate for prompt scoring. Natural mentions of a genre or a shared skill description lost the other specialists.",
+  "prevention": "Score the bound team for ordinary words and description matches. Record the scoring signals separately from activation so only the selected owner loads the skill. Test primary and named dispatch as well as the team and its reading lists.",
+  "scope": "Searched the repository for match_skills_for_prompt, role_boosts, role_matched_skills and bound_roles. One scoring loop feeds route. Checked route-skill, explicit flags, briefs, named owners, production vocabulary and the paid gate as separate consumers.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/skill_routing.py",
+    "scripts/studio_orchestrator.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_prompt_owners.py",
+    "command": "python -B -m unittest scripts.test_prompt_owners -v",
+    "failure": "The last tile in our puzzle is stuck selected only environment_artist. Prepare to ship the beta this week selected only publishing_strategist. The missing specialists included game_programmer and release_engineer.",
+    "success": "All four tests passed with the in-memory candidate. Both teams include their missing specialists. Each skill activates once and an explicitly chosen game_programmer receives the only puzzle plan.",
+    "mutation": "Restricting scores to the primary failed both team cases. Activating every bound role failed four assertions. Dispatching every binding through route-skill failed both owner cases. Ignoring the named owner in scoring also failed. All four tests passed after reversing each mutation.",
+    "sha256": "ac092dce453e384b92fa72b55d93a25a549db527fe6fd46f34d153301a08a9ef"
+  }
+}

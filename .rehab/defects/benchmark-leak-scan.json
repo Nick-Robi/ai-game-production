@@ -1,0 +1,20 @@
+{
+  "root_cause": "The D1 leak scan evaluated both matchers and script exclusions for every line, including lines without any possible path or trailer marker.",
+  "prevention": "Require a drive separator or a supported Unix home prefix for path matching and case-insensitive Duo text for trailer matching. Preserve regexes, exclusions, placeholders and reporting. Check exact evidence and count calls on mixed input.",
+  "scope": "Searched non-game studio sources for personal path and trailer patterns, finditer loops and benchmark evidence consumers. One D1 loop runs both matchers. Existing script, directory and extension filters are unchanged.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_benchmark.py",
+    "scripts/test_benchmark_integrity.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_benchmark_integrity.py",
+    "command": "python -m unittest scripts.test_benchmark_integrity scripts.test_studio_benchmark -v",
+    "failure": "At c77fadb 128 ordinary script lines caused 256 matcher calls and 128 compiled definition searches, with no hits.",
+    "success": "On 128 ordinary lines and two matching lines the scan called each matcher once and checked two script exclusions. The original and candidate probes agreed on 914 inputs. Median synthetic D1 time across five paired 100002-line runs on Windows Python 3.12.10 fell from 547.38 to 143.93 ms.",
+    "mutation": "Dropping either Unix prefix, either drive separator, mixed-case handling or the co-author branch lost expected hits. Removing the early skip raised definition searches from two to 130. Running either matcher unconditionally doubled its call count. Each reversal passed.",
+    "sha256": "9f1c46eddbe0b3bcbf932bbd27f5c473639697fa273493785f1b61d12178f35b"
+  }
+}

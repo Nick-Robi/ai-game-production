@@ -1,0 +1,19 @@
+{
+  "root_cause": "The CLI applied the one-link rule for scene files to the two trusted build targets. Cargo hardlinks each Windows executable from its build output and both launch profiles were rejected before discovery.",
+  "prevention": "Resolve the executable only from the fixed release locations. Keep regular file, resolved root and no-reparse checks there, and keep the single-link restriction at the data input boundary. The native test exercises two Cargo build layouts and rejects hardlinks to the same bytes as scene inputs.",
+  "scope": "Searched st_nlink, nlink and number_of_links repository-wide and traced both profiles in preview.py. Both Windows release executables had two links including build/studio-render/<hash>/out/studio_render.exe. Native scope.rs and the unrelated new_game.py checks apply to data only. There is one shared launch site with two blocked profiles.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/studio_render/preview.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/test_preview.py",
+    "command": "python -B -m unittest scripts.studio_render.test_preview.PreviewTests.test_cargo_release",
+    "failure": "The initial 384x216 Alpine GLB replay rejected a valid CPU executable as a linked input. The isolated release regression exited 1 with expected a nonempty regular unlinked file. Both release files had two links.",
+    "success": "Both native build profiles start successfully and match their actual MCP discovery. A copied 10-pass output run matched the prior PNG hashes. Both negative scene hardlink controls passed.",
+    "mutation": "Replaced return inspect_path(binary)[0] with return local(binary) in a private copy. test_cargo_release exited 1 with the unlinked input error. Restored exact bytes and reran with exit 0.",
+    "sha256": "fc848048de5f094edcb522fce7a38033b96604581ece272e853a32df75a554ed"
+  }
+}

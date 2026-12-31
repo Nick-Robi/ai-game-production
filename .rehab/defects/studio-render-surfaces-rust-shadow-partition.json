@@ -1,0 +1,20 @@
+{
+  "root_cause": "The shadow hierarchy bisected the longest bounding box axis at the median centroid. Long overlapping faces interleaved spatially separate casters into the same leaves. Rays through clear space visited both groups until the fixed work limit was exhausted. Multiple direct samples per area light exposed the poor partition on the 89,916 triangle material scene.",
+  "prevention": "Choose material-scene splits by the estimated surface area of twelve centroid bins along each axis. Fall back to the previous median at bounded depth or coincident centroids. Keep the same leaf size and per-ray and per-view work limits. Exercise a clear ray between alternating elongated strips and retain the previous excessive-traversal rejection test.",
+  "scope": "Searched repository Rust sources outside quarantined tools for shadow traversal, caster construction, ray and view work budgets and median tree partitioning. All shadowed CPU calls, including batch and turntable, share one affected tree builder. The flat GPU backend has no shadow traversal.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/src/shadow.rs",
+    "scripts/studio_render/src/shadow/partition.rs"
+  ],
+  "proof": {
+    "test": "scripts/studio_render/src/shadow/partition.rs",
+    "command": "cargo test --locked --manifest-path scripts/studio_render/Cargo.toml material_shadow_skips",
+    "failure": "Both 960 by 600 camera renders of the three-light material scene returned shadow traversal budget exceeded. The separated-strip ray test returned the same error instead of Ok(false) and Cargo exited 101.",
+    "success": "Both original camera renders completed with the same budget. The separated-strip ray returned Ok(false) with Cargo exit 0.",
+    "mutation": "In an isolated crate, replaced the material partition selection with the old median. The separated-strip test failed with shadow traversal budget exceeded and exit 101. Restored the original bytes, verified equality and observed exit 0.",
+    "sha256": "94e046e980d657689324aac06791dd7c0f67cb95269a111e863a4ebe243a1f28"
+  },
+  "exceptions": []
+}

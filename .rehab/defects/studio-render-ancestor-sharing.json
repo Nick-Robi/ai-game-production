@@ -1,0 +1,20 @@
+{
+  "root_cause": "The Windows directory walker denied write sharing on every ancestor. Holding the resident renderer open therefore blocked creation of a hard link in a directory outside the selected root.",
+  "prevention": "Ancestor handles permit write sharing and still deny deletion. The selected directory retains read sharing only. A process-level test creates a hard link in the parent while the renderer is running, then confirms the now-linked buffer is rejected.",
+  "scope": "Searched all tracked Rust sources and the new studio_render crate for share_mode and file open paths. One Windows ancestor walk shared its policy with the project directory. Input files, new output files and the Unix descriptor-relative implementation have separate behavior.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/src/scope.rs",
+    "scripts/studio_render/tests/stdio.rs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/tests/stdio.rs",
+    "command": "cargo test --locked --manifest-path scripts/studio_render/Cargo.toml --test stdio",
+    "failure": "A sibling hard link failed with Windows error 32 while the renderer was running. The same filesystem operation succeeded after it exited.",
+    "success": "All five stdio tests passed on Windows. The sibling hard link succeeded and reading the linked buffer failed. Direct checks rejected junction roots and junction ancestors while accepting the ordinary directory.",
+    "mutation": "Replaced FILE_SHARE_READ | FILE_SHARE_WRITE with FILE_SHARE_READ for ancestor handles in an isolated copy. rejects_traversal_links_and_oversized_assets exited 101 on Windows error 32. Restoring the sharing policy returned all five tests to green.",
+    "sha256": "0460e1686d198d794e96d09ba289c386762f6c77ebf383aa9ee2407662186a4d"
+  }
+}

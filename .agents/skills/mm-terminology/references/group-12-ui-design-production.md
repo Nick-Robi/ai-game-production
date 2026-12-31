@@ -396,7 +396,7 @@ Total concepts in this reference pack: **84**.
 - **Common Symptoms**: We spent days making gorgeous 3D buildings, and now the hallway feels too tight and the camera gets stuck!; Can we quickly test how this neighborhood feels to walk through before making final art?
 - **Example Prompt**: Build a quick simple-block layout of the space so we can walk through it right now and check room sizes, sightlines, and flow before spending time on final 3D art.
 - **Owning Roles**: `level_designer`, `game_director`
-- **Guidance**: Enforce level_designer Metric Gym & Greybox First: build 0.25–4 m grid CSG/ProBuilder/Forma/TrenchBroom blockouts color-coded by spatial function (floor, climbable, cover, objective, boundary), prove 100% NavMesh reachability (audit-pcg) and 3-second zero-HUD sightlines, and freeze immutable collision envelopes (-colonly/UCX_) before environment_artist starts final art dressing. (Cross-referenced with Group 5.)
+- **Guidance**: Enforce level_designer Metric Gym & Greybox First: build 0.25–4 m grid CSG/ProBuilder/Sculta (formerly Forma)/TrenchBroom blockouts color-coded by spatial function (floor, climbable, cover, objective, boundary), prove 100% NavMesh reachability (audit-pcg) and 3-second zero-HUD sightlines, and freeze immutable collision envelopes (-colonly/UCX_) before environment_artist starts final art dressing. (Cross-referenced with Group 5.)
 - **Tradeoff**: Untextured blocks look stark to non-coders; explain upfront that proportions and fun come before paint.
 - **Verification**: Walk around the blockout—do the hallways and distances feel comfortable?
 

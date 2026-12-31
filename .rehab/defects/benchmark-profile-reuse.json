@@ -1,0 +1,20 @@
+{
+  "root_cause": "D1 reopened and reparsed each profile to collect skill references after the structured metadata probe had already parsed it.",
+  "prevention": "Retain each profile text for the duration of D1 and collect declared skills from its first parse. Assert one parser call per profile while requiring the valid reviewer to retain credit.",
+  "scope": "Searched parse_structured_frontmatter callers, profile iteration and skill reference collection in studio tooling. There was one redundant parse in the D1 roster loop. Separate repository validation uses its own entry point.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_benchmark.py",
+    "scripts/test_benchmark_integrity.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_benchmark_integrity.py",
+    "command": "python -m unittest scripts.test_benchmark_integrity scripts.test_studio_benchmark -v",
+    "failure": "For one valid reviewer at c77fadb the instrumented D1 run counted two calls to parse_structured_frontmatter.",
+    "success": "The one-profile fixture recorded one parse. The live D1 probe accepted all 43 structured profiles and the roster check passed.",
+    "mutation": "Inserting a second parse for a valid profile raised the observed count from one to two and failed the assertion. Reversing that edit restored a single call.",
+    "sha256": "9f1c46eddbe0b3bcbf932bbd27f5c473639697fa273493785f1b61d12178f35b"
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: mobile-game-production
-description: Full-stack iOS and Android mobile game production across Godot 4.7+, Unity 6.3 LTS, Unreal Engine 5.8, Web/Three.js + Capacitor, and Custom engines: TBDR 65% sustained budgets, safe-area touch HUDs, 16 KB ELF / API 36 / Xcode 26, StoreKit 2 / Play Billing 8, App Store & Google Play publishing, and deterministic preflight audits. Use for any mobile game architecture, build, optimization, monetization, compliance, or store submission task. Not for desktop Steam publishing (`steam-publish`) or desktop-only Web builds (`web-threejs-vite-game`).
+description: "Full-stack iOS and Android mobile game production across Godot 4.7+, Unity 6.3 LTS, Unreal Engine 5.8, Web/Three.js + Capacitor, and Custom engines: TBDR 65% sustained budgets, safe-area touch HUDs, 16 KB ELF / API 36 / Xcode 26, StoreKit 2 / Play Billing 8, App Store & Google Play publishing, and deterministic preflight audits. Use for any mobile game architecture, build, optimization, monetization, compliance, or store submission task. Not for desktop Steam publishing (`steam-publish`) or desktop-only Web builds (`web-threejs-vite-game`)."
 ---
 
 # Mobile Game Production (iOS & Android Full-Stack)

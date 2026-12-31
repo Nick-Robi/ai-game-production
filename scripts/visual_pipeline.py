@@ -41,7 +41,7 @@ STUDIO_LOCAL_GPU = "RTX 5080 sm_120, CUDA 12.8+"
 ALLOWED_VISUAL_MODELS: dict[str, dict[str, Any]] = {
     "birefnet": {"runtime": "local_rtx5080", "license": "MIT", "domain": "alpha_matting", "min_vram_gb": 4},
     "material-maker-cli": {"runtime": "local_rtx5080", "license": "MIT", "domain": "pbr_material", "min_vram_gb": 0},
-    "forma": {"runtime": "local_cpu", "license": "GPL-tool-unrestricted-output", "domain": "3d_hardsurface_parametric", "min_vram_gb": 0},
+    "sculta": {"runtime": "local_cpu", "license": "GPL-tool-unrestricted-output", "domain": "3d_hardsurface_parametric", "min_vram_gb": 0},
     "manifold3d": {"runtime": "local_cpu", "license": "Apache-2.0", "domain": "3d_csg_mesh", "min_vram_gb": 0},
     "matfuse": {"runtime": "local_rtx5080", "license": "MIT", "domain": "pbr_material", "min_vram_gb": 8},
     "xatlas": {"runtime": "local_rtx5080", "license": "MIT", "domain": "3d_uv_unwrap", "min_vram_gb": 0},
@@ -66,6 +66,7 @@ ALLOWED_VISUAL_MODELS: dict[str, dict[str, Any]] = {
     "bria-commercial": {"runtime": "commercial_api", "license": "Commercial-API-Clean-Indemnified", "domain": "2d_alpha_texture_indemnified", "min_vram_gb": 0},
     **OPTION1_COMMERCIAL_MODELS,
 }
+ALLOWED_VISUAL_MODELS["forma"] = ALLOWED_VISUAL_MODELS["sculta"]
 
 BLOCKED_VISUAL_MODELS: dict[str, str] = {
     "flux.1-dev": "Non-commercial weights license without enterprise agreement; use Apache-2.0 flux.2-klein-4b or flux.1-schnell.",
@@ -120,8 +121,7 @@ def check_visual_model(
     for blocked_key, reason in BLOCKED_VISUAL_MODELS.items():
         if norm == blocked_key or re.search(r"(?:^|[^a-z0-9])" + re.escape(blocked_key) + r"(?:$|[^a-z0-9])", norm):
             return ModelCheckResult(raw, False, "blocked", "NON_COMMERCIAL_BLOCKED", reason, 0, False, False)
-    if norm in ALLOWED_VISUAL_MODELS:
-        info = ALLOWED_VISUAL_MODELS[norm]
+    if (info := ALLOWED_VISUAL_MODELS.get(norm)) is not None:
         min_vram = int(info.get("min_vram_gb", 0))
         runtime = str(info["runtime"])
         target_vram = float(STUDIO_DEFAULT_VRAM_GB if local_vram_gb is None else local_vram_gb)

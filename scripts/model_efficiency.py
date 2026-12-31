@@ -229,6 +229,7 @@ def clamp_thinking_level(level: str, model_id: str, catalog: dict[str, Any]) -> 
 def _is_deprecated_gemini_model(model_id: str, gemini_models: dict[str, Any], catalog: dict[str, Any] | None = None) -> bool:
     if not model_id or model_id == "inherit":
         return False
+    model_id = normalize_gemini_model_name(model_id.lower())
     if DEPRECATED_GEMINI_RE.match(model_id):
         return True
     if isinstance(catalog, dict):
@@ -238,9 +239,6 @@ def _is_deprecated_gemini_model(model_id: str, gemini_models: dict[str, Any], ca
         dep_ids = catalog.get("deprecated_model_ids") or []
         if model_id in dep_ids:
             return True
-    info = gemini_models.get(model_id)
-    if isinstance(info, dict) and info.get("status") == "deprecated":
-        return True
     for dep_id, dep_info in gemini_models.items():
         if isinstance(dep_info, dict) and dep_info.get("status") == "deprecated":
             if model_id == dep_id or model_id.startswith(f"{dep_id}-"):
@@ -359,11 +357,11 @@ def resolve_role_model(
         if isinstance(profile_meta, dict) and profile_meta.get("model")
         else ""
     )
-    primary = (
-        explicit_model.strip()
-        if isinstance(explicit_model, str) and explicit_model.strip()
-        else (profile_model if profile_model else ("inherit" if adaptive else advisory_gemini))
-    )
+    requested = explicit_model.strip() if isinstance(explicit_model, str) else ""
+    gemini_models = catalog.get("gemini_models") if isinstance(catalog.get("gemini_models"), dict) else {}
+    if _is_deprecated_gemini_model(requested, gemini_models, catalog):
+        raise ValueError(f"Explicit model '{requested}' is deprecated")
+    primary = requested or profile_model or ("inherit" if adaptive else advisory_gemini)
     fallback = (
         str(profile_meta.get("fallback_model", "")).strip()
         if isinstance(profile_meta, dict) and profile_meta.get("fallback_model")
@@ -400,8 +398,10 @@ def resolve_role_model(
         suggested = swarm_alts.get(provider)
         if not suggested and isinstance(tier_cfg.get("cross_family_examples"), dict):
             suggested = tier_cfg["cross_family_examples"].get(provider)
+        chosen = requested if adaptive and requested else str(suggested or "inherit").strip()
+        if _is_deprecated_gemini_model(chosen, gemini_models, catalog):
+            raise ValueError(f"Selected {provider} model '{chosen}' is deprecated")
         if adaptive:
-            chosen = explicit_model.strip() if (isinstance(explicit_model, str) and explicit_model.strip()) else (str(suggested).strip() if suggested else "inherit")
             return {**base_res, "provider": provider, "selected_model": chosen, "selection_reason": "autonomous_cross_family_selection", "override_active": True}
         alt_providers = catalog.get("swarm_alternative_providers") or {}
         provider_models = (alt_providers.get(provider) or {}).get("models") or {}
@@ -414,7 +414,9 @@ def resolve_role_model(
         reason = "adaptive_gemini_first_inherit"
     else:
         pref_for_select = primary if primary != "inherit" else advisory_gemini
-        if primary == "inherit" and available_gemini is not None:
+        if primary == "inherit" and available_gemini is not None and (
+            capability_tier or not spec or tier != spec["capability_tier"] or advisory_gemini not in available_gemini
+        ):
             pref_for_select = "inherit"
         selected_gemini, reason = select_available_gemini_model(pref_for_select, fallback, catalog, available_gemini, capability_tier=tier)
         if selected_gemini != "inherit":
@@ -595,6 +597,11 @@ def sync_agents_from_catalog(
             errors.append(f"{prof.name}: role missing from studio/model_catalog.json task_profiles")
             continue
         spec = dict(role_map[role_id])
+        if pin_models:
+            pins = (spec["model"], spec["fallback_model"], *spec["swarm_alternatives"].values())
+            if any(_is_deprecated_gemini_model(str(pin), gemini_models, catalog) for pin in pins):
+                errors.append(f"{prof.name}: refusing to pin a deprecated task profile model")
+                continue
         if pin_models and available_gemini is not None:
             selected, _ = select_available_gemini_model(
                 spec["model"],
@@ -803,7 +810,7 @@ def audit_model_efficiency(
                 if not mval:
                     continue
                 if _is_deprecated_gemini_model(mval, gemini_models, catalog):
-                    warnings.append(f"studio/model_catalog.json: task_profiles.{tname}.{mkey}='{mval}' is deprecated")
+                    errors.append(f"studio/model_catalog.json: task_profiles.{tname}.{mkey}='{mval}' is deprecated")
                     deprecated_pins.append(f"task_profiles.{tname}.{mkey}:{mval}")
                 elif mval not in gemini_models and mval not in known_non_gemini:
                     unlisted_models.append(f"task_profiles.{tname}.{mkey}:{mval}")
@@ -811,7 +818,7 @@ def audit_model_efficiency(
             if isinstance(t_alts, dict):
                 for ap, am in t_alts.items():
                     if isinstance(am, str) and _is_deprecated_gemini_model(am.strip(), gemini_models, catalog):
-                        warnings.append(
+                        errors.append(
                             f"studio/model_catalog.json: task_profiles.{tname}.swarm_alternatives.{ap}='{am.strip()}' is deprecated"
                         )
                         deprecated_pins.append(f"task_profiles.{tname}.swarm_alternatives.{ap}:{am.strip()}")
@@ -1116,16 +1123,8 @@ def cmd_sync_gemini(args: argparse.Namespace) -> int:
     else:
         api_key = os.environ.get("GEMINI_API_KEY", "").strip()
         if not api_key:
-            print(
-                json.dumps(
-                    {
-                        "valid": False,
-                        "error": "GEMINI_API_KEY environment variable is required for live sync-gemini (or pass --mock-response)",
-                    },
-                    indent=2,
-                ),
-                file=sys.stderr,
-            )
+            error = "GEMINI_API_KEY is required for live sync-gemini (or pass --mock-response)"
+            print(json.dumps({"valid": False, "error": error}, indent=2), file=sys.stderr)
             return 2
         endpoint = str(
             catalog.get("gemini_api_models_endpoint", "https://generativelanguage.googleapis.com/v1beta/models")

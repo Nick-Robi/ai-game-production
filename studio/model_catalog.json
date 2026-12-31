@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0.0",
-  "catalog_updated": "2026-12-21",
+  "catalog_updated": "2026-12-26",
   "advisory_refresh_days": 90,
   "max_staleness_days": 90,
   "default_provider_policy": "gemini_first_adaptive",
@@ -13,6 +13,8 @@
     "gemini-1."
   ],
   "deprecated_model_ids": [
+    "gemini-4-argon",
+    "gpt-5.3-codex",
     "o3",
     "o4-mini",
     "grok-3",
@@ -47,7 +49,7 @@
     "frontier_multimodal": {
       "default_thinking_level": "medium",
       "preferred_gemini_examples": [
-        "gemini-4-argon"
+        "gemini-4-carbon"
       ],
       "cross_family_examples": {
         "claude": "claude-sonnet-5-5",
@@ -59,15 +61,16 @@
     "balanced_workhorse": {
       "default_thinking_level": "medium",
       "preferred_gemini_examples": [
+        "gemini-helium",
         "gemini-4-hydrogen",
         "gemini-3.8-flash"
       ],
       "cross_family_examples": {
         "claude": "claude-sonnet-5-5",
-        "openai": "gpt-5.3-codex",
+        "openai": "gpt-6.2-sol",
         "xai": "grok-4.20-multi-agent"
       },
-      "selection_guidance": "Prefer fast, cost-efficient Gemini workhorse models for iterative spatial design, CLI harnesses, CI, batch asset ops, and structured playtesting."
+      "selection_guidance": "Prefer Helium for independent tasks and parallel agents. Retain Hydrogen for compatibility and Flash for cost-sensitive CLI and CI work."
     },
     "fast_throughput": {
       "default_thinking_level": "low",
@@ -85,7 +88,7 @@
   "gemini_fallback_order": [
     "gemini-4-neon",
     "gemini-4-carbon",
-    "gemini-4-argon",
+    "gemini-helium",
     "gemini-4-hydrogen",
     "gemini-3.8-flash",
     "gemini-3.5-flash-lite",
@@ -115,35 +118,38 @@
       "context_window": 1000000,
       "max_output_default": 65536,
       "max_output_long_decode": 1000000,
-      "input_usd_per_1m": 2.0,
-      "input_usd_per_1m_standard": 4.0,
+      "input_usd_per_1m": 4.0,
       "cached_input_usd_per_1m": 0.2,
-      "output_usd_per_1m": 10.0,
-      "output_usd_per_1m_standard": 20.0,
+      "output_usd_per_1m": 20.0,
       "thinking_levels": ["low", "medium", "high", "xhigh"],
       "strengths": [
         "Deep long-horizon reasoning for security threat modeling, multi-file audits, legal/policy compliance, and formal QA sign-off",
         "Strong code verification and statistical/telemetry audit rigor (75% Ramp SWE-bench v2)"
       ],
-      "sources": ["https://ai.google.dev/", "https://blog.google/"]
+      "sources": ["https://ai.google.dev/gemini-api/docs/pricing#gemini-4-carbon", "https://blog.google/"]
     },
     "gemini-4-argon": {
+      "status": "deprecated",
+      "sunset_date": "2026-12-15",
+      "replacement": "gemini-4-carbon",
+      "tier": "deprecated",
+      "sources": ["https://ai.google.dev/gemini-api/docs/deprecations"]
+    },
+    "gemini-helium": {
       "status": "active",
-      "tier": "frontier_multimodal",
+      "tier": "agentic_workhorse",
       "context_window": 1000000,
       "max_output_default": 65536,
-      "max_output_long_decode": 1000000,
-      "input_usd_per_1m": 2.0,
-      "input_usd_per_1m_standard": 4.0,
-      "cached_input_usd_per_1m": 0.2,
-      "output_usd_per_1m": 10.0,
-      "output_usd_per_1m_standard": 20.0,
-      "thinking_levels": ["low", "medium", "high", "xhigh"],
-      "strengths": [
-        "Broad multimodal image/video/audio comprehension (LVBench leader) and aesthetic direction",
-        "Best fit for art direction, UI/HUD craft, 2D/3D/VFX/cinematics review, audio/voice direction, and narrative coherence"
-      ],
-      "sources": ["https://ai.google.dev/", "https://blog.google/"]
+      "input_usd_per_1m": 1.5,
+      "cached_input_usd_per_1m": 0.075,
+      "output_usd_per_1m": 7.5,
+      "thinking_levels": ["minimal", "low", "medium", "high", "xhigh"],
+      "strengths": ["Independent parallel tasks, coding and high-volume workloads with implicit caching"],
+      "sources": [
+        "https://ai.google.dev/gemini-api/docs/models/gemini-helium",
+        "https://ai.google.dev/gemini-api/docs/pricing#gemini-helium",
+        "https://ai.google.dev/gemini-api/docs/changelog#12-18-2026"
+      ]
     },
     "gemini-4-hydrogen": {
       "status": "active",
@@ -152,14 +158,14 @@
       "max_output_default": 65536,
       "max_output_long_decode": 1000000,
       "input_usd_per_1m": 1.5,
-      "cached_input_usd_per_1m": 0.15,
+      "cached_input_usd_per_1m": 0.075,
       "output_usd_per_1m": 7.5,
       "thinking_levels": ["low", "medium", "high", "xhigh"],
       "strengths": [
         "2.5x faster execution than older Flash lines; 76.1% AutomationBench (~$1.87/task)",
-        "Optimal everyday workhorse for level design, animation, AI asset orchestration, UX/publishing, autonomous QA bots, release ops, and mastery/chaos/story playtesting"
+        "Compatibility fallback for workhorse tasks when Helium is unavailable"
       ],
-      "sources": ["https://ai.google.dev/", "https://deepmind.google/"]
+      "sources": ["https://ai.google.dev/gemini-api/docs/pricing#gemini-4-hydrogen", "https://deepmind.google/"]
     },
     "gemini-3.8-flash": {
       "status": "active",
@@ -290,13 +296,6 @@
           "output_usd_per_1m": 15.0,
           "best_for": "1.05M context deep research, multimodal computer-use, and creative/visual review"
         },
-        "gpt-5.3-codex": {
-          "status": "active",
-          "input_usd_per_1m": 1.75,
-          "cached_input_usd_per_1m": 0.18,
-          "output_usd_per_1m": 14.0,
-          "best_for": "Terminal-heavy CI/CD, engine harnesses, and automated test-bot execution"
-        },
         "gpt-5-mini": {
           "status": "active",
           "input_usd_per_1m": 0.25,
@@ -409,7 +408,7 @@
     "multimodal_visual_audio": {
       "description": "Visual art direction, UI/HUD craft, 2D/3D characters/environments, VFX, cinematics/trailers, audio/voice direction, and narrative writing.",
       "capability_tier": "frontier_multimodal",
-      "default_gemini_model": "gemini-4-argon",
+      "default_gemini_model": "gemini-4-carbon",
       "fallback_gemini_model": "gemini-4-neon",
       "thinking_level": "medium",
       "swarm_alternatives": {
@@ -434,12 +433,12 @@
     "agentic_workhorse": {
       "description": "Iterative spatial design, animation, AI asset pipelines, UX/publishing ops, autonomous bot runs, release ops, and deep/adversarial/story playtesting.",
       "capability_tier": "balanced_workhorse",
-      "default_gemini_model": "gemini-4-hydrogen",
-      "fallback_gemini_model": "gemini-3.8-flash",
+      "default_gemini_model": "gemini-helium",
+      "fallback_gemini_model": "gemini-4-hydrogen",
       "thinking_level": "medium",
       "swarm_alternatives": {
         "claude": "claude-sonnet-5-5",
-        "openai": "gpt-5.3-codex",
+        "openai": "gpt-6.2-sol",
         "xai": "grok-4.20-multi-agent"
       },
       "roles": [
@@ -463,7 +462,7 @@
       "thinking_level": "medium",
       "swarm_alternatives": {
         "claude": "claude-sonnet-5-5",
-        "openai": "gpt-5.3-codex",
+        "openai": "gpt-6.2-sol",
         "xai": "grok-4.20"
       },
       "roles": [

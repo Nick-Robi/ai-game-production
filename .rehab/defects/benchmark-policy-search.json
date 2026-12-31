@@ -1,0 +1,20 @@
+{
+  "root_cause": "D5 began every policy regex search at the start of a large document or script corpus, even when a short policy file contained a match. These repeated scans took 4.65 seconds under load and contributed to the 15 second CLI timeout.",
+  "prevention": "Keep each priority source separate when collecting the original corpus. Check each regex against these texts first and fall back to the complete corpus with unchanged flags. Tests verify the actual search inputs, read counts, exclusions, split patterns, missing evidence and matches across canonical file boundaries.",
+  "scope": "Searched tracked Python sources for corpus collection and pattern coverage. D5 has eight affected call sites across document and script coverage for license traps, hardware, statutes and mobile policies. D2 uses the original single-string search. Direct D5 integrity searches still receive the full text.",
+  "found": 8,
+  "fixed": 8,
+  "paths": [
+    "scripts/studio_benchmark.py",
+    "scripts/test_benchmark_schedule.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_benchmark_schedule.py",
+    "command": "python -B -m unittest scripts.test_benchmark_schedule -v",
+    "failure": "Against ff5c1c7 the D5 search test observed both complete corpora for a pattern already present in the first priority sources. The missing-source and exclusion control passed.",
+    "success": "All 19 tests passed. The fixture read six files once each. The first regex matched two priority files without full searches. A later regex missed both candidates and searched the full document and script corpora. Missing evidence remained visible.",
+    "mutation": "Removing the complete fallback when candidates exist dropped fixture coverage from two thirds to one third. Searching only the full text failed the priority-source assertion. Each isolated fault exited 1 and its exact reversal restored 19 passes with exit 0.",
+    "sha256": "2a1af64ab297cba7952cee5880ae1204bc655187b8248b74edf9054e4691583e"
+  }
+}

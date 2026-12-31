@@ -1,0 +1,19 @@
+{
+  "root_cause": "The linked repository and vendored skill checks treated every different HEAD as an update even when the pin matched the selected release commit.",
+  "prevention": "Compare immutable pins with the peeled latest tag commit after checking HEAD. Report pinned_latest_tag separately and preserve the branch SHA. Resolve tag aliases in remote fixtures and leave missing-ref checks intact.",
+  "scope": "Searched Git remote parsing and all latest_tag_sha, remote_head_sha and update count consumers. Found two HEAD-first commit comparisons in the curator. Action pins already compare release tags.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/studio_curator.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_tool_references.py",
+    "command": "python -m unittest scripts.test_tool_references -v",
+    "failure": "With HEAD at a different commit and an annotated release peeling to the pinned commit, each original comparison counted one update.",
+    "success": "All 14 tests passed. Both scopes show zero updates with a pinned release and a distinct HEAD. An older tag or changed untagged HEAD still counts one update, and missing repository HEAD still fails its check.",
+    "mutation": "Disabling the repository comparison and then the skill comparison in isolation failed test_pinned_release_with_different_head once per scope with 1 instead of 0. Each reversal restored exit 0.",
+    "sha256": "983ac16c9abd56c826418254039568797e92446ad38c49efc1bafe50dd165b08"
+  }
+}

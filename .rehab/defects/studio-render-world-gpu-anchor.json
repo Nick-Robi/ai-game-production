@@ -1,0 +1,19 @@
+{
+  "root_cause": "The new visibility comment used a fully qualified Rust method name. The code invokes that method on an instance, so the strict checker could not find that spelling anywhere outside the rationale.",
+  "prevention": "Name the clip parameter that holds the original coordinates. The existing no-unresolved-why-anchor rule and its repository resolution tests catch references found only in a comment.",
+  "scope": "Searched repository invariant and compatibility comments for qualified Rust references and ran strict comment checks across the checkout. One authored occurrence in the GPU clipper failed. Ignored scratch replicas were preserved as byte snapshots and their copies received the same comment correction.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/src/gpu/visibility.rs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_comment_rules.mjs",
+    "command": "node --test scripts/test_comment_rules.mjs",
+    "failure": "Before the comment edit, node scripts/comment_rules.ts --strict . exited 1 with no-unresolved-why-anchor at visibility.rs line 69.",
+    "success": "The corrected rationale passed strict repository lint with zero violations. The native comment suite exited 0 with both anchor tests passing, 16 tests passed overall and one unrelated POSIX shell test skipped on Windows.",
+    "mutation": "After correcting the production comment, the old qualification in an isolated visibility.rs reproduced no-unresolved-why-anchor at line 69 with exit 1. Restoring the exact corrected file bytes made the same strict check exit 0.",
+    "sha256": "8b13e1e79da6f65a470bf08c886476db2268b701c4a896e5ec4d9c3895daa16e"
+  }
+}

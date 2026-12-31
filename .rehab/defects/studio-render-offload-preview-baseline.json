@@ -1,0 +1,19 @@
+{
+  "root_cause": "JSON null in an explicitly requested baseline decoded to the same Python value as an omitted baseline. The successful render then bypassed the comparison.",
+  "prevention": "Use presence of the CLI argument to require comparison. Parse a complete successful matching report before rendering and verify every expected PNG against its recorded digest. Reject missing and duplicate fields, non-object reports, stale images and changed views. Cover both valid and invalid baselines in unit and live checks.",
+  "scope": "Traced baseline loading and comparison through all renderer and studio Python paths and searched for conditional optional baseline checks. Only preview.py reused the absent value for parsed JSON. Other CLI baseline uses concern repository lint or vocabulary performance, not native preview comparison.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/preview.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/test_preview.py",
+    "command": "python -B -m unittest scripts.studio_render.test_preview.PreviewTests.test_invalid_baseline",
+    "failure": "A JSON null report under a new local run directory passed preview.py on a real 64x64 GLB with exit 0. The regression showed the render mock was invoked for all five malformed baselines.",
+    "success": "The live null report now returns exit 1 before rendering. The five invalid reports never reach the renderer. Identical snapshots pass, and a second animated pose changes all three tested PNGs with exit 1.",
+    "mutation": "Replaced the checked baseline call with json.loads(args.baseline.read_bytes()) in a private copy. test_invalid_baseline reported unexpected render calls and exit 1. Restored exact bytes and confirmed exit 0.",
+    "sha256": "fc848048de5f094edcb522fce7a38033b96604581ece272e853a32df75a554ed"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root_cause": "Prompt scoring skipped the production coordinator before consulting explicit local skill matches. This dropped both of its sole-owner skills even when the matcher had selected them.",
+  "prevention": "Allow the coordinator through scoring only for an explicit local mention in its approved activation list. Exercise both skills, their reading lists and three negative cases covering ordinary keywords, another owner's explicit skill and a description trigger.",
+  "scope": "Searched studio scripts for coordinator exclusions, explicit_mention and role_matched_skills. One unconditional skip in route_prompt suppressed planner and production-orchestrator. The owner resolver, explicit flags and paid advisory filter use separate checks.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_orchestrator.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_prompt_owners.py",
+    "command": "python -B -m unittest scripts.test_prompt_owners scripts.test_skill_routing scripts.test_dispatch_contract -v",
+    "failure": "Use planner and Use production-orchestrator matched the requested local skills but assigned game_director with no activated skill. Both subtests failed in the 24-test run.",
+    "success": "All 24 tests passed. Each prompt selected just production_orchestrator with the requested skill and read paths. Keyword, description and unrelated skill prompts excluded the coordinator. The paid advisory check passed.",
+    "mutation": "In memory, restoring the unconditional coordinator skip failed both explicit skill subtests. Removing the guard entirely failed all three negative checks. Both tests passed again after their original functions were restored.",
+    "sha256": "ac092dce453e384b92fa72b55d93a25a549db527fe6fd46f34d153301a08a9ef"
+  }
+}

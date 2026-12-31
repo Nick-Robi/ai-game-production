@@ -1,0 +1,22 @@
+{
+  "root_cause": "The repository checked skill names and the presence of descriptions but skipped skill-creator restrictions on angle brackets and top-level fields. The shared parser also accepts a colon followed by whitespace in an unquoted description.",
+  "prevention": "Python unittest discovery checks every local descriptor with the repository parser and the skill-creator field list. It checks parsed descriptions for angle brackets and inspects the header for quoting or block syntax when a colon would start a mapping.",
+  "scope": "Scanned all 80 tracked SKILL.md files under .agents/skills with quick_validate.py in UTF-8 mode and searched tracked skill headers for equivalent arrows, colons and argument hints. Counted each rejected descriptor once.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    ".agents/skills/3d-model-design/SKILL.md",
+    ".agents/skills/3d-rigging-animation/SKILL.md",
+    ".agents/skills/mobile-game-production/SKILL.md",
+    ".agents/skills/unslop-anything/SKILL.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_skill_descriptors.py",
+    "command": "python -m unittest scripts.test_skill_descriptors -v",
+    "failure": "The original local skill scan failed four subtests. Both 3D descriptions included ASCII arrows. The mobile description contained an unquoted mapping separator and unslop-anything exposed argument-hint at the top level.",
+    "success": "Three tests passed including quoted strings, a URL, folded and literal blocks and nested metadata. The native validator accepted all 80 skills. All four unslop-anything security tests passed.",
+    "mutation": "Restored each original descriptor separately. The native validator rejected it and only its matching local skill subtest failed. Restoring the exact repaired bytes returned both checks to green after each mutation.",
+    "sha256": "12b52806faf161103daabd49aa3f2577dd3a539b36b66797b35d8d35660cf024"
+  }
+}

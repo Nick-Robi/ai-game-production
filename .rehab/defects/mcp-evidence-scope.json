@@ -1,0 +1,22 @@
+{
+  "root_cause": "Four command reports omitted the boundary between offline checks and live verification. The scorecard starts only mock servers, history echoed saved live claims, and the archive gate could return allowed=true for scene_rw without contacting the bridge.",
+  "prevention": "Every command emits evidence_scope and live_verified=false in JSON and describes that limit in Markdown. Normalize each archive entry when reading it. Treat unknown modes, missing records and conflicting live assertions as unverified. Test public CLI output, saved fixtures, mixed archives and untouched input records.",
+  "scope": "Searched non-game studio sources, skills and wiki pages for scorecard creation, history readers, verify-claim, live_verified and archived claim consumers. Counted each report producer once across audit-registry, run-scorecard, history and verify-claim. Both formats and the CLI help share those four commands.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    "scripts/mcp_reliability.py",
+    ".agents/skills/mcp-reliability-engineer/SKILL.md",
+    "wiki/SCRIPTS_AND_FUNCTIONS.md",
+    "wiki/COMMANDS_AND_SKILL_CALLS.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_mcp_evidence_scope.py",
+    "command": "python -B -m unittest scripts.test_mcp_evidence_scope scripts.test_mcp_reliability -v",
+    "failure": "All three scope tests failed on a01d0b1 because live_verified was absent. A healthy Unity mock yielded PASS and allowed=true for scene_rw with no scope warning. History also repeated an injected live_verified=true from a later file.",
+    "success": "All 13 MCP tests passed, including the existing claim, hold and cooldown checks. A healthy fixture still passed and allowed the archived claim. All four commands reported no live verification. The wiki index check passed.",
+    "mutation": "In separate in-memory copies, flipped the JSON live flag and the Markdown live flag, then removed each of the two contradictory archive checks individually. Each mutation caused one expected report assertion failure. The unchanged module passed after every reversal.",
+    "sha256": "3c1dd820f1515dc30c5f6fd3372fa5167092341c9fb2de5c108480474d10ce3d"
+  }
+}

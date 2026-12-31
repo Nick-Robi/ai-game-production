@@ -1,0 +1,19 @@
+{
+  "root_cause": "The Linux workflow listed five Node files explicitly. Neither Humanoit bridge suite was added to the list, so four standalone cases and seven source-dependent cases were outside CI discovery.",
+  "prevention": "Run node --test scripts/test_*.mjs in the Linux job and the documented replay. Check the active command in test_linux_native_and_node_suites so discovery covers new matching suites automatically.",
+  "scope": "Compared every tracked scripts/test_*.mjs file against executable commands in all GitHub workflows, pipeline templates and replay instructions. Counted the two omitted suites once each. GitLab has no active pipeline here.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    ".github/workflows/studio-ci.yml"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_ci_contract.py",
+    "command": "python -m unittest scripts.test_studio_ci_contract -v",
+    "failure": "The base run command selected five of seven files and test_linux_native_and_node_suites failed on the missing glob.",
+    "success": "All nine contract tests passed. Node 24.22.3 ran seven files with all 42 tests passing, including all eleven Humanoit cases with local source available and the shallow-clone case with Git for Windows sh.",
+    "mutation": "Replacing the glob with only scripts/test_comment_rules.mjs in an isolated copy failed test_linux_native_and_node_suites. Reversing that edit restored the passing test.",
+    "sha256": "8f874ab10fabc72296db560edf2c7fbbe1a4dfdfaabc6537af7ae8308591f87a"
+  }
+}

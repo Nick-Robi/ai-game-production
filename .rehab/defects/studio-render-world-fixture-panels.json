@@ -1,0 +1,20 @@
+{
+  "root_cause": "The first procedural train used overlapping coach trim at the same side and end planes. A single pixel could have two competing colors. Three bridge interfaces used the same overlapping construction. The image showed red and cream speckling at the window line.",
+  "prevention": "Separate the conflicting surfaces in the actual 3D geometry. The panel check records the generated solids across all railway and house models, then rejects different paints sharing any outward plane with positive overlapping area. Flush seams remain allowed.",
+  "scope": "Searched repository Python for box, coach and bridge builders. Inspected all new World model boxes using a geometry predicate. Counted four unique pairs in the templates, one coach pair with two shared axes, one pier pair and two deck pairs. All instances share these templates. No equivalent builder was found in the existing renderer fixtures.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    "scripts/studio_render/world_scene.py",
+    "scripts/studio_render/test_world.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/test_world.py",
+    "command": "python -B -m unittest scripts.studio_render.test_world.WorldTests.test_panel_intersections",
+    "failure": "The initial geometry probe detected five coincident face axes across four differently painted pairs. The first native close-up showed noisy pixels across the carriage windows.",
+    "mutation": "In a disposable package copy restored each of the four old dimensions individually. Each run failed at the shared plane assertion. Restoring the single line after each failure returned exit 0 and identical source bytes.",
+    "success": "All four restored geometry runs passed and the new 1280 by 720 close-up removes the panel conflict. The independent Blender geometry and flat render controls pass.",
+    "sha256": "ceb1173bb0fc3de77b52e53167c31e6e452ecbe665af47cd50380652b3d9ca2a"
+  }
+}

@@ -1,12 +1,23 @@
 {
   "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -IB \"${CLAUDE_PROJECT_DIR}/scripts/vocab_hook.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "python tools/rehab/guard_protected_paths.py"
+            "command": "python -IB \"${CLAUDE_PROJECT_DIR}/tools/rehab/guard_protected_paths.py\""
           }
         ]
       }
@@ -16,7 +27,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python tools/rehab/anti_slop_lint.py --repo . --changed-only --baseline .rehab-baseline.json --hook-exit-2"
+            "command": "python -IB \"${CLAUDE_PROJECT_DIR}/scripts/agent_scope.py\" --base HEAD --if-assigned"
+          },
+          {
+            "type": "command",
+            "command": "python -IB \"${CLAUDE_PROJECT_DIR}/tools/rehab/anti_slop_lint.py\" --repo \"${CLAUDE_PROJECT_DIR}\" --changed-only --baseline \"${CLAUDE_PROJECT_DIR}/.rehab-baseline.json\" --hook-exit-2"
           }
         ]
       }

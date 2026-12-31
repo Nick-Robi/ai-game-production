@@ -1,0 +1,20 @@
+{
+  "root_cause": "The renderer used the default serde_json decimal parser at its shared stdio entry point. Two half-frame timestamps rounded to adjacent binary64 values before dispatch, so the returned time metadata differed from the request.",
+  "prevention": "Enable float_roundtrip on the pinned serde_json dependency. A native test sends two previously affected decimal literals and an exact 0.125 control through CLI and MCP inspection and rendering. Rust standard-library parsing of the raw response tokens checks binary64 equality independently of serde_json.",
+  "scope": "Searched workspace Cargo manifests and Rust sources for serde_json dependencies, deserialization, float_roundtrip and timestamp types, excluding generated targets and quarantined tools. Both protocols and build profiles share one request decoder and one dependency declaration. The separate asset parser shares this dependency.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/Cargo.toml",
+    "scripts/studio_render/tests/motion.rs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/tests/motion.rs",
+    "command": "cargo test --locked --offline --manifest-path scripts/studio_render/Cargo.toml --test motion half_frame_times_round_trip_exactly",
+    "failure": "The default parser failed with exit 101. CLI and MCP inspection and rendering echoed 0.10416666666666669 for 0.10416666666666667 and 0.22916666666666663 for 0.22916666666666666. All four 0.125 controls matched.",
+    "success": "The targeted test passed all twelve comparisons with exit 0. All 50 default renderer tests passed.",
+    "mutation": "Removed float_roundtrip in an isolated copy. The targeted test exited 101 on the same eight mismatches. Restoring the original manifest bytes returned the test to exit 0.",
+    "sha256": "095bf6d8c8866bcd7b7d45ecbe1f50d1f82df289ef78ba95aa40849059fc2963"
+  }
+}

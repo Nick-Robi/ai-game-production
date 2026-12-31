@@ -1,0 +1,19 @@
+{
+  "root_cause": "The manual retrieval module inventory retained a count of eight when compile_guard_prefilters added a ninth public function.",
+  "prevention": "Compare the wiki count with the public top-level function definitions in the Python syntax tree.",
+  "scope": "Searched the wiki and scripts for vocab_retrieval.py and compile_guard_prefilters. One inventory row lists this module's public function count.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "wiki/SCRIPTS_AND_FUNCTIONS.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_hook_startup.py",
+    "command": "python -B -m unittest scripts.test_hook_startup.HookStartupTests.test_retrieval_public_function_count -v",
+    "failure": "The manual row reported 8 public functions while the syntax tree contained 9.",
+    "success": "The corrected row and the module both report 9 public functions.",
+    "mutation": "Changing only the retrieval row's count from 9 to 8 in a temporary wiki copy caused `AssertionError: 8 != 9` and exit 1. Exact reversal passed with exit 0.",
+    "sha256": "f31b91cfd2e8c70793ae1cd0620918a09efe673f6fbd44fa1a52f1e071b66b90"
+  }
+}
