@@ -1,0 +1,19 @@
+{
+  "root_cause": "The garment test counted nonadjacent face pairs with an asymmetric edge-to-triangle test, missing crossings depending on face order.",
+  "prevention": "Check edges from both faces once per pair and verify the same piercing in both permutations plus a nonintersecting neighbor.",
+  "scope": "Searched studio script tests for triangle-edge predicates, self-intersection counters and skirt consumers. One local oracle affected. Live Blender and migration paths excluded.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/test_modular_garment_and_migration.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_modular_garment_and_migration.py",
+    "command": "python -IB -X utf8 isolated.py scripts.test_modular_garment_and_migration.ModularGarmentKernelTests.test_self_intersection_count_is_independent_of_triangle_order normal",
+    "failure": "A small triangle pierced the interior of a larger one but the original first ordering returned zero crossings.",
+    "success": "Both permutations count one crossing, the separated pair counts zero and the synthetic deformed skirt still passes.",
+    "mutation": "Restoring the one-direction predicate failed with 0 != 1. Restoring the bidirectional check passed.",
+    "sha256": "a52125f3ccb218ae4c0d2533d24e913248097ce2733c66d35bab99b54824b79c"
+  }
+}

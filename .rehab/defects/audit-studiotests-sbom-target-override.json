@@ -1,0 +1,19 @@
+{
+ "root_cause": "The test passed console target aliases against a console default, hiding ignored arguments.",
+ "prevention": "Require each console alias to override a valid PC document and an explicit PC target to override the rejected PS5 document.",
+ "scope": "Inspected audit_sbom normalization, target precedence and explicit console alias tests in studio scripts. One table of aliases used the same effective target as its default.",
+ "found": 1,
+ "fixed": 1,
+ "paths": [
+  "scripts/test_release_compliance_pipeline.py"
+ ],
+ "exceptions": [],
+ "proof": {
+  "test": "scripts/test_release_compliance_pipeline.py",
+  "command": "python -B -X utf8 -m unittest scripts.test_release_compliance_pipeline.ReleaseCompliancePipelineTests.test_steampipe_sbom_console_aliases_and_nested_storefront",
+  "failure": "Ignoring noncanonical targets still passed the original console alias test.",
+  "success": "The isolated test accepted PC and rejected each explicit console alias with the matching static-link diagnostic.",
+  "mutation": "Ignoring noncanonical overrides failed the console subtests. Restoring argument precedence passed.",
+  "sha256": "4297d8b0776f35c427dfad1d1d6e7a5d5541f62a2b76e26484cebe5106ca23cb"
+ }
+}

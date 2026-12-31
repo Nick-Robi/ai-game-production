@@ -15,6 +15,13 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts import engine_smoke_runner as esr
+from scripts.pipeline_mobile_soak import (
+    DEFAULT_SCENE_LOAD_MAX_MS,
+    DEFAULT_THIN_SHELL_MAX_MB,
+    audit_device_soak,
+    check_android_jni_entry,
+    classify_gpu_renderer,
+)
 from scripts.mobile_audit_helpers import (
     ANDROID_VITALS_MAX_ANR_PCT,
     ANDROID_VITALS_MAX_CRASH_PCT,
@@ -72,6 +79,13 @@ def audit_mobile_storefront(manifest_path: Path) -> dict[str, Any]:
         return {"schema_version": SCHEMA_VERSION, "valid": False, "errors": ["Mobile storefront manifest root must be a JSON object"], "summary": {}}
 
     errors: list[str] = []
+    for key in (
+        "third_party_login", "account_creation", "has_non_consumables_or_subscriptions",
+        "auto_sync_on_launch", "external_purchase_links", "tracks_users", "uses_iap",
+        "has_loot_boxes", "uses_paid_virtual_currency", "uses_ads",
+    ):
+        if key in doc and not isinstance(doc[key], bool):
+            errors.append(f"{key} must be a boolean")
     raw_plats = doc.get("platforms")
     platforms = {str(p).strip().lower() for p in raw_plats} if isinstance(raw_plats, list) else set()
     if not (platforms & {"ios", "android"}):
@@ -165,9 +179,17 @@ def _load_soak_trace(trace_path: Path) -> tuple[list[float], float, list[str], f
         frames = [v for raw in (doc.get("frames_ms") or []) if (v := _as_float(raw)) is not None and v > 0]
         explicit_minutes = _as_float(doc.get("duration_minutes"))
         timestamps = [v for ts in (doc.get("timestamps_s") or []) if (v := _as_float(ts)) is not None]
-        thermal_states = [str(st).strip().lower() for st in (doc.get("thermal_states") or []) if str(st).strip()]
+        states = doc.get("thermal_states", [])
+        if not isinstance(states, list) or not all(isinstance(st, str) and st.strip() for st in states):
+            errors.append("thermal_states must be a list of nonblank strings")
+        else:
+            thermal_states = [st.strip().lower() for st in states]
         peak_ram = _as_float(doc.get("peak_ram_mb"))
-        ram_samples = [v for r in (doc.get("ram_mb_samples") or []) if (v := _as_float(r)) is not None]
+        readings = doc.get("ram_mb_samples", [])
+        if not isinstance(readings, list):
+            errors.append("ram_mb_samples must be an array")
+            readings = []
+        ram_samples = [v for r in readings if (v := _as_float(r)) is not None]
     else:
         with trace_path.open("r", encoding="utf-8", errors="replace", newline="") as fh:
             for row in csv.DictReader(fh):
@@ -178,18 +200,21 @@ def _load_soak_trace(trace_path: Path) -> tuple[list[float], float, list[str], f
                     if math.isfinite(fval) and fval > 0:
                         frames.append(fval)
                 except (TypeError, ValueError):
-                    continue
+                    pass
                 for col, dst in (("timestamp_s", timestamps), ("ram_mb", ram_samples)):
                     if row.get(col):
                         try:
-                            dst.append(float(row[col]))
+                            value = float(row[col])
+                            if math.isfinite(value):
+                                dst.append(value)
                         except ValueError:
                             pass
                 if row.get("thermal_state"):
                     thermal_states.append(str(row["thermal_state"]).strip().lower())
     duration_min = explicit_minutes if explicit_minutes is not None else (max(0.0, (max(timestamps) - min(timestamps)) / 60.0) if len(timestamps) >= 2 else sum(frames) / 60000.0)
-    if peak_ram is None and ram_samples:
-        peak_ram = max(ram_samples)
+    if peak_ram is not None:
+        ram_samples.append(peak_ram)
+    peak_ram = max((val for val in ram_samples if math.isfinite(val) and val >= 0), default=None)
     return frames, duration_min, thermal_states, peak_ram, errors
 
 
@@ -228,7 +253,11 @@ def audit_mobile_soak(
     bad_states = sorted(set(thermal_states) & CRITICAL_THERMAL_STATES)
     if bad_states:
         errors.append(f"Severe OS thermal throttling detected: {bad_states}")
-    if max_ram_mb > 0 and peak_ram is not None and peak_ram > max_ram_mb:
+    if _as_float(max_ram_mb) is None:
+        errors.append("RAM ceiling must be finite")
+    elif max_ram_mb > 0 and peak_ram is None:
+        errors.append("RAM ceiling requires a finite peak or sample")
+    elif max_ram_mb > 0 and peak_ram > max_ram_mb:
         errors.append(f"Peak RAM {peak_ram:.1f} MB exceeds {max_ram_mb:.1f} MB Jetsam/device ceiling")
 
     return {
@@ -251,6 +280,7 @@ def build_parser() -> argparse.ArgumentParser:
     ab.add_argument("artifact_path", type=Path)
     ab.add_argument("--max-base-mb", type=float, default=200.0)
     ab.add_argument("--max-install-pack-mb", type=float, default=500.0)
+    ab.add_argument("--check-jni-entry", action="store_true", help="Verify Java_*_MainActivity_n_1onCreate exists in both arm64-v8a and x86_64 .so entries.")
     ip = sub.add_parser("audit-ios-privacy", help="Audit Apple PrivacyInfo.xcprivacy Required Reason APIs and companion Info.plist ATT/version keys.")
     ip.add_argument("privacy_path", type=Path)
     ip.add_argument("--info-plist", type=Path, default=None)
@@ -266,6 +296,23 @@ def build_parser() -> argparse.ArgumentParser:
     sk.add_argument("--min-minutes", type=float, default=15.0)
     sk.add_argument("--max-thermal-drift-pct", type=float, default=15.0)
     sk.add_argument("--max-ram-mb", type=float, default=0.0)
+    ds = sub.add_parser("audit-device-soak", help="Audit physical-device NDJSON+CSV soak traces for P95/P99, 1% low, frame/work drift, scene load, and thin-shell caps.")
+    ds.add_argument("trace_paths", type=Path, nargs="+")
+    ds.add_argument("--target-fps", type=int, default=60)
+    ds.add_argument("--min-minutes", type=float, default=15.0)
+    ds.add_argument("--max-thermal-drift-pct", type=float, default=15.0)
+    ds.add_argument("--max-p95-ms", type=float, default=None)
+    ds.add_argument("--max-p99-ms", type=float, default=None)
+    ds.add_argument("--max-work-p95-ms", type=float, default=None)
+    ds.add_argument("--min-1pct-low-fps", type=float, default=None)
+    ds.add_argument("--max-ram-mb", type=float, default=2048.0)
+    ds.add_argument("--scene-load-max-ms", type=float, default=DEFAULT_SCENE_LOAD_MAX_MS)
+    ds.add_argument("--thin-shell-max-mb", type=float, default=DEFAULT_THIN_SHELL_MAX_MB)
+    cg = sub.add_parser("check-gpu-renderer", help="Classify renderer/vendor for software-GL ANR risk and check >=2s GPU stalls.")
+    cg.add_argument("--renderer", required=True)
+    cg.add_argument("--vendor", default="")
+    cg.add_argument("--command-issue-ns", type=int, default=None)
+    cg.add_argument("--gpu-ns", type=int, default=None)
     return p
 
 
@@ -275,6 +322,12 @@ def main(argv: list[str] | None = None) -> int:
         res = probe_mobile_doctor(timeout=args.timeout)
     elif args.command == "audit-android-bundle":
         res = audit_android_bundle(args.artifact_path, max_base_mb=args.max_base_mb, max_install_pack_mb=args.max_install_pack_mb)
+        if args.check_jni_entry:
+            jni = check_android_jni_entry(args.artifact_path)
+            res["summary"]["jni_entry"] = jni
+            if not jni["valid"]:
+                res["errors"].extend(jni["errors"])
+                res["valid"] = False
     elif args.command == "audit-ios-privacy":
         res = audit_ios_privacy(args.privacy_path, info_plist=args.info_plist)
     elif args.command == "audit-mobile-project":
@@ -283,9 +336,19 @@ def main(argv: list[str] | None = None) -> int:
         res = audit_mobile_storefront(args.manifest_path)
     elif args.command == "audit-mobile-soak":
         res = audit_mobile_soak(args.trace_path, target_fps=args.target_fps, sustained_ratio=args.sustained_ratio, min_minutes=args.min_minutes, max_thermal_drift_pct=args.max_thermal_drift_pct, max_ram_mb=args.max_ram_mb)
+    elif args.command == "audit-device-soak":
+        res = audit_device_soak(
+            args.trace_paths, target_fps=args.target_fps, min_minutes=args.min_minutes,
+            max_thermal_drift_pct=args.max_thermal_drift_pct, max_p95_ms=args.max_p95_ms,
+            max_p99_ms=args.max_p99_ms, max_work_p95_ms=args.max_work_p95_ms,
+            min_1pct_low_fps=args.min_1pct_low_fps, max_ram_mb=args.max_ram_mb,
+            scene_load_max_ms=args.scene_load_max_ms, thin_shell_max_mb=args.thin_shell_max_mb,
+        )
+    elif args.command == "check-gpu-renderer":
+        res = classify_gpu_renderer(args.renderer, args.vendor, command_issue_ns=args.command_issue_ns, gpu_ns=args.gpu_ns)
     else:
         return 2
-    print(json.dumps(res, indent=2))
+    print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0 if res.get("valid") else 1
 
 

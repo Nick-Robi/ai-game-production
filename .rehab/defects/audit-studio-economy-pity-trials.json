@@ -1,0 +1,19 @@
+{
+  "root_cause": "The adaptive tolerance admitted both zero-trial results and relative errors exceeding 1.5 percent.",
+  "prevention": "Require positive integer trial counts and enforce the fixed relative-error threshold with deterministic seeds.",
+  "scope": "Reviewed scripts/economy_systems_harness.py and callers, corresponding studio variants and local tests for pity trials. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/economy_systems_harness.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_economy.py",
+    "command": "python -IB scripts/test_audit_studio_economy.py -v",
+    "failure": "test_pity_trials failed before repair. The adaptive tolerance admitted both zero-trial results and relative errors exceeding 1.5 percent.",
+    "success": "All 5 tests passed in isolation, including test_pity_trials. Require positive integer trial counts and enforce the fixed relative-error threshold with deterministic seeds.",
+    "mutation": "Restoring the original pity trials logic in isolation made test_pity_trials fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "50b1c70dc5e57a42afcb63c86eedbf18fd1144f2fdcf03334778c4fdebfcb903"
+  }
+}

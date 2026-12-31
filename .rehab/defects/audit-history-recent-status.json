@@ -1,0 +1,19 @@
+{
+  "root_cause": "The deal command logged a shared history commit failure but still returned success.",
+  "prevention": "Propagate a failed save of the requested recent history file before claiming success.",
+  "scope": "Checked the start command, global recent palette write and sibling picker history saves for ignored write errors.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/design-taste-frontend/scripts/start.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_history.py",
+    "command": "python -IB scripts/test_studio_history.py StudioHistory.test_recent_save_failure_is_reported -v",
+    "failure": "The failed rename was caught but the command still exited zero.",
+    "success": "A failed shared history write now returns nonzero and preserves the prior file.",
+    "mutation": "An injected error during the rename was swallowed by the original catch, causing the exit assertion to fail. Propagating the error passed.",
+    "sha256": "7c00f00b9471aef00e559f9faa62a4a7ef98382a68346345a4297f4e56a7d878"
+  }
+}

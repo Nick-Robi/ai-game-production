@@ -3,7 +3,7 @@
 One-page lookup for **every way to invoke the studio**: Gemini CLI slash commands, `@agent` calls, skill loads, deterministic `scripts/` CLI subcommands, Node tooling, and CI entry points, each with its intended purpose.
 
 <!-- BEGIN GENERATED:counts -->
-**4** slash commands · **43** agent calls · **187** CLI commands · **80** skills
+**4** slash commands · **43** agent calls · **239** CLI commands · **84** skills
 <!-- END GENERATED:counts -->
 
 > **Keep it current:** the tables marked *generated* are rebuilt from `.gemini/commands/*.toml`, `.gemini/agents/*.md` frontmatter, `.agents/skills/*/SKILL.md` frontmatter, every script's argparse `help=` text, and the CI files by `python scripts/wiki_sync.py index`. CI fails on drift (`python scripts/wiki_sync.py index --check`), so edit the sources, not the generated rows. The hand-written sections (*Quick Intent Lookup*, *How Calls Work*, *Node Tooling*) are edited here directly.
@@ -66,19 +66,19 @@ One-page lookup for **every way to invoke the studio**: Gemini CLI slash command
 | Call | Default model | Mode | Primary skill | Also loads | Purpose |
 |---|---|---|---|---|---|
 | [`@2d_art_animation_specialist`](../.gemini/agents/2d_art_animation_specialist.md) | `inherit` | writer | `2d-art-animation-specialist` | `hd2d-world-builder`, `deep-research` | 2D art and animation specialist for pixel/vector/illustrated sprites, 4/8-direction sheets, Wang/Blob-47 autotiles, Spine/Rive/Skeleton2D rigs, and bleed-free atlases. |
-| [`@account_engineer`](../.gemini/agents/account_engineer.md) | `inherit` | writer | `account-engineer` | `mobile-game-production`, `game-data-architecture`, `deep-research` | Account, cloud save, and entitlement ledger engineer for synced player state and retry-safe transactions. |
+| [`@account_engineer`](../.gemini/agents/account_engineer.md) | `inherit` | writer | `account-engineer` | `persistent-world-engineer`, `mobile-game-production`, `game-data-architecture`, `deep-research` | Account, cloud save, and entitlement ledger engineer for synced player state and retry-safe transactions. |
 | [`@ai_pipeline_artist`](../.gemini/agents/ai_pipeline_artist.md) | `inherit` | writer | `ai-pipeline-artist` | `gamedev-toolkit-router`, `3d-model-design`, `3d-rigging-animation`, `ai-asset-benchmarking`, `deep-research` | AI pipeline artist orchestrating 100% AI 2D/3D/PBR/HDRI production on local RTX 5080 (16 GB sm_120) and hybrid commercial APIs with strict provenance. |
 | [`@art_director`](../.gemini/agents/art_director.md) | `inherit` | writer | `art-director` | `mm-terminology`, `glsl-shader-toolkit`, `hd2d-world-builder`, `design-taste-frontend`, `unslop-anything`, `impeccable`, `deep-research` | Art director for pinned visual reference frames, color scripts, value hierarchy, OCIO/LUT grading, and storefront capsule/key art. |
 | [`@asset_scraper`](../.gemini/agents/asset_scraper.md) | `inherit` | writer | `asset-scraper` | `deep-research` | Open-license asset ingestion agent for API/Git/bulk harvesting, SPDX filtering, provenance logging, and modification prep. |
 | [`@audio_director`](../.gemini/agents/audio_director.md) | `inherit` | writer | `audio-director` | `deep-research` | Interactive audio director for adaptive music, spatial 3D SFX, audio-haptics, ASWG-R001A loudness mixes, and accessible audio. |
-| [`@autonomous_qa_engineer`](../.gemini/agents/autonomous_qa_engineer.md) | `inherit` | writer | `autonomous-qa-engineer` | `deep-research`, `webapp-testing`, `godot-gdscript-headless-testing` | Autonomous QA engineer for headless autopilot playtest bots, 8-24h soak/fuzz harnesses, SSIM/PSNR visual-regression diffs, and deterministic repro bundles. |
+| [`@autonomous_qa_engineer`](../.gemini/agents/autonomous_qa_engineer.md) | `inherit` | writer | `autonomous-qa-engineer` | `agent-memory-engineer`, `game-postmortem-analyst`, `gameplay-perception`, `deep-research`, `webapp-testing`, `godot-gdscript-headless-testing` | Autonomous QA engineer for headless autopilot playtest bots, 8-24h soak/fuzz harnesses, SSIM/PSNR visual-regression diffs, and deterministic repro bundles. |
 | [`@character_artist`](../.gemini/agents/character_artist.md) | `inherit` | writer | `character-artist` | `gamedev-toolkit-router`, `3d-model-design`, `3d-rigging-animation`, `ai-asset-benchmarking`, `glsl-shader-toolkit`, `deep-research` | Character artist for original 2D/3D characters, modular equipment, FACS/ARKit 52 facial blendshapes, and groom LODs readable across all target cameras. |
 | [`@ci_expert`](../.gemini/agents/ci_expert.md) | `inherit` | writer | `ci-expert` | `mobile-game-production`, `deep-research`, `godot-gdscript-headless-testing`, `godot-export`, `unity-build-pipeline`, `unreal-packaging`, `mcp-reliability-engineer` | Dual GitHub Actions and GitLab CI/CD expert agent for creating, linting, debugging, maintaining, and optimizing multi-engine game production pipelines. |
 | [`@cinematics_trailer_director`](../.gemini/agents/cinematics_trailer_director.md) | `inherit` | writer | `cinematics-trailer-director` | `glsl-shader-toolkit`, `deep-research` | Cinematics and trailer director for real-time in-engine cutscenes, camera rails, 0-5s raw-gameplay trailers, headless lossless capture, and PSE-safe reels. |
-| [`@economy_designer`](../.gemini/agents/economy_designer.md) | `inherit` | writer | `economy-designer` | `game-data-architecture`, `deep-research` | Progression economy designer for currencies, faucet/sink econometrics, Markov pity/drop odds, and balance tuning. |
-| [`@engine_harness_engineer`](../.gemini/agents/engine_harness_engineer.md) | `inherit` | writer | `engine-harness-engineer` | `mobile-game-production`, `gamedev-toolkit-router`, `web-threejs-vite-game`, `3d-model-design`, `3d-rigging-animation`, `deep-research`, `webapp-testing`, `mcp-builder`, `mcp-reliability-engineer`, `godot-gdscript-headless-testing`, `unity-build-pipeline`, `unreal-packaging` | Engine harness engineer for headless Godot 4.7/Unity 6/UE5/Web-Vite-Three.js/Custom engine automation, MCP bridges, deterministic replay runners, and visual-diff CI gates. |
+| [`@economy_designer`](../.gemini/agents/economy_designer.md) | `inherit` | writer | `economy-designer` | `game-postmortem-analyst`, `game-data-architecture`, `deep-research` | Progression economy designer for currencies, faucet/sink econometrics, Markov pity/drop odds, and balance tuning. |
+| [`@engine_harness_engineer`](../.gemini/agents/engine_harness_engineer.md) | `inherit` | writer | `engine-harness-engineer` | `agent-memory-engineer`, `gameplay-perception`, `mobile-game-production`, `gamedev-toolkit-router`, `web-threejs-vite-game`, `3d-model-design`, `3d-rigging-animation`, `deep-research`, `webapp-testing`, `mcp-builder`, `mcp-reliability-engineer`, `godot-gdscript-headless-testing`, `unity-build-pipeline`, `unreal-packaging` | Engine harness engineer for headless Godot 4.7/Unity 6/UE5/Web-Vite-Three.js/Custom engine automation, MCP bridges, deterministic replay runners, and visual-diff CI gates. |
 | [`@environment_artist`](../.gemini/agents/environment_artist.md) | `inherit` | writer | `environment-artist` | `gamedev-toolkit-router`, `3d-model-design`, `hd2d-world-builder`, `glsl-shader-toolkit`, `deep-research` | Environment artist for modular world kits, trim/DBuffer decal materials, baked/dynamic GI lighting rigs, tight-cutout foliage, and streaming/HLOD vistas. |
-| [`@game_director`](../.gemini/agents/game_director.md) | `inherit` | writer | `game-director` | `gamedev-toolkit-router`, `gamedev-research-intelligence`, `mm-terminology`, `deep-research`, `skill-creator` | Studio game director for stage-gate milestones, contract-first specialist dispatch, unit-cost scope governance, and evidence-based acceptance. |
+| [`@game_director`](../.gemini/agents/game_director.md) | `inherit` | writer | `game-director` | `game-postmortem-analyst`, `gamedev-toolkit-router`, `gamedev-research-intelligence`, `mm-terminology`, `deep-research`, `skill-creator` | Studio game director for stage-gate milestones, contract-first specialist dispatch, unit-cost scope governance, and evidence-based acceptance. |
 | [`@game_programmer`](../.gemini/agents/game_programmer.md) | `inherit` | writer | `game-programmer` | `mobile-game-production`, `gamedev-toolkit-router`, `web-threejs-vite-game`, `glsl-shader-toolkit`, `game-data-architecture`, `deep-research`, `mcp-builder`, `godot-gdscript-headless-testing`, `godot-multiplayer`, `unity-csharp-scripting`, `nedo-unity-cloth`, `unreal-cpp-gameplay`, `threejs-gltf-loading` | Cross-platform gameplay engineer for shared simulation, input adapters, deterministic multiplayer/saves, and automated self-tests. |
 | [`@gameplay_ai_pcg_engineer`](../.gemini/agents/gameplay_ai_pcg_engineer.md) | `inherit` | writer | `gameplay-ai-pcg-engineer` | `deep-research`, `unity-csharp-scripting` | Gameplay AI and PCG engineer for Utility/BT/StateTree/GOAP/HTN agents, aggression-token schedulers, NavMesh/EQS, and deterministic solvable PCG. |
 | [`@gameplay_animator`](../.gemini/agents/gameplay_animator.md) | `inherit` | writer | `gameplay-animator` | `3d-rigging-animation`, `ai-asset-benchmarking`, `deep-research` | Gameplay animator for 3D/2D combat and locomotion clips, AnimGraphs, Motion Matching, Inertialization, runtime IK, and viseme sync. |
@@ -86,20 +86,20 @@ One-page lookup for **every way to invoke the studio**: Gemini CLI slash command
 | [`@level_designer`](../.gemini/agents/level_designer.md) | `inherit` | writer | `level-designer` | `gamedev-toolkit-router`, `3d-model-design`, `hd2d-world-builder`, `deep-research` | Level designer for 3D/2D metric gyms, greybox blockouts, spatial pacing, sightlines, encounter scripting, and NavMesh topology. |
 | [`@localization_lead`](../.gemini/agents/localization_lead.md) | `inherit` | writer | `localization-lead` | `deep-research` | Localization lead for i18n architecture, Unicode MF2/ICU inflection catalogs, CJK/RTL/Thai typography, culturalization, and MQM LQA. |
 | [`@narrative_designer`](../.gemini/agents/narrative_designer.md) | `inherit` | writer | `narrative-designer` | `game-data-architecture`, `deep-research` | Narrative designer for interactive narrative architectures, storylets, contextual barks, character voices, and dialogue after owner direction. |
-| [`@netcode_backend_engineer`](../.gemini/agents/netcode_backend_engineer.md) | `inherit` | writer | `netcode-backend-engineer` | `game-data-architecture`, `deep-research`, `godot-multiplayer` | Netcode and multiplayer backend engineer for GGPO rollback or authoritative prediction, relay transport, dedicated servers, and impairment testing. |
+| [`@netcode_backend_engineer`](../.gemini/agents/netcode_backend_engineer.md) | `inherit` | writer | `netcode-backend-engineer` | `persistent-world-engineer`, `game-data-architecture`, `deep-research`, `godot-multiplayer` | Netcode and multiplayer backend engineer for GGPO rollback or authoritative prediction, relay transport, dedicated servers, and impairment testing. |
 | [`@playtester_accessibility_ergonomist`](../.gemini/agents/playtester_accessibility_ergonomist.md) | `inherit` | read-only | `playtester-accessibility-ergonomist` | `unslop-anything`, `deep-research`, `webapp-testing` | Methodical accessibility and multi-input ergonomics playtester who tests under sensory, motor, cognitive, and multi-distance constraints across 10-ft, 2-ft, and 1-ft play. |
 | [`@playtester_casual_newcomer`](../.gemini/agents/playtester_casual_newcomer.md) | `inherit` | read-only | `playtester-casual-newcomer` | `webapp-testing` | First-time casual FTUE playtester with novice genre literacy, strict blind onboarding isolation, short-session habits, and low tolerance for jargon or opaque friction. |
 | [`@playtester_chaos_breaker`](../.gemini/agents/playtester_chaos_breaker.md) | `inherit` | read-only | `playtester-chaos-breaker` | `webapp-testing` | Adversarial exploit hunter and boundary-breaking playtester who rejects the golden path to trigger sequence breaks, OOB clips, economy dupes, state desyncs, and soft-locks. |
 | [`@playtester_genre_savant`](../.gemini/agents/playtester_genre_savant.md) | `inherit` | read-only | `playtester-genre-savant` | `deep-research`, `webapp-testing` | Genre-obsessed mastery playtester who knows the target genre's benchmarks and every mechanic, state machine, frame window, and tuning rule in the game inside-out. |
 | [`@playtester_story_explorer`](../.gemini/agents/playtester_story_explorer.md) | `inherit` | read-only | `playtester-story-explorer` | `webapp-testing` | Patient narrative immersionist and completionist playtester who audits world logic, dialogue/storylet state integrity, backtracking, atmosphere, and pacing across any genre. |
 | [`@policy_analyst`](../.gemini/agents/policy_analyst.md) | `inherit` | read-only | `policy-analyst` | `mobile-game-production`, `deep-research` | Policy analyst for global privacy/youth safety, EU DSA/CPC monetization rules, EAA/CVAA accessibility, storefront/rating disclosures, SPDX 3.0 SBOMs, and counsel-ready legal packets. |
-| [`@production_orchestrator`](../.gemini/agents/production_orchestrator.md) | `inherit` | writer | `production-orchestrator` | `gamedev-toolkit-router`, `gamedev-research-intelligence`, `mm-terminology`, `deep-research`, `skill-creator`, `skill-scout`, `planner` | First-call studio production orchestrator who triages incoming prompts, delegates and manages all sibling studio agents across engineering, design, art/audio, QA/playtest, and curation pods, enforces write-glob locks and Default-FAIL JSON… |
-| [`@publishing_strategist`](../.gemini/agents/publishing_strategist.md) | `inherit` | writer | `publishing-strategist` | `mobile-game-production`, `deep-research`, `steam-publish` | Publishing and GTM strategist for market sizing, Steam/console/mobile storefront conversion, capsule CTR, Next Fest, and patch comms. |
-| [`@qa_lead`](../.gemini/agents/qa_lead.md) | `inherit` | read-only | `qa-lead` | `mobile-game-production`, `unslop-anything`, `deep-research`, `webapp-testing`, `skill-creator` | Independent QA lead for gameplay fidelity, save reliability, economy accuracy, and cross-platform replay. |
+| [`@production_orchestrator`](../.gemini/agents/production_orchestrator.md) | `inherit` | writer | `production-orchestrator` | `agent-memory-engineer`, `gamedev-toolkit-router`, `gamedev-research-intelligence`, `mm-terminology`, `deep-research`, `skill-creator`, `skill-scout`, `planner` | First-call studio production orchestrator who triages incoming prompts, delegates and manages all sibling studio agents across engineering, design, art/audio, QA/playtest, and curation pods, enforces write-glob locks and Default-FAIL JSON… |
+| [`@publishing_strategist`](../.gemini/agents/publishing_strategist.md) | `inherit` | writer | `publishing-strategist` | `game-postmortem-analyst`, `mobile-game-production`, `deep-research`, `steam-publish` | Publishing and GTM strategist for market sizing, Steam/console/mobile storefront conversion, capsule CTR, Next Fest, and patch comms. |
+| [`@qa_lead`](../.gemini/agents/qa_lead.md) | `inherit` | read-only | `qa-lead` | `game-postmortem-analyst`, `gameplay-perception`, `mobile-game-production`, `unslop-anything`, `deep-research`, `webapp-testing`, `skill-creator` | Independent QA lead for gameplay fidelity, save reliability, economy accuracy, and cross-platform replay. |
 | [`@release_engineer`](../.gemini/agents/release_engineer.md) | `inherit` | writer | `release-engineer` | `mobile-game-production`, `web-threejs-vite-game`, `deep-research`, `godot-export`, `unity-build-pipeline`, `unreal-packaging`, `steam-publish` | Release engineer for multi-platform builds, packaging, device performance profiling, staged rollout, and recovery. |
 | [`@security_engineer`](../.gemini/agents/security_engineer.md) | `inherit` | read-only | `security-engineer` | `game-data-architecture`, `deep-research` | Defensive security engineer for auth boundaries, entitlements, sensitive data hygiene, and recovery. |
-| [`@studio_curator`](../.gemini/agents/studio_curator.md) | `inherit` | writer | `studio-curator` | `gamedev-toolkit-router`, `gamedev-research-intelligence`, `mm-terminology`, `skill-scout`, `skill-creator`, `deep-research`, `mcp-builder`, `mcp-reliability-engineer`, `gc-sweeper` | High-level studio curator responsible for keeping all studio agents, skills, model catalogs, MCP bridges, CI pins, and linked repositories updated, supply-chain safe, eval-verified, and token-efficient. |
-| [`@systems_designer`](../.gemini/agents/systems_designer.md) | `inherit` | writer | `systems-designer` | `mm-terminology`, `game-data-architecture`, `deep-research` | Systems designer for core gameplay loops, 3Cs game-feel timings, combat AI scheduling, state machines, and progression tuning. |
+| [`@studio_curator`](../.gemini/agents/studio_curator.md) | `inherit` | writer | `studio-curator` | `agent-memory-engineer`, `gamedev-toolkit-router`, `gamedev-research-intelligence`, `mm-terminology`, `skill-scout`, `skill-creator`, `deep-research`, `mcp-builder`, `mcp-reliability-engineer`, `gc-sweeper` | High-level studio curator responsible for keeping all studio agents, skills, model catalogs, MCP bridges, CI pins, and linked repositories updated, supply-chain safe, eval-verified, and token-efficient. |
+| [`@systems_designer`](../.gemini/agents/systems_designer.md) | `inherit` | writer | `systems-designer` | `game-postmortem-analyst`, `mm-terminology`, `game-data-architecture`, `deep-research` | Systems designer for core gameplay loops, 3Cs game-feel timings, combat AI scheduling, state machines, and progression tuning. |
 | [`@technical_animator`](../.gemini/agents/technical_animator.md) | `inherit` | writer | `technical-animator` | `3d-rigging-animation`, `ai-asset-benchmarking`, `deep-research` | Technical animator and rigging specialist for modular Control Rigs, LBS/DQS/RBF/ML deformers, FACS/DNA facial rigs, cross-skeleton retargeting, runtime IK, cloth/ragdoll physics, and ACL pipelines. |
 | [`@technical_artist`](../.gemini/agents/technical_artist.md) | `inherit` | writer | `technical-artist` | `mobile-game-production`, `gamedev-toolkit-router`, `glsl-shader-toolkit`, `3d-model-design`, `ai-asset-benchmarking`, `hd2d-world-builder`, `web-threejs-vite-game`, `deep-research`, `unreal-niagara`, `threejs-gltf-loading` | Technical artist for master shaders, OCIO/PBR material pipelines, GPUSkinCache/Deformer/PSO/HLOD rendering infrastructure, DCC validation gates, and GPU/thermal frame budgets. |
 | [`@telemetry_analyst`](../.gemini/agents/telemetry_analyst.md) | `inherit` | writer | `telemetry-analyst` | `game-data-architecture`, `deep-research` | Telemetry and LiveOps data engineer/analyst for consent-gated cross-engine emitters, zero-PII ingestion, DuckDB/Parquet lakehouses, spatial heatmaps, survival cohorts, and CUPED/mSPRT A/B testing. |
@@ -163,19 +163,23 @@ One-page lookup for **every way to invoke the studio**: Gemini CLI slash command
 | [`voice-director`](../.agents/skills/voice-director/SKILL.md) | `@voice_director` | `voice_director` | Direct context-first casting, vocal-safe VO/ADR/efforts sessions, SAG-AFTRA/AI-compliant provenance, viseme timing, and localized dub integration. |
 | [`vork-specialist`](../.agents/skills/vork-specialist/SKILL.md) | `@vork_specialist` · `/vork` | `vork_specialist` | Dedicated Vork headless GPU 3D, VFX, Slang shader, and motion-graphics workflow specialist owning code-driven scene authoring, Python/TypeScript Session look-dev loops, GPU compute simulations, parallel MP4 rendering, glTF 2.0 export, and… |
 
-#### Core Shared Studio Workflows (11)
+#### Core Shared Studio Workflows (15)
 
 | Skill | Call via | Loaded by | Purpose |
 |---|---|---|---|
 | [`3d-model-design`](../.agents/skills/3d-model-design/SKILL.md) | `@ai_pipeline_artist` | `ai_pipeline_artist`, `character_artist`, `engine_harness_engineer`, `environment_artist`, `hunyuan3d_specialist`, `level_designer` (+2) | Optional MCP-driven 3D model design and engine-integration workflow (Blender MCP / parametric CAD -> glTF 2.0 .glb -> Godot 4 / Unity 6 / UE 5.8 / Web CLEAR), model-agnostic across all frontier studio providers. |
 | [`3d-rigging-animation`](../.agents/skills/3d-rigging-animation/SKILL.md) | `@ai_pipeline_artist` | `ai_pipeline_artist`, `character_artist`, `engine_harness_engineer`, `gameplay_animator`, `hunyuan3d_specialist`, `technical_animator` | Optional MCP and headless bpy skeletal rigging, weight-hygiene, action-baking, retargeting, and glTF 2.0 / FBX engine integration workflow (Blender -> scripts/rig_pipeline.py -> Godot 4 / Unity 6 / UE5 CLEAR). |
+| [`agent-memory-engineer`](../.agents/skills/agent-memory-engineer/SKILL.md) | `@autonomous_qa_engineer` | `autonomous_qa_engineer`, `engine_harness_engineer`, `production_orchestrator`, `studio_curator` | Evidence-backed episodic agent memory and action receipts for autonomous gameplay and studio agents using RSIGames-Play (`arXiv:2612.17004`) receipts and Lumine 2 (`arXiv:2612.02332`) episodic records with SHA-256 receipt-digest checks… |
 | [`ai-asset-benchmarking`](../.agents/skills/ai-asset-benchmarking/SKILL.md) | `@ai_pipeline_artist` | `ai_pipeline_artist`, `character_artist`, `gameplay_animator`, `technical_animator`, `technical_artist` | Comparative AI 3D, retopology, rigging, and motion benchmarking, 8-stage transitive commercial license audits (`nvdiffrast`/`nvdiffrec`), AtlasField/QuadLoom/ManyBody quality metrics, and retry-amplified cost-per-accepted-asset receipts… |
 | [`deep-research`](../.agents/skills/deep-research/SKILL.md) | `/orchestrate` · `@2d_art_animation_specialist` | `2d_art_animation_specialist`, `account_engineer`, `ai_pipeline_artist`, `art_director`, `asset_scraper`, `audio_director` (+34) | Conduct deep, multi-agent research on complex topics by spawning parallel subagents that independently search, analyze, and synthesize information. Use for broad surveys, multi-angle investigations, or exhaustive comparisons. |
 | [`game-data-architecture`](../.agents/skills/game-data-architecture/SKILL.md) | `@account_engineer` | `account_engineer`, `economy_designer`, `game_programmer`, `narrative_designer`, `netcode_backend_engineer`, `security_engineer` (+2) | End-to-end game data management covering single-source content schemas, versioned atomic saves, forward/backward migrations, ACID relational ledgers, and zero-trust deserialization across all engines. |
+| [`game-postmortem-analyst`](../.agents/skills/game-postmortem-analyst/SKILL.md) | `@autonomous_qa_engineer` | `autonomous_qa_engineer`, `economy_designer`, `game_director`, `publishing_strategist`, `qa_lead`, `systems_designer` | Curated game postmortem catalog (Factorio, Diablo III, Diablo II:R, Concord), epistemic cause tags (`verified_system_defect` vs `commercial_outcome_only`), milestone design-gate checks, and regression templates… |
 | [`gamedev-research-intelligence`](../.agents/skills/gamedev-research-intelligence/SKILL.md) | `@game_director` | `game_director`, `production_orchestrator`, `studio_curator` | Rolling AI game-development research radar, adoption ledger, and license-boundary triage across recent papers, engine releases, MCP bridges, and open-source game-dev agents (`studio/research_ledger.json`, `scripts/research_tracker.py`). |
+| [`gameplay-perception`](../.agents/skills/gameplay-perception/SKILL.md) | `@autonomous_qa_engineer` | `autonomous_qa_engineer`, `engine_harness_engineer`, `qa_lead` | Semantic HUD state-to-pixel parity, Action-History-Overrides-Vision stale-loop checks (`arXiv:2612.05412`), and Nostos world-revisit consistency audits (`arXiv:2612.04759`) via `scripts/gameplay_perception.py` for autonomous visual QA. |
 | [`gemini-frontend-design`](../.agents/skills/gemini-frontend-design/SKILL.md) | `@ui_designer` | `ui_designer` | Design and build polished websites and web apps tailored to the brief. Use when creating or redesigning web interfaces, covering layout, color, typography, custom imagery, and motion. |
 | [`mcp-reliability-engineer`](../.agents/skills/mcp-reliability-engineer/SKILL.md) | `@ci_expert` | `ci_expert`, `engine_harness_engineer`, `studio_curator` | Registry governance, 8-stage conformance scorecards, claim verification, and history tracking for studio MCP engine bridges (`studio/mcp_registry.json`, `scripts/mcp_reliability.py`). |
 | [`mobile-game-production`](../.agents/skills/mobile-game-production/SKILL.md) | `@account_engineer` | `account_engineer`, `ci_expert`, `engine_harness_engineer`, `game_programmer`, `policy_analyst`, `publishing_strategist` (+4) | Full-stack iOS and Android mobile game production across Godot 4.7+, Unity 6.3 LTS, Unreal Engine 5.8, Web/Three.js + Capacitor, and Custom engines: TBDR 65% sustained budgets, safe-area touch HUDs, 16 KB ELF / API 36 / Xcode 26, StoreKit… |
+| [`persistent-world-engineer`](../.agents/skills/persistent-world-engineer/SKILL.md) | `@account_engineer` | `account_engineer`, `netcode_backend_engineer` | Opt-in persistent-world and MMO backend architecture covering spatial partitioning, zone authority handoff, monotonic fencing tokens, durable world WAL and snapshots, reconnect-storm idempotency, regional active-passive failover, and… |
 | [`skill-scout`](../.agents/skills/skill-scout/SKILL.md) | `/skill-scout` · `@production_orchestrator` | `production_orchestrator`, `studio_curator` | Capability-gap workflow for when a task is not covered by any existing studio skill. |
 | [`web-threejs-vite-game`](../.agents/skills/web-threejs-vite-game/SKILL.md) | `@engine_harness_engineer` | `engine_harness_engineer`, `game_programmer`, `release_engineer`, `technical_artist`, `ui_designer`, `vfx_artist` | Production architecture for Three.js, TypeScript, Vite, WebGL2/WebGPU, and WASM browser or Electron/Tauri games with zero-GC hot loops, asset streaming, and headless CI verification. |
 
@@ -193,7 +197,7 @@ One-page lookup for **every way to invoke the studio**: Gemini CLI slash command
 | [`impeccable`](../.agents/skills/impeccable/SKILL.md) | `@art_director` | `art_director`, `ui_designer` | Out-of-distribution UI design vocabulary and critique playbooks (critique, audit, polish, bolder, quieter, distill, harden, onboard, animate, colorize, typeset, layout, delight, overdrive, clarify, adapt, optimize) in pure markdown without… |
 | [`make-interfaces-feel-better`](../.agents/skills/make-interfaces-feel-better/SKILL.md) | `@ui_designer` | `ui_designer` | Practical micro-craft checklist for making interfaces feel tactile and cohesive — concentric border radii, optical alignment, layered transparent shadows vs structural borders, interruptible transitions, contextual icon animations, and… |
 | [`mcp-builder`](../.agents/skills/mcp-builder/SKILL.md) | `@engine_harness_engineer` | `engine_harness_engineer`, `game_programmer`, `studio_curator` | Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. |
-| [`mm-terminology`](../.agents/skills/mm-terminology/SKILL.md) | `@art_director` | `art_director`, `game_director`, `production_orchestrator`, `studio_curator`, `systems_designer`, `ux_researcher` | Autonomous plain-English game-development terminology translator covering all 12 core craft groups (481 verbatim entries + 143 preserved studio-unique core terms) and 16 Astra production-engineering domains (224 concepts) for… |
+| [`mm-terminology`](../.agents/skills/mm-terminology/SKILL.md) | `@art_director` | `art_director`, `game_director`, `production_orchestrator`, `studio_curator`, `systems_designer`, `ux_researcher` | Autonomous plain-English game-development terminology translator covering all 12 core craft groups (499 verbatim entries + 143 preserved studio-unique core terms) and 16 Astra production-engineering domains (228 concepts) for… |
 | [`skill-creator`](../.agents/skills/skill-creator/SKILL.md) | `@game_director` | `game_director`, `production_orchestrator`, `qa_lead`, `studio_curator` | Create new skills, modify and improve existing skills, and measure skill performance. |
 | [`steam-publish`](../.agents/skills/steam-publish/SKILL.md) | `@publishing_strategist` | `publishing_strategist`, `release_engineer` | Publishes or updates a game on Steam with Steamworks and SteamPipe: depots, app_build .vdf scripts, steamcmd uploads, beta branches, SetLive, store review and Coming Soon. |
 | [`threejs-gltf-loading`](../.agents/skills/threejs-gltf-loading/SKILL.md) | `@game_programmer` | `game_programmer`, `technical_artist` | Loads glTF/GLB models into three.js r187 and plays their animations: GLTFLoader, DRACO, Meshopt and KTX2 decoders, AnimationMixer cross-fades and SkeletonUtils clones. |
@@ -223,6 +227,10 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 <!-- BEGIN GENERATED:cli-commands -->
 | Command | Purpose |
 |---|---|
+| `python scripts/agent_memory.py record` | Record an authoritative verified receipt or outcome. |
+| `python scripts/agent_memory.py query` | Query active, unexpired, SHA-valid memory entries. |
+| `python scripts/agent_memory.py invalidate` | Invalidate stale, scoped, or superseded entries. |
+| `python scripts/agent_memory.py audit` | Audit memory store schema, contradictions, and drift. |
 | `python scripts/ai_asset_benchmark.py evaluate-run` | Validate one benchmark run, hardware profile, receipt digest, and 10 metric families. |
 | `python scripts/ai_asset_benchmark.py compare` | Compare baseline and candidate benchmark runs across all 10 metric families and cost. |
 | `python scripts/ai_asset_benchmark.py verify-receipt` | Verify a character_art 12-stage receipt and canonical SHA-256 digest. |
@@ -239,6 +247,11 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/asset_pipeline.py verify` | Audit manifest.spdx.json, SHA-256 hashes, licenses, ripped-IP red-list & THIRD_PARTY_NOTICES.txt. |
 | `python scripts/asset_pipeline.py legal-brief` | Generate Project Director legal disclosure & repercussions report for PRs and LLM responses. |
 | `python scripts/asset_pipeline.py profiles` | Print Godot 4, Unity 6, and Unreal Engine 5 staging & import contracts. |
+| `python scripts/asset_staging.py screen-staging` | Block scratch dirs, unsafe extensions, oversized JSON, and bulk 4K PNGs. |
+| `python scripts/asset_staging.py audit-gitignore-dvc` | Detect DVC 3.67 folder/* vs folder/?* .gitignore traps. |
+| `python scripts/asset_staging.py stage-atomic` | Atomically stage files or ZIPs with traversal/symlink/casefold guards and rollback. |
+| `python scripts/blender_cv_hillclimb.py run-step` | Execute stateful CV hill-climb loop with pre-flight circuit breaker, atomic promotion, and taboo damping. |
+| `python scripts/blender_cv_hillclimb.py verify-gate` | Cross-check multi-angle CV & gap reports for anti-tamper KEEP/HOLD/REVERT gating. |
 | `python scripts/character_art.py` |  |
 | `python scripts/character_retopo_pipeline.py plan` | Emit deterministic part segmentation, retopo routing, and toolchain plan JSON. |
 | `python scripts/character_retopo_pipeline.py segment` | Run headless sanitization and semantic anatomical part tagging on a character mesh. |
@@ -248,8 +261,16 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/character_retopo_pipeline.py remap-uv1` | Non-destructively write TEXCOORD_1 via Thin-Plate Spline while keeping POSITION and TEXCOORD_0 byte-identical. |
 | `python scripts/character_retopo_pipeline.py audit` | Audit an existing GLB and optional model/weight list for commercial license and engine compatibility. |
 | `python scripts/check_repository.py` | Validate repository structure, agent/skill/roster parity, wiki indexes, CLI references, and studio governance invariants. |
+| `python scripts/check_test_independence.py scan` | Scan Python and C# test suites for tautological assertions. |
 | `python scripts/ci_local.py` |  |
 | `python scripts/closed_loop_3d_driver.py` |  |
+| `python scripts/closed_loop_playtester.py run-scenario` | Run 8-step closed-loop cycle on a scenario JSON. |
+| `python scripts/closed_loop_playtester.py minimize-tape` | Delta-minimize a failing action tape JSON. |
+| `python scripts/closed_loop_playtester.py self-test` | Run 6-fault-injection closed-loop gameplay benchmark suite. |
+| `python scripts/cv_depth_oracle.py compare-depth` | Compute float32 .npy depth residual (RMSE, p95 <= 0.35 mm). |
+| `python scripts/cv_depth_oracle.py compare-normals` | Compute angular normal residual (p95 <= 4.5 deg). |
+| `python scripts/cv_depth_oracle.py emit-directives` | Fuse depth, normal, silhouette, and symmetry residuals into ranked edit directives. |
+| `python scripts/desktop_computer_use_mcp.py` | Window-jailed Win32 desktop computer-use MCP server enforcing guardrails G1-G6. |
 | `python scripts/done_contract.py validate` | Validate the done tree schema, ownership, tree shape, docs sync, and headings. |
 | `python scripts/done_contract.py evaluate` | Grade a node (default: product root) with the recursive done formula. |
 | `python scripts/done_contract.py show` | Print one node's What Done Means, criteria, and ancestry. |
@@ -264,6 +285,10 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/economy_systems_harness.py audit-economy` | Audit drop tables, arbitrage loops, Markov pity, T(n) curve & EU CPC bundles. |
 | `python scripts/economy_systems_harness.py prd-constant` | Compute exact Pseudo-Random Distribution C constant for probability p. |
 | `python scripts/economy_systems_harness.py audit-3cs` | Audit 3Cs timing, jump-apex invariance & combat action-envelope JSON. |
+| `python scripts/engine_ci_helpers.py route-unity` | Selectively route Unity EditMode/PlayMode/both test plans from changed paths. |
+| `python scripts/engine_ci_helpers.py find-blender` | Locate newest installed Blender 5.2+/5.3 executable across OSes. |
+| `python scripts/engine_ci_helpers.py build-roslyn-cmd` | Build deterministic Unity-bundled Roslyn csc.dll compile argv. |
+| `python scripts/engine_ci_helpers.py audit-unity-args` | Audit headless Unity CLI arguments for -nographics, -quit, and log-handle traps. |
 | `python scripts/engine_qa_pipeline.py verify-godot` | Audit Godot 4.7+ project scenes, res:// links & colliders. |
 | `python scripts/engine_qa_pipeline.py verify-unity` | Audit Unity 6 ProjectSettings, pinned packages & .meta sidecars. |
 | `python scripts/engine_qa_pipeline.py verify-unreal` | Audit Unreal Engine 5 .uproject, Config/*.ini & C++ modules. |
@@ -284,6 +309,8 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/extract_humanoit_cleanroom.py extract` |  |
 | `python scripts/extract_humanoit_cleanroom.py verify` |  |
 | `python scripts/extract_humanoit_cleanroom.py sbom` |  |
+| `python scripts/ffmpeg_capture.py build-cmd` | Validate arguments and emit the hardened FFmpeg argv spec. |
+| `python scripts/ffmpeg_capture.py capture` | Validate and execute (or dry-run) an FFmpeg capture command. |
 | `python scripts/game_bootstrap.py init-game` | Initialize game/ layout, feature_ledger.json, PRODUCTION.md vision, and Metric Gym. |
 | `python scripts/game_bootstrap.py scaffold-evidence` | Write Default-FAIL handoff.json and grade.json skeletons for a done_contract.json node. |
 | `python scripts/game_bootstrap.py merge-provenance` | Validate and deterministically merge provenance shards. |
@@ -291,10 +318,15 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/game_guard.py` |  |
 | `python scripts/game_inheritance.py` |  |
 | `python scripts/game_knowledge.py` |  |
+| `python scripts/gameplay_perception.py audit-hud-parity` | Verify HUD bar and digit readout match state. |
+| `python scripts/gameplay_perception.py detect-stale-vision` | Detect action-history overriding visual changes. |
+| `python scripts/gameplay_perception.py audit-revisit` | Audit world-revisit landmark, object, and pixel parity. |
 | `python scripts/grading_rubric.py evaluate` | Evaluate and clamp a JSON grading report. |
 | `python scripts/grading_rubric.py anchors` | Print market-calibrated domain anchors and hard caps. |
 | `python scripts/grading_rubric.py scaffold` | Generate a strict grading report JSON template. |
 | `python scripts/grading_rubric.py audit-qa-json` | Audit a Blender qa_check.py JSON output for hard caps. |
+| `python scripts/harness_adapter.py sync` | Generate or refresh cross-harness adapters. |
+| `python scripts/harness_adapter.py check` | Check generated adapters for missing, drifted, stale, or unmanaged files. |
 | `python scripts/hunyuan3d_pipeline.py local-guide` | Print $0 free local setup, Gradio, FastAPI, Blender add-on, and legal boundary guide for Hunyuan3D-2/2mv/2mini/2.1. |
 | `python scripts/hunyuan3d_pipeline.py preflight` | Audit Hunyuan3D version license, EU/UK/KR territorial eligibility, MAU cap, and API credentials. |
 | `python scripts/hunyuan3d_pipeline.py estimate-cost` | Estimate Tencent Cloud TokenHub credit & USD cost for hy-3d-3.6 workflows. |
@@ -303,9 +335,13 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/hunyuan3d_pipeline.py engine-guide` | Print Hunyuan3D 3.6 & legacy 2.x import/anime-shader guide for target engine(s). |
 | `python scripts/hunyuan3d_pipeline.py register-asset` | Stage a cleaned Hunyuan3D asset into game/ with visual_provenance, USCO ledger, and Director legal flag. |
 | `python scripts/hunyuan3d_pipeline.py versions` | Print the complete Hunyuan3D version comparison matrix (3.6, 3.1, 3.0, 2.1, 2.0). |
-| `python scripts/mcp_reliability.py audit-registry` | Validate MCP registry invariants and live config parity. |
-| `python scripts/mcp_reliability.py run-scorecard` | Run the 8-stage MCP reliability scorecard. |
-| `python scripts/mcp_reliability.py verify-claim` | Gate capability claims against archived scorecards. |
+| `python scripts/locomotion_oracle.py audit-clip` | Audit a JSON locomotion trace for slide, sink/float, and Fukuchi knee ceilings. |
+| `python scripts/locomotion_oracle.py audit-transition` | Audit integer and half-frame seam continuity between two clips. |
+| `python scripts/mcp_reliability.py audit-registry` | Validate MCP registry invariants, @latest ban, and live config parity. |
+| `python scripts/mcp_reliability.py run-scorecard` | Run the 8-stage mock scorecard for harness diagnostics. |
+| `python scripts/mcp_reliability.py verify-claim` | Require live evidence for this capability and the pinned server version. |
+| `python scripts/mcp_reliability.py evaluate-scorecard` | Fail-closed evaluation of an 8-stage scorecard JSON. |
+| `python scripts/mcp_reliability.py probe-stdio` | Probe a stdio MCP command over binary pipes with Content-Length or NDJSON framing. |
 | `python scripts/mcp_reliability.py history` | List archived MCP scorecards. |
 | `python scripts/migrate_garments_to_base.py` |  |
 | `python scripts/mobile_release_pipeline.py doctor` | Probe local Android/iOS/Fastlane/Capacitor mobile toolchain availability. |
@@ -314,6 +350,8 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/mobile_release_pipeline.py audit-mobile-project` | Preflight Godot, Unity, Unreal, Web/Capacitor, or Custom engine mobile configuration. |
 | `python scripts/mobile_release_pipeline.py audit-mobile-storefront` | Audit 2026 App Store + Google Play storefront metadata, SDKs, billing, privacy, and Vitals JSON. |
 | `python scripts/mobile_release_pipeline.py audit-mobile-soak` | Audit 15+ min mobile thermal soak CSV/JSON against 65% sustained frame budget and RAM limits. |
+| `python scripts/mobile_release_pipeline.py audit-device-soak` | Audit physical-device NDJSON+CSV soak traces for P95/P99, 1% low, frame/work drift, scene load, and thin-shell caps. |
+| `python scripts/mobile_release_pipeline.py check-gpu-renderer` | Classify renderer/vendor for software-GL ANR risk and check >=2s GPU stalls. |
 | `python scripts/model_efficiency.py audit` | Validate model_catalog.json structure, capability tiers, and deprecation advisories |
 | `python scripts/model_efficiency.py resolve` | Resolve the effective model for a role under adaptive Gemini-first routing |
 | `python scripts/model_efficiency.py sync-gemini` | Check live Google/Gemini API model availability against the advisory catalog |
@@ -324,11 +362,19 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/narrative_l10n_pipeline.py audit-font-rfn` | Parse SFNT 'name' table (IDs 1,3,4,6,16,21) to ensure OFL-1.1-RFN removal. |
 | `python scripts/narrative_l10n_pipeline.py audit-kinsoku` | Audit standalone text or subtitle JSON for UAX #14 CJK Kinsoku Shori & <= 10 CPS. |
 | `python scripts/narrative_l10n_pipeline.py pseudo-l10n` | Generate en-XA (+40%) or ar-XB (RTL BiDi) pseudo-locale JSON. |
+| `python scripts/narrative_l10n_pipeline.py audit-yarn-isolation` | Audit .yarnproject source disjointness, UTF-8, tags, escapes, and act-* .meta traps. |
+| `python scripts/narrative_l10n_pipeline.py diff-manuscript` | Compute Git-version-invariant reverse-LIS minimum_removals with LF SHA-256 digests. |
+| `python scripts/narrative_l10n_pipeline.py verify-ysc-output` | Strict ysc JSON validation, exact Decimal equality, lineID checks, and double-compile determinism. |
 | `python scripts/new_game.py` |  |
 | `python scripts/partcrafter_clean_wrapper.py preflight` | Validate PNG alpha, explicit --num-parts, safetensors-only weights dir, and outside-game staging paths. |
 | `python scripts/partcrafter_clean_wrapper.py download-weights` | Download safetensors-only wgsxm/PartCrafter weights without pulling non-commercial briaai/RMBG-1.4 or pickle files. |
 | `python scripts/partcrafter_clean_wrapper.py generate` | Run PartCrafterPipeline directly on a pre-matted PNG and export multi-part GLB + provenance receipt outside game/. |
+| `python scripts/persistent_world_chaos.py run-drill` | Run crash, handoff, storm, and reconciliation chaos drill. |
+| `python scripts/persistent_world_chaos.py reconcile` | Fail-closed ledger JSON or state-dir reconciliation audit. |
 | `python scripts/pipeline_dag_cache.py` |  |
+| `python scripts/postmortem_registry.py search` | Search postmortem cases |
+| `python scripts/postmortem_registry.py audit` | Audit postmortem catalog |
+| `python scripts/postmortem_registry.py emit-regressions` | Emit regression scenarios |
 | `python scripts/release_compliance_pipeline.py audit-sbom` | Audit SPDX/CycloneDX SBOM for copyleft & console static-linking. |
 | `python scripts/release_compliance_pipeline.py audit-ai-compliance` | Audit project-root Steam Jan 2026 AI, EU AI Act Art. 50 & USCO ledger. |
 | `python scripts/release_compliance_pipeline.py audit-compliance` | Audit standalone 2026 compliance bundle JSON (Steam, EU AI Act Art. 50, USCO, ELVIS/AB2602, Mobile, itch.io). |
@@ -341,7 +387,7 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/research_tracker.py check-adoption` | Check whether a research item is cleared for production adoption |
 | `python scripts/rig_pipeline.py validate` | Validate glTF 2.0 skeletal, weight, morph & animation contracts (exits non-zero on error). |
 | `python scripts/rig_pipeline.py inspect` | Print JSON summary of skeleton, skinning, morph targets & animation clip ms/tick timings. |
-| `python scripts/shader_vfx_pipeline.py audit-shader` | Lint .gdshader / .glsl / .hlsl / .wgsl for TBDR, license, strobe & GLSL ES 3.00 hazards. |
+| `python scripts/shader_vfx_pipeline.py audit-shader` | Lint .gdshader / .glsl / .hlsl / .wgsl files or directories for TBDR, HLSL/DXC, license, strobe & pow hazards. |
 | `python scripts/shader_vfx_pipeline.py audit-pse` | Audit PNG directory or JSON trace against ITU-R BT.1702-3 <= 3 Hz PSE. |
 | `python scripts/shader_vfx_pipeline.py audit-vfx-budget` | Audit VFX emitter budget & XAG 115 config JSON. |
 | `python scripts/shader_vfx_pipeline.py toolkit-search` | Search the vendored glsl-shader-toolkit catalog (454 procedural GLSL studies). |
@@ -374,8 +420,10 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/telemetry_pipeline.py simulate` | Generate deterministic synthetic PII-free telemetry JSONL |
 | `python scripts/telemetry_pipeline.py analyze` | Run funnels, 3D heatmaps, survival, MV=PQ, CUPED/mSPRT, and guardrails |
 | `python scripts/telemetry_pipeline.py verify-privacy` | Verify privacy_manifest.json compliance gates |
+| `python scripts/telemetry_pipeline.py purge-spool` | Purge spooled telemetry JSONL on consent downgrade or UID switch |
 | `python scripts/transitive_license_audit.py audit-chain` | Audit an 8-stage JSON dependency chain for commercial shipping compliance. |
 | `python scripts/transitive_license_audit.py check-dependency` | Check a single pipeline dependency, weight artifact, and license. |
+| `python scripts/ui_unslop_audit.py audit` | Audit UI source files, styles, tokens, and optional PNG captures. |
 | `python scripts/visual_pipeline.py check-model` | Verify commercial license safety & VRAM preflight of a visual AI model. |
 | `python scripts/visual_pipeline.py audit-image` | Audit PNG or SVG for capsules, PBR albedo, POT, contrast, or overdraw. |
 | `python scripts/visual_pipeline.py audit-sprite` | Audit 2D PNG sprite/tileset for alpha fringe, palette cap, mixels, and Wang edges. |
@@ -386,16 +434,21 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/visual_pipeline.py emit-comfy-workflow` | Emit RTX 5080 FP8 safetensors ComfyUI API workflow JSON. |
 | `python scripts/visual_pipeline.py record-provenance` | Record AI visual asset provenance and USCO authorship ledger. |
 | `python scripts/visual_pipeline.py verify` | Verify visual_provenance.json and provenance shards against red-list, Autonomy Mode, and SHA-256 hashes. |
+| `python scripts/visual_pipeline.py audit-color-parity` | Audit pale-vs-deep complexion contrast parity via exact CIEDE2000. |
+| `python scripts/visual_pipeline.py audit-integral-ssim` | Audit localized blur via 7x7 integral-image windowed SSIM. |
 | `python scripts/visual_pipeline.py audit-multimodal-diff` | Shading-invariant 5-term geometric diff oracle. |
 | `python scripts/visual_pipeline.py calibrate-views` | Validate 8-view orthographic calibration JSON. |
 | `python scripts/voice_audio_pipeline.py check-model` | Verify commercial license safety of a voice/audio AI model. |
-| `python scripts/voice_audio_pipeline.py analyze-wav` | Audit PCM WAV loudness, true peak, stereo phase & room-tone handles. |
+| `python scripts/voice_audio_pipeline.py analyze-wav` | Audit PCM WAV loudness, true peak, stereo phase, YIN F0, spectral warmth/air, loop seam & LFS pointers. |
 | `python scripts/voice_audio_pipeline.py normalize-wav` | Normalize PCM WAV to ASWG-R001A target LKFS & dBTP with optional room-tone handles. |
 | `python scripts/voice_audio_pipeline.py validate-manifest` | Validate voice_manifest.json against studio/VOICE.md & Autonomy Mode. |
 | `python scripts/voice_audio_pipeline.py generate-godot-tres` | Generate Godot 4.7 AudioStreamRandomizer .tres file. |
 | `python scripts/voice_audio_pipeline.py generate-wwise-waapi` | Generate Wwise WAAPI JSON batch from cue manifest JSON. |
 | `python scripts/voice_audio_pipeline.py audit-viseme` | Audit JSON sidecar, Audio2Face-3D ARKit 52 JSONL, or Rhubarb mouthCues. |
 | `python scripts/voice_audio_pipeline.py audit-loop` | Audit music WAV loop for integer-bar BPM quantization and zero-crossing seam continuity. |
+| `python scripts/voice_audio_pipeline.py audit-cast-separation` | Audit 6D z-score Euclidean cast acoustic separation (>= 0.78) across non-alias pairs. |
+| `python scripts/voice_audio_pipeline.py eval-picture-cut` | Evaluate word-anchored picture-cut cue modes (carry_across_cut/hold_reaction_tail/land_on_cut). |
+| `python scripts/voice_audio_pipeline.py clock-check` | Validate vocal-safety booth schedule (Blocks A-E, Block D 120 min cap, 600s/3000s hydration). |
 | `python scripts/vork_pipeline.py doctor` | Verify local vork binary, GPU/Slang/OIDN/FFmpeg tools, SDKs, and license status. |
 | `python scripts/vork_pipeline.py scaffold` | Scaffold a governed Vork shot/asset workspace with scene.json, SDK script, CREDITS.json, and shot plan. |
 | `python scripts/vork_pipeline.py check` | Run static scene hygiene checks plus CPU-only vork check validation. |
@@ -410,6 +463,9 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/wiki_sync.py build-github` | Render wiki/ into GitHub wiki pages (Home.md, _Sidebar.md, rewritten links) in an output directory |
 | `python scripts/wiki_sync.py publish-gitlab` | Clone the GitLab project wiki, sync rendered pages, and push only with --push |
 | `python scripts/wiki_sync.py publish-github` | Clone the GitHub project wiki, sync rendered pages, and push only with --push |
+| `python scripts/yarn_manuscript_gate.py audit-yarn-isolation` | Audit .yarnproject source disjointness, UTF-8, tags, escapes, and act-* .meta traps. |
+| `python scripts/yarn_manuscript_gate.py diff-manuscript` | Compute Git-version-invariant reverse-LIS minimum_removals with LF SHA-256 digests. |
+| `python scripts/yarn_manuscript_gate.py verify-ysc-output` | Strict ysc JSON validation, exact Decimal equality, lineID checks, and double-compile determinism. |
 <!-- END GENERATED:cli-commands -->
 
 ## Node Tooling
@@ -421,7 +477,7 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `node scripts/comment_rules.ts --staged` | Lint staged files and print added/removed `WHY(<kind>):` lines before committing. |
 | `node scripts/comment_rules.ts --diff origin/main --json` | Lint files changed against a base ref and require `WHY-Removed:` trailers for removed rationales. |
 | `node scripts/comment_rules.ts --diff origin/main --why-only` | PR/MR CI mode: check only added/removed `WHY` lines without failing on legacy comments in touched files. |
-| `node --test scripts/test_comment_rules.mjs scripts/test_design_taste_frontend.mjs scripts/test_hd2d_world_builder.mjs scripts/test_telemetry_web_worker.mjs scripts/test_unslop_anything.mjs` | Run the Node 24 test suites. |
+| `node --test scripts/test_*.mjs` | Run all Node 24 test suites (comment rules, frontend taste/unslop, HD-2D, Humanoit bridges, shared-cache MCP launcher, telemetry worker). |
 | `node --check .agents/skills/telemetry-analyst/resources/cloudflare_worker.mjs` | Syntax-check the edge telemetry worker. |
 
 ## CI Entry Points *(generated)*
@@ -432,7 +488,7 @@ GitLab pipelines can be started from **Build → Pipelines → Run pipeline** wi
 | System | Entry point | Trigger | File |
 |---|---|---|---|
 | GitHub Actions | `Model Efficiency & Gemini Availability Check` | schedule, workflow_dispatch | [`.github/workflows/model-efficiency-check.yml`](../.github/workflows/model-efficiency-check.yml) |
-| GitHub Actions | `Studio Governance & Pipelines CI` | push, pull_request, workflow_dispatch | [`.github/workflows/studio-ci.yml`](../.github/workflows/studio-ci.yml) |
+| GitHub Actions | `Studio Governance & Pipelines CI` | push, pull_request, merge_group, workflow_dispatch | [`.github/workflows/studio-ci.yml`](../.github/workflows/studio-ci.yml) |
 | GitHub Actions | `Studio Curator Update & Freshness Check` | schedule, workflow_dispatch | [`.github/workflows/studio-curator-check.yml`](../.github/workflows/studio-curator-check.yml) |
-| GitHub Actions | `Verify changes` | push, pull_request | [`.github/workflows/verify-changes.yml`](../.github/workflows/verify-changes.yml) |
+| GitHub Actions | `Verify changes` | push, pull_request, merge_group | [`.github/workflows/verify-changes.yml`](../.github/workflows/verify-changes.yml) |
 <!-- END GENERATED:ci-entry-points -->

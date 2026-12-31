@@ -1,0 +1,19 @@
+{
+  "root_cause": "A grade matched the raw evidence prefix even when its resolved target lay outside the grader-owned directory.",
+  "prevention": "Require both the supplied and resolved project-relative paths to satisfy the evidence prefix and grade suffix.",
+  "scope": "Reviewed ai-game-production grading and evidence readers, CLI paths, callers, sibling studio variants, unittest discovery and CI workflows. Counted 1 affected site in scripts/done_contract.py. Offline synthetic inputs only.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/done_contract.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates.py",
+    "command": "python -IB scripts/test_audit_gates.py DoneGateTests.test_grade_path_resolves_inside_evidence",
+    "failure": "A parent-directory component escaped the evidence directory while the grade still validated.",
+    "success": "Both shallow and nested escapes fail the grader-owned diagnostic. A nested in-bounds grade evaluates DONE. Exit 0 in isolated projection.",
+    "mutation": "Checked only the raw path, which allowed both escapes. grades FAILED (failures=1). Restored the edited expression after each mutation and reran successfully.",
+    "sha256": "5d3e48f6fb30cd2209f7d46f65c017dea947846a8f476657688eb1bad291533e"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root_cause": "Applying accumulated spring offsets to the rig allowed an unbounded fall when gravity was positive and the authored stiffness was zero.",
+  "prevention": "Bound the offset by the animated parent-to-joint distance, with the collision radius or one gravity step as a minimum for coincident joints. Exercise 36,000 fixed steps, disable and remapping.",
+  "scope": "Checked the Unity assembler, the modular character schema allowing zero stiffness, and its producer. Web and Godot delegate integration to their own simulators. This is the only authored Unity spring integrator in this studio.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/character-artist/resources/runtime/UnityModularCharacterAssembler.cs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_template_pose.py",
+    "command": "python -IB -m unittest discover -s scripts -p test_template_pose.py -v",
+    "failure": "A synthetic 0.125 m joint fell beyond its own span at zero stiffness. With gravity 1 and drag 1 an isolated joint fell 10.001 m over 600 simulated seconds.",
+    "success": "After 36,000 substeps the child moved down within its 0.125 m span. Disable and bone-map rebuild both restored the exact anchor.",
+    "mutation": "Removing the ClampMagnitude assignment failed the unbounded spring travel assertion. Restoring only the assignment passed both pose tests.",
+    "sha256": "92821dc0c7ab88199c53ff06fcbe9b4a73cb58aa5b6990768a039db5f672d2fd"
+  }
+}

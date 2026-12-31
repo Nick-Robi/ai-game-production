@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "open-capture": {
+      "command": "open-capture",
+      "args": [
+        "mcp"
+      ],
+      "disabled": true
+    }
+  }
+}

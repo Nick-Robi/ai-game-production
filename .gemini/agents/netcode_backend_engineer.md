@@ -8,6 +8,7 @@ thinking_level: medium
 read_only: false
 skills:
   - netcode-backend-engineer
+  - persistent-world-engineer
   - game-data-architecture
   - deep-research
   - godot-multiplayer

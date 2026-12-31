@@ -149,6 +149,17 @@ test("cloudflare_worker: quarantines invalid_json, non-object string payload PII
       payload: { currency_id: "gold", flow_type: "faucet", amount: 100 },
     }),
     JSON.stringify({
+      schema_version: "1.0.0",
+      event_id: "00000000-0000-4000-8000-000000000002",
+      session_id: sess.session_id,
+      player_hash: sess.player_hash,
+      event_seq: 1,
+      build_sha: "a1b2c3d4",
+      platform: "web",
+      ruleset_rev: "0.1.0",
+      consent_tier: "strictly_necessary",
+      source_trust: "c2s_unattested",
+      priority: 1,
       event_name: "session.resume",
       session_mono_ms: 30,
       client_ts_ms: pastMs,
@@ -189,6 +200,7 @@ test("WebTelemetryClient: 48 KiB keepalive splices only sent prefix, 503 requeue
   const calls = [];
   let batchStatus = 503;
   let holdResolve = null;
+  let client;
   const origFetch = globalThis.fetch;
 
   globalThis.fetch = async (url, init) => {
@@ -210,7 +222,7 @@ test("WebTelemetryClient: 48 KiB keepalive splices only sent prefix, 503 requeue
   };
 
   try {
-    const client = new WebTelemetryClient({
+    client = new WebTelemetryClient({
       collectorBaseUrl: "https://edge.local/",
       buildSha: "a1b2c3d4",
       rulesetRev: "0.1.0",
@@ -223,25 +235,43 @@ test("WebTelemetryClient: 48 KiB keepalive splices only sent prefix, 503 requeue
     }
     assert.equal(client["queue"].length, 160);
 
+    const queued = structuredClone(client["queue"]);
     await client.flushAsync();
+    assert.deepEqual(client["queue"], queued);
     assert.equal(client["queue"].length, 160);
 
+    const before = calls.length;
     client["flushKeepaliveSync"]();
+    assert.equal(calls.length, before + 1);
+    const { url, init } = calls[before];
+    assert.equal(url, "https://edge.local/v1/telemetry/batch");
+    assert.equal(init.method, "POST");
+    assert.equal(init.keepalive, true);
+    assert.ok(Buffer.byteLength(init.body, "utf8") <= 48 * 1024, "Keepalive exceeds 48 KiB");
+    assert.ok(init.body.endsWith("\n"));
+    const sent = init.body.trimEnd().split("\n").map((line) => JSON.parse(line));
+    assert.ok(sent.length > 0 && sent.length < queued.length);
+    assert.deepEqual(sent.map((event) => event.event_id), queued.slice(0, sent.length).map((event) => event.event_id));
+    assert.deepEqual(client["queue"], queued.slice(sent.length));
     const rem = client["queue"].length;
     assert.ok(rem > 50 && rem < 160, `Expected partial queue remaining, got ${rem}`);
 
-    let resumeFetch;
-    holdResolve = (r) => {
-      resumeFetch = r;
-    };
+    const heldFetch = new Promise((resolve) => {
+      holdResolve = resolve;
+    });
     const flushP = client.flushAsync();
-    await new Promise((r) => setTimeout(r, 10));
+    const resumeFetch = await Promise.race([heldFetch, flushP]);
+    assert.equal(typeof resumeFetch, "function");
     await client.setConsent("opted_out");
     resumeFetch();
     await flushP;
     assert.equal(client["queue"].length, 0);
     assert.equal(client["bearerToken"], "");
   } finally {
-    globalThis.fetch = origFetch;
+    try {
+      await client?.setConsent("opted_out");
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   }
 });

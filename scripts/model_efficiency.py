@@ -496,8 +496,12 @@ def fetch_gemini_models_live(
         pages += 1
 
         next_tok = payload.get("nextPageToken")
-        if not isinstance(next_tok, str) or not next_tok.strip() or next_tok in seen_tokens:
+        if next_tok is None or next_tok == "":
             break
+        if not isinstance(next_tok, str) or not next_tok.strip() or next_tok in seen_tokens:
+            raise ValueError("Gemini pagination token is invalid or repeated")
+        if pages >= max_pages:
+            raise ValueError("Gemini model list incomplete at page limit")
         seen_tokens.add(next_tok)
         page_token = next_tok
 
@@ -1032,7 +1036,7 @@ def build_token_report(
     }
 
 
-def cmd_audit(args: argparse.Namespace) -> int:
+def _routing_inputs(args: argparse.Namespace) -> tuple[Path, dict[str, Any], set[str] | None]:
     root = Path(args.root).resolve()
     catalog = load_catalog(root, Path(args.catalog) if args.catalog else None)
     available = parse_available_models(
@@ -1040,6 +1044,11 @@ def cmd_audit(args: argparse.Namespace) -> int:
         available_csv=args.available_models,
         available_file=Path(args.available_models_file) if args.available_models_file else None,
     )
+    return root, catalog, available
+
+
+def cmd_audit(args: argparse.Namespace) -> int:
+    root, catalog, available = _routing_inputs(args)
     today = dt.date.fromisoformat(args.today) if args.today else None
     report = audit_model_efficiency(
         root,
@@ -1054,13 +1063,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
 
 
 def cmd_resolve(args: argparse.Namespace) -> int:
-    root = Path(args.root).resolve()
-    catalog = load_catalog(root, Path(args.catalog) if args.catalog else None)
-    available = parse_available_models(
-        root,
-        available_csv=args.available_models,
-        available_file=Path(args.available_models_file) if args.available_models_file else None,
-    )
+    root, catalog, available = _routing_inputs(args)
     if args.all:
         profiles = sorted((root / ".gemini/agents").glob("*.md"))
         results = []
@@ -1111,13 +1114,13 @@ def cmd_sync_gemini(args: argparse.Namespace) -> int:
     if args.mock_response:
         payload = json.loads(Path(args.mock_response).read_text(encoding="utf-8"))
     else:
-        api_key = os.environ.get("GEMINI_API_KEY", "").strip() or os.environ.get("GOOGLE_API_KEY", "").strip()
+        api_key = os.environ.get("GEMINI_API_KEY", "").strip()
         if not api_key:
             print(
                 json.dumps(
                     {
                         "valid": False,
-                        "error": "GEMINI_API_KEY or GOOGLE_API_KEY environment variable is required for live sync-gemini (or pass --mock-response)",
+                        "error": "GEMINI_API_KEY environment variable is required for live sync-gemini (or pass --mock-response)",
                     },
                     indent=2,
                 ),
@@ -1179,13 +1182,7 @@ def cmd_sync_gemini(args: argparse.Namespace) -> int:
 
 
 def cmd_sync_agents(args: argparse.Namespace) -> int:
-    root = Path(args.root).resolve()
-    catalog = load_catalog(root, Path(args.catalog) if args.catalog else None)
-    available = parse_available_models(
-        root,
-        available_csv=args.available_models,
-        available_file=Path(args.available_models_file) if args.available_models_file else None,
-    )
+    root, catalog, available = _routing_inputs(args)
     res = sync_agents_from_catalog(
         root,
         catalog,

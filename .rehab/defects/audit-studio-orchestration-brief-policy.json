@@ -1,0 +1,19 @@
+{
+  "root_cause": "Model policy resolution omitted the objective and independently recommended a conflicting provider.",
+  "prevention": "Forward the objective and make review and delegation guidance conditional on the resolved provider policy.",
+  "scope": "Reviewed scripts/studio_orchestrator.py and callers, corresponding studio variants and local tests for brief policy. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_orchestrator.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_orchestration.py",
+    "command": "python -IB scripts/test_audit_studio_orchestration.py -v",
+    "failure": "test_brief_policy failed before repair. Model policy resolution omitted the objective and independently recommended a conflicting provider.",
+    "success": "All 5 tests passed in isolation, including test_brief_policy. Forward the objective and make review and delegation guidance conditional on the resolved provider policy.",
+    "mutation": "Restoring the original brief policy logic in isolation made test_brief_policy fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "56b14f240ecc301ad2e0b178e10f1f421718418ae35a3048ff2d407cbd167744"
+  }
+}

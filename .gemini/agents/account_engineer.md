@@ -8,6 +8,7 @@ thinking_level: medium
 read_only: false
 skills:
   - account-engineer
+  - persistent-world-engineer
   - mobile-game-production
   - game-data-architecture
   - deep-research

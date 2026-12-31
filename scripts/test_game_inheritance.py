@@ -2,6 +2,8 @@ import ast
 import json
 import os
 from pathlib import Path
+import runpy
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -184,25 +186,158 @@ class GameInheritanceTests(TestCase):
         self.assertEqual(git(clone, "status", "--porcelain"), "")
 
     def test_game_catalog_modules_cover_internal_imports(self):
-        listed = set(catalog.MODULES)
+        expected_entries = {
+            "studio_orchestrator.py", "character_art.py", "mobile_release_pipeline.py",
+            "persistent_world_chaos.py", "harness_adapter.py", "asset_staging.py",
+            "check_test_independence.py", "yarn_manuscript_gate.py", "agent_memory.py",
+            "postmortem_registry.py", "gameplay_perception.py", "closed_loop_playtester.py",
+            "locomotion_oracle.py", "ui_unslop_audit.py", "engine_ci_helpers.py",
+        }
+        self.assertTrue(expected_entries <= set(catalog.ENTRY_MODULES))
+        self.assertEqual(catalog.ENTRY_MODULES["studio_orchestrator.py"], catalog.MODULES)
         scripts_dir = inheritance.SOURCE / "scripts"
         missing: list[str] = []
-        for mod in catalog.MODULES:
-            tree = ast.parse((scripts_dir / f"{mod}.py").read_text(encoding="utf-8"))
-            for node in ast.walk(tree):
-                if isinstance(node, ast.ImportFrom) and node.module:
-                    if node.module == "scripts":
-                        for alias in node.names:
-                            if (scripts_dir / f"{alias.name}.py").is_file() and alias.name not in listed:
-                                missing.append(f"{mod} -> {alias.name}")
-                    elif node.module.startswith("scripts."):
-                        target = node.module.split(".", 2)[1]
-                        if (scripts_dir / f"{target}.py").is_file() and target not in listed:
-                            missing.append(f"{mod} -> {target}")
-                elif isinstance(node, ast.Import):
-                    for alias in node.names:
-                        if alias.name.startswith("scripts."):
-                            target = alias.name.split(".", 2)[1]
+        for entry, mods in catalog.ENTRY_MODULES.items():
+            self.assertTrue(entry.endswith(".py"), entry)
+            self.assertIn("__init__", mods, entry)
+            self.assertIn(entry[:-3], mods, entry)
+            if not (scripts_dir / entry).is_file():
+                continue
+            listed = set(mods)
+            for data_rel in catalog.ENTRY_DATA_FILES.get(entry, ()):
+                self.assertTrue((inheritance.SOURCE / data_rel).is_file(), f"{entry} missing data {data_rel}")
+            for mod in mods:
+                mod_path = scripts_dir / f"{mod}.py"
+                self.assertTrue(mod_path.is_file(), f"{entry} references missing scripts/{mod}.py")
+                tree = ast.parse(mod_path.read_text(encoding="utf-8"))
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.ImportFrom) and node.module:
+                        if node.module == "scripts":
+                            for alias in node.names:
+                                if (scripts_dir / f"{alias.name}.py").is_file() and alias.name not in listed:
+                                    missing.append(f"{entry}:{mod} -> {alias.name}")
+                        elif node.module.startswith("scripts."):
+                            target = node.module.split(".", 2)[1]
                             if (scripts_dir / f"{target}.py").is_file() and target not in listed:
-                                missing.append(f"{mod} -> {target}")
-        self.assertEqual(missing, [], f"game_catalog.MODULES missing transitive imports: {missing}")
+                                missing.append(f"{entry}:{mod} -> {target}")
+                        elif (scripts_dir / f"{node.module}.py").is_file() and node.module not in listed:
+                            missing.append(f"{entry}:{mod} -> {node.module}")
+                    elif isinstance(node, ast.Import):
+                        for alias in node.names:
+                            if alias.name.startswith("scripts."):
+                                target = alias.name.split(".", 2)[1]
+                                if (scripts_dir / f"{target}.py").is_file() and target not in listed:
+                                    missing.append(f"{entry}:{mod} -> {target}")
+        self.assertEqual(missing, [], f"game_catalog.ENTRY_MODULES missing transitive imports: {missing}")
+
+    def test_game_catalog_entry_dispatch_and_live_execution(self):
+        for entry in catalog.ENTRY_MODULES:
+            files = catalog.resolve_entry_files(entry)
+            self.assertEqual(len(files), len(set(files)), entry)
+            self.assertIn(f"scripts/{entry}", files)
+        with self.assertRaisesRegex(ValueError, "Unsupported studio entry"):
+            catalog.resolve_entry_files("nonexistent_tool.py")
+        self.assertEqual(catalog._parse_dispatch("studio_orchestrator.py", ["route"]), ("studio_orchestrator.py", ["route"]))
+        self.assertEqual(
+            catalog._parse_dispatch("studio_orchestrator.py", ["--entry", "postmortem_registry", "search"]),
+            ("postmortem_registry.py", ["search"]),
+        )
+        self.assertEqual(
+            catalog._parse_dispatch("studio_orchestrator.py", ["harness_adapter.py", "sync", "--dry-run"]),
+            ("harness_adapter.py", ["sync", "--dry-run"]),
+        )
+        self.assertEqual(catalog._default_entry_args("harness_adapter.py", ["sync", "--help"], self.root, self.base), ["sync", "--help"])
+        self.assertIn("--root", catalog._default_entry_args("harness_adapter.py", ["sync", "--dry-run"], self.root, self.base))
+        self.assertIn("--repo-root", catalog._default_entry_args("check_test_independence.py", ["scan"], self.root, self.base))
+
+        mini_studio = self.base / "mini studio"
+        mini_studio.mkdir()
+        git(mini_studio, "init", "-q", "-b", "main")
+        for rel in ("scripts/__init__.py", "scripts/asset_staging.py", "scripts/postmortem_registry.py", "studio/postmortems/catalog.json"):
+            dst = mini_studio / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(inheritance.SOURCE / rel, dst)
+        git(mini_studio, "-c", "core.autocrlf=false", "add", ".")
+        git(mini_studio, "commit", "-q", "-m", "Mini studio snapshot")
+        pin = git(mini_studio, "rev-parse", "HEAD")
+
+        launcher = self.root / "scripts/studio_orchestrator.py"
+        launcher.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(inheritance.SOURCE / "scripts/game_catalog.py", launcher)
+        inheritance._json(self.root, guard.MANIFEST, {"studio": {"url": "https://example.invalid/studio.git", "sha": pin}})
+        (self.root / ".gitignore").write_text(".env*\n__pycache__/\n*.fbx\n*.blend\n", encoding="utf-8")
+        env = dict(os.environ, STUDIO_SOURCE=str(mini_studio), PYTHONPATH="", PYTHONUTF8="1")
+
+        listed = json.loads(subprocess.check_output([sys.executable, "-IB", "scripts/studio_orchestrator.py", "--list-entries"], cwd=self.root, env=env))
+        self.assertEqual(listed, sorted(catalog.ENTRY_MODULES))
+        staging = json.loads(subprocess.check_output(
+            [sys.executable, "-IB", "scripts/studio_orchestrator.py", "--entry", "asset_staging.py", "audit-gitignore-dvc", "--format", "json"],
+            cwd=self.root, env=env,
+        ))
+        self.assertEqual(staging["verdict"], "PASS")
+        self.assertEqual(Path(staging["gitignore"]).resolve(), (self.root / ".gitignore").resolve())
+        pm = json.loads(subprocess.check_output(
+            [sys.executable, "-IB", "scripts/studio_orchestrator.py", "postmortem_registry.py", "search", "--query", "factorio", "--format", "json"],
+            cwd=self.root, env=env,
+        ))
+        self.assertTrue(any(item["id"] == "factorio-gui-autosave-invalidation" for item in pm["cases"]))
+        bad = subprocess.run(
+            [sys.executable, "-IB", "scripts/studio_orchestrator.py", "--entry", "missing_tool.py"],
+            cwd=self.root, env=env, capture_output=True, text=True,
+        )
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("Unsupported studio entry", bad.stderr)
+
+    def test_unity_defect_rule_inheritance_and_enforcement(self):
+        rule_src = inheritance.SOURCE / inheritance.UNITY_DEFECT_RULE_SOURCE
+        self.assertTrue(rule_src.is_file())
+        rule_bytes = rule_src.read_bytes()
+        mini_studio = self.base / "rule studio"
+        mini_studio.mkdir()
+        git(mini_studio, "init", "-q", "-b", "main")
+        dst = mini_studio / inheritance.UNITY_DEFECT_RULE_SOURCE
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(rule_bytes)
+        git(mini_studio, "-c", "core.autocrlf=false", "add", ".")
+        git(mini_studio, "commit", "-q", "-m", "Add unity defect rule")
+        pin = git(mini_studio, "rev-parse", "HEAD")
+
+        with patch.object(inheritance, "SOURCE", mini_studio):
+            fetched = inheritance._optional_pinned_file(pin, inheritance.UNITY_DEFECT_RULE_SOURCE)
+            self.assertIsNotNone(fetched)
+            self.assertEqual(fetched.replace(b"\r\n", b"\n"), rule_bytes.replace(b"\r\n", b"\n"))
+            self.assertIsNone(inheritance._optional_pinned_file(pin, "tools/rehab/rules/does-not-exist.json"))
+
+        rule_target = self.root / inheritance.UNITY_DEFECT_RULE_TARGET
+        rule_target.parent.mkdir(parents=True, exist_ok=True)
+        rule_target.write_bytes(rule_bytes)
+        tools_dst = self.root / "tools/rehab"
+        tools_dst.mkdir(parents=True, exist_ok=True)
+        for name in ("defect_rules.py", "defect_guard.py", "verify_changes.py"):
+            shutil.copyfile(inheritance.SOURCE / "tools/rehab" / name, tools_dst / name)
+        cs_file = self.root / "game/Assets/Scripts/MathSample.cs"
+        cs_file.parent.mkdir(parents=True, exist_ok=True)
+        cs_file.write_text("public static class MathSample { public static float Root(float v) => (float)System.Math.Cbrt(v); }\n", encoding="utf-8", newline="\n")
+        git(self.root, "-c", "core.autocrlf=false", "add", ".")
+        git(self.root, "commit", "-q", "-m", "Clean unity sample")
+        clean = subprocess.run([sys.executable, "-IB", "tools/rehab/verify_changes.py", "--audit-defects"], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
+        cs_file.write_text("public static class MathSample { public static float Root(float v) => System.MathF.Cbrt(v); }\n", encoding="utf-8", newline="\n")
+        broken = subprocess.run([sys.executable, "-IB", "tools/rehab/verify_changes.py", "--audit-defects"], cwd=self.root, capture_output=True, text=True)
+        self.assertNotEqual(broken.returncode, 0)
+        self.assertIn("unity-mathf-cbrt", broken.stdout + broken.stderr)
+        if KIT:
+            boot_root = self.base / "unity continuity"
+            boot_root.mkdir()
+            git(boot_root, "init", "-q", "-b", "setup")
+            brief = dict(BRIEF, engine="unity")
+            with patch.object(inheritance, "_optional_pinned_file", return_value=rule_bytes):
+                installed = inheritance.install(boot_root, brief)
+            self.assertIn(inheritance.UNITY_DEFECT_RULE_TARGET, installed)
+            self.assertIn(inheritance.UNITY_DEFECT_RULE_TARGET, guard.read(boot_root, ".rehab-lint.json")["protected_paths"])
+            self.assertLessEqual(len((boot_root / "GEMINI.md").read_text(encoding="utf-8").splitlines()), 120)
+            self.assertIn("harness_adapter.py", (boot_root / "GEMINI.md").read_text(encoding="utf-8"))
+            continuity_check = runpy.run_path(str(boot_root / "tools/rehab/check_continuity.py"))
+            report = continuity_check["validate"](boot_root)
+            self.assertGreaterEqual(report["controls"], 8)
+            guard.check_install(boot_root, setup=True)

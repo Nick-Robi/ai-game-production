@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { walkFiles, readAccessor } from "./humanoit_io.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { createRequire, registerHooks } from "node:module";
@@ -33,15 +34,6 @@ const hookedDirs = new Set();
 const sha256File = (p) => crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
 const importAbs = (p) => import(pathToFileURL(p).href);
 const writeJson = (p, data, pretty = true) => { fs.mkdirSync(path.dirname(path.resolve(p)), { recursive: true }); fs.writeFileSync(p, JSON.stringify(data, null, pretty ? 2 : 0) + "\n"); };
-
-function walkFiles(rootDir, baseDir = rootDir, out = []) {
-  for (const e of fs.readdirSync(rootDir, { withFileTypes: true })) {
-    const full = path.join(rootDir, e.name), rel = path.relative(baseDir, full).replace(/\\/g, "/");
-    if (e.isDirectory() && !(e.name === "node_modules" && (rel === "node_modules" || rel === "humanoit-bridge/node_modules"))) walkFiles(full, baseDir, out);
-    else if (e.isFile()) out.push({ rel, full });
-  }
-  return out;
-}
 
 export function verifyCleanroomTree(cleanroomDir) {
   const absDir = path.resolve(cleanroomDir), errors = [], manifestPath = path.join(absDir, MANIFEST_FILENAME);
@@ -131,9 +123,8 @@ function readGlbBasic(glbPath) {
   const jsonLen = dv.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(buf.subarray(20, 20 + jsonLen)));
   const binStart = 28 + jsonLen, bin = buf.subarray(binStart, binStart + dv.getUint32(20 + jsonLen, true));
   const readAcc = (idx) => {
-    const a = json.accessors[idx], v = json.bufferViews[a.bufferView], off = bin.byteOffset + (v.byteOffset || 0) + (a.byteOffset || 0);
-    const len = a.count * (a.type === "VEC3" ? 3 : a.type === "VEC2" ? 2 : a.type === "VEC4" ? 4 : 1);
-    return a.componentType === 5126 ? new Float32Array(bin.buffer, off, len) : a.componentType === 5125 ? new Uint32Array(bin.buffer, off, len) : a.componentType === 5123 ? new Uint16Array(bin.buffer, off, len) : new Uint8Array(bin.buffer, off, len);
+    const accessor = json.accessors[idx];
+    return readAccessor(bin, accessor, json.bufferViews[accessor.bufferView]);
   };
   const prim = json.meshes[0].primitives[0];
   return {
@@ -340,16 +331,23 @@ export async function solveHair(cleanroomDir, meshPath, outDir) {
     if (session) mod._mtg_wasm_destroy(session);
   }
   const deps = probeCleanroomDeps(absDir), locksGamePath = path.join(absDir, "src/hair-studio/locks/game.js");
-  let locksGameVerified = fs.existsSync(locksGamePath);
-  if (locksGameVerified && deps.fflate && deps.three) { registerCleanroomHook(absDir); locksGameVerified = typeof (await importAbs(locksGamePath)).gamePackage === "function"; }
-  const summary = { schema_version: SCHEMA_VERSION, ok: true, wasm_solver: "public/hair-solver/mesh_to_groom.js", solved, locks_game_module: "src/hair-studio/locks/game.js", locks_game_verified: locksGameVerified, lod_budgets: HAIR_LOD_SPECS, optional_deps: deps };
+  const locksGamePresent = fs.existsSync(locksGamePath);
+  let locksGameVerified = false;
+  if (locksGamePresent && deps.fflate && deps.three) {
+    registerCleanroomHook(absDir);
+    locksGameVerified = typeof (await importAbs(locksGamePath)).gamePackage === "function";
+  }
+  const summary = { schema_version: SCHEMA_VERSION, ok: true, wasm_solver: "public/hair-solver/mesh_to_groom.js", solved, locks_game_module: "src/hair-studio/locks/game.js", locks_game_present: locksGamePresent, locks_game_verified: locksGameVerified, lod_budgets: HAIR_LOD_SPECS, optional_deps: deps };
   writeJson(path.join(outDir, "hair_solve_summary.json"), summary);
   return summary;
 }
 
 export async function sampleFaceMotion(cleanroomDir, options = {}) {
+  const frames = Number(options.frames ?? 144), fps = Number(options.fps ?? 30);
+  if (!Number.isSafeInteger(frames) || frames < 1 || !Number.isFinite(fps) || fps <= 0) throw new RangeError("Invalid frames or fps");
   assertCleanAndHydrated(cleanroomDir, ["three"]);
-  const absDir = path.resolve(cleanroomDir), seed = Number.isFinite(+options.seed) ? +options.seed : 188, frames = Math.max(1, Math.trunc(+(options.frames || 144))), fps = Math.max(1, +(options.fps || 30)), irisPattern = Number.isFinite(+options.irisPattern) ? +options.irisPattern : 1;
+  const absDir = path.resolve(cleanroomDir), seed = Number.isFinite(+options.seed) ? +options.seed : 188;
+  const irisPattern = Number.isFinite(+options.irisPattern) ? +options.irisPattern : 1;
   const [{ eyeMotion, eyeChannels }, { irisFibres, fibreSize }, { makeLipRelief }, { lipMapWidth, lipMapHeight }] = await Promise.all([
     importAbs(path.join(absDir, "src/portrait/eye-motion.js")), importAbs(path.join(absDir, "src/portrait/iris-fibres.js")),
     importAbs(path.join(absDir, "src/portrait/lip-relief.js")), importAbs(path.join(absDir, "src/lips/map.js")),

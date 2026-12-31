@@ -750,19 +750,15 @@ class RosterMembershipTests(TestCase):
         manifest_path = tdir / "manifest.json"
         settings_path = self.root / ".gemini/settings.json"
         orig_settings = settings_path.read_text(encoding="utf-8")
-        settings_path.write_text(
-            json.dumps(
-                {
-                    "mcpServers": {
-                        "demo_mcp": {
-                            "command": "uvx",
-                            "args": ["--from", "tools/3d-pipeline/demo-mcp/mcp", "demo"],
-                        }
-                    }
+        demo_settings = {
+            "mcpServers": {
+                "demo_mcp": {
+                    "command": "uvx",
+                    "args": ["--from", "tools/3d-pipeline/demo-mcp/mcp", "demo"],
                 }
-            ),
-            encoding="utf-8",
-        )
+            }
+        }
+        settings_path.write_text(json.dumps(demo_settings), encoding="utf-8")
         good_doc = {
             "schema_version": "1.0.0",
             "boundary_policy": {"never_ship_in_game": True},
@@ -803,14 +799,6 @@ class RosterMembershipTests(TestCase):
         self.assertTrue(any("missing from .gitmodules" in e for e in errs), errs)
 
         manifest_path.write_text(json.dumps(good_doc), encoding="utf-8")
-        demo_settings = {
-            "mcpServers": {
-                "demo_mcp": {
-                    "command": "uvx",
-                    "args": ["--from", "tools/3d-pipeline/demo-mcp/mcp", "demo"],
-                }
-            }
-        }
         sdoc = json.loads(json.dumps(demo_settings))
         sdoc["mcpServers"]["broken_3d"] = {
             "command": "uvx",

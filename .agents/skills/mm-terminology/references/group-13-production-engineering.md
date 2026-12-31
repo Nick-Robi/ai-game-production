@@ -2,7 +2,7 @@
 
 <!-- Generated deterministically by scripts/sync_terminology.py — do not hand-edit. -->
 
-Total concepts in this reference pack: **224**.
+Total concepts in this reference pack: **228**.
 
 ## Agent integration
 
@@ -287,6 +287,16 @@ Total concepts in this reference pack: **224**.
 - **Guidance**: Generate and archive 8-stage JSON scorecards before claiming any MCP server is production-ready.
 - **Tradeoff**: Blocks unverified reliability claims until reproducible scorecard evidence is archived.
 - **Verification**: Execute all 8 scorecard stages on a fixture MCP server and assert archived JSON contains pass/fail verdicts, latency percentiles, and recovery metrics.
+
+### Workspace Cache & Space-Free SDK Isolation
+- **Plain English**: A tiny setup script that routes temporary files, package caches, and Android/dotnet SDKs onto a dedicated space-free project drive so system disks never run out of room and picky build tools never choke on spaces.
+- **Aliases**: workspace cache sdk isolation, space free android home redirect, off c drive environment ps1
+- **Common Symptoms**: Windows C drive fills up during builds or Android tools crash because of spaces in folder names
+- **Example Prompt**: Generate a Workspace Cache & Space-Free SDK Isolation Environment.ps1 script routing temp caches and Android SDKs off C: drive.
+- **Owning Roles**: `release_engineer`, `ci_expert`, `engine_harness_engineer`
+- **Guidance**: Scaffold optional Environment.ps1 redirecting TEMP/TMP, PYTHONPYCACHEPREFIX, DOTNET_CLI_HOME, NUGET_PACKAGES, ANDROID_HOME/ANDROID_SDK_ROOT, ANDROID_AVD_HOME, and GRADLE_USER_HOME into a space-free non-C: root plus expanded spannercg.json artifact exclusions.
+- **Tradeoff**: Requires sourcing one environment script per shell while preventing C: volume exhaustion and Windows apkanalyzer space-in-path failures.
+- **Verification**: Run game_bootstrap.py init-game --env-root with both valid off-C: space-free paths and space-containing C: paths and verify acceptance vs hard rejection.
 
 ## Agent memory
 
@@ -713,6 +723,16 @@ Total concepts in this reference pack: **224**.
 - **Guidance**: Gate every asset against platform triangle, material-slot, and gltfpack optimization ceilings before merge.
 - **Tradeoff**: Prevents single unbudgeted hero props from blowing scene frame times.
 - **Verification**: Assert exported mesh triangle count, material slot count, and bone count stay strictly inside the target platform budget table.
+
+### 14-Bit Quantization Settle Gap
+- **Plain English**: Leaving a deliberate 4.6 mm breathing gap between separate building parts—and slightly embedding seated props—so 14-bit mesh compression never welds neighboring walls together or opens ugly hairline cracks.
+- **Aliases**: 14 bit quantization settle gap, gltfpack vertex weld clearance, architecture settle rest solver
+- **Common Symptoms**: exporting compressed 3D buildings fuses tight doors shut or cracks floor seams apart
+- **Example Prompt**: Enforce a 14-Bit Quantization Settle Gap solver (>= 4.6 mm clearance and 1.2 mm prop embed) before running gltfpack compression.
+- **Owning Roles**: `environment_artist`, `technical_artist`, `character_artist`
+- **Guidance**: Separate adjacent architectural solids beyond gltfpack 14-bit grid snapping (>= 1.7 mm weld floor / 4.6 mm settle gap), seat resting props with 1.2 mm embed, pin full support chains during LOD reduction, and verify unit-length finite TANGENT accessors.
+- **Tradeoff**: Adds a deterministic pre-export settle pass while eliminating non-manifold welded edges and floating quantized props.
+- **Verification**: Compress a multi-part architecture fixture with 14-bit gltfpack and verify zero unintended cross-part welds and zero cracked contact seams.
 
 ## Texturing
 
@@ -1336,7 +1356,7 @@ Total concepts in this reference pack: **224**.
 
 ### HUD-vs-Authoritative-State Parity
 - **Plain English**: Comparing what the screen visibly shows (health bar fill, ammo count) against internal engine math so silent UI bugs never slip through.
-- **Aliases**: hud parity, hud vs state oracle, stale health bar detection, semantic hud, gameplay perception
+- **Aliases**: hud parity, hud vs state oracle, stale health bar detection, semantic hud, gameplay perception, hud bar visual mismatch
 - **Common Symptoms**: drinking a health potion raised HP in code but the health bar on screen stayed empty
 - **Example Prompt**: Enforce HUD-vs-Authoritative-State Parity after every gameplay action and save reload.
 - **Owning Roles**: `autonomous_qa_engineer`, `engine_harness_engineer`, `qa_lead`
@@ -1437,34 +1457,34 @@ Total concepts in this reference pack: **224**.
 - **Verification**: Inject a progression blocker where an objective never advances and assert the watchdog flags a softlock within the bounded inactivity window.
 
 ### Spatial & State Exploration Coverage
-- **Plain English**: Measuring how much of the world map, menus, and gameplay states autonomous playtesters actually reached.
-- **Aliases**: exploration coverage, state coverage metric, bot map coverage
-- **Common Symptoms**: automated bot only walked in circles and missed 80 percent of the level
-- **Example Prompt**: Track Spatial & State Exploration Coverage during nightly soak playtests.
+- **Plain English**: Check which rooms and game states the bot reaches on maps it has never seen.
+- **Aliases**: exploration coverage, state coverage metric, bot map coverage, held-out level seeds, playtest seed coverage
+- **Common Symptoms**: automated bot only walked in circles and missed 80 percent of the level; test bot clears the demo path but fails on a different level seed
+- **Example Prompt**: Does our bot clear the same objectives on levels it never practiced?
 - **Owning Roles**: `autonomous_qa_engineer`, `qa_lead`
-- **Guidance**: Log visited NavMesh cells, interactables, and state-machine edges per soak run.
-- **Tradeoff**: Prevents hollow soak runs that spend hours stuck in the starting room.
-- **Verification**: Log visited grid cells and triggered state transitions across an autonomous playtest and assert coverage clears minimum map/state targets.
+- **Guidance**: Have QA reserve level seeds before tuning. Freeze the bot and record visited cells, state transitions and objective outcomes per seed.
+- **Tradeoff**: A bot can visit every room and still miss the exit trigger.
+- **Verification**: Keep tuning and held-out seeds disjoint. Require the exit on each valid map and report the failing seed and first missed checkpoint.
 
 ### Deterministic Input Tape Replay
-- **Plain English**: Recording exact button presses and random seeds into a tiny replay file so any bug can be replayed identically on demand.
-- **Aliases**: deterministic input tape, input tape replay, repro tape playback
-- **Common Symptoms**: bug happened once during playtesting and nobody can reproduce it
-- **Example Prompt**: Archive a Deterministic Input Tape Replay for every QA failure before fixing it.
+- **Plain English**: Replay the same buttons on the same level and find the first instant where the two runs disagree.
+- **Aliases**: deterministic input tape, input tape replay, repro tape playback, tick-by-tick replay check
+- **Common Symptoms**: bug happened once during playtesting and nobody can reproduce it; same replay ends with the same score but the player moves differently halfway through
+- **Example Prompt**: Do our runs diverge before they reach the same final score?
 - **Owning Roles**: `engine_harness_engineer`, `autonomous_qa_engineer`, `qa_lead`
-- **Guidance**: Record JSONL input tapes and verify 0-desync dual-run parity via engine_qa_pipeline.py verify-replay.
-- **Tradeoff**: Requires deterministic fixed-tick simulation and seeded PRNG across subsystems.
-- **Verification**: Replay a recorded input tape twice against the same build and assert identical final state hash and checkpoint sequence.
+- **Guidance**: Pin the build, initial state, seed, tick rate and input tape. Compare complete per-tick traces with engine_qa_pipeline.py verify-replay.
+- **Tradeoff**: Two runs can match even when both make the same gameplay mistake.
+- **Verification**: Require matching nonempty traces over the full tape. Change one middle tick and restore the next. Verify that the first difference is reported even when the final states match.
 
 ### Authoritative State Oracle
-- **Plain English**: Inspecting exact internal inventory, health, quest flags, and coordinates alongside screen visuals to verify true correctness.
-- **Aliases**: authoritative state oracle, game state oracle, ground truth state check
-- **Common Symptoms**: automated test only checked that the app did not crash while missing broken gameplay math
-- **Example Prompt**: Pair visual screenshot assertions with an Authoritative State Oracle on every test step.
+- **Plain English**: Check what each action actually changes in the game, even if the screen looks right.
+- **Aliases**: authoritative state oracle, game state oracle, ground truth state check, gameplay mutation testing, tick-level gameplay oracle, gameplay test mutant
+- **Common Symptoms**: automated test only checked that the app did not crash while missing broken gameplay math; gameplay test passes even when the jump mechanic is removed; test misses a one-tick health drop
+- **Example Prompt**: Why does our gameplay test still pass after we disable jumping?
 - **Owning Roles**: `autonomous_qa_engineer`, `engine_harness_engineer`, `qa_lead`
-- **Guidance**: Assert authoritative state transitions alongside rendered pixel verification at every checkpoint.
-- **Tradeoff**: Eliminates crash-only smoke tests that miss silent gameplay logic corruption.
-- **Verification**: Compare engine telemetry snapshots against visual observations at each milestone checkpoint and fail on any hidden state divergence.
+- **Guidance**: Derive the expected launch tick and upward motion from the jump rule. Check the simulation state and visual response against that expectation.
+- **Tradeoff**: A final screenshot can hide a missed jump or a one-tick error.
+- **Verification**: Replay a grounded jump on the original build and on a mutant with launch disabled. Require the original to pass and the mutant to fail at the launch tick. A no-jump control must stay grounded on both.
 
 ### Delta Failure Minimization (10s Repro)
 - **Plain English**: Automatically trimming a long failing playtest recording down to the shortest ~10-second sequence that still triggers the bug.
@@ -1487,14 +1507,14 @@ Total concepts in this reference pack: **224**.
 - **Verification**: Execute the 6-point health potion loop (inventory drop, HP rise, HUD bar update, feedback, save/reload, persistence) and assert all 6 assertions pass.
 
 ### Interaction Trajectory Checkpoints (UniGameBench)
-- **Plain English**: Grading a game on real playable multi-step milestones (pick up item -> use -> see effect -> save -> reload) instead of static checks.
-- **Aliases**: unigamebench, interaction trajectory checkpoints, observable gameplay checkpoints
-- **Common Symptoms**: need a benchmark proving a generated game actually plays end-to-end
-- **Example Prompt**: Define Interaction Trajectory Checkpoints (UniGameBench) for our playable build.
+- **Plain English**: Check the steps a player takes to reach a goal and what changes if they act a little sooner or later.
+- **Aliases**: unigamebench, interaction trajectory checkpoints, observable gameplay checkpoints, gameplay regression neighbors, adjacent input timing tests
+- **Common Symptoms**: need a benchmark proving a generated game actually plays end-to-end; gameplay test fails when the same action happens one tick later
+- **Example Prompt**: Does the jump fix still work either side of the last legal tick?
 - **Owning Roles**: `autonomous_qa_engineer`, `qa_lead`, `engine_harness_engineer`
-- **Guidance**: Define observable multi-step interaction trajectories per UniGameBench (arXiv:2612.10323).
-- **Tradeoff**: Proves actual end-to-end playability rather than script-only template compliance.
-- **Verification**: Run multi-step interaction trajectories verifying ordered observable checkpoints from spawn through combat, looting, and quest completion.
+- **Guidance**: Keep ordered interaction checkpoints (UniGameBench, arXiv:2612.10323). Vary one input tick at a time and define the expected outcome for each neighboring case.
+- **Tradeoff**: A fix for one recorded path can change the rules for nearby inputs.
+- **Verification**: Replay a jump one tick before, on and one tick after the last allowed tick. Require launch on both legal ticks and reject the late input. Keep all three cases after the fix.
 
 ### Staged Production Benchmark (GameFactory-GameBench)
 - **Plain English**: Scoring greyboxing, asset creation, integration, and playtesting separately so bottlenecks are isolated accurately.
@@ -1565,6 +1585,26 @@ Total concepts in this reference pack: **224**.
 - **Guidance**: Label automated bot transcripts separately and leave human feel/accessibility sign-off explicitly open.
 - **Tradeoff**: Prevents automated test green lights from masking dull feel or unclear onboarding.
 - **Verification**: Submit a playtest report with synthetic bot runs labeled as human_participant_data and assert schema validation rejects the forgery.
+
+### Zero-Server Static Review Hub
+- **Plain English**: A self-contained folder of plain HTML and JavaScript files you can double-click directly off your drive to audition voices and review assets cleanly—with zero local servers, ports, or background processes to break.
+- **Aliases**: zero server review hub, file url static review bundle, offline casting review board
+- **Common Symptoms**: local preview web server ports collide or fail CORS when opening review boards
+- **Example Prompt**: Build a Zero-Server Static Review Hub bundle that opens directly via file URL with safe DOM nodes and deterministic JSON export.
+- **Owning Roles**: `ui_designer`, `voice_director`, `qa_lead`
+- **Guidance**: Emit static index.html + app.js + columnar data bundles using textContent/createTextNode (zero innerHTML), \u003c-escaped inline JSON, localStorage schema migration, and --dry-run JSON approval appliers instead of fragile ad-hoc servers.
+- **Tradeoff**: Eliminates leaked background server processes and CORS hiccups while keeping review artifacts portable and archivable.
+- **Verification**: Open the generated static bundle offline without a web server and assert deterministic byte-identical builds plus valid approval JSON round-trip.
+
+### Tautological Assertion AST Check
+- **Plain English**: An automated code checker that catches self-fulfilling unit tests—like clamping a variable to a minimum and then asserting it meets that minimum—so fake green tests never mask real bugs.
+- **Aliases**: tautological assertion check, fake unit test ast detector, lockstep counter test guard
+- **Common Symptoms**: unit tests all say green yet never actually test real behavior because they assert their own clamp
+- **Example Prompt**: Run a Tautological Assertion AST Check to catch clamped self-assertions and lockstep test counters before grading.
+- **Owning Roles**: `qa_lead`, `autonomous_qa_engineer`, `game_programmer`
+- **Guidance**: Scan Python and C# test suites via AST for max/min-clamped immediate bound assertions, lockstep unused twin counters, and fixed-size array length tautologies paired with grading_rubric.py <3.0 hard caps.
+- **Tradeoff**: Adds a fast static AST pass in CI that prevents hollow test suites from inflating milestone confidence.
+- **Verification**: Feed synthetic clamped-bound and lockstep-counter test fixtures into the AST detector and assert 100% failure detection with 0 false positives on real tests.
 
 ## MMO networking
 

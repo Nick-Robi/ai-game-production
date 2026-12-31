@@ -262,7 +262,6 @@ class TestOutlineAndMaterialBaker(unittest.TestCase):
 
         coincident_pairs = 0
         mirrored_pairs = 0
-        min_pair_dot = 1.0
         for i in range(len(verts)):
             for j in range(i + 1, len(verts)):
                 d2 = sum((verts[i][k] - verts[j][k]) ** 2 for k in range(3))
@@ -271,11 +270,9 @@ class TestOutlineAndMaterialBaker(unittest.TestCase):
                     if tangents[i][3] * tangents[j][3] < 0.0:
                         mirrored_pairs += 1
                     dot = _dot3(decoded_out[i], decoded_out[j])
-                    min_pair_dot = min(min_pair_dot, dot)
                     self.assertGreaterEqual(dot, SKINNED_SEAM_MIN_DOT, f"Crack at seam pair ({i},{j}): dot={dot:.6f}")
         self.assertGreater(coincident_pairs, 20)
         self.assertGreater(mirrored_pairs, 10)
-        self.assertGreaterEqual(min_pair_dot, SKINNED_SEAM_MIN_DOT)
 
         with tempfile.TemporaryDirectory() as tmp:
             mask_path = Path(tmp) / "outline_width_multiply.png"

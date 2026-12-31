@@ -253,7 +253,8 @@ def skin_normal_and_tangent(
     sn = _normalize3((_dot3(inv_t[0], (nx, ny, nz)), _dot3(inv_t[1], (nx, ny, nz)), _dot3(inv_t[2], (nx, ny, nz))))
     tx, ty, tz, tw = tangent_xyzw
     st = _normalize3((a * tx + b * ty + c * tz, d * tx + e * ty + f * tz, g * tx + h * ty + i * tz))
-    return sn, (st[0], st[1], st[2], 1.0 if float(tw) >= 0.0 else -1.0)
+    handedness = 1.0 if float(tw) >= 0.0 else -1.0
+    return sn, (st[0], st[1], st[2], -handedness if det < 0 else handedness)
 
 
 def _srgb_to_linear(c: float) -> float:

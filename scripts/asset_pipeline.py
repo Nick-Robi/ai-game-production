@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import hashlib
@@ -25,6 +26,7 @@ import zipfile
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from scripts.pipeline_asset_capabilities import _infer_candidate_capabilities
 from scripts import asset_kit_retarget as akr, modular_character_guards as mcg, option1_3d_guards as o1, visual_pipeline as vp
 from scripts.transitive_license_audit import (
     AMBIGUOUS_BINARY_WEIGHT_EXTS, BLOCKED_NC_COMPONENTS, BLOCKED_UNSAFE_WEIGHT_EXTS, check_dependency,
@@ -509,11 +511,7 @@ def format_asset_name(raw_name: str, engine: str, asset_type: str) -> str:
 
 
 def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
+    return vp.sha256_file(path)
 
 
 def sha256_text(text: str) -> str:
@@ -535,14 +533,10 @@ def compute_license_snapshot_sha256(
     return sha256_text(payload)
 
 
-def _canonical_model_id(raw: str) -> str:
-    return vp.canonical_model_id(raw)
-
-
 def is_blocked_ai_generator(generator_model: str | None) -> bool:
     if not generator_model:
         return False
-    norm = _canonical_model_id(generator_model)
+    norm = vp.canonical_model_id(generator_model)
     if any(norm == b or bool(re.search(r"(?:^|[^a-z0-9])" + re.escape(b) + r"(?:$|[^a-z0-9])", norm)) for b in BLOCKED_AI_GENERATORS):
         return True
     dep = check_dependency(generator_model, commercial_ship=True)
@@ -699,50 +693,6 @@ def download_file(
             raise ValueError(f"MD5 mismatch for {url}: expected {expected_md5}, got {actual_md5}")
     tmp.replace(dest)
     return actual_sha, dest.stat().st_size
-
-
-def _infer_candidate_capabilities(
-    text: str,
-    asset_type: str,
-    raw_caps: list[str] | None = None,
-) -> dict[str, Any]:
-    low = f"{text} {' '.join(raw_caps or [])}".lower()
-    cap_set = {c.lower() for c in (raw_caps or [])}
-    rigged = bool(cap_set & {"rigged", "skinned", "skeleton", "armature"}) or bool(
-        re.search(r"\b(?:rigged|skinned|skeleton|armature|vrm|avatar)\b", low)
-    )
-    animated = bool(cap_set & {"animated", "animation", "animations", "mocap"}) or bool(
-        re.search(r"\b(?:animated|animation|walk|idle|run|attack|clips?)\b", low)
-    )
-    is_creature = bool(re.search(r"\b(?:creature|monster|dragon|quadruped|wolf|spider|animal|beast|dino)\b", low))
-    is_character = bool(re.search(r"\b(?:character|npc|humanoid|knight|adventurer|hero|soldier|villager|avatar|skeleton_warrior|anime)\b", low))
-    humanoid = (rigged or is_character) and not is_creature and (
-        "humanoid" in low or is_character or "vrm" in low or "biped" in low
-    )
-    modular_kit = bool(cap_set & {"modular", "kit", "tileset"}) or bool(
-        re.search(r"\b(?:modular|kit|building[_\s-]?kit|dungeon|city[_\s-]?kit|village|castle[_\s-]?kit|wall[_\s-]?set)\b", low)
-    )
-
-    if asset_type in ("material", "hdri", "audio", "music", "sprite", "shader", "decal"):
-        category = asset_type
-    elif is_creature:
-        category = "creature"
-    elif is_character:
-        category = "character"
-    elif re.search(r"\b(?:building|house|castle|tower|wall|roof|city|village|tavern|architecture|bridge|dungeon)\b", low):
-        category = "building"
-    elif re.search(r"\b(?:tree|rock|cliff|terrain|forest|foliage|biome|environment|nature|landscape|road)\b", low):
-        category = "environment"
-    else:
-        category = "prop"
-
-    return {
-        "category": category,
-        "rigged": rigged,
-        "animated": animated,
-        "humanoid": humanoid,
-        "modular_kit": modular_kit,
-    }
 
 
 CURATED_OPEN_PACKS: tuple[dict[str, Any], ...] = (
@@ -1163,7 +1113,7 @@ def search_kenney_github(
         hay = f"{name} {desc}".lower()
         if terms and not all(t in hay for t in terms):
             continue
-        spdx_raw = ((repo.get("license") or {}).get("spdx_id")) or "CC0-1.0"
+        spdx_raw = (repo.get("license") or {}).get("spdx_id")
         caps = _infer_candidate_capabilities(hay, "model")
         results.append(
             AssetCandidate(
@@ -1684,17 +1634,17 @@ def generate_director_legal_brief(project_root: Path) -> dict[str, Any]:
     }
 
 
+def _merged_outputs(entry: dict[str, Any], updates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    records = {item["path"]: item for item in entry.get("derived_outputs", [])}
+    records.update((item["path"], item) for item in updates)
+    return list(records.values())
+
+
 def upsert_manifest_entry(manifest: dict[str, Any], entry: dict[str, Any]) -> None:
     assets: list[dict[str, Any]] = manifest.setdefault("assets", [])
     for idx, existing in enumerate(assets):
         if existing.get("asset_id") == entry.get("asset_id") and existing.get("provider") == entry.get("provider"):
-            merged_derived = list(existing.get("derived_outputs", []))
-            seen = {d["path"] for d in merged_derived}
-            for item in entry.get("derived_outputs", []):
-                if item["path"] not in seen:
-                    merged_derived.append(item)
-                    seen.add(item["path"])
-            entry["derived_outputs"] = merged_derived
+            entry["derived_outputs"] = _merged_outputs(existing, entry.get("derived_outputs", []))
             assets[idx] = entry
             return
     assets.append(entry)
@@ -1704,9 +1654,7 @@ def stage_dir_for(project_root: Path, engine: str, asset_type: str, folder_name:
     profile = ENGINE_PROFILES[engine]
     base = project_root / profile["assets_root"]
     kind_folder = profile["folders"].get(asset_type, profile["folders"]["other"])
-    if engine == "unity":
-        return base / slugify_pascal(provider) / kind_folder / folder_name
-    if engine == "unreal":
+    if engine in ("unity", "unreal"):
         return base / slugify_pascal(provider) / kind_folder / folder_name
     return base / kind_folder / folder_name
 
@@ -1765,43 +1713,69 @@ def copy_quarantined_to_engine(
     staged_records: list[dict[str, Any]] = []
     normal_skip_token = "normalgl" if engine == "unreal" else "normaldx"
 
-    for src in quarantined_files:
-        if src.suffix.lower() == ".zip":
-            with zipfile.ZipFile(src, "r") as zf:
+    pending = []
+    reserved = {".asset_import.json"}
+    directories = set()
+
+    def reserve(rel: Path) -> Path:
+        if rel.anchor or not rel.name or any(
+            part == ".." or ":" in part or part.endswith((" ", ".")) or re.fullmatch(r"(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?", part, re.I)
+            for part in rel.parts
+        ):
+            raise ValueError(f"Unsafe staged path: {rel}")
+        parents = {p.as_posix().casefold() for p in rel.parents}
+        if parents & reserved:
+            raise ValueError(f"Staged file conflicts with directory: {rel}")
+        directories.update(parents)
+        dest = rel
+        number = 1
+        while dest.as_posix().casefold() in reserved or dest.as_posix().casefold() in directories:
+            number += 1
+            dest = rel.with_name(f"{rel.stem}_{number}{rel.suffix}")
+        reserved.add(dest.as_posix().casefold())
+        path = stage_dir / dest
+        if not path.resolve().is_relative_to(stage_dir.resolve()) or path.is_symlink() or path.is_dir():
+            raise ValueError(f"Unsafe staged destination: {dest}")
+        return path
+
+    with ExitStack() as stack:
+        for src in quarantined_files:
+            if src.suffix.lower() == ".zip":
+                zf = stack.enter_context(zipfile.ZipFile(src, "r"))
                 remaining_budget = MAX_ZIP_TOTAL_BYTES
                 for member in zf.infolist():
                     if member.is_dir():
                         continue
                     _validate_zip_member(member)
-                    member_name = Path(member.filename).name
-                    if not member_name or member_name.startswith("."):
+                    rel = Path(member.filename.replace("\\", "/"))
+                    if not rel.name or rel.name.startswith("."):
                         continue
-                    lower_name = member_name.lower()
+                    lower_name = rel.name.lower()
                     if normal_skip_token in lower_name:
                         continue
                     if lower_name.endswith((".usdc", ".mtlx", ".sbsar")) and engine != "unreal":
                         continue
-                    payload = _read_zip_member_bounded(zf, member, remaining_budget)
-                    remaining_budget -= len(payload)
-                    dest = stage_dir / member_name
-                    dest.write_bytes(payload)
-                    rel = dest.relative_to(project_root).as_posix()
-                    staged_records.append(
-                        {"path": rel, "sha256": sha256_file(dest), "engine": engine, "source_file": src.name}
-                    )
-            continue
+                    remaining_budget -= member.file_size
+                    if remaining_budget < 0:
+                        raise ValueError("ZIP exceeds total uncompressed byte limit")
+                    pending.append((reserve(rel), src, src.name, zf, member))
+                continue
 
-        rel_sub = src.relative_to(quarantine_root) if quarantine_root and src.is_relative_to(quarantine_root) else Path(src.name)
-        if rename_primary and rel_sub.parent == Path(".") and src.suffix.lower() in {".glb", ".gltf", ".fbx", ".obj", ".usd", ".usdz", ".vrm"}:
-            if src.suffix.lower() != ".gltf":
+            rel_sub = src.relative_to(quarantine_root) if quarantine_root and src.is_relative_to(quarantine_root) else Path(src.name)
+            if rename_primary and rel_sub.parent == Path(".") and src.suffix.lower() in {".glb", ".fbx", ".obj", ".usd", ".usdz", ".vrm"}:
                 rel_sub = Path(f"{folder_name}{src.suffix.lower()}")
-        dest = stage_dir / rel_sub
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dest)
-        rel = dest.relative_to(project_root).as_posix()
-        staged_records.append(
-            {"path": rel, "sha256": sha256_file(dest), "engine": engine, "source_file": rel_sub.as_posix()}
-        )
+            pending.append((reserve(rel_sub), src, rel_sub.as_posix(), None, None))
+
+        for dest, src, source_name, archive, member in pending:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if archive is None:
+                shutil.copy2(src, dest)
+            else:
+                dest.write_bytes(_read_zip_member_bounded(archive, member, member.file_size))
+            staged_records.append({
+                "path": dest.relative_to(project_root).as_posix(), "sha256": sha256_file(dest),
+                "engine": engine, "source_file": source_name,
+            })
 
     return stage_dir, staged_records
 
@@ -2053,6 +2027,7 @@ def fetch_polyhaven_asset(
     fmt: str = "auto",
     target_name: str | None = None,
 ) -> dict[str, Any]:
+    asset_id = asset_id.removeprefix("polyhaven:")
     info = http_get_json(f"https://api.polyhaven.com/info/{quote(asset_id)}")
     files = http_get_json(f"https://api.polyhaven.com/files/{quote(asset_id)}")
     kind_num = info.get("type")
@@ -2256,11 +2231,7 @@ def fetch_ambientcg_asset(
         "modified": False,
         "derived_outputs": staged_records,
     }
-    entry["director_legal_flag"] = build_director_legal_flag(entry)
-    manifest = load_manifest(manifest_paths(project_root)[0])
-    upsert_manifest_entry(manifest, entry)
-    save_manifest_and_notices(project_root, manifest)
-    return entry
+    return _finalize_manifest_entry(project_root, entry)
 
 
 def fetch_kenney_github_asset(
@@ -2276,7 +2247,7 @@ def fetch_kenney_github_asset(
         f"https://api.github.com/repos/KenneyNL/{quote(clean_repo)}",
         headers={"Accept": "application/vnd.github+json"},
     )
-    spdx = normalize_spdx(((meta.get("license") or {}).get("spdx_id")) or "CC0-1.0")
+    spdx = normalize_spdx((meta.get("license") or {}).get("spdx_id"))
     decision = classify_license(spdx, console_safe=console_safe)
     if not decision.allowed:
         raise ValueError(decision.reason)
@@ -2403,6 +2374,7 @@ def _pre_inspect_local_3d_containers(
     project_has_violence: bool,
     project_has_sexual: bool,
     project_has_political: bool,
+    strict_rig: bool = False,
 ) -> dict[str, Any] | None:
     first_vrm_info: dict[str, Any] | None = None
 
@@ -2416,6 +2388,12 @@ def _pre_inspect_local_3d_containers(
             project_has_sexual=project_has_sexual,
             project_has_political=project_has_political,
         )
+        if strict_rig:
+            if not probe.get("is_gltf"):
+                raise ValueError(f"Strict rig validation failed for '{label}': unreadable model")
+            validation = probe.get("rig_validation")
+            if validation is not None and not validation.get("valid"):
+                raise ValueError(f"Strict rig validation failed for '{label}': {'; '.join(validation.get('errors') or [])}")
         if not probe.get("is_gltf"):
             return
         embedded_texts = list(probe.get("embedded_metadata_texts") or [])
@@ -2517,6 +2495,7 @@ def ingest_local_asset(
 
     vrm_pre_info = _pre_inspect_local_3d_containers(
         input_files,
+        strict_rig=strict_rig,
         asset_id=asset_id,
         engine=engine,
         entity_type=entity_type,
@@ -2699,12 +2678,7 @@ def ingest_local_asset(
         entry["vrm"] = vrm_pre_info
     if license_terms is not None:
         entry["license_terms"] = license_terms
-    entry["director_legal_flag"] = build_director_legal_flag(entry)
-
-    manifest = load_manifest(manifest_paths(project_root)[0])
-    upsert_manifest_entry(manifest, entry)
-    save_manifest_and_notices(project_root, manifest)
-    return entry
+    return _finalize_manifest_entry(project_root, entry)
 
 
 def copy_asset(
@@ -2731,7 +2705,9 @@ def copy_asset(
     if missing:
         raise FileNotFoundError(f"Quarantined source files missing for '{asset_id}': {missing}")
 
-    q_root = project_root / "assets_quarantine" / entry.get("provider", "local") / slugify_snake(asset_id)
+    provider = entry.get("provider", "local")
+    raw_id = asset_id.removeprefix("polyhaven:") if provider == "polyhaven" else asset_id
+    q_root = project_root / "assets_quarantine" / provider / slugify_snake(raw_id)
     stage_dir, new_records = copy_quarantined_to_engine(
         quarantined,
         project_root=project_root,
@@ -2757,12 +2733,9 @@ def copy_asset(
 
     if mark_modified:
         entry["modified"] = True
-    seen = {d["path"] for d in entry.get("derived_outputs", [])}
     for rec in new_records:
         rec["copied_as"] = target_name or asset_id
-        if rec["path"] not in seen:
-            entry.setdefault("derived_outputs", []).append(rec)
-            seen.add(rec["path"])
+    entry["derived_outputs"] = _merged_outputs(entry, new_records)
     save_manifest_and_notices(project_root, manifest)
     return {
         "asset_id": asset_id,
@@ -2792,7 +2765,6 @@ elif ext_in == ".blend":
 else:
     raise RuntimeError(f"Unsupported input format: {ext_in}")
 
-# Remove stray cameras/lights before export
 for obj in list(bpy.data.objects):
     if obj.type in ("CAMERA", "LIGHT"):
         bpy.data.objects.remove(obj, do_unlink=True)
@@ -2896,9 +2868,9 @@ def convert_model_local_blender(
         if entry is not None:
             rel = dst.resolve().relative_to(project_root.resolve()).as_posix()
             entry["modified"] = True
-            entry.setdefault("derived_outputs", []).append(
+            entry["derived_outputs"] = _merged_outputs(entry, [
                 {"path": rel, "sha256": out_sha, "engine": engine, "source_file": src.name, "converted_via": "local_blender"}
-            )
+            ])
             save_manifest_and_notices(project_root, manifest)
     return {"source": str(src), "output": str(dst), "sha256": out_sha, "engine": engine}
 
@@ -2940,6 +2912,10 @@ def _is_ignored_or_first_party_path(
     except OSError:
         pass
     return False
+
+
+def _valid_digest(value: Any) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[0-9A-Fa-f]{64}", value) is not None
 
 
 def verify_manifest(
@@ -2995,16 +2971,19 @@ def verify_manifest(
             )
         if is_ai_entry and not ai_permitted:
             errors.append(f"{aid}: flagged ai_generated=true (blocked unless --allow-ai or ai_first/hybrid mode is authorized)")
-        if not entry.get("raw_sha256"):
+        if not _valid_digest(entry.get("raw_sha256")):
             errors.append(f"{aid}: missing raw_sha256")
-        if not entry.get("license_snapshot_sha256"):
+        if not _valid_digest(entry.get("license_snapshot_sha256")):
             errors.append(f"{aid}: missing license_snapshot_sha256 (required by studio/ASSETS.md)")
         if "trademark_or_rfn_notes" not in entry:
             errors.append(f"{aid}: missing trademark_or_rfn_notes field (required by studio/ASSETS.md)")
         if decision.requires_attribution:
             if not notices_file.is_file():
                 errors.append(f"{aid}: missing {notices_file} for attribution-required license {spdx}")
-            elif aid not in notices_text:
+            elif not any(
+                line.startswith("- Asset: ") and line.endswith(f" ({aid})")
+                for line in notices_text.splitlines()
+            ):
                 errors.append(f"{aid}: missing attribution block in {notices_file}")
         for out in entry.get("derived_outputs", []):
             rel = out.get("path", "")
@@ -3014,7 +2993,9 @@ def verify_manifest(
                 errors.append(f"{aid}: unsafe pickle/checkpoint file staged: {rel}")
             if not fpath.is_file():
                 errors.append(f"{aid}: staged output missing on disk: {rel}")
-            elif out.get("sha256") and sha256_file(fpath) != out["sha256"]:
+            elif not _valid_digest(out.get("sha256")):
+                errors.append(f"{aid}: missing or invalid SHA-256 on {rel}")
+            elif sha256_file(fpath) != out["sha256"].lower():
                 errors.append(f"{aid}: SHA-256 drift on {rel} (re-hash/record modified output)")
 
     configured_fp = tuple(manifest.get("first_party_dirs", DEFAULT_FIRST_PARTY_DIRS))

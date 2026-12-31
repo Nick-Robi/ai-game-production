@@ -1,0 +1,19 @@
+{
+  "root_cause": "The CLI float converter allowed NaN and infinities in frame, timing and grading limits.",
+  "prevention": "Use the same finite converter for all nine floating-point options in five subcommands.",
+  "scope": "Searched both studio Python trees for engine QA callers and equivalent implementations, including CLI dispatch, validators and tests. Counted the affected finite limits sites in scripts/engine_qa_pipeline.py for this project only. Excluded vendor code and runtime assets.",
+  "found": 9,
+  "fixed": 9,
+  "paths": [
+    "scripts/engine_qa_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_engine_qa_replay.py",
+    "command": "python -B -m unittest -v scripts.test_engine_qa_replay",
+    "failure": "The parser accepted nan for the three diff thresholds, three sequence thresholds, thermal drift and two grade thresholds.",
+    "success": "test_finite_limits passed. Finite values parse. nan, inf and -inf return parser status 2 on each option.",
+    "mutation": "Restoring type=float one argument at a time failed the expected SystemExit assertion for all nine options. The same test passed after reversing the isolated mutation.",
+    "sha256": "9ad921fb4db4bbd8b115e40b21e6484efffa9821c953d0e7bc843e9f122f280d"
+  }
+}

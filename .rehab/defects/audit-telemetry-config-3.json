@@ -1,0 +1,19 @@
+{
+  "root_cause": "Registered event payload definitions were disconnected from the root schema.",
+  "prevention": "Dispatch to all six registered definitions by event name. Draft 2020-12 accepted each valid minimum payload and rejected each empty one.",
+  "scope": "Inspected both studio-owned installers, their templates, collector limits, sibling queue, replay and retry paths. Counts refer to this distribution. Pinned copies and unrelated collectors are outside this unit.",
+  "found": 6,
+  "fixed": 6,
+  "paths": [
+    ".agents/skills/telemetry-analyst/resources/telemetry_envelope.schema.json"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/check_telemetry_schema.py",
+    "command": "python -IB scripts/check_telemetry_schema.py",
+    "failure": "Detaching allOf made all six empty-payload tests fail.",
+    "success": "Dispatch to all six registered definitions by event name. Draft 2020-12 accepted each valid minimum payload and rejected each empty one.",
+    "mutation": "Detaching allOf made all six empty-payload tests fail. Reversing only the fault restored a passing run.",
+    "sha256": "5ea14e9d476cd543b72c9eef4fe4e0dc10e2667f46511a58d623ed8cfbaf3414"
+  }
+}

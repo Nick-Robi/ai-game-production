@@ -1,0 +1,227 @@
+{
+  "schema_version": "1.0.0",
+  "allowed_cause_classifications": [
+    "verified_system_defect",
+    "commercial_outcome_only",
+    "mixed_verified_and_market"
+  ],
+  "epistemic_rules": {
+    "commercial_withdrawal_boundary": "Public commercial withdrawal or studio closure notices without developer engineering root-cause disclosures MUST be classified as 'commercial_outcome_only' and MUST NEVER be mislabeled as 'single_design_defect' or 'verified_system_defect'.",
+    "forbidden_classifications": [
+      "single_design_defect"
+    ],
+    "verified_system_defect_requirement": "Only cases backed by primary developer engineering logs, outage postmortems, or official root-cause statements may use 'verified_system_defect' or 'mixed_verified_and_market'.",
+    "epistemic_boundary_requirement": "Every case must carry a non-empty 'epistemic_boundary' stating exactly what primary sources establish and what they do not establish."
+  },
+  "cases": [
+    {
+      "id": "factorio-gui-autosave-invalidation",
+      "game": "Factorio",
+      "studio": "Wube Software",
+      "cause_classification": "verified_system_defect",
+      "primary_sources": [
+        {
+          "title": "Friday Facts #288 - New remnants, More bugs",
+          "url": "https://factorio.com/blog/post/fff-288",
+          "source_type": "developer_engineering_postmortem"
+        },
+        {
+          "title": "Friday Facts #372 - 2022 recap",
+          "url": "https://factorio.com/blog/post/fff-372",
+          "source_type": "developer_milestone_report"
+        }
+      ],
+      "summary": "Wube Software documented GUI crashes triggered when underlying game objects were invalidated while open or during autosaves, expanded automated graphical testing to catch stale UI references before release, and achieved sustained commercial success.",
+      "epistemic_boundary": "Primary developer engineering logs document exact GUI object-invalidation and autosave defects.",
+      "symptoms": [
+        "gui crash on destroyed entity",
+        "invalidated object during autosave",
+        "stale ui reference",
+        "save while menu open"
+      ],
+      "owning_roles": [
+        "autonomous_qa_engineer",
+        "game_programmer",
+        "ui_designer",
+        "qa_lead"
+      ],
+      "design_gate_questions": [
+        "What happens if an inspected entity, container, or actor is destroyed or unmapped while its modal or HUD panel remains open?",
+        "Does an autosave or save-and-reload cycle executed mid-interaction safely detach or revalidate every open UI handle without stale references?",
+        "Do automated GUI soak tests exercise randomized menu state, entity destruction, and save/reload transitions concurrently on every milestone build?"
+      ],
+      "regression_templates": [
+        {
+          "scenario_id": "pm_factorio_gui_autosave_invalidation",
+          "injected_fault": "stale_hud_or_invalidated_ui_on_save",
+          "oracle_assertions": [
+            "Open UI panels bound to a destroyed or invalidated entity close cleanly or transition to an explicit empty state without crashing.",
+            "Triggering autosave and reload while modal menus or entity inspectors are open produces zero null-dereference errors and preserves save integrity.",
+            "Post-reload HUD state matches authoritative simulation state with zero orphaned widgets or trapped input focus."
+          ],
+          "target_roles": [
+            "autonomous_qa_engineer",
+            "game_programmer",
+            "ui_designer",
+            "qa_lead"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "diablo-iii-auction-house-reward-displacement",
+      "game": "Diablo III",
+      "studio": "Blizzard Entertainment",
+      "cause_classification": "verified_system_defect",
+      "primary_sources": [
+        {
+          "title": "Diablo III Auction House Update",
+          "url": "https://news.blizzard.com/en-us/article/10974978/diablo-iii-auction-house-update",
+          "source_type": "developer_official_statement"
+        }
+      ],
+      "summary": "Blizzard Entertainment acknowledged that the gold and real-money auction house undermined the core reward loop of defeating monsters for loot, prompting shutdown of the auction house and rebalancing of direct gameplay drops.",
+      "epistemic_boundary": "Official developer update explicitly identifies auction-house reward displacement as undermining the core loot loop.",
+      "symptoms": [
+        "reward displacement",
+        "secondary market outperforms gameplay",
+        "auction house undermines core loop",
+        "progression bypass"
+      ],
+      "owning_roles": [
+        "economy_designer",
+        "systems_designer",
+        "game_director",
+        "qa_lead"
+      ],
+      "design_gate_questions": [
+        "Can any trading venue, crafting shortcut, or secondary market deliver strictly better progression-per-hour than playing the core gameplay loop?",
+        "Are drop rates and progression curves balanced for direct play without assuming players liquidate gear through an external market?",
+        "Do economy simulations fail the milestone gate when non-core acquisition channels displace direct gameplay as the primary upgrade source?"
+      ],
+      "regression_templates": [
+        {
+          "scenario_id": "pm_d3_reward_displacement",
+          "injected_fault": "secondary_system_outperforms_core_loop",
+          "oracle_assertions": [
+            "Direct core-loop play remains the primary and most rewarding progression source across early, mid, and endgame bands.",
+            "Secondary exchange, crafting, or vendor faucets cannot bypass core-loop difficulty curves or collapse direct loot value.",
+            "Economy soak simulations flag and fail the gate whenever secondary-market upgrade share exceeds configured displacement bounds."
+          ],
+          "target_roles": [
+            "economy_designer",
+            "systems_designer",
+            "game_director",
+            "qa_lead"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "diablo-ii-resurrected-reconnect-outages",
+      "game": "Diablo II: Resurrected",
+      "studio": "Blizzard Entertainment",
+      "cause_classification": "verified_system_defect",
+      "primary_sources": [
+        {
+          "title": "Diablo II: Resurrected Outages - An Explanation",
+          "url": "https://us.forums.blizzard.com/en/d2r/t/diablo-ii-resurrected-outages-an-explanation-how-we%E2%80%99ve-been-working-on-it-and-how-we%E2%80%99re-moving-forward/28164",
+          "source_type": "developer_outage_postmortem"
+        }
+      ],
+      "summary": "Rapid farming session creation, centralized global services, and thundering-herd reconnect pressure overwhelmed backend databases, causing launch-window outages and lost character progress.",
+      "epistemic_boundary": "Official developer outage postmortem documents specific session-churn, centralized-service, and reconnect-pressure causes.",
+      "symptoms": [
+        "rapid game recreation",
+        "reconnect storm",
+        "centralized service bottleneck",
+        "lost progress on outage",
+        "save rollback"
+      ],
+      "owning_roles": [
+        "netcode_backend_engineer",
+        "account_engineer",
+        "release_engineer",
+        "qa_lead"
+      ],
+      "design_gate_questions": [
+        "How do session-creation and character-persistence services behave under rapid farming game recreation combined with a synchronized reconnect storm?",
+        "Are centralized global singletons sharded or bounded with rate limits and jittered exponential backoff so spikes degrade via queues instead of cascading DB outages?",
+        "Do character and inventory writes enforce atomic idempotent persistence so service failover never causes silent save rollbacks or lost progress?"
+      ],
+      "regression_templates": [
+        {
+          "scenario_id": "pm_d2r_reconnect_storm_loss",
+          "injected_fault": "rapid_session_churn_and_reconnect_rollback",
+          "oracle_assertions": [
+            "Burst session recreation and synchronized reconnect storms trigger bounded rate-limiting and jittered backoff without cascading database saturation.",
+            "Committed player progression and inventory transactions survive service failover with zero silent save rollbacks or state corruption.",
+            "Regional or sharded service isolation prevents localized load spikes from taking down global authentication or persistence."
+          ],
+          "target_roles": [
+            "netcode_backend_engineer",
+            "account_engineer",
+            "release_engineer",
+            "qa_lead"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concord-commercial-withdrawal",
+      "game": "Concord",
+      "studio": "Firewalk Studios / Sony Interactive Entertainment",
+      "cause_classification": "commercial_outcome_only",
+      "single_defect_claim_disallowed": true,
+      "epistemic_policy": "publisher_commercial_notice_no_root_cause",
+      "primary_sources": [
+        {
+          "title": "An Important Update on Concord",
+          "url": "https://blog.playstation.com/2024/09/03/an-important-update-on-concord/",
+          "source_type": "publisher_withdrawal_notice"
+        },
+        {
+          "title": "An Update from PlayStation Studios",
+          "url": "https://sonyinteractive.com/en/news/blog/an-update-from-playstation-studios/",
+          "source_type": "publisher_studio_closure_notice"
+        }
+      ],
+      "summary": "Sony withdrew Concord shortly after launch, issued refunds, and subsequently closed Firewalk Studios after insufficient player uptake.",
+      "epistemic_boundary": "Public primary statements establish commercial withdrawal, refunds, and studio closure due to insufficient uptake; they do NOT establish a single definitive root design defect.",
+      "symptoms": [
+        "insufficient player uptake",
+        "weak differentiation",
+        "low repeat-play motivation",
+        "commercial withdrawal"
+      ],
+      "owning_roles": [
+        "publishing_strategist",
+        "game_director",
+        "ux_researcher",
+        "systems_designer"
+      ],
+      "design_gate_questions": [
+        "At M0 and M2 playtests, can target players clearly articulate what differentiates this title from entrenched free-to-play and paid genre incumbents?",
+        "Do blind external playtests and demo cohorts demonstrate measurable repeat-play motivation and return intent before scaling full production spend?",
+        "Does the launch pricing, storefront positioning, and market-sizing thesis hold up against verified wishlist velocity and competitive conversion benchmarks?"
+      ],
+      "regression_templates": [
+        {
+          "scenario_id": "pm_concord_early_uptake_and_retention_gate",
+          "injected_fault": "missing_early_differentiation_or_repeat_play_signal",
+          "oracle_assertions": [
+            "M0 positioning review records verifiable differentiation against genre incumbents alongside explicit pricing-model justification.",
+            "M2 playtests measure unprompted repeat-session return intent without misattributing commercial outcomes to an unverified single design defect.",
+            "Milestone go/no-go gates enforce pre-agreed early market-interest and retention thresholds prior to full live-service production commitment."
+          ],
+          "target_roles": [
+            "publishing_strategist",
+            "game_director",
+            "ux_researcher",
+            "systems_designer"
+          ]
+        }
+      ]
+    }
+  ]
+}

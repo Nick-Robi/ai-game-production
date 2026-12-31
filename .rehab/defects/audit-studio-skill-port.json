@@ -1,0 +1,19 @@
+{
+  "root_cause": "Before binding, viewer startup searched for listeners and tried to terminate them. It also displayed the requested port when zero let the OS select a port.",
+  "prevention": "Bind to loopback directly, retry with port zero on a bind error and always use the bound address. Startup tests mock the server, browser and process operations.",
+  "scope": "Searched tracked code for listener discovery, signals, port cleanup and viewer entry points. One startup path in the installed skill managed other processes.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/skill-creator/eval-viewer/generate_review.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_skill_io.py",
+    "command": "python -IB -X utf8 scripts/test_studio_skill_io.py -v",
+    "sha256": "ae58d007ed26b6ba1afaf3a3a04e60a4ba1698e83d776843eedb7033a75e2360",
+    "failure": "In a copy of the original viewer, the free, busy and zero port tests each detected one mocked termination attempt.",
+    "success": "All three startup cases passed with the expected loopback binds, a single browser URL matching the bound port and no process calls.",
+    "mutation": "In separate copies, adding a mocked process signal failed test_busy_port, retrying the occupied port failed the bind list, and advertising the requested zero failed test_requested_zero."
+  }
+}

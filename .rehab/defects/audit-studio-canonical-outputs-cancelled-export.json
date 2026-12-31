@@ -1,0 +1,20 @@
+{
+  "root_cause": "Nonthrowing operator cancellation left successful sidecar references to absent or stale outputs.",
+  "prevention": "Require FINISHED and a fresh nonempty file for each operation and a fresh worker sidecar.",
+  "scope": "Checked scripts/character_studio/canonical_base_fixture.py and adjacent callers and tests for cancelled export. Count covers this implementation in ai-game-production.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/character_studio/canonical_base_fixture.py",
+    "scripts/character_studio/output_checks.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_canonical_outputs.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_canonical_outputs.py -v",
+    "failure": "Original failed test_cancelled_export. AssertionError: True is not false",
+    "success": "Regression.test_cancelled_export and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous cancelled export behavior in an isolated copy. test_cancelled_export failed with AssertionError: True is not false",
+    "sha256": "9cc50604b510eac42bc049027055bbdba1894ea3cef74a125c906ffd478c29d4"
+  }
+}

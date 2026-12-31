@@ -1,0 +1,20 @@
+{
+  "root_cause": "An anchor repeated in one rationale satisfied its own lookup.",
+  "prevention": "Compare occurrences outside each rationale in both same-file and repository lookup.",
+  "scope": "Checked scripts/comment_rules.ts, whole-file and WHY-only code paths with isolated Git responses. One anchor contract in this checkout.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/comment_rules.ts",
+    "scripts/comment_rules_paths.ts"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_comments.mjs",
+    "command": "node --test scripts/test_audit_studio_comments.mjs",
+    "failure": "Synthetic anchor failed before correction. An anchor repeated in one rationale satisfied its own lookup.",
+    "success": "All synthetic CLI checks passed on restoration. Compare occurrences outside each rationale in both same-file and repository lookup.",
+    "mutation": "Reintroduced anchor failure in an isolated module. Node reported the expected assertion failure and exited 1.",
+    "sha256": "91c729daf1e7fc1880b64729529f4ba592c4348d0eaf3a31b59186548f04286f"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root_cause": "The consistency walk counted a measured screen before capture. Its outer catch converted an interrupted walk into a valid-looking result with a positive screen count, bypassing the retry.",
+  "prevention": "Close each tab in finally and propagate unexpected walk failures to the existing retry. The second interrupted attempt must leave zero screens and a failed result.",
+  "scope": "Checked screen counting, capture, tab cleanup, retry, failed width reporting and gate coverage. The one outer catch applied to both primary widths.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/design-taste-frontend/scripts/consistency.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_browser.py",
+    "command": "python -IB scripts/test_studio_browser.py BrowserStudioTests.test_consistency_retries_interrupted_walk_after_first_measurement -v",
+    "failure": "A mocked screenshot rejection immediately after measuring the first phone screen closed the tab but returned after only one attempt.",
+    "success": "The retry replaced the interrupted result with a complete result. Two consecutive interruptions closed both tabs and reported zero screens, the capture error and a failed width.",
+    "mutation": "Adding the swallowing catch back to the in-memory walk skipped the retry and failed the attempts assertion. The unmodified test passed.",
+    "sha256": "69d5538a910783ab2d5583c90bd6836af009ba5231c815eb192084c469536a64"
+  }
+}

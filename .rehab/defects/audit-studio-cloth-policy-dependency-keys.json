@@ -1,0 +1,19 @@
+{
+  "root_cause": "Dependency keys were skipped and a free-form label disabled license checks for the entire string.",
+  "prevention": "Scan nested mapping keys and values, and reject prohibited license tokens independently of other labels.",
+  "scope": "Checked scripts/modular_cloth_motion.py and adjacent callers and tests for dependency keys. Count covers this implementation in ai-game-production.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/modular_cloth_motion.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_cloth_policy.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_cloth_policy.py -v",
+    "failure": "Original failed test_dependency_keys. AssertionError: True is not False",
+    "success": "Regression.test_dependency_keys and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous dependency keys behavior in an isolated copy. test_dependency_keys failed with AssertionError: True is not False",
+    "sha256": "ebdb439988a660b7fd4650d2a0419737e3c2b845b94e5b3be291d1a23d574d83"
+  }
+}

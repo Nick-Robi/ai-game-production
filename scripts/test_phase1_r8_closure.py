@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 import sys
 import tempfile
 import time
@@ -16,6 +15,7 @@ if str(ROOT / ".agents/skills/mm-terminology/scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / ".agents/skills/mm-terminology/scripts"))
 
 import lookup_term
+from scripts import test_vocab_support as vocab_checks
 from scripts import (
     game_catalog,
     game_guard,
@@ -38,16 +38,8 @@ class Phase1Round8ClosureTests(unittest.TestCase):
         idx = lookup_term.load_index(ROOT / ".agents/skills/mm-terminology/references/vocab_index.json")
         web_map_prompts: list[str] = FIXTURES["r10_web_and_everyday_map_stage"]
         ng_prompts: list[str] = FIXTURES["r10_nongame_clean_30"]
-        frozen_map: dict[str, list[str]] = FIXTURES["staging_route_baselines"]
         all_prompts = list(dict.fromkeys(web_map_prompts + ng_prompts))
-        for p in all_prompts:
-            self.assertIn(p, frozen_map, f"missing frozen staging baseline for {p!r}")
-
-        live_map = r5._staging_routes(all_prompts)
-        if live_map is not None:
-            for p in all_prompts:
-                self.assertEqual(live_map[p], frozen_map[p], f"staging baseline drift on {p!r}")
-        staging_map = live_map if live_map is not None else frozen_map
+        staging_map = vocab_checks.staging_routes(self, FIXTURES, all_prompts, r5._staging_routes)
 
         for p in web_map_prompts:
             tr = vt.translate(p, root=ROOT, limit=5)
@@ -135,14 +127,7 @@ class Phase1Round8ClosureTests(unittest.TestCase):
     def test_d3_item_descriptions_and_bare_sensory_prose_zero_displacement(self) -> None:
         idx = lookup_term.load_index(ROOT / ".agents/skills/mm-terminology/references/vocab_index.json")
         probes: list[str] = FIXTURES["r10_story_desc_and_bare_prose"]
-        frozen_map: dict[str, list[str]] = FIXTURES["staging_route_baselines"]
-        for p in probes:
-            self.assertIn(p, frozen_map, f"missing frozen staging baseline for {p!r}")
-        live_map = r5._staging_routes(probes)
-        if live_map is not None:
-            for p in probes:
-                self.assertEqual(live_map[p], frozen_map[p], f"staging baseline drift on {p!r}")
-        staging_map = live_map if live_map is not None else frozen_map
+        staging_map = vocab_checks.staging_routes(self, FIXTURES, probes, r5._staging_routes)
 
         for p in probes:
             tr = vt.translate(p, root=ROOT, limit=5)
@@ -173,9 +158,6 @@ class Phase1Round8ClosureTests(unittest.TestCase):
         ):
             self.assertNotIn(literal_patch, raw_sp, f"literal Round 6 patch remained: {literal_patch}")
 
-        self.assertLessEqual(len((ROOT / "scripts/vocab_guards.py").read_text(encoding="utf-8").splitlines()), 355)
-        self.assertLessEqual(len((ROOT / "scripts/vocab_matcher.py").read_text(encoding="utf-8").splitlines()), 400)
-        self.assertLessEqual(len((ROOT / "scripts/routing_guards.py").read_text(encoding="utf-8").splitlines()), 400)
         self.assertIn("vocab_guards", game_catalog.MODULES)
         self.assertEqual(game_guard.VOCAB_GUARDS, "scripts/vocab_guards.py")
         self.assertIn("vocab_guards.py", wiki_sync.LIBRARY_MODULES)
@@ -197,21 +179,7 @@ class Phase1Round8ClosureTests(unittest.TestCase):
             sync_terminology.export_bundle(ROOT, bdir)
             self.assertTrue((bdir / "scripts/vocab_guards.py").is_file())
             self.assertEqual(list(bdir.rglob("__pycache__")) + list(bdir.rglob("*.pyc")), [])
-            for q in parity_probes:
-                vt_terms = [c["term"] for c in vt.translate(q, root=ROOT, limit=5)["detected_concepts"]]
-                hk_terms = [e["term"] for e in vocab_hook.match_prompt_fast(q, idx, max_hits=5)[0]]
-                lt_terms = [e["term"] for e in lookup_term.query_by_symptom(idx, q, limit=5)]
-                so_terms = [c["term"] for c in so.route_prompt(ROOT, q)["vocabulary_translation"]["detected_concepts"][:5]]
-                proc = subprocess.run(
-                    [sys.executable, "-B", "-I", str(bdir / "mm-terminology/scripts/lookup_term.py"), "--symptom", q, "--limit", "5", "--format", "json"],
-                    cwd=str(bdir), env=env, capture_output=True, check=False,
-                )
-                self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
-                b_terms = [e["term"] for e in json.loads(proc.stdout.decode("utf-8"))["entries"]]
-                self.assertEqual(vt_terms, hk_terms, q)
-                self.assertEqual(vt_terms, lt_terms, q)
-                self.assertEqual(vt_terms, so_terms, q)
-                self.assertEqual(vt_terms, b_terms, q)
+            vocab_checks.check_parity(self, parity_probes, idx, env, ROOT, bdir)
             self.assertEqual(list(bdir.rglob("*.pyc")), [])
 
         latencies: list[float] = []

@@ -1,0 +1,20 @@
+{
+  "root_cause": "CI and the delivery latch accepted incomplete review reports and scores above the scale.",
+  "prevention": "Validate delivery structure, pending or decided owner review, grader, all displayed fields, consistent criteria and bounded scores before use. Refuse to overwrite invalid records.",
+  "scope": "Reviewed ai-game-production grading and evidence readers, CLI paths, callers, sibling studio variants, unittest discovery and CI workflows. Counted 2 affected sites in scripts/done_contract.py, scripts/done_delivery_gates.py. Offline synthetic inputs only.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/done_contract.py",
+    "scripts/done_delivery_gates.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates.py",
+    "command": "python -IB scripts/test_audit_gates.py DoneGateTests.test_card_latch_and_invalid_reports",
+    "failure": "A record with done_score 11 or a missing review title passed delivery checks. Malformed status could crash evaluation.",
+    "success": "Malformed records fail CI, report and latch checks. Valid delivered cards retain their latch after adding subtasks and rejection still reopens them. Exit 0 in isolated projection.",
+    "mutation": "Restored the lower-bound-only score test. A consistent all-11 record evaded validation. shape FAILED (failures=1). Restored the edited expression after each mutation and reran successfully.",
+    "sha256": "5d3e48f6fb30cd2209f7d46f65c017dea947846a8f476657688eb1bad291533e"
+  }
+}

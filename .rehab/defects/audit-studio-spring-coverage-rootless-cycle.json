@@ -1,0 +1,19 @@
+{
+  "root_cause": "Traversing from known roots could silently omit an entire cyclic component.",
+  "prevention": "Require every secondary joint to occur in a completed chain and report unreachable joints.",
+  "scope": "Checked scripts/skeleton_canonical_56.py and adjacent callers and tests for rootless cycle. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/skeleton_canonical_56.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_spring_coverage.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_spring_coverage.py -v",
+    "failure": "Original failed test_rootless_cycle. AssertionError: True is not false",
+    "success": "Regression.test_rootless_cycle and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous rootless cycle behavior in an isolated copy. test_rootless_cycle failed with AssertionError: True is not false",
+    "sha256": "c9582868c846529ae9f62fc02c262c23e5514c27d1a2474f86973c9a2fa0eec6"
+  }
+}

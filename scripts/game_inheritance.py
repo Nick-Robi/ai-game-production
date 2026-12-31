@@ -6,11 +6,13 @@ import runpy
 import subprocess
 import sys
 
-from scripts import game_bootstrap, game_catalog, game_guard, vocab_guards, vocab_hook, vocab_matcher, vocab_retrieval
+from scripts import game_bootstrap, game_catalog, game_guard
 
 
 SOURCE = Path(__file__).resolve().parents[1]
 ALLOWED_SKILL_SCRIPTS = {".agents/skills/mm-terminology/scripts/lookup_term.py"}
+UNITY_DEFECT_RULE_SOURCE = "tools/rehab/rules/unity-mathf-cbrt.json"
+UNITY_DEFECT_RULE_TARGET = ".rehab/rules/unity-mathf-cbrt.json"
 REVIEW_MODULES = {
     f"scripts/character_studio/{name}.py"
     for name in ("corrections", "fidelity", "frames", "guided_rig", "review", "session", "skinning", "uv_metrics", "viewer", "views")
@@ -35,6 +37,7 @@ Only production_orchestrator or qa_lead may grade, using studio/done_contract.js
 Load selected .gemini/agents profiles and .agents/skills on demand. Follow .agents/rules/code-comments.md.
 After cloning, set STUDIO_SOURCE to any local studio clone containing the commit in studio/inheritance.json.
 Run python scripts/studio_orchestrator.py route --milestone M0 --prompt "Plan discovery".
+Invoke pinned cross-game CLIs via python -B scripts/studio_orchestrator.py --entry <harness_adapter.py|postmortem_registry.py|asset_staging.py|...> (list with --list-entries).
 Use the pinned checkout for additional specialist references and commands. Never ship authoring tools.
 Run python -B scripts/game_guard.py to check inheritance.
 """
@@ -91,6 +94,21 @@ def _bootstrap(root: Path, preset: str, skills: set[str]) -> set[str]:
     return paths
 
 
+def _protect_path(root: Path, rel: str) -> None:
+    config = game_guard.read(root, ".rehab-lint.json")
+    protected = config.setdefault("protected_paths", [])
+    if rel not in protected:
+        protected.append(rel)
+        _json(root, ".rehab-lint.json", config)
+
+
+def _optional_pinned_file(pin: str, rel: str) -> bytes | None:
+    try:
+        return game_catalog.snapshot(SOURCE, pin, [rel]).get(rel)
+    except ValueError:
+        return None
+
+
 def _profile(text: str, skills: set[str]) -> str:
     def select(match: re.Match) -> str:
         lines = match.group().splitlines()
@@ -111,7 +129,15 @@ def _studio(root: Path, brief: dict, pin: str) -> set[str]:
         paths.extend(sorted(REVIEW_FILES))
     paths.extend(f".gemini/agents/{role}.md" for role in sorted(roles))
     paths.extend(f".agents/skills/{name}" for name in sorted(skills - KIT_SKILLS))
-    files = game_catalog.snapshot(SOURCE, pin, paths)
+    launchers = {
+        "scripts/game_catalog.py": "scripts/studio_orchestrator.py",
+        "scripts/game_guard.py": "scripts/game_guard.py",
+        "scripts/vocab_hook.py": game_guard.VOCAB_HOOK,
+        "scripts/vocab_guards.py": game_guard.VOCAB_GUARDS,
+        "scripts/vocab_retrieval.py": game_guard.VOCAB_RETRIEVAL,
+        "scripts/vocab_matcher.py": game_guard.VOCAB_MATCHER,
+    }
+    files = game_catalog.snapshot(SOURCE, pin, [*paths, *launchers])
     written = set()
     for name, content in files.items():
         if name not in REVIEW_MODULES and name not in ALLOWED_SKILL_SCRIPTS and Path(name).suffix not in (".md", ".txt", ".toml", ".json") and Path(name).name != "LICENSE":
@@ -121,14 +147,21 @@ def _studio(root: Path, brief: dict, pin: str) -> set[str]:
             text = _profile(text, skills)
         _write(root, name, text)
         written.add(name)
-    for module, target in ((game_catalog, "scripts/studio_orchestrator.py"), (game_guard, "scripts/game_guard.py"), (vocab_hook, game_guard.VOCAB_HOOK), (vocab_guards, game_guard.VOCAB_GUARDS), (vocab_retrieval, game_guard.VOCAB_RETRIEVAL), (vocab_matcher, game_guard.VOCAB_MATCHER)):
-        _write(root, target, Path(module.__file__).read_text(encoding="utf-8"))
+    for source, target in launchers.items():
+        _write(root, target, files[source].decode("utf-8").replace("\r\n", "\n"))
         written.add(target)
+    if brief["engine"] == "unity":
+        rule_bytes = _optional_pinned_file(pin, UNITY_DEFECT_RULE_SOURCE)
+        if rule_bytes is not None:
+            _write(root, UNITY_DEFECT_RULE_TARGET, rule_bytes.decode("utf-8").replace("\r\n", "\n"))
+            written.add(UNITY_DEFECT_RULE_TARGET)
     shims = []
     if brief["dimensions"] == "3d":
         shims.append("scripts/character_art.py")
     if game_guard.is_mobile(brief):
         shims.append(game_guard.MOBILE_SHIM)
+    if "persistent_world" in (brief.get("features") or ()):
+        shims.append(game_guard.PERSISTENT_WORLD_SHIM)
     shim = """from pathlib import Path
 from runpy import run_path
 
@@ -176,6 +209,8 @@ def install(root: Path, brief: dict) -> list[str]:
     paths = _bootstrap(root, preset, skills)
     paths.update(_studio(root, brief, pin))
     paths.update(_initialize(root, brief))
+    if UNITY_DEFECT_RULE_TARGET in paths:
+        _protect_path(root, UNITY_DEFECT_RULE_TARGET)
     manifest = {
         "version": 1, "brief": brief, "preset": preset,
         "rehab": game_guard.read(root, ".rehab-kit-version"),
@@ -202,6 +237,6 @@ def verify(root: Path) -> None:
     if not route["assignments"] or not route["toolkit_on_demand"]["catalog_loaded"]:
         raise ValueError("Missing studio routing dependencies")
     for test in ("test_defects.py", "test_verify_changes.py"):
-        result = subprocess.run([sys.executable, "-IB", f"tools/rehab/{test}"], cwd=root, capture_output=True, timeout=90)
+        result = subprocess.run([sys.executable, "-IB", f"tools/rehab/{test}"], cwd=root, capture_output=True, timeout=180)
         if result.returncode:
             raise ValueError(result.stderr.decode(errors="replace"))

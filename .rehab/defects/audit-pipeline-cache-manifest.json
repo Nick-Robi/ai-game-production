@@ -1,0 +1,19 @@
+{
+  "root_cause": "Non-object manifests raised and empty artifact tables counted as cache hits, preventing subsequent stores.",
+  "prevention": "Reject empty stores before staging. Only reuse readable, schema-matched nonempty manifests with validated entries.",
+  "scope": "Searched studio Python for cache_store, cache_lookup, canonicalize_mesh_order, hash_canonical_mesh and quantize_coords, including closed_loop_3d_driver and the canonical fixture. One shared implementation per operation.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/pipeline_dag_cache.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_dag_cache.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_dag_cache.py -v",
+    "failure": "test_manifest accepted an empty table and raised on list and null manifests. test_empty_store accepted an empty mapping.",
+    "success": "Empty and malformed manifests miss, a later store restores a valid entry, and repeat stores preserve existing verified bytes.",
+    "mutation": "Removing the nonempty lookup check failed test_manifest. Removing the store guard separately failed test_empty_store. Each passed after restoring its guard.",
+    "sha256": "740a5e55ac97478d22f7bd35ee36a5ec04c8cd515d6945276b932cdb4da6d456"
+  }
+}

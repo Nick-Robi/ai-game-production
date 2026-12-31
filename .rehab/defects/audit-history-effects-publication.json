@@ -1,0 +1,19 @@
+{
+  "root_cause": "The publisher removed named output trees before validating late inputs. A missing part, failed template render or interrupted write could leave a partial gallery and destroy files the publisher never produced.",
+  "prevention": "Validate sources and the previous manifest before replacing any output. Stage all new files and backups on the destination volume, guard collisions and directory links, install the manifest last and unwind replacements and new directories on failure. Preserve backups if rollback itself fails.",
+  "scope": "Searched repository scripts and vendored skills for effects publication, PUBLISH_PARTS, files.json and gallery templates. One publish command in this checkout owned the three linked stages of arch_end_next-152. Fixtures supply the gallery parts omitted from studio distributions.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/design-taste-frontend/scripts/effects.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_history.py",
+    "command": "python -IB scripts/test_studio_history.py -v",
+    "failure": "A synthetic publication lost objects/private/photo.jpg. Invalid palette JSON after a successful run changed the existing output tree before the command failed.",
+    "success": "All 15 tests passed. Repeated publication retained unrelated nested files and shots, and manifest entries and byte counts matched the fixture. Missing inputs, staged write failure and a final manifest rename failure left the prior tree intact.",
+    "mutation": "Skipping the reverse rollback sequence failed the snapshot after a forced manifest rename error. Dropping the ownership check allowed replacement of an unrelated index.html. Both focused tests passed after restoration.",
+    "sha256": "7c00f00b9471aef00e559f9faa62a4a7ef98382a68346345a4297f4e56a7d878"
+  }
+}

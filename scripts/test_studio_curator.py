@@ -648,8 +648,7 @@ class StudioCuratorUnitTests(TestCase):
     def test_scope_isolation_zero_leaked_network_calls_and_cross_surface_dedup(self) -> None:
         root = self._make_mini_fixture()
         git_calls: list[str] = []
-        npm_calls: list[str] = []
-        pypi_calls: list[str] = []
+        version = {"ok": True, "latest_version": "1.0.0", "error": None}
 
         def fake_git(url: str, **kw: object) -> dict:
             git_calls.append(sc.normalize_repo_url(url))
@@ -667,33 +666,31 @@ class StudioCuratorUnitTests(TestCase):
                 "error": None,
             }
 
-        def fake_npm(pkg: str, **kw: object) -> dict:
-            npm_calls.append(pkg)
-            return {"ok": True, "latest_version": "1.0.0", "deprecated": None, "error": None}
-
-        def fake_pypi(pkg: str, **kw: object) -> dict:
-            pypi_calls.append(pkg)
-            return {"ok": True, "latest_version": "1.0.0", "yanked": False, "error": None}
-
         with (
+            patch.dict("os.environ", GEMINI_API_KEY="test-gemini", GOOGLE_API_KEY="test-google"),
+            patch.object(sc, "fetch_gemini_models_live", return_value={"models": []}) as fetch_models,
             patch.object(sc, "query_git_remote", side_effect=fake_git),
-            patch.object(sc, "query_npm_latest", side_effect=fake_npm),
-            patch.object(sc, "query_pypi_latest", side_effect=fake_pypi),
+            patch.object(sc, "query_npm_latest", return_value={**version, "deprecated": None}) as npm,
+            patch.object(sc, "query_pypi_latest", return_value={**version, "yanked": False}) as pypi,
         ):
             sc.run_curator_audit(root, scope="mcp", online=True, today=dt.date(2026, 11, 30))
+            fetch_models.assert_not_called()
             self.assertEqual(git_calls, [])
-            self.assertGreater(len(npm_calls) + len(pypi_calls), 0)
+            self.assertGreater(npm.call_count + pypi.call_count, 0)
 
             git_calls.clear()
-            npm_calls.clear()
-            pypi_calls.clear()
+            npm.reset_mock()
+            pypi.reset_mock()
             sc.run_curator_audit(root, scope="ci", online=True, today=dt.date(2026, 11, 30))
-            self.assertEqual(npm_calls, [])
-            self.assertEqual(pypi_calls, [])
+            fetch_models.assert_not_called()
+            npm.assert_not_called()
+            pypi.assert_not_called()
             self.assertGreater(len(git_calls), 0)
 
             git_calls.clear()
             sc.run_curator_audit(root, scope="all", online=True, today=dt.date(2026, 11, 30))
+            fetch_models.assert_called_once()
+            self.assertEqual(fetch_models.call_args.args[1], "test-gemini")
             awesome_count = sum(1 for u in git_calls if "awesome-gamedev-agent-skills" in u)
             self.assertEqual(awesome_count, 1)
 

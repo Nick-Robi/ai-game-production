@@ -11,6 +11,8 @@
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
+#include "Serialization/JsonWriter.h"
+#include "Policies/CondensedJsonPrintPolicy.h"
 #include "Serialization/JsonSerializer.h"
 #include "ShaderPipelineCache.h"
 #include "StudioTelemetrySubsystem.generated.h"
@@ -23,84 +25,74 @@ class UStudioTelemetrySubsystem : public UGameInstanceSubsystem
     GENERATED_BODY()
 
 public:
-    enum class EConsentMode : uint8
-    {
+    enum class EConsentMode : uint8 {
         OptedOut = 0,
         StrictlyNecessaryOnly = 1,
         ConsentedAnalytics = 2
     };
 
-    virtual void Initialize(FSubsystemCollectionBase& Collection) override
-    {
+    virtual void Initialize(FSubsystemCollectionBase& Collection) override {
         Super::Initialize(Collection);
         PendingLines.Reserve(256);
         PlatformName = DetectPlatformName();
         RotateSessionOnBootOrWake();
-
         TWeakObjectPtr<UStudioTelemetrySubsystem> WeakBg(this);
-        BgHandle = FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddLambda([WeakBg]()
-        {
-            if (WeakBg.IsValid())
-            {
+        BgHandle = FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddLambda([WeakBg]() {
+            if (WeakBg.IsValid()) {
                 WeakBg->FlushSpoolSync();
             }
         });
         TWeakObjectPtr<UStudioTelemetrySubsystem> WeakWake(this);
-        WakeHandle = FCoreDelegates::ApplicationHasReactivatedDelegate.AddLambda([WeakWake]()
-        {
+        WakeHandle = FCoreDelegates::ApplicationHasReactivatedDelegate.AddLambda([WeakWake]() {
             if (!WeakWake.IsValid()) return;
             UStudioTelemetrySubsystem* Self = WeakWake.Get();
             // WHY(platform): Xbox Quick Resume and OS wake invalidate the JWT and monotonic clock, so both rotate before resuming.
             Self->BearerToken.Reset();
             Self->RotateSessionOnBootOrWake();
             Self->EmitEvent(TEXT("session.resume"), TEXT("{\"reason\":\"quick_resume_or_os_wake\"}"), 0, true);
-            if (Self->ConsentMode != EConsentMode::OptedOut && !Self->CollectorBaseUrl.IsEmpty())
-            {
+            if (Self->ConsentMode != EConsentMode::OptedOut && !Self->CollectorBaseUrl.IsEmpty()) {
                 Self->RequestSessionAsync(Self->CollectorBaseUrl);
             }
         });
     }
 
-    virtual void Deinitialize() override
-    {
+    virtual void Deinitialize() override {
         FlushSpoolSync();
         FCoreDelegates::ApplicationWillEnterBackgroundDelegate.Remove(BgHandle);
         FCoreDelegates::ApplicationHasReactivatedDelegate.Remove(WakeHandle);
         Super::Deinitialize();
     }
 
-    void Configure(const FString& InCollectorUrl, const FString& InBuildSha, const FString& InRulesetRev = TEXT("0.1.0"))
-    {
+    void Configure(const FString& InCollectorUrl, const FString& InBuildSha, const FString& InRulesetRev = TEXT("0.1.0")) {
         CollectorBaseUrl = InCollectorUrl;
         CollectorBaseUrl.RemoveFromEnd(TEXT("/"));
         BuildSha = InBuildSha;
         RulesetRev = InRulesetRev;
     }
 
-    void SetConsent(EConsentMode NewMode, const FString& InBearerToken = FString())
-    {
+    void SetConsent(EConsentMode NewMode, const FString& InBearerToken = FString()) {
+        if (NewMode == EConsentMode::StrictlyNecessaryOnly && ConsentMode == EConsentMode::ConsentedAnalytics) {
+            ++Downgrade;
+            PendingLines.RemoveAll([](const FString& Line) { return !Necessary(Line); });
+        }
         ConsentMode = NewMode;
         BearerToken = InBearerToken;
-        if (ConsentMode == EConsentMode::OptedOut)
-        {
+        if (ConsentMode == EConsentMode::OptedOut) {
             PendingLines.Reset();
-            BufferedEvents = 0;
+            ++Revocation;
             BearerToken.Reset();
             return;
         }
-        if (BearerToken.IsEmpty() && !CollectorBaseUrl.IsEmpty())
-        {
+        if (BearerToken.IsEmpty() && !CollectorBaseUrl.IsEmpty()) {
             RequestSessionAsync(CollectorBaseUrl);
         }
     }
 
-    void RequestSessionAsync(const FString& InCollectorUrl)
-    {
+    void RequestSessionAsync(const FString& InCollectorUrl) {
         if (ConsentMode == EConsentMode::OptedOut || bSessionRequestInFlight || InCollectorUrl.IsEmpty()) return;
         CollectorBaseUrl = InCollectorUrl;
         CollectorBaseUrl.RemoveFromEnd(TEXT("/"));
         bSessionRequestInFlight = true;
-
         TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Req = FHttpModule::Get().CreateRequest();
         Req->SetURL(CollectorBaseUrl + TEXT("/v1/telemetry/session"));
         Req->SetVerb(TEXT("POST"));
@@ -108,31 +100,24 @@ public:
         Req->SetContentAsString(FString::Printf(
             TEXT("{\"build_sha\":\"%s\",\"platform\":\"%s\"}"),
             *EscapeJson(BuildSha), *EscapeJson(PlatformName)));
-
         TWeakObjectPtr<UStudioTelemetrySubsystem> WeakThis(this);
-        Req->OnProcessRequestComplete().BindLambda([WeakThis](FHttpRequestPtr, FHttpResponsePtr Resp, bool bOk)
-        {
+        Req->OnProcessRequestComplete().BindLambda([WeakThis, Generation = Revocation](FHttpRequestPtr, FHttpResponsePtr Resp, bool bOk) {
             if (!WeakThis.IsValid()) return;
             UStudioTelemetrySubsystem* Self = WeakThis.Get();
             Self->bSessionRequestInFlight = false;
-            if (Self->ConsentMode == EConsentMode::OptedOut) return;
+            if (Generation != Self->Revocation || Self->ConsentMode == EConsentMode::OptedOut) return;
             if (!bOk || !Resp.IsValid() || Resp->GetResponseCode() < 200 || Resp->GetResponseCode() >= 300) return;
-
             TSharedPtr<FJsonObject> JsonObj;
             TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Resp->GetContentAsString());
-            if (FJsonSerializer::Deserialize(Reader, JsonObj) && JsonObj.IsValid())
-            {
+            if (FJsonSerializer::Deserialize(Reader, JsonObj) && JsonObj.IsValid()) {
                 FString NewToken, NewSid, NewHash;
-                if (JsonObj->TryGetStringField(TEXT("token"), NewToken) && !NewToken.IsEmpty())
-                {
+                if (JsonObj->TryGetStringField(TEXT("token"), NewToken) && !NewToken.IsEmpty()) {
                     Self->BearerToken = NewToken;
                 }
-                if (JsonObj->TryGetStringField(TEXT("session_id"), NewSid) && !NewSid.IsEmpty())
-                {
+                if (JsonObj->TryGetStringField(TEXT("session_id"), NewSid) && !NewSid.IsEmpty()) {
                     Self->SessionId = NewSid;
                 }
-                if (JsonObj->TryGetStringField(TEXT("player_hash"), NewHash) && !NewHash.IsEmpty())
-                {
+                if (JsonObj->TryGetStringField(TEXT("player_hash"), NewHash) && !NewHash.IsEmpty()) {
                     Self->PlayerHash = NewHash;
                 }
                 Self->DrainNextSpoolAsync();
@@ -141,23 +126,22 @@ public:
         Req->ProcessRequest();
     }
 
-    void EmitEvent(const FString& EventName, const FString& PayloadJsonObject, int32 Priority = 1, bool bStrictlyNecessary = false)
-    {
+    void EmitEvent(const FString& EventName, const FString& PayloadJsonObject, int32 Priority = 1, bool bStrictlyNecessary = false) {
         if (ConsentMode == EConsentMode::OptedOut) return;
         if (ConsentMode == EConsentMode::StrictlyNecessaryOnly && !bStrictlyNecessary) return;
-
-        if (BufferedEvents >= 2048 || (BufferedEvents >= 1638 && Priority >= 2))
-        {
+        if (PendingLines.Num() >= 2048 || (PendingLines.Num() >= 1638 && Priority >= 2)) {
             ++DroppedEventsTotal;
             return;
         }
-
         const int64 MonoMs = FMath::Max<int64>(0, static_cast<int64>((FPlatformTime::Seconds() - SessionAnchorSeconds) * 1000.0));
         static const int64 UnixEpochTicks = FDateTime(1970, 1, 1).GetTicks();
         const int64 ClientTsMs = (FDateTime::UtcNow().GetTicks() - UnixEpochTicks) / ETimespan::TicksPerMillisecond;
         const FString ConsentStr = bStrictlyNecessary ? TEXT("strictly_necessary") : TEXT("consented_analytics");
-        const FString SafePayload = PayloadJsonObject.IsEmpty() ? TEXT("{}") : PayloadJsonObject;
-
+        FString SafePayload;
+        if (!CompactObject(PayloadJsonObject, SafePayload)) {
+            ++DroppedEventsTotal;
+            return;
+        }
         PendingLines.Add(FString::Printf(
             TEXT("{\"schema_version\":\"1.0.0\",\"event_id\":\"%s\",\"event_name\":\"%s\","
                  "\"session_id\":\"%s\",\"player_hash\":\"%s\",\"event_seq\":%d,"
@@ -169,11 +153,13 @@ public:
             *EscapeJson(EventName), *SessionId, *PlayerHash, EventSeq++,
             MonoMs, ClientTsMs, *EscapeJson(BuildSha), *PlatformName, *EscapeJson(RulesetRev), *ConsentStr,
             FMath::Clamp(Priority, 0, 2), DroppedEventsTotal, *SafePayload));
-        ++BufferedEvents;
+        if (Utf8Bytes(PendingLines.Last()) + 48 > MaxRawBytes) {
+            PendingLines.Pop();
+            ++DroppedEventsTotal;
+        }
     }
 
-    void EmitFrameWindow(float WindowSec, int32 FrameCount, float P50Ms, float P95Ms, float P99Ms, int32 HitchGt33Ms)
-    {
+    void EmitFrameWindow(float WindowSec, int32 FrameCount, float P50Ms, float P95Ms, float P99Ms, int32 HitchGt33Ms) {
         const uint32 PsoPending = FShaderPipelineCache::NumPrecompilesRemaining();
         const FString Payload = FString::Printf(
             TEXT("{\"window_s\":%.2f,\"frame_count\":%d,\"p50_ms\":%.2f,\"p95_ms\":%.2f,"
@@ -182,85 +168,50 @@ public:
         EmitEvent(TEXT("perf.frame.window"), Payload, 2, false);
     }
 
-    void FlushAsync(const FString& InCollectorUrl)
-    {
+    void FlushAsync(const FString& InCollectorUrl) {
         if (ConsentMode == EConsentMode::OptedOut || bBatchInFlight) return;
-        if (!InCollectorUrl.IsEmpty())
-        {
+        if (!InCollectorUrl.IsEmpty()) {
             CollectorBaseUrl = InCollectorUrl;
             CollectorBaseUrl.RemoveFromEnd(TEXT("/"));
         }
         if (CollectorBaseUrl.IsEmpty()) return;
-
-        if (BearerToken.IsEmpty())
-        {
-            RequestSessionAsync(CollectorBaseUrl);
-            return;
-        }
-
-        if (BufferedEvents == 0)
-        {
-            DrainNextSpoolAsync();
-            return;
-        }
-
+        if (BearerToken.IsEmpty()) return RequestSessionAsync(CollectorBaseUrl);
+        if (PendingLines.Num() == 0) return DrainNextSpoolAsync();
         bBatchInFlight = true;
         const int64 BatchMonoMs = FMath::Max<int64>(0, static_cast<int64>((FPlatformTime::Seconds() - SessionAnchorSeconds) * 1000.0));
         FString BatchBody;
-        BatchBody.Reserve(PendingLines.Num() * 256);
-        for (const FString& Line : PendingLines)
-        {
-            if (Line.Len() > 1 && Line[Line.Len() - 1] == TEXT('}'))
-            {
-                BatchBody += Line.LeftChop(1);
-                BatchBody += FString::Printf(TEXT(",\"batch_sent_mono_ms\":%lld}\n"), BatchMonoMs);
-            }
-            else
-            {
-                BatchBody += Line;
-                BatchBody += TEXT("\n");
-            }
-        }
-        PendingLines.Reset();
-        BufferedEvents = 0;
-
-        TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Req = FHttpModule::Get().CreateRequest();
-        Req->SetURL(CollectorBaseUrl + TEXT("/v1/telemetry/batch"));
-        Req->SetVerb(TEXT("POST"));
-        Req->SetHeader(TEXT("Authorization"), TEXT("Bearer ") + BearerToken);
-        Req->SetHeader(TEXT("Content-Type"), TEXT("application/x-ndjson"));
+        const FString Metadata = FString::Printf(TEXT(",\"batch_sent_mono_ms\":%lld}\n"), BatchMonoMs);
+        const int32 Count = Prefix(PendingLines, Metadata, BatchBody);
+        TArray<FString> Removed;
+        Removed.Append(PendingLines.GetData(), Count);
+        PendingLines.RemoveAt(0, Count);
+        auto Req = CreateUploadRequest();
         Req->SetContentAsString(BatchBody);
-
         TWeakObjectPtr<UStudioTelemetrySubsystem> WeakThis(this);
-        Req->OnProcessRequestComplete().BindLambda([WeakThis, BatchBody](FHttpRequestPtr, FHttpResponsePtr Resp, bool bOk)
-        {
+        Req->OnProcessRequestComplete().BindLambda([WeakThis, BatchBody, Removed, Generation = Revocation, Tier = Downgrade](FHttpRequestPtr, FHttpResponsePtr Resp, bool bOk) {
             if (!WeakThis.IsValid()) return;
             UStudioTelemetrySubsystem* Self = WeakThis.Get();
             Self->bBatchInFlight = false;
-            if (Self->ConsentMode == EConsentMode::OptedOut) return;
+            if (Generation != Self->Revocation || Self->ConsentMode == EConsentMode::OptedOut) return;
             const int32 Code = (bOk && Resp.IsValid()) ? Resp->GetResponseCode() : 0;
-            if (Code >= 200 && Code < 300)
-            {
+            if (Code >= 200 && Code < 300) {
                 Self->DrainNextSpoolAsync();
                 return;
             }
-            if (Code == 401)
-            {
+            if (Code == 400 || Code == 413 || Code == 422) return;
+            Self->Retry(BatchBody, Removed, Tier);
+            if (Code == 401) {
                 Self->BearerToken.Reset();
-                Self->WriteSpoolString(BatchBody);
                 Self->RequestSessionAsync(Self->CollectorBaseUrl);
-                return;
-            }
-            if (Code != 400 && Code != 413 && Code != 422)
-            {
-                Self->WriteSpoolString(BatchBody);
             }
         });
-        Req->ProcessRequest();
+        if (!Req->ProcessRequest() && bBatchInFlight) {
+            bBatchInFlight = false;
+            Retry(BatchBody, Removed, Downgrade);
+        }
     }
 
-    void DrainNextSpoolAsync()
-    {
+    void DrainNextSpoolAsync() {
         if (ConsentMode == EConsentMode::OptedOut || bBatchInFlight || BearerToken.IsEmpty() || CollectorBaseUrl.IsEmpty()) return;
         const FString SpoolDir = GetSpoolDir();
         TArray<FString> Files;
@@ -268,81 +219,120 @@ public:
         if (Files.Num() == 0) return;
         Files.Sort();
         const FString SegPath = SpoolDir / Files[0];
-
-        FString SpoolBody;
-        if (!FFileHelper::LoadFileToString(SpoolBody, *SegPath) || SpoolBody.IsEmpty())
-        {
+        FString Content;
+        if (!FFileHelper::LoadFileToString(Content, *SegPath)) return;
+        TArray<FString> Lines;
+        Content.ParseIntoArrayLines(Lines, true);
+        Lines.RemoveAll([this](const FString& Line) {
+            if (ConsentMode == EConsentMode::StrictlyNecessaryOnly && !Necessary(Line)) return true;
+            if (Utf8Bytes(Line) + 1 <= MaxRawBytes) return false;
+            ++DroppedEventsTotal;
+            return true;
+        });
+        if (Lines.Num() == 0) {
             IFileManager::Get().Delete(*SegPath, false, true);
             return;
         }
-
+        FString SpoolBody;
+        const int32 Count = Prefix(Lines, FString(), SpoolBody);
+        FString Tail;
+        for (int32 i = Count; i < Lines.Num(); ++i) Tail += Lines[i] + TEXT("\n");
         bBatchInFlight = true;
+        auto Req = CreateUploadRequest();
+        Req->SetContentAsString(SpoolBody);
+        TWeakObjectPtr<UStudioTelemetrySubsystem> WeakThis(this);
+        Req->OnProcessRequestComplete().BindLambda([WeakThis, SegPath, Tail, Generation = Revocation](FHttpRequestPtr, FHttpResponsePtr Resp, bool bOk) {
+            if (!WeakThis.IsValid()) return;
+            UStudioTelemetrySubsystem* Self = WeakThis.Get();
+            Self->bBatchInFlight = false;
+            if (Generation != Self->Revocation || Self->ConsentMode == EConsentMode::OptedOut) return;
+            const int32 Code = (bOk && Resp.IsValid()) ? Resp->GetResponseCode() : 0;
+            if ((Code >= 200 && Code < 300) || Code == 400 || Code == 413 || Code == 422) {
+                if (Tail.IsEmpty()) IFileManager::Get().Delete(*SegPath, false, true);
+                else Publish(SegPath, Tail, true);
+            } else if (Code == 401 && Self->ConsentMode != EConsentMode::OptedOut) {
+                Self->BearerToken.Reset();
+                Self->RequestSessionAsync(Self->CollectorBaseUrl);
+            }
+        });
+        if (!Req->ProcessRequest()) bBatchInFlight = false;
+    }
+
+    void FlushSpoolSync() {
+        if (ConsentMode == EConsentMode::OptedOut) return;
+        while (PendingLines.Num() > 0) {
+            FString SpoolBody;
+            const int32 Count = Prefix(PendingLines, TEXT(",\"persisted_session_flag\":true}\n"), SpoolBody);
+            if (!WriteSpoolString(SpoolBody)) return;
+            PendingLines.RemoveAt(0, Count);
+        }
+    }
+
+private:
+    static constexpr int32 MaxSpoolSegments = 8;
+    static constexpr int32 MaxRawBytes = 524288;
+
+    TSharedRef<IHttpRequest, ESPMode::ThreadSafe> CreateUploadRequest() const {
         TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Req = FHttpModule::Get().CreateRequest();
         Req->SetURL(CollectorBaseUrl + TEXT("/v1/telemetry/batch"));
         Req->SetVerb(TEXT("POST"));
         Req->SetHeader(TEXT("Authorization"), TEXT("Bearer ") + BearerToken);
         Req->SetHeader(TEXT("Content-Type"), TEXT("application/x-ndjson"));
-        Req->SetContentAsString(SpoolBody);
-
-        TWeakObjectPtr<UStudioTelemetrySubsystem> WeakThis(this);
-        Req->OnProcessRequestComplete().BindLambda([WeakThis, SegPath](FHttpRequestPtr, FHttpResponsePtr Resp, bool bOk)
-        {
-            if (!WeakThis.IsValid()) return;
-            UStudioTelemetrySubsystem* Self = WeakThis.Get();
-            Self->bBatchInFlight = false;
-            const int32 Code = (bOk && Resp.IsValid()) ? Resp->GetResponseCode() : 0;
-            if ((Code >= 200 && Code < 300) || Code == 400 || Code == 413 || Code == 422)
-            {
-                IFileManager::Get().Delete(*SegPath, false, true);
-            }
-            else if (Code == 401 && Self->ConsentMode != EConsentMode::OptedOut)
-            {
-                Self->BearerToken.Reset();
-                Self->RequestSessionAsync(Self->CollectorBaseUrl);
-            }
-        });
-        Req->ProcessRequest();
+        return Req;
     }
 
-    void FlushSpoolSync()
-    {
-        if (BufferedEvents == 0 || ConsentMode == EConsentMode::OptedOut) return;
-        FString SpoolBody;
-        SpoolBody.Reserve(PendingLines.Num() * 256);
-        for (const FString& Line : PendingLines)
-        {
-            if (Line.Len() > 1 && Line[Line.Len() - 1] == TEXT('}'))
-            {
-                SpoolBody += Line.LeftChop(1);
-                SpoolBody += TEXT(",\"persisted_session_flag\":true}\n");
-            }
-            else
-            {
-                SpoolBody += Line;
-                SpoolBody += TEXT("\n");
-            }
+    static int32 Utf8Bytes(const FString& Text) { return FTCHARToUTF8(*Text).Length(); }
+
+    static bool CompactObject(const FString& Text, FString& Out) {
+        if (Text.IsEmpty()) { Out = TEXT("{}"); return true; }
+        TSharedPtr<FJsonObject> Obj;
+        auto Reader = TJsonReaderFactory<>::Create(Text);
+        if (!FJsonSerializer::Deserialize(Reader, Obj) || !Obj.IsValid()) return false;
+        auto Writer = TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Out);
+        return FJsonSerializer::Serialize(Obj.ToSharedRef(), Writer);
+    }
+
+    static bool Necessary(const FString& Line) {
+        TSharedPtr<FJsonObject> Obj;
+        auto Reader = TJsonReaderFactory<>::Create(Line);
+        FString Tier;
+        return FJsonSerializer::Deserialize(Reader, Obj) && Obj.IsValid()
+            && Obj->TryGetStringField(TEXT("consent_tier"), Tier) && Tier == TEXT("strictly_necessary");
+    }
+
+    static int32 Prefix(const TArray<FString>& Lines, const FString& Metadata, FString& Out) {
+        int32 Bytes = 0;
+        int32 Count = 0;
+        for (const FString& Line : Lines) {
+            const FString Row = Metadata.IsEmpty() ? Line + TEXT("\n") : Line.LeftChop(1) + Metadata;
+            Bytes += Utf8Bytes(Row);
+            if (Bytes > MaxRawBytes) break;
+            Out += Row;
+            ++Count;
         }
-        WriteSpoolString(SpoolBody);
-        PendingLines.Reset();
-        BufferedEvents = 0;
+        return Count;
     }
 
-private:
-    static constexpr int32 MaxSpoolSegments = 8;
+    void Retry(const FString& Body, const TArray<FString>& Removed, uint64 Tier) {
+        if (ConsentMode == EConsentMode::OptedOut) return;
+        if (Tier == Downgrade && WriteSpoolString(Body)) return;
+        int32 At = 0;
+        for (const FString& Line : Removed) {
+            if (Tier != Downgrade && !Necessary(Line)) continue;
+            if (PendingLines.Num() < 2048) PendingLines.Insert(Line, At++);
+            else ++DroppedEventsTotal;
+        }
+    }
 
-    static FString GetSpoolDir()
-    {
+    static FString GetSpoolDir() {
         return FPaths::ProjectSavedDir() / TEXT("TelemetrySpool");
     }
 
-    static FString EscapeJson(const FString& Input)
-    {
+    static FString EscapeJson(const FString& Input) {
         FString Out;
         Out.Reserve(Input.Len() + 8);
-        for (TCHAR Ch : Input)
-        {
-            switch (Ch)
-            {
+        for (TCHAR Ch : Input) {
+            switch (Ch) {
             case TEXT('\\'): Out += TEXT("\\\\"); break;
             case TEXT('"'):  Out += TEXT("\\\""); break;
             case TEXT('\n'): Out += TEXT("\\n"); break;
@@ -354,27 +344,34 @@ private:
         return Out;
     }
 
-    void WriteSpoolString(const FString& Payload)
-    {
-        if (ConsentMode == EConsentMode::OptedOut || Payload.IsEmpty()) return;
+    static bool Publish(const FString& Path, const FString& Payload, bool bReplace) {
+        const FString Temp = Path + TEXT(".") + FGuid::NewGuid().ToString(EGuidFormats::DigitsLower) + TEXT(".tmp");
+        auto& Files = IFileManager::Get();
+        if (FFileHelper::SaveStringToFile(Payload, *Temp, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)
+            && Files.FileSize(*Temp) == Utf8Bytes(Payload) && Files.Move(*Path, *Temp, bReplace)) return true;
+        Files.Delete(*Temp, false, true);
+        return false;
+    }
+
+    bool WriteSpoolString(const FString& Payload) {
+        if (ConsentMode == EConsentMode::OptedOut || Payload.IsEmpty() || Utf8Bytes(Payload) > MaxRawBytes) return false;
         const FString SpoolDir = GetSpoolDir();
         IFileManager::Get().MakeDirectory(*SpoolDir, true);
         TArray<FString> Existing;
         IFileManager::Get().FindFiles(Existing, *(SpoolDir / TEXT("seg_*.jsonl")), true, false);
-        Existing.Sort();
-        for (int32 i = 0; i <= Existing.Num() - MaxSpoolSegments; ++i)
-        {
-            IFileManager::Get().Delete(*(SpoolDir / Existing[i]), false, true);
-        }
         const FString SegPath = SpoolDir / FString::Printf(
             TEXT("seg_%lld_%s.jsonl"),
             FDateTime::UtcNow().ToUnixTimestamp(),
-            *FGuid::NewGuid().ToString(EGuidFormats::DigitsLower).Left(6));
-        FFileHelper::SaveStringToFile(Payload, *SegPath, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+            *FGuid::NewGuid().ToString(EGuidFormats::DigitsLower));
+        if (!Publish(SegPath, Payload, false)) return false;
+        Existing.Sort();
+        for (int32 i = 0; i <= Existing.Num() - MaxSpoolSegments; ++i) {
+            IFileManager::Get().Delete(*(SpoolDir / Existing[i]), false, true);
+        }
+        return true;
     }
 
-    static FString DetectPlatformName()
-    {
+    static FString DetectPlatformName() {
 #if defined(PLATFORM_PS5) && PLATFORM_PS5
         return TEXT("ps5");
 #elif (defined(PLATFORM_XSX) && PLATFORM_XSX) || (defined(PLATFORM_XBOXONE) && PLATFORM_XBOXONE)
@@ -394,8 +391,7 @@ private:
 #endif
     }
 
-    void RotateSessionOnBootOrWake()
-    {
+    void RotateSessionOnBootOrWake() {
         SessionId = TEXT("s_") + FGuid::NewGuid().ToString(EGuidFormats::DigitsLower).Left(24);
         PlayerHash = TEXT("anon_session:") + SessionId;
         SessionAnchorSeconds = FPlatformTime::Seconds();
@@ -413,7 +409,7 @@ private:
     TArray<FString> PendingLines;
     double SessionAnchorSeconds = 0.0;
     int32 EventSeq = 0;
-    int32 BufferedEvents = 0;
+    uint64 Revocation = 0, Downgrade = 0;
     int32 DroppedEventsTotal = 0;
     bool bBatchInFlight = false;
     bool bSessionRequestInFlight = false;

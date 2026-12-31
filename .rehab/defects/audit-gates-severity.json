@@ -1,0 +1,19 @@
+{
+  "root_cause": "Set membership hashed arbitrary JSON values before validating the optional defect severity.",
+  "prevention": "Require a string before severity lookup and keep canonical severity ceilings.",
+  "scope": "Reviewed ai-game-production grading and evidence readers, CLI paths, callers, sibling studio variants, unittest discovery and CI workflows. Counted 1 affected site in scripts/grading_rubric.py. Offline synthetic inputs only.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/grading_rubric.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates.py",
+    "command": "python -IB scripts/test_audit_gates.py GradingBoundaryTests.test_malformed_severity_rejected",
+    "failure": "List and object severities raised TypeError instead of returning a rejection.",
+    "success": "Both malformed severities now return structured errors. Omitted severity and the critical ceiling remain supported. Exit 0 in isolated projection.",
+    "mutation": "Removed the string guard. List and object values again raised TypeError. severity FAILED (errors=2). Restored the edited expression after each mutation and reran successfully.",
+    "sha256": "5d3e48f6fb30cd2209f7d46f65c017dea947846a8f476657688eb1bad291533e"
+  }
+}

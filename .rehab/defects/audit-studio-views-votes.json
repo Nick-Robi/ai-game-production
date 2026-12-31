@@ -1,0 +1,19 @@
+{
+  "root_cause": "List order broke tied cross-family votes in favor of candidate A.",
+  "prevention": "Return TIE when more than one category shares the maximum and NONE for absent evidence.",
+  "scope": "Checked scripts/character_studio/adversarial_visual_oracles.py and adjacent callers and tests for votes. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/character_studio/adversarial_visual_oracles.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_views.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_views.py -v",
+    "failure": "Original failed test_votes. AssertionError: 'A' != 'TIE'",
+    "success": "Regression.test_votes and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous votes behavior in an isolated copy. test_votes failed with AssertionError: 'A' != 'TIE'",
+    "sha256": "60fad7290d7173634c810e83c0ae16cb208faf3653dcfba6401c9b95d84a83fe"
+  }
+}

@@ -133,9 +133,11 @@ class CustomEngineTelemetryClient {
 
   std::size_t flush_to_jsonl_file(const std::string& spool_path, std::uint64_t batch_sent_mono_ms) {
     std::ofstream out(spool_path, std::ios::out | std::ios::app);
-    if (!out.is_open()) {
-      return 0;
-    }
+    if (!out.is_open()) return 0;
+    return flush_to_stream(out, batch_sent_mono_ms);
+  }
+
+  std::size_t flush_to_stream(std::ostream& out, std::uint64_t batch_sent_mono_ms) {
     std::size_t flushed = 0;
     EnvelopeRecord rec{};
     while (buffer_.try_pop(rec)) {
@@ -170,12 +172,12 @@ class CustomEngineTelemetryClient {
           << ",\"client_dropped_events_total\":" << buffer_.dropped_total()
           << ",\"payload\":" << rec.payload_json
           << "}\n";
-      if (!out.good()) {
+      if (!out.flush()) {
+        buffer_.record_drop();
         break;
       }
       ++flushed;
     }
-    out.flush();
     return flushed;
   }
 
@@ -314,9 +316,6 @@ class CustomEngineTelemetryClient {
       const unsigned char c = static_cast<unsigned char>(text[pos++]);
       if (c == '"') {
         return true;
-      }
-      if (c < 0x20) {
-        return false;
       }
       if (c == '\\') {
         if (pos >= text.size()) {

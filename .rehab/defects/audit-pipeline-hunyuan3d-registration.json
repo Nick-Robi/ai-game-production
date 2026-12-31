@@ -1,0 +1,19 @@
+{
+  "root_cause": "Registration inferred signature and human edits from a URI or missing user input, and asserted an IP review.",
+  "prevention": "Only record explicit signature and action evidence and leave review notes unasserted.",
+  "scope": "Checked hunyuan3d_pipeline.py and corresponding studio script variants and test callers for registration. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/hunyuan3d_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_hunyuan3d.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_hunyuan3d.py -v",
+    "failure": "test_registration failed before repair. Registration inferred signature and human edits from a URI or missing user input, and asserted an IP review.",
+    "success": "test_registration passed with synthetic controls. Only record explicit signature and action evidence and leave review notes unasserted.",
+    "mutation": "Reinstating 'c2pa_signed=bool(c2pa_signed or c2pa_uri),\\n        human_authorship_actions=human_actions or [\"blender_5_2_retopology\", \"delightin' in an isolated copy failed test_registration. Restoring the fix passed.",
+    "sha256": "e556a6a62eb74f338c5db424cbdfef462fc70882b1c9e9d01b2839b41d81c6ba"
+  }
+}

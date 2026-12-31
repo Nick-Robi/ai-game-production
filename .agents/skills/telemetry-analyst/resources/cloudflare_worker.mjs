@@ -175,14 +175,50 @@ async function readBoundedBody(request) {
   return new TextDecoder().decode(merged);
 }
 
+const counter = value => Number.isInteger(value) && value >= 0;
+const matches = pattern => value => typeof value === "string" && pattern.test(value);
+const requiredFields = {
+  schema_version: matches(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/),
+  event_id: matches(/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i),
+  event_name: value => typeof value === "string" && value.length <= 96 && /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,4}$/.test(value),
+  session_id: matches(/^[A-Za-z0-9_-]{8,64}$/),
+  player_hash: matches(/^(anon_session:[A-Za-z0-9_-]{8,64}|p_[0-9a-f]{32,64})$/),
+  event_seq: counter,
+  session_mono_ms: counter,
+  client_ts_ms: counter,
+  build_sha: matches(/^[A-Za-z0-9._-]{4,40}$/),
+  platform: value => ["windows", "linux", "steamos_deck", "macos", "ios", "android", "ps5", "xbox_gdk", "switch", "web", "headless_bot"].includes(value),
+  ruleset_rev: matches(/^[A-Za-z0-9._-]{1,48}$/),
+  consent_tier: value => ["strictly_necessary", "consented_analytics"].includes(value),
+  source_trust: value => ["c2s_attested", "c2s_unattested", "s2s_ledger"].includes(value),
+  priority: value => [0, 1, 2].includes(value),
+  payload: value => Object.keys(value).length <= 32,
+};
+const fields = {
+  ...requiredFields,
+  batch_sent_mono_ms: counter,
+  server_received_at_ms: counter,
+  corrected_ts_ms: counter,
+  clock_skew_clamped: value => typeof value === "boolean",
+  persisted_session_flag: value => typeof value === "boolean",
+  engine: value => ["godot4", "unity6", "unreal5", "web_ts", "custom", "s2s_backend"].includes(value),
+  client_dropped_events_total: counter,
+  country_code: matches(/^[A-Z]{2}$/),
+};
+
+function validEnvelope(event) {
+  return Object.keys(requiredFields).every(key => Object.hasOwn(event, key)) &&
+    Object.keys(event).every(key => Object.hasOwn(fields, key) && fields[key](event[key]));
+}
+
 function scanNoPii(obj, depth = 0) {
   if (depth > 6) return "nesting_depth_exceeded";
   if (!obj || typeof obj !== "object") return null;
   for (const [k, v] of Object.entries(obj)) {
-    if (FORBIDDEN_PII_KEYS.has(k.toLowerCase())) return `forbidden_pii_key:${k}`;
+    if (FORBIDDEN_PII_KEYS.has(k.toLowerCase())) return "forbidden_pii_key";
     if (typeof v === "string") {
       if (EMAIL_RE.test(v) || IPV4_RE.test(v) || JWT_RE.test(v) || HOME_PATH_RE.test(v)) {
-        return `pii_value_pattern:${k}`;
+        return "pii_value_pattern";
       }
     } else if (v && typeof v === "object") {
       const nested = scanNoPii(v, depth + 1);
@@ -260,54 +296,30 @@ export default {
       const clean = [];
       const quarantined = [];
 
+      const reject = reason => quarantined.push({ server_received_at_ms: nowMs, reason });
       for (const line of lines) {
         let ev;
         try {
           ev = JSON.parse(line);
         } catch {
-          quarantined.push({
-            server_received_at_ms: nowMs,
-            build_sha: claims.bld,
-            reason: "invalid_json",
-            raw: line.slice(0, 2048)
-          });
+          reject("invalid_json");
           continue;
         }
         if (!ev || typeof ev !== "object" || Array.isArray(ev)) {
-          quarantined.push({
-            server_received_at_ms: nowMs,
-            build_sha: claims.bld,
-            reason: "non_object_event",
-            raw: line.slice(0, 2048)
-          });
+          reject("non_object_event");
           continue;
         }
         if (ev.event_name === "economy.ledger.mutation" && claims.trust !== "s2s_ledger") {
-          quarantined.push({
-            server_received_at_ms: nowMs,
-            build_sha: claims.bld,
-            reason: "c2s_economy_mutation_rejected",
-            raw: line.slice(0, 2048)
-          });
+          reject("c2s_economy_mutation_rejected");
           continue;
         }
         if (!ev.payload || typeof ev.payload !== "object" || Array.isArray(ev.payload)) {
-          quarantined.push({
-            server_received_at_ms: nowMs,
-            build_sha: claims.bld,
-            reason: "invalid_payload_object",
-            raw: line.slice(0, 2048)
-          });
+          reject("invalid_payload_object");
           continue;
         }
         const piiErr = scanNoPii(ev.payload);
-        if (piiErr || !ev.event_name || typeof ev.session_mono_ms !== "number" || !Number.isFinite(ev.session_mono_ms)) {
-          quarantined.push({
-            server_received_at_ms: nowMs,
-            build_sha: claims.bld,
-            reason: piiErr || "schema_error",
-            raw: line.slice(0, 2048)
-          });
+        if (piiErr || !validEnvelope(ev)) {
+          reject(piiErr || "schema_error");
           continue;
         }
         let corrected;
@@ -338,6 +350,9 @@ export default {
         clean.push(ev);
       }
 
+      if (clean.length && !env.TELEMETRY_PIPELINE && !env.TELEMETRY_R2) {
+        return jsonWithCors(request, env, { error: "storage_unavailable" }, 503);
+      }
       const dt = new Date(nowMs).toISOString().slice(0, 10);
       if (clean.length > 0 && env.TELEMETRY_PIPELINE) {
         await env.TELEMETRY_PIPELINE.send(clean);

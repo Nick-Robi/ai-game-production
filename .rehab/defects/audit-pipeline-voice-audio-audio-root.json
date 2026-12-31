@@ -1,0 +1,19 @@
+{
+  "root_cause": "Unconfined manifest filenames allowed files outside the selected audio directory.",
+  "prevention": "Resolve and check audio root membership before file checks and orphan matching.",
+  "scope": "Checked voice_audio_pipeline.py and corresponding studio script variants and test callers for audio root. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/voice_audio_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_voice_audio.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_voice_audio.py -v",
+    "failure": "test_audio_root failed before repair. Unconfined manifest filenames allowed files outside the selected audio directory.",
+    "success": "test_audio_root passed with synthetic controls. Resolve and check audio root membership before file checks and orphan matching.",
+    "mutation": "Reinstating 'referenced_files.add(str(fname))\\n            if audio_root is not None and not (audio_root / str(fname)).is_file():\\n              ' in an isolated copy failed test_audio_root. Restoring the fix passed.",
+    "sha256": "5bcd05e17bfe055e2a315f38a9b6b079897f3cb9a044c7177e4e6ac2b95636e8"
+  }
+}

@@ -3,21 +3,25 @@ from __future__ import annotations
 from collections import Counter
 from functools import lru_cache
 import math
-from pathlib import Path
+import os
 import re
-from re import _parser as _re_parser
 import sys
-from typing import Any
 
 try:
     from scripts import vocab_guards as vg
 except ImportError:
-    _HERE = str(Path(__file__).resolve().parent)
+    _HERE = os.path.dirname(os.path.abspath(__file__))
     if _HERE not in sys.path:
         sys.path.insert(0, _HERE)
     import vocab_guards as vg
 
 WORD_RE = vg.WORD_RE
+PAREN_RE = re.compile(r"\([^)]*\)")
+PAIR_SPECS: tuple[tuple[str, tuple[str, str, str, str]], ...] = (
+    ("bvh", ("physics_tokens", "graphics_tokens", "physics_term", "graphics_term")),
+    ("instancing", ("network_tokens", "rendering_tokens", "network_term", "rendering_term")),
+    ("rubber_banding", ("network_tokens", "difficulty_tokens", "network_term", "difficulty_term")),
+)
 NO_STRIP = frozenset({
     "banding", "bands", "rights", "ringing", "ceiling", "morning", "evening",
     "nothing", "everything", "something", "anything", "during", "string", "spring",
@@ -37,7 +41,7 @@ def undouble(base: str) -> str:
 
 def plural_stem(word: str) -> str:
     n = len(word)
-    if n < 4 or not word.isalpha() or word in NO_STRIP:
+    if n < 4 or word[-1] != "s" or not word.isalpha() or word in NO_STRIP:
         return word
     if word == "buses":
         return "bus"
@@ -45,12 +49,12 @@ def plural_stem(word: str) -> str:
         return word[:-3] + "y"
     if n >= 5 and word.endswith(ES_SUF):
         return word[:-2]
-    return word[:-1] if (word.endswith("s") and not word.endswith(KEEP_S)) else word
+    return word[:-1] if not word.endswith(KEEP_S) else word
 
 
 def verb_stem(word: str) -> str | None:
     n = len(word)
-    if n < 5 or not word.isalpha() or word in NO_STRIP:
+    if n < 5 or word[-1] not in "dgn" or not word.isalpha() or word in NO_STRIP:
         return None
     for suf, min_len, cut in (("ation", 8, 5), ("ated", 7, 4), ("ating", 7, 5), ("ized", 6, 2), ("ised", 6, 2)):
         if n >= min_len and word.endswith(suf):
@@ -83,20 +87,17 @@ def stem_token(word: str, overrides: dict[str, str]) -> str:
 
 
 def tokenize_text(text: str, stopwords: frozenset[str], overrides: dict[str, str]) -> list[str]:
-    raw = re.sub(r"\bforward\+", "forward plus", (text or "").casefold())
-    raw = re.sub(r"\bwi fi\b", "wifi", " ".join(WORD_RE.findall(raw))).replace("colour", "color")
     return [
-        st for tok in raw.split()
-        if len(tok) > 1 and tok not in stopwords
+        st for tok in vg.normalize(text).split() if len(tok) > 1 and tok not in stopwords
         and len(st := stem_token(tok, overrides)) >= 2 and st not in stopwords
     ]
 
 
-def _merged_overrides(cfg: dict[str, Any], irreg: dict[str, str]) -> dict[str, str]:
+def _merged_overrides(cfg: dict, irreg: dict[str, str]) -> dict[str, str]:
     return {**irreg, **(cfg.get("stem_overrides") or {})}
 
 
-def _lit_runs(nodes: Any, rp: Any) -> list[str]:
+def _lit_runs(nodes: object, rp: object) -> list[str]:
     runs, cur = [], []
     for op, av in nodes:
         if op == rp.LITERAL and chr(av).isalpha():
@@ -109,9 +110,9 @@ def _lit_runs(nodes: Any, rp: Any) -> list[str]:
 
 
 def _pattern_prefilter(pat: str) -> list[list[str]]:
-    rp = _re_parser
+    from re import _parser as rp
 
-    def _or_lits(nodes: Any) -> list[str] | None:
+    def _or_lits(nodes: object) -> list[str] | None:
         if runs := _lit_runs(nodes, rp):
             return [max(runs, key=len)]
         for op, av in nodes:
@@ -121,7 +122,7 @@ def _pattern_prefilter(pat: str) -> list[list[str]]:
                 return sorted({tok for grp in merged for tok in grp})
         return None
 
-    def _clauses(nodes: Any) -> list[list[str]]:
+    def _clauses(nodes: object) -> list[list[str]]:
         out = [[run] for run in _lit_runs(nodes, rp)]
         for op, av in nodes:
             if op == rp.SUBPATTERN:
@@ -134,16 +135,21 @@ def _pattern_prefilter(pat: str) -> list[list[str]]:
                 out.append(sub)
         return out
 
-    return _clauses(rp.parse(pat))
+    groups = _clauses(rp.parse(pat))
+    return groups if all(w.isascii() for g in groups for w in g) else []
 
 
-def compile_symptom_prefilters(rules: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def compile_guard_prefilters(patterns: list[str]) -> dict[str, list[list[str]]]:
+    return {pattern: _pattern_prefilter(pattern) for pattern in patterns}
+
+
+def compile_symptom_prefilters(rules: list[dict]) -> list[dict]:
     return [{**r, "pre": [_pattern_prefilter(p) for p in (r.get("patterns") or ())]} for r in rules]
 
 
 def compile_retrieval_index(
-    full_entries: list[dict[str, Any]], compact_entries: list[dict[str, Any]],
-    cfg: dict[str, Any], irreg: dict[str, str],
+    full_entries: list[dict], compact_entries: list[dict],
+    cfg: dict, irreg: dict[str, str],
 ) -> tuple[dict[str, float], dict[str, float]]:
     stopwords = frozenset(cfg.get("stopwords") or ())
     overrides = _merged_overrides(cfg, irreg)
@@ -181,7 +187,7 @@ def _build_synonym_map(
     return {k: frozenset(v) for k, v in raw.items()}
 
 
-def _synonym_map(cfg: dict[str, Any], overrides: dict[str, str]) -> dict[str, frozenset[str]]:
+def _synonym_map(cfg: dict, overrides: dict[str, str]) -> dict[str, frozenset[str]]:
     groups = tuple(tuple(g) for g in (cfg.get("synonym_groups") or ()))
     return _build_synonym_map(groups, tuple(sorted(overrides.items())))
 
@@ -202,7 +208,7 @@ def _bm25_field(
         if qt in used:
             continue
         best_tok, best = "", 0.0
-        for syn in syns:
+        for syn in sorted(syns):
             if syn not in used and (sf := tf.get(syn, 0)):
                 if (cand := 0.45 * idf.get(syn, 0.0) * (sf * 2.2) / (sf + denom)) > best:
                     best_tok, best = syn, cand
@@ -214,7 +220,7 @@ def _bm25_field(
 
 def _score_one(
     q_exp: list[tuple[str, frozenset[str]]], q_bigrams: set[tuple[str, str]],
-    entry: dict[str, Any], idf: dict[str, float], avgs: dict[str, float],
+    entry: dict, idf: dict[str, float], avgs: dict[str, float],
 ) -> tuple[float, int, int, float]:
     ret = entry.get("ret")
     if not ret or len(ret) != 3:
@@ -228,7 +234,7 @@ def _score_one(
     syn_doc: set[str] = set()
     for qt, syns in q_exp:
         if qt not in exact_doc and (avail := (syns & all_doc) - exact_doc - syn_doc):
-            syn_doc.add(max(avail, key=lambda t: idf.get(t, 0.0)))
+            syn_doc.add(min(avail, key=lambda t: (-idf.get(t, 0.0), t)))
     ex_hits, any_hits = len(exact_doc), len(exact_doc) + len(syn_doc)
     ts_ex = {qt for qt, _ in q_exp if qt in ts_doc}
     ts_syn = {qt for qt, syns in q_exp if qt not in ts_ex and ((syns & ts_doc) - ts_ex)}
@@ -247,8 +253,8 @@ def _score_one(
 
 
 def rerank_context_hits(
-    query: str, candidates: list[tuple[dict[str, Any], str]], index: dict[str, Any],
-) -> list[tuple[dict[str, Any], str]]:
+    query: str, candidates: list[tuple[dict, str]], index: dict,
+) -> list[tuple[dict, str]]:
     if len(candidates) <= 1 or len({tag for _, tag in candidates}) <= 1:
         return candidates
     cfg = index.get("retrieval_config") or {}
@@ -270,3 +276,125 @@ def rerank_context_hits(
         return candidates
     scored.sort(key=lambda it: (-it[0], it[1]))
     return [(it[2], it[3]) for it in scored]
+
+
+def _split_binary_subphrases(parts: list[str]) -> list[str]:
+    if len(parts) != 2:
+        return []
+    lw, rw = parts[0].split(), parts[1].split()
+    if len(lw) >= 2 and len(rw) == 1:
+        return [parts[0], f"{' '.join(lw[:-1])} {rw[0]}"]
+    if len(lw) == 1 and len(rw) >= 2:
+        return [f"{lw[0]} {' '.join(rw[1:])}", parts[1]]
+    return [p for p in parts if len(p.split()) >= 2]
+
+
+def _decompose_term_signals(term: str) -> list[str]:
+    no_paren = re.sub(r"\s+", " ", PAREN_RE.sub("", term)).strip(" -/:")
+    out = [no_paren] if no_paren and no_paren != term else []
+    skip_p = ("e.g.", "for ", "so ")
+    for match in PAREN_RE.findall(term):
+        if (inner := match[1:-1].strip()) and not inner.lower().startswith(skip_p):
+            out.extend(
+                c for seg in re.split(r"[,;/]", inner)
+                if len((c := seg.strip()).split()) >= 2 and not c.lower().startswith(skip_p)
+            )
+    if " / " in no_paren:
+        parts = [p.strip() for p in no_paren.split(" / ") if p.strip()]
+        head = parts[-1].split()[-1] if parts and len(parts[-1].split()) >= 2 else ""
+        for idx_p, part in enumerate(parts):
+            if len(part.split()) >= 2:
+                out.append(part)
+            elif head and idx_p < len(parts) - 1 and len(part) >= 3:
+                out.append(f"{part} {head}")
+    if " & " in no_paren:
+        out.extend(_split_binary_subphrases([p.strip() for p in no_paren.split(" & ") if p.strip()]))
+    if re.search(r"\bvs\.?\b", no_paren, re.I):
+        vp = [p.strip() for p in re.split(r"\s+vs\.?\s+", no_paren, flags=re.I) if p.strip()]
+        out.extend(_split_binary_subphrases(vp))
+    return out
+
+
+def _apply_pair(
+    key: str, words: set[str], guard: dict, spec: tuple[str, str, str, str],
+    forced: list[str], suppressed: set[str],
+) -> None:
+    ak, bk, atk, btk = spec
+    asup, bsup = tuple(guard.get("suppress_a") or ()), tuple(guard.get("suppress_b") or ())
+    inst_only = key == "instancing" and "instanced" in words and not (words & {"instancing", "sharding"})
+    ah = words & set(guard.get("instanced_network_tokens" if inst_only else ak) or ())
+    bh = words & set(guard.get(bk) or ())
+    if inst_only and not ah and not bh:
+        suppressed.update(vg.normalize(x) for x in (*asup, *bsup))
+    elif key == "instancing" and "shard" in words and not (words & {"instancing", "instanced", "sharding"}) and not ah:
+        suppressed.update(vg.normalize(x) for x in asup)
+    elif ah and not bh:
+        forced.append(str(guard.get(atk) or (asup[0] if asup else "")))
+        suppressed.update(vg.normalize(x) for x in bsup)
+    elif bh and not ah:
+        forced.append(str(guard.get(btk) or (bsup[0] if bsup else "")))
+        suppressed.update(vg.normalize(x) for x in asup)
+
+
+def _apply_disambiguation(
+    query: str, words: set[str], prompt_lower: str, guards: dict,
+    *, has_ctx: bool = False, def_target: str = "",
+) -> tuple[list[str], set[str]]:
+    forced, suppressed, norm = [], set(), vg.normalize
+    s = lambda d, k: set(d.get(k) or ())
+    if words & {"bloom", "blooming", "bloomed", "glare"}:
+        bg = guards.get("bloom") or {}
+        pos_all, ph_hit = s(bg, "positive_tokens"), any(ph in query for ph in (bg.get("positive_phrases") or ()))
+        neg, pos = words & s(bg, "negative_tokens"), bool((words & pos_all) or ph_hit)
+        strong_pos = bool((words & (pos_all - {"glow", "neon"})) or ph_hit)
+        is_def = bool({query, def_target} & {"bloom", "bloom glare", "light bloom", "glare"})
+        verb_only = bool(words & {"blooming", "bloomed"}) and "bloom" not in words
+        if not is_def and (not pos or (neg and not strong_pos) or (verb_only and not strong_pos)):
+            suppressed.update((norm("Bloom"), norm("Bloom / glare")))
+        elif (words & {"bloom", "blooming", "bloomed"}) and (is_def or pos):
+            forced.extend(bg.get("route_on_positive") or ())
+    rb_w = {"rubber", "banding"} <= words or {"rubber", "band"} <= words
+    triggers = {
+        "bvh": "bvh" in words or "bounding volume hierarchy" in query,
+        "instancing": bool(words & {"instancing", "instanced", "sharding", "shard"}),
+        "rubber_banding": rb_w or bool(words & {"rubberbanding", "rubberband"}),
+    }
+    for key, spec in PAIR_SPECS:
+        if triggers[key]:
+            _apply_pair(key, words, guards.get(key) or {}, spec, forced, suppressed)
+    if "vision" in words:
+        vc = guards.get("vision") or {}
+        if any(ph in prompt_lower for ph in (*(vc.get("negative_phrases") or ()), *(vc.get("creative_phrases") or ()))):
+            suppressed.update(("hud vs authoritative state parity", "hud ocr numeric readout extraction"))
+        elif words & s(vc, "cv_tokens"):
+            forced.append(str(vc.get("cv_term", "HUD-vs-Authoritative-State Parity")))
+    if words & {"panning", "pan"}:
+        pg = guards.get("panning") or {}
+        is_aud = bool({query, def_target} & {"panning", "pan law"}) or bool(words & s(pg, "audio_tokens"))
+        if not any(ph in prompt_lower for ph in (pg.get("ignore_phrases") or ())) and is_aud:
+            forced.append(str(pg.get("audio_term", "Panning")))
+        else:
+            suppressed.add(norm("Panning"))
+    spg = guards.get("splash_screen") or {}
+    if (sp_pat := str(spg.get("ui_pattern") or "")) and vg.compile_regex(sp_pat).search(prompt_lower):
+        if "splashes" not in (query, def_target) and not (words & s(spg, "weather_tokens")):
+            suppressed.update(norm(t) for t in (spg.get("suppress_terms") or ()))
+    ctx_guards = (("billboard", "ad_tokens", "rendering_tokens"), ("hard_soft_edges", "vfx_tokens", "mesh_tokens"))
+    for gkey, nk, kk in ctx_guards:
+        gd = guards.get(gkey) or {}
+        if (words & s(gd, "triggers")) and not ({query, def_target} & s(gd, "def_forms")):
+            if (words & s(gd, nk)) and not (words & s(gd, kk)):
+                suppressed.update(norm(t) for t in (gd.get("suppress_terms") or ()))
+    for gkey, rkey in (("jitter", "network_tokens"), ("rumble", "haptic_tokens"), ("tunneling", "positive_tokens")):
+        gd = guards.get(gkey) or {}
+        if not (words & s(gd, "triggers")) or ({query, def_target} & s(gd, "def_forms")):
+            continue
+        pos_hit, neg_hit = bool(words & s(gd, rkey)), bool(words & s(gd, "negative_tokens"))
+        if not pos_hit or (neg_hit and not (words & {"ccd", "swept", "rigidbody", "timestep", "penetration"})):
+            suppressed.update(norm(t) for t in (gd.get("suppress_terms") or ()))
+    aoi_defs = {"area of interest", "area of interest aoi"}
+    if "area of interest" in query and query not in aoi_defs and def_target not in aoi_defs:
+        ag = guards.get("area_of_interest") or {}
+        if not (words & s(ag, "network_tokens")) and (not has_ctx or bool(words & s(ag, "map_marker_tokens"))):
+            suppressed.add(norm("Area of Interest (AOI)"))
+    return forced, suppressed

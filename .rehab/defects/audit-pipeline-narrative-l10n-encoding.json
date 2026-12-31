@@ -1,0 +1,19 @@
+{
+  "root_cause": "Unescaped RTL output failed on legacy stdout encodings.",
+  "prevention": "Use ASCII escaped JSON on encoding failure while retaining Unicode and placeholder values.",
+  "scope": "Checked narrative_l10n_pipeline.py and corresponding studio script variants and test callers for encoding. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/narrative_l10n_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_narrative_l10n.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_narrative_l10n.py -v",
+    "failure": "test_encoding failed before repair. Unescaped RTL output failed on legacy stdout encodings.",
+    "success": "test_encoding passed with synthetic controls. Use ASCII escaped JSON on encoding failure while retaining Unicode and placeholder values.",
+    "mutation": "Reinstating 'print(text)' in an isolated copy failed test_encoding. Restoring the fix passed.",
+    "sha256": "28e7e6b34b16a91be316f23f316bdd6b554874dd807efe6052e4d045a4038570"
+  }
+}

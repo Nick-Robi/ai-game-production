@@ -1,0 +1,19 @@
+{
+ "root_cause": "The mocked asset fetch used an AI-tagged object with AI disabled during a console denial check, allowing the AI refusal to satisfy it.",
+ "prevention": "Allow AI only for the console-specific case and assert separate console and AI refusal reasons, retaining the successful hash and notice checks.",
+ "scope": "Searched fetch_patch_asset tests, mocked detail payloads and license classification callers. One ambiguous console assertion used a second independent refusal gate.",
+ "found": 1,
+ "fixed": 1,
+ "paths": [
+  "scripts/test_asset_pipeline.py"
+ ],
+ "exceptions": [],
+ "proof": {
+  "test": "scripts/test_asset_pipeline.py",
+  "command": "python -B -X utf8 -m unittest scripts.test_asset_pipeline.AssetPipelineTests.test_mocked_patch_fetch_enforces_hash_ai_and_console_gates",
+  "failure": "Dropping console_safe from the classification call left the original test green.",
+  "success": "The isolated mocked fetch checked both refusal reasons and the valid synthetic transfer.",
+  "mutation": "Removing console_safe forwarding caused ValueError not raised. Restoring forwarding passed.",
+  "sha256": "9920ae83d83ff70d04b66fc36ed9cd2c3a0afa366a626d1f352a1376a7c97c4e"
+ }
+}

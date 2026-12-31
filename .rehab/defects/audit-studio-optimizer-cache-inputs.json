@@ -1,0 +1,20 @@
+{
+  "root_cause": "The cache key summarized mask population and omitted held-out views, builder identity and audit controls.",
+  "prevention": "Bind full ordered views and effective options to the cache. Include builder code and captured values or an explicit version. Skip caching unsupported callable state.",
+  "scope": "Checked scripts/closed_loop_3d_driver.py and adjacent callers and tests for cache inputs. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/closed_loop_3d_driver.py",
+    "scripts/optimizer_identity.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_optimizer.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_optimizer.py -v",
+    "failure": "Original failed test_cache_inputs. AssertionError: 'cca0a095265099df67a6a210331c891024935b55e91799b08d692acf469071c0' == 'cca0a095265099df67a6a210331c891024935b55e91799b08d692acf469071c0'",
+    "success": "Regression.test_cache_inputs and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous cache inputs behavior in an isolated copy. test_cache_inputs failed with AssertionError: 'cca0a095265099df67a6a210331c891024935b55e91799b08d692acf469071c0' == 'cca0a095265099df67a6a210331c891024935b55e91799b08d692acf469071c0'",
+    "sha256": "d50c8853b93af8b254d413a4a5d2e78d4caefc1557c43b869eff5462de1b4767"
+  }
+}

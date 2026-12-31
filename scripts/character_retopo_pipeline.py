@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -14,7 +16,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.blender_character_worker import build_export_kwargs, build_quadriflow_kwargs, resolve_qremeshify_dir
-from scripts.character_face_wrap import distinct_paths, read_glb, remap_glb_uv1
+from scripts.character_face_wrap import distinct_paths, load_contract_landmarks, read_glb, remap_glb_uv1
 from scripts.character_mesh_segment import ANATOMICAL_PROFILES, PART_TAXONOMY
 from scripts.character_retopo_guards import audit_character_retopo_config
 from scripts.rig_pipeline import inspect_rig
@@ -23,6 +25,22 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKER_SCRIPT = Path(__file__).resolve().with_name("blender_character_worker.py")
 ENGINE_CHOICES = ("godot", "unity", "unreal", "web", "custom")
 PROFILE_CHOICES = tuple(ANATOMICAL_PROFILES.keys())
+
+
+def _valid_uv_landmarks(path: Path | None, contract: Path | None) -> bool:
+    if not path or not path.is_file():
+        return False
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        return False
+    points = data.get("landmarks_3d") or data.get("landmarks") or data
+    if not isinstance(points, dict):
+        return False
+    shared = points.keys() & load_contract_landmarks(contract).keys()
+    return len(shared) >= 3 and all(
+        isinstance(points[key], list) and len(points[key]) == 2
+        and all(type(v) in (int, float) and math.isfinite(v) for v in points[key]) for key in shared
+    )
 
 
 def resolve_blender_binary(explicit: Path | None = None) -> Path | None:
@@ -51,6 +69,28 @@ def resolve_blender_binary(explicit: Path | None = None) -> Path | None:
     return None
 
 
+def probe_optional_native_libs() -> dict[str, bool]:
+    # WHY(platform): Linux and Windows CI Python runtimes omit optional native mesh wheels (igl, pymeshlab, xatlas).
+    return {name: importlib.util.find_spec(name) is not None for name in ("igl", "pymeshlab", "xatlas")}
+
+
+def check_nonempty_glb_geometry(gltf_doc: dict[str, Any]) -> list[str]:
+    meshes, accessors = gltf_doc.get("meshes") or [], gltf_doc.get("accessors") or []
+    if not meshes:
+        return ["GLB contains zero meshes (empty geometry inverts BVH bounds)"]
+    errs: list[str] = []
+    for m_i, mesh in enumerate(meshes):
+        prims = mesh.get("primitives") or []
+        if not prims:
+            errs.append(f"mesh[{m_i}] contains zero primitives")
+            continue
+        for p_i, prim in enumerate(prims):
+            pos_i = (prim.get("attributes") or {}).get("POSITION")
+            if type(pos_i) is not int or not (0 <= pos_i < len(accessors)) or int(accessors[pos_i].get("count", 0)) <= 0:
+                errs.append(f"mesh[{m_i}].prim[{p_i}] has 0 vertices (empty geometry inverts BVH bounds)")
+    return errs
+
+
 def build_pipeline_plan(
     *,
     engine: str,
@@ -69,6 +109,7 @@ def build_pipeline_plan(
         }
         for name, meta in PART_TAXONOMY.items()
     }
+    native_libs = probe_optional_native_libs()
     return {
         "schema_version": "1.0.0",
         "engine": engine,
@@ -76,6 +117,8 @@ def build_pipeline_plan(
         "target_tris": target_tris,
         "blender_binary": str(blender_bin) if blender_bin else None,
         "qremeshify_dir": str(qremesh_dir) if (qremesh_dir and use_qremeshify) else None,
+        "optional_native_libs": native_libs,
+        "uv_fallback": "xatlas" if native_libs["xatlas"] else "stdlib_lscm_fallback",
         "quadriflow_defaults": build_quadriflow_kwargs(target_faces=max(120, target_tris // 5)),
         "webp_permitted": bool(engine == "web" and allow_web_webp),
         "parts": parts,
@@ -102,6 +145,8 @@ def run_blender_worker_job(
     review_dir: Path | None = None,
 ) -> dict[str, Any]:
     distinct_paths([input_mesh, contract_path, landmarks_json], [output_glb, landmarks_out, report_out])
+    if contract_path is not None and landmark_space == "uv0" and not _valid_uv_landmarks(landmarks_json, contract_path):
+        raise ValueError("UV0 requires matching 2D landmarks")
     resolved_blender = resolve_blender_binary(blender_bin)
     if resolved_blender is None:
         raise FileNotFoundError("Blender 5.2+ executable not found via --blender-bin, BLENDER_BIN, or PATH")
@@ -160,6 +205,9 @@ def run_blender_worker_job(
             report["uv1_remap"] = uv1_info
 
         gltf_doc, _ = read_glb(output_glb)
+        geom_errs = check_nonempty_glb_geometry(gltf_doc)
+        if geom_errs:
+            raise RuntimeError(f"Empty mesh guard failed: {geom_errs}")
         exts_used = set(gltf_doc.get("extensionsUsed") or [])
         exts_req = set(gltf_doc.get("extensionsRequired") or [])
         models_used = ["qremeshify-quadwild-bimdf"] if use_qremeshify else ["blender-5.3-bpy"]
@@ -257,6 +305,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "remap-uv1":
         distinct_paths([args.input_glb, args.contract, args.landmarks], [args.output_glb])
+        if args.landmark_space == "uv0" and not _valid_uv_landmarks(args.landmarks, args.contract):
+            print(json.dumps({"valid": False, "errors": ["UV0 requires matching 2D landmarks"]}))
+            return 1
         res = remap_glb_uv1(
             args.input_glb,
             args.output_glb,
@@ -278,12 +329,17 @@ def main(argv: list[str] | None = None) -> int:
             asset_name=args.glb_path.name,
             weight_paths=args.weights,
         )
+        geom_errs = check_nonempty_glb_geometry(gltf_doc) if gltf_doc else []
+        if geom_errs:
+            res["errors"].extend(geom_errs)
+            res["valid"] = False
+        for weight in args.weights:
+            if Path(weight).suffix.lower() not in (".safetensors", ".gguf", ".onnx") and not any(weight in msg for msg in res["errors"]):
+                res["errors"].append(f"Unsupported weight format: {weight}")
+                res["valid"] = False
         print(json.dumps(res, indent=2))
         return 0 if res["valid"] else 1
 
-    export_check = build_export_kwargs(args.output_glb, engine=args.engine, allow_web_webp=args.allow_web_webp)
-    if args.engine != "web" and export_check["export_image_format"] == "WEBP":
-        return 1
     res = run_blender_worker_job(
         input_mesh=args.input_mesh,
         output_glb=args.output_glb,

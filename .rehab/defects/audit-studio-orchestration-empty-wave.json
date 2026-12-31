@@ -1,0 +1,19 @@
+{
+  "root_cause": "Empty normalized role requests made the unknown-role check vacuously succeed.",
+  "prevention": "Require at least one nonblank role when computing wave validity.",
+  "scope": "Reviewed scripts/studio_orchestrator.py and callers, corresponding studio variants and local tests for empty wave. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_orchestrator.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_orchestration.py",
+    "command": "python -IB scripts/test_audit_studio_orchestration.py -v",
+    "failure": "test_empty_wave failed before repair. Empty normalized role requests made the unknown-role check vacuously succeed.",
+    "success": "All 5 tests passed in isolation, including test_empty_wave. Require at least one nonblank role when computing wave validity.",
+    "mutation": "Restoring the original empty wave logic in isolation made test_empty_wave fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "56b14f240ecc301ad2e0b178e10f1f421718418ae35a3048ff2d407cbd167744"
+  }
+}

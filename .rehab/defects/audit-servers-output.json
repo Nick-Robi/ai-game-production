@@ -1,0 +1,19 @@
+{
+  "root_cause": "A single server launch site redirected both stdout and stderr to pipes that no caller drained. Either stream could fill and prevent the server from reaching readiness.",
+  "prevention": "Inherit stdout and stderr on both platforms, including the Windows job launcher. The Windows assignment gate uses a single byte of input and closes the writer before readiness checks.",
+  "scope": "Searched Python subprocess launch sites and webapp-testing helper references across studio scripts and hidden skills. One server launch site captured the pair of output streams without a reader in this repository. Other tools have separate subprocess contracts.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/webapp-testing/scripts/with_server.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_servers.py",
+    "command": "python -IB -X utf8 scripts/test_studio_servers.py -v",
+    "failure": "On the original helper, test_inherits_both_output_streams observed subprocess.PIPE on stdout and failed with AssertionError -1 is not None.",
+    "success": "The test confirmed inherited stdout and stderr and preserved the automation exit status of 17. The Windows launch and gate fixtures also passed in the 19-test offline suite.",
+    "mutation": "Restoring stdout=subprocess.PIPE on the POSIX launch in memory made test_inherits_both_output_streams fail with AssertionError -1 is not None. Removing that one change restored the passing test.",
+    "sha256": "f89f6dc82208141b2ab239a147064e721a88cf6265aa16a9cc8022d93b9bfdd3"
+  }
+}

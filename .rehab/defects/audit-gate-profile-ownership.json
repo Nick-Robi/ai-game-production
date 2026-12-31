@@ -1,0 +1,19 @@
+{
+  "root_cause": "The gate allocated browser directories under a caller-selected base and recursively removed paths both after normal runs and from its independent process watchdog.",
+  "prevention": "Pass the base to both studio checkers for validated child allocation and exit-based cleanup. Keep the process watchdog limited to the child PID and pipe lifecycle.",
+  "scope": "Searched the studio gate for profileBase, freshProfile, rmProfile, recursive removal, watchdog arguments and each run call. Counted the ordinary and watchdog cleanup paths. The child profile helper is covered separately.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    ".agents/skills/design-taste-frontend/scripts/gate.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_gate.py",
+    "command": "python -IB scripts/test_studio_gate.py -v",
+    "failure": "Synthetic child calls saw precreated gate directories and the watchdog received a profile path and recursive removal code. The fixture intercepted direct recursive cleanup.",
+    "success": "Both checker calls receive the same untouched base. Both watchdog calls receive only the script and PID after the evaluation flag, and no recursive cleanup is requested.",
+    "mutation": "Creating the base in the gate made the child observe an existing directory. Adding a profile argument to the watchdog separately changed its argument count. Both controls failed and passed after restoration.",
+    "sha256": "6025000022acce26012ff8630480d3c30518cc88f1b50e2054e7b2f8c31f9d36"
+  }
+}

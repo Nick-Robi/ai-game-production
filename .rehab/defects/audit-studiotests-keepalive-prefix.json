@@ -1,0 +1,19 @@
+{
+  "root_cause": "The keepalive test counted remaining rows without observing the body or matching the splice to the transmitted records. A fixed sleep also raced the mocked request.",
+  "prevention": "Check the single keepalive POST, UTF-8 byte limit, exact sent ID order, complete remaining queue and 503 restoration. Synchronize opt-out on the held fetch.",
+  "scope": "Inspected studio web telemetry test fetch spies, queue slicing, requeue, keepalive encoding and consent transitions. One partial-flush test covered these behaviors.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/test_telemetry_web_worker.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_telemetry_web_worker.mjs",
+    "command": "node --test scripts/test_telemetry_web_worker.mjs",
+    "failure": "A doubled body passed the original length-only assertion. The original fixed delay also intermittently left resumeFetch unset.",
+    "success": "All four Node tests passed under an offline preload using memory-only worker bindings and mock fetch.",
+    "mutation": "Doubling payload, reversing transmitted IDs and deleting one extra row each failed separately. All four cases passed after each reversal.",
+    "sha256": "88450530c8b526559a8a2a3f5b23779d670bc94da9440f37a196b2c6651d507b"
+  }
+}

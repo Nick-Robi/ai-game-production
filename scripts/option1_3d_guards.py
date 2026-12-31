@@ -190,6 +190,9 @@ OPTION1_BLOCKED_MODELS: dict[str, str] = {
     "ultrashape-1.0": "Non-commercial research license; use MIT pixal3d-cpp or Option 3 on-hold hi3d-v3.0/meshy-7.5.",
     "zero123++": "CC-BY-NC non-commercial license; use Apache-2.0 mv-adapter or paid Gemini API gemini-nano-banana-2.1.",
     "meshy-6": "Superseded legacy Meshy 6 model; use mainlined Option 1 MIT pixal3d-cpp or Option 3 on-hold meshy-7.5.",
+    "hunyuan3d-2.1-paint": "BLOCKED (paintpbr-v2-1 ships .bin/.ckpt-only weights violating zero-pickle policy + EU/UK/KR exclusions); use Blender PBR bake, Material Maker CLI (MIT), or Option 3 hy-3d-3.6.",
+    "paintpbr-v2-1": "BLOCKED (Hunyuan3D-2.1 paintpbr-v2-1 ships .bin/.ckpt-only weights violating zero-pickle policy); use Material Maker CLI (MIT) or Option 3 hy-3d-3.6.",
+    "hunyuan3d-2-paint": "BLOCKED (Hunyuan3D-2 paint ships .bin text encoder weights violating zero-pickle policy + EU/UK/KR exclusions); use Material Maker CLI (MIT) or Option 3 hy-3d-3.6.",
     "hunyuan3d-2.0": "Regional commercial license exclusions (EU, UK, South Korea) & 1M MAU cap under Community License; use mainlined Option 1 MIT pixal3d-cpp (TRELLIS.2/Pixal3D) or Option 3 on-hold hy-3d-3.6 (Tencent Cloud TokenHub commercial API) for worldwide shipping.",
     "hunyuan3d-2.1": "Regional commercial license exclusions (EU, UK, South Korea) & 1M MAU cap under Community License; use mainlined Option 1 MIT pixal3d-cpp (TRELLIS.2/Pixal3D) or Option 3 on-hold hy-3d-3.6 (Tencent Cloud TokenHub commercial API) for worldwide shipping.",
     "hunyuan3d-2mv": "Regional commercial license exclusions (EU, UK, South Korea) & 1M MAU cap under Community License; use mainlined Option 1 MIT pixal3d-cpp or Option 3 on-hold hy-3d-3.6 for worldwide shipping.",
@@ -252,21 +255,7 @@ def build_stage0_canonical_workflow(
         "4": {"class_type": "CLIPTextEncode", "inputs": {"text": prompt, "clip": ["2", 0]}},
         "5": {"class_type": "CLIPTextEncode", "inputs": {"text": "", "clip": ["2", 0]}},
         "6": {"class_type": "EmptySD3LatentImage", "inputs": {"width": width, "height": height, "batch_size": 1}},
-        "8": {
-            "class_type": "KSampler",
-            "inputs": {
-                "model": ["1", 0],
-                "positive": ["4", 0],
-                "negative": ["5", 0],
-                "latent_image": ["6", 0],
-                "seed": seed,
-                "steps": 4,
-                "cfg": 1.0,
-                "sampler_name": "euler",
-                "scheduler": "simple",
-                "denoise": 1.0,
-            },
-        },
+        "8": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["6", 0], "seed": seed, "steps": 4, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}},
         "9": {"class_type": "VAEDecode", "inputs": {"samples": ["8", 0], "vae": ["3", 0]}},
         "10": {"class_type": "BiRefNetMatting", "inputs": {"images": ["9", 0], "model_name": "birefnet-general.safetensors"}},
         "11": {"class_type": "SaveImage", "inputs": {"images": ["10", 0], "filename_prefix": f"studio_{preset}_{seed}"}},
@@ -300,15 +289,17 @@ def load_all_mcp_servers(root: Path) -> tuple[dict[str, dict[str, Any]], list[tu
 
     for rel_src, cfg_path in sources:
         is_plugin = rel_src != ".gemini/settings.json"
-        disabled = False
-        pdesc = ""
+        disabled, pdesc = False, ""
         if is_plugin and (cfg_path.parent / "plugin.json").is_file():
             try:
                 pmeta = json.loads((cfg_path.parent / "plugin.json").read_text(encoding="utf-8"))
-                disabled = bool(pmeta.get("disabled", False))
+                if not isinstance(pmeta, dict) or type(pmeta.get("disabled", False)) is not bool:
+                    raise ValueError("Expected plugin object with a boolean disabled flag")
+                disabled = pmeta.get("disabled", False)
                 pdesc = str(pmeta.get("description", "")).strip()
-            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-                pass
+            except (OSError, ValueError) as exc:
+                errors.append(((cfg_path.parent / "plugin.json").relative_to(root).as_posix(), str(exc)))
+                continue
         try:
             doc = json.loads(cfg_path.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:

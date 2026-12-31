@@ -298,10 +298,8 @@ def migrate_garment_between_blends(
     try:
         import bpy as _bpy
         _ = _bpy
-        b0 = _extract_blender_base_payload(Path(blend_v0).resolve())
-        b0["base_version"] = "1.0.0"
-        b1 = _extract_blender_base_payload(Path(blend_v1).resolve())
-        b1["base_version"] = "1.1.0"
+        b0 = _load_base_arg(Path(blend_v0).resolve(), "1.0.0")
+        b1 = _load_base_arg(Path(blend_v1).resolve(), "1.1.0")
         return migrate_garment_to_base_version(garment, b0, b1, target_clearance_mm=target_clearance_mm, out_dir=out_path, erode_px=erode_px)
     except ImportError:
         resolved = resolve_blender_binary(Path(blender_bin) if blender_bin is not None else None)

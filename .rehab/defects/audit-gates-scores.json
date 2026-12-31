@@ -1,0 +1,19 @@
+{
+  "root_cause": "Rounding the caller threshold, raw and prior scores, final score, score jump and both QA cap stages changed acceptance and range decisions.",
+  "prevention": "Use finite values directly, compare decimal score jumps and keep rounding only in displayed change metadata. Test the raw, final and previous values, threshold, delta and QA cap.",
+  "scope": "Reviewed ai-game-production grading and evidence readers, CLI paths, callers, sibling studio variants, unittest discovery and CI workflows. Counted 7 affected sites in scripts/grading_rubric.py. Offline synthetic inputs only.",
+  "found": 7,
+  "fixed": 7,
+  "paths": [
+    "scripts/grading_rubric.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates.py",
+    "command": "python -IB scripts/test_audit_gates.py GradingBoundaryTests.test_unrounded_decisions",
+    "failure": "8.499 passed 8.5, 8.999 passed 9, 10.004 passed range checks and the 9.999 Blender cap became ACCEPT.",
+    "success": "The original scores stay below both thresholds, bad ranges reject, and the 9.999 cap yields ITERATE. Exact boundaries pass. Also ran GradingBoundaryTests.test_cap_preserves_precision. Exit 0 in isolated projection.",
+    "mutation": "Restored rounding separately on the raw, threshold, previous, final, jump and cap calculations. scores FAILED (failures=7). threshold FAILED (failures=3). previous FAILED (failures=1). final FAILED (failures=5). jump FAILED (failures=1). qa-cap FAILED (failures=2). Restored the edited expression after each mutation and reran successfully.",
+    "sha256": "5d3e48f6fb30cd2209f7d46f65c017dea947846a8f476657688eb1bad291533e"
+  }
+}

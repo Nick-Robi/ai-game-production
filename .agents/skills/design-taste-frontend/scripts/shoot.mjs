@@ -50,6 +50,7 @@
   768x1024) and a phone (390x844), so a hero sized to the screen is shot as that device shows it.
 */
 import fs from 'node:fs';
+import { createProfile, removeProfile } from './studio-profile.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import zlib from 'node:zlib';
@@ -271,7 +272,6 @@ async function tilesOf(page, outDir, o) {
   if (!view) return null;
   const out = path.resolve(outDir);
   fs.mkdirSync(out, { recursive: true });
-  for (const f of fs.readdirSync(out)) if (new RegExp(`^${view}-sec-\\d{2,}-[a-z]\\.jpg$`).test(f)) fs.rmSync(path.join(out, f), { force: true });
   // one pass down the page so lazy images and load-on-view content arrive, then back to the top
   // one screen is exactly o.height (900 at 1440x900, 844 at 390x844: the unit consistency.mjs section-height measures in); a
   // tab that reports another height is put back on it, and a tile is never cut at a different one
@@ -305,13 +305,20 @@ async function tilesOf(page, outDir, o) {
       await page.eval(call(jumpTo, y));
       const at = await page.eval('Math.round(scrollY)');
       await page.eval(call(settleProbe, { max: 6000, tail: 800 }));
-      const file = `${view}-sec-${nn}-${String.fromCharCode(97 + k)}.jpg`;
+      let file = `${view}-sec-${nn}-${String.fromCharCode(97 + k)}.jpg`;
       // clip in page coordinates: from the section's top (or the screen's) to the screen's bottom or the section's end
       const cut = y0 > at + 1 ? Math.round(y0 - at) : 0;
       const clipH = Math.min(info.H - cut, Math.max(1, s.top + s.h - (at + cut)));
       const shot = cut > 0 ? { format: 'jpeg', quality: 78, clip: { x: 0, y: at + cut, width: info.vw, height: clipH, scale: 1 } } : { format: 'jpeg', quality: 78 };
       const { data } = await page.send('Page.captureScreenshot', shot);
-      fs.writeFileSync(path.join(out, file), Buffer.from(data, 'base64'));
+      const bytes = Buffer.from(data, 'base64');
+      try {
+        fs.writeFileSync(path.join(out, file), bytes, { flag: 'wx' });
+      } catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+        file = `${path.parse(file).name}-${crypto.randomUUID()}.jpg`;
+        fs.writeFileSync(path.join(out, file), bytes, { flag: 'wx' });
+      }
       tiles.push(cut > 0 ? { file, scrollY: at, cutTop: cut, height: clipH } : { file, scrollY: at });
     }
     sections.push({ n: i + 1, ...s, hScreens: Math.round((s.h / info.H) * 100) / 100, offGrid: Math.round(((s.h / info.H) % 1) * info.H), tiles });
@@ -332,13 +339,12 @@ async function tilesOf(page, outDir, o) {
   return { view, ...v, line: `${view}: ${v.sections.length} sections, ${v.screens} screens, navH ${v.navH}, tiles ${v.sections.reduce((a, s) => a + s.tiles.length, 0)}; heights ${v.sections.map((s) => s.hScreens).join(' ')}` };
 }
 /* ---------------------------------------------------------------- Chrome */
-const profile = inProject(profileArg, 'shoot');
-fs.mkdirSync(profile, { recursive: true });
+const profile = createProfile(inProject(profileArg, 'shoot'));
 const portFile = path.join(profile, 'DevToolsActivePort');
-try { fs.rmSync(portFile); } catch { /* none */ }
 const child = spawn(findChrome(), ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-port=0', '--no-first-run',
   '--no-default-browser-check', '--disable-extensions', '--hide-scrollbars', '--mute-audio', '--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
   `--window-size=${W},${VH}`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
+child.once('exit', () => removeProfile(profile, child));
 const kill = () => { if (child.exitCode != null) return; try { execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { try { child.kill(); } catch { /* gone */ } } };
 const noTiles = !!opt('no-tiles'), tilesDir = opt('tiles', null);
 const guard = setTimeout(() => { console.error('shoot: timed out'); kill(); process.exit(2); }, noTiles ? 300000 : 480000); // screens wait for their pictures and effects: a long page needs the time

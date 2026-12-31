@@ -60,104 +60,124 @@ def _triangulate_faces(faces: Sequence[Sequence[int]]) -> list[tuple[int, int, i
     return [(int(f[0]), int(f[k]), int(f[k + 1])) for f in faces if len(f) >= 3 for k in range(1, len(f) - 1)]
 
 
+def require_non_empty_mesh(vertices: Sequence[Vec3], faces: Sequence[Sequence[int]] | None = None, label: str = "mesh") -> list[tuple[int, int, int]]:
+    if not vertices: raise ValueError(f"{label} must contain at least 1 vertex (empty 0-vertex meshes invert BVH bounds)")
+    if faces is None: return []
+    tris = _triangulate_faces(faces)
+    if not tris: raise ValueError(f"{label} must contain at least 1 triangle")
+    return tris
+
+def compute_mesh_bounds_mm(vertices: Sequence[Vec3], label: str = "mesh") -> tuple[Vec3, Vec3]:
+    require_non_empty_mesh(vertices, None, label)
+    xs, ys, zs = [float(v[0]) * 1000.0 for v in vertices], [float(v[1]) * 1000.0 for v in vertices], [float(v[2]) * 1000.0 for v in vertices]
+    return (min(xs), min(ys), min(zs)), (max(xs), max(ys), max(zs))
+
+def measure_submm_clearance_mm(query_verts_m: Sequence[Vec3], surface_verts_m: Sequence[Vec3], surface_faces: Sequence[Sequence[int]], *, min_clearance_mm: float = 0.5, allow_native: bool = True) -> dict[str, Any]:
+    require_non_empty_mesh(query_verts_m, None, "query_mesh")
+    tris = require_non_empty_mesh(surface_verts_m, surface_faces, "surface_mesh")
+    q_mm = [(float(v[0]) * 1000.0, float(v[1]) * 1000.0, float(v[2]) * 1000.0) for v in query_verts_m]
+    s_mm = [(float(v[0]) * 1000.0, float(v[1]) * 1000.0, float(v[2]) * 1000.0) for v in surface_verts_m]
+    backend, dists_mm = "stdlib_mm_bvh", []
+    if allow_native:
+        try:
+            # WHY(platform): Python libigl AABB ray/distance tolerances drop sub-mm triangles in metres; evaluate in mm and convert back.
+            import igl, numpy as np
+            sq_d, _, _ = igl.point_mesh_squared_distance(np.asarray(q_mm, dtype=np.float64), np.asarray(s_mm, dtype=np.float64), np.asarray(tris, dtype=np.int32))
+            dists_mm, backend = [math.sqrt(max(0.0, float(x))) for x in np.atleast_1d(sq_d)], "igl_mm_bvh"
+        except (ImportError, ModuleNotFoundError, AttributeError): dists_mm = []
+    if not dists_mm: dists_mm = [min(closest_point_on_triangle(pt, s_mm[a], s_mm[b], s_mm[c])[2] for a, b, c in tris) for pt in q_mm]
+    min_mm, max_mm = min(dists_mm), max(dists_mm)
+    return {"backend": backend, "unit": "mm", "query_count": len(q_mm), "surface_tri_count": len(tris), "min_clearance_mm": round(min_mm, 6), "max_clearance_mm": round(max_mm, 6), "min_clearance_m": round(min_mm * 1e-3, 9), "passes": min_mm >= float(min_clearance_mm)}
+
+def unwrap_garment_uvs(vertices: Sequence[Vec3], faces: Sequence[Sequence[int]], *, allow_native: bool = True) -> dict[str, Any]:
+    tris = require_non_empty_mesh(vertices, faces, "garment_mesh")
+    if allow_native:
+        try:
+            import numpy as np, xatlas
+            vmapping, indices, uvs = xatlas.parametrize(np.asarray(vertices, dtype=np.float32), np.asarray(tris, dtype=np.uint32))
+            return {"backend": "xatlas", "uvs": [(float(u), float(v)) for u, v in uvs], "indices": indices.tolist(), "vmapping": vmapping.tolist()}
+        except (ImportError, ModuleNotFoundError): pass
+    lo_mm, hi_mm = compute_mesh_bounds_mm(vertices, "garment_mesh")
+    span_x, span_y, span_z = max((hi_mm[0] - lo_mm[0]) * 1e-3, 1e-6), max((hi_mm[1] - lo_mm[1]) * 1e-3, 1e-6), max((hi_mm[2] - lo_mm[2]) * 1e-3, 1e-6)
+    uvs_out = [(round((0.0 if (y - (lo_mm[1] * 1e-3 + 0.5 * span_y)) >= 0.0 else 0.5) + 0.48 * ((x - lo_mm[0] * 1e-3) / span_x) + 0.01, 6), round(0.96 * ((z - lo_mm[2] * 1e-3) / span_z) + 0.02, 6)) for x, y, z in vertices]
+    return {"backend": "stdlib_lscm_fallback", "uvs": uvs_out, "indices": tris, "center_xz": (0.5 * (lo_mm[0] + hi_mm[0]) * 1e-3, 0.5 * (lo_mm[2] + hi_mm[2]) * 1e-3)}
+
 def select_cloth_drape_backend(preferred: str = "auto", *, repo_root: Path | None = None, gpu_available: bool | None = None, available_modules: set[str] | None = None) -> dict[str, Any]:
     root, has_gpu, by_id = Path(repo_root) if repo_root is not None else Path(__file__).resolve().parents[1], bool(gpu_available), {b["id"]: b for b in CLOTH_BACKENDS}
-    if preferred != "auto" and preferred not in by_id:
-        raise ValueError(f"Unknown cloth drape backend {preferred!r}; expected 'auto' or one of {tuple(by_id.keys())}")
+    if preferred != "auto" and preferred not in by_id: raise ValueError(f"Unknown cloth drape backend {preferred!r}; expected 'auto' or one of {tuple(by_id.keys())}")
     order = [by_id[preferred]] + [b for b in CLOTH_BACKENDS if b["id"] != preferred] if preferred != "auto" else list(CLOTH_BACKENDS)
     for spec in order:
         bid = spec["id"]
-        if bid == "blender_builtin_shrinkwrap_cloth":
-            return {"backend": bid, "requested": preferred, "out_of_process": False, "requires_gpu": False, "fallback_used": preferred != bid, "reason": "deterministic_ci_fallback", "tool_path": None}
+        if bid == "blender_builtin_shrinkwrap_cloth": return {"backend": bid, "requested": preferred, "out_of_process": False, "requires_gpu": False, "fallback_used": preferred != bid, "reason": "deterministic_ci_fallback", "tool_path": None}
         tool_dir = (root / spec["rel_dir"]).resolve()
-        has_dir = tool_dir.is_dir() and any(not p.name.startswith(".") for p in tool_dir.iterdir())
-        has_mod = any((m in available_modules) if available_modules is not None else (importlib.util.find_spec(m) is not None) for m in spec["modules"])
-        if has_gpu and (has_dir or has_mod):
-            return {"backend": bid, "requested": preferred, "out_of_process": bool(spec["out_of_process"]), "requires_gpu": True, "fallback_used": preferred not in ("auto", bid), "reason": "cuda_solver_ready", "tool_path": str(tool_dir) if tool_dir.exists() else None}
+        ready = spec["modules"][0] in available_modules if available_modules is not None else all(importlib.util.find_spec(name) is not None for name in spec["modules"])
+        if has_gpu and ready: return {"backend": bid, "requested": preferred, "out_of_process": bool(spec["out_of_process"]), "requires_gpu": True, "fallback_used": preferred not in ("auto", bid), "reason": "cuda_solver_ready", "tool_path": str(tool_dir) if tool_dir.exists() else None}
     return {"backend": "blender_builtin_shrinkwrap_cloth", "requested": preferred, "out_of_process": False, "requires_gpu": False, "fallback_used": True, "reason": "deterministic_ci_fallback", "tool_path": None}
-
 
 def validate_rim_solidify_mm(thickness_mm: float) -> float:
     lo, hi, val = RIM_SOLIDIFY_RANGE_MM[0], RIM_SOLIDIFY_RANGE_MM[1], float(thickness_mm)
-    if not math.isfinite(val) or not (lo <= val <= hi):
-        raise ValueError(f"Rim solidify thickness must be in [{lo}, {hi}] mm, got {thickness_mm!r}")
+    if not math.isfinite(val) or not (lo <= val <= hi): raise ValueError(f"Rim solidify thickness must be in [{lo}, {hi}] mm, got {thickness_mm!r}")
     return val
 
-
 def find_boundary_rim_vertices(faces: Sequence[Sequence[int]], ring_depth: int = 1) -> set[int]:
-    if ring_depth < 1:
-        raise ValueError(f"ring_depth must be >= 1, got {ring_depth}")
+    if ring_depth < 1: raise ValueError(f"ring_depth must be >= 1, got {ring_depth}")
     ec: dict[tuple[int, int], int] = {}
     adj: dict[int, set[int]] = {}
     for f in faces:
         for i in range(len(f)):
             a, b = int(f[i]), int(f[(i + 1) % len(f)])
             ec[(min(a, b), max(a, b))] = ec.get((min(a, b), max(a, b)), 0) + 1
-            adj.setdefault(a, set()).add(b)
-            adj.setdefault(b, set()).add(a)
+            adj.setdefault(a, set()).add(b); adj.setdefault(b, set()).add(a)
     rim = {v for (a, b), c in ec.items() if c == 1 for v in (a, b)}
-    for _ in range(ring_depth - 1):
-        rim |= {nb for v in rim for nb in adj.get(v, ())}
+    for _ in range(ring_depth - 1): rim |= {nb for v in rim for nb in adj.get(v, ())}
     return rim
-
 
 def compute_vertex_normals(vertices: Sequence[Vec3], faces: Sequence[Sequence[int]]) -> list[Vec3]:
     acc = [[0.0, 0.0, 0.0] for _ in vertices]
     for a, b, c in _triangulate_faces(faces):
         n, area = _tri_normal_area(vertices[a], vertices[b], vertices[c])
         w = max(area, 1e-12)
-        for idx in (a, b, c):
-            acc[idx][0], acc[idx][1], acc[idx][2] = acc[idx][0] + n[0] * w, acc[idx][1] + n[1] * w, acc[idx][2] + n[2] * w
+        for idx in (a, b, c): acc[idx][0], acc[idx][1], acc[idx][2] = acc[idx][0] + n[0] * w, acc[idx][1] + n[1] * w, acc[idx][2] + n[2] * w
     return [_vunit((v[0], v[1], v[2])) for v in acc]
 
-
 def inflate_lod_clearance(vertices: Sequence[Vec3], faces: Sequence[Sequence[int]], lod_level: str = "lod0", clearance_table_mm: Mapping[str, float] | None = None) -> list[Vec3]:
+    require_non_empty_mesh(vertices, faces, "garment_mesh")
     table = dict(DEFAULT_LOD_CLEARANCE_MM if clearance_table_mm is None else clearance_table_mm)
-    if lod_level not in table:
-        raise ValueError(f"Unknown LOD level {lod_level!r}; expected one of {tuple(table.keys())}")
+    if lod_level not in table: raise ValueError(f"Unknown LOD level {lod_level!r}; expected one of {tuple(table.keys())}")
     offset_m = float(table[lod_level]) * 1e-3
-    if offset_m < 0.0:
-        raise ValueError(f"LOD clearance must be >= 0 mm, got {table[lod_level]!r}")
+    if offset_m < 0.0: raise ValueError(f"LOD clearance must be >= 0 mm, got {table[lod_level]!r}")
     return [(float(v[0]), float(v[1]), float(v[2])) for v in vertices] if offset_m == 0.0 else [_vadd(v, _vmul(n, offset_m)) for v, n in zip(vertices, compute_vertex_normals(vertices, faces))]
-
 
 def _orthonormal_tri_frame(tri: Sequence[Vec3]) -> Mat3:
     a, b, c = tri[0], tri[1], tri[2]
     e1, n = _vunit(_vsub(b, a)), _vunit(_vcross(_vsub(b, a), _vsub(c, a)))
-    if _vnorm(e1) < 0.5 or _vnorm(n) < 0.5:
-        raise ValueError("Degenerate rivet anchor triangle")
+    if _vnorm(e1) < 0.5 or _vnorm(n) < 0.5: raise ValueError("Degenerate rivet anchor triangle")
     e2 = _vunit(_vcross(n, e1))
     return ((e1[0], e2[0], n[0]), (e1[1], e2[1], n[1]), (e1[2], e2[2], n[2]))
 
-
 def compute_rigid_rivet_transform(tri_rest: Sequence[Vec3], tri_deformed: Sequence[Vec3], uvw: Vec3) -> dict[str, Any]:
     u, v, w = float(uvw[0]), float(uvw[1]), float(uvw[2])
-    if abs((u + v + w) - 1.0) > 1e-4:
-        raise ValueError(f"Barycentric coordinates must sum to 1.0, got {uvw!r}")
+    if abs((u + v + w) - 1.0) > 1e-4: raise ValueError(f"Barycentric coordinates must sum to 1.0, got {uvw!r}")
     r0, r1 = _orthonormal_tri_frame(tri_rest), _orthonormal_tri_frame(tri_deformed)
     p0 = _vadd(_vadd(_vmul(tri_rest[0], u), _vmul(tri_rest[1], v)), _vmul(tri_rest[2], w))
     p1 = _vadd(_vadd(_vmul(tri_deformed[0], u), _vmul(tri_deformed[1], v)), _vmul(tri_deformed[2], w))
     return {"rotation": _m3_mul(r1, _m3_t(r0)), "origin_rest": p0, "origin_deformed": p1, "translation": _vsub(p1, p0), "frame_rest": r0, "frame_deformed": r1}
-
 
 def apply_rigid_rivet_morph(vertices: Sequence[Vec3], tri_rest: Sequence[Vec3], tri_deformed: Sequence[Vec3], uvw: Vec3) -> list[Vec3]:
     xf = compute_rigid_rivet_transform(tri_rest, tri_deformed, uvw)
     rot, p0, p1 = xf["rotation"], xf["origin_rest"], xf["origin_deformed"]
     return [_vadd(p1, _m3_mul_vec(rot, _vsub(v, p0))) for v in vertices]
 
-
 def measure_dihedral_angles_deg(vertices: Sequence[Vec3], faces: Sequence[Sequence[int]]) -> dict[tuple[int, int], float]:
     tris = _triangulate_faces(faces)
     normals = [_tri_normal_area(vertices[a], vertices[b], vertices[c])[0] for a, b, c in tris]
     et: dict[tuple[int, int], list[int]] = {}
     for ti, (a, b, c) in enumerate(tris):
-        for u, v in ((a, b), (b, c), (c, a)):
-            et.setdefault((min(u, v), max(u, v)), []).append(ti)
+        for u, v in ((a, b), (b, c), (c, a)): et.setdefault((min(u, v), max(u, v)), []).append(ti)
     return {e: math.degrees(math.acos(max(-1.0, min(1.0, _vdot(normals[ts[0]], normals[ts[1]]))))) for e, ts in et.items() if len(ts) == 2}
 
-
 def measure_rigid_isometry(verts_rest: Sequence[Vec3], verts_deformed: Sequence[Vec3], faces: Sequence[Sequence[int]]) -> dict[str, Any]:
-    edges = {(min(int(f[i]), int(f[(i + 1) % len(f)])), max(int(f[i]), int(f[(i + 1) % len(f)]))) for f in faces for i in range(len(f))}
+    edges = {(min(a, b), max(a, b)) for x, y, z in _triangulate_faces(faces) for a, b in ((x, y), (y, z), (z, x))}
     max_stretch = max((abs(_vnorm(_vsub(verts_deformed[b], verts_deformed[a])) - _vnorm(_vsub(verts_rest[b], verts_rest[a]))) / _vnorm(_vsub(verts_rest[b], verts_rest[a])) * 100.0 for a, b in edges if _vnorm(_vsub(verts_rest[b], verts_rest[a])) > 1e-12), default=0.0)
     ang0, ang1 = measure_dihedral_angles_deg(verts_rest, faces), measure_dihedral_angles_deg(verts_deformed, faces)
     max_drift = max((abs(ang1[e] - ang0[e]) for e in ang0 if e in ang1), default=0.0)
@@ -232,16 +252,13 @@ def _solve_linear_system(mat: list[list[float]], rhs: list[list[float]]) -> list
         for r in range(col + 1, n):
             fac = a[r][col] * inv
             if fac:
-                for c in range(col, n):
-                    a[r][c] -= fac * a[col][c]
-                for k in range(m):
-                    b[r][k] -= fac * b[col][k]
+                for c in range(col, n): a[r][c] -= fac * a[col][c]
+                for k in range(m): b[r][k] -= fac * b[col][k]
     x = [[0.0] * m for _ in range(n)]
     for r in range(n - 1, -1, -1):
         inv = 1.0 / a[r][r]
         x[r] = [(b[r][k] - sum(a[r][c] * x[c][k] for c in range(r + 1, n))) * inv for k in range(m)]
     return x
-
 
 def deform_biharmonic_rbf(target_verts: Sequence[Vec3], source_rest_verts: Sequence[Vec3], source_deformed_verts: Sequence[Vec3], *, max_controls: int = 96, attenuation_radius: float = 0.25, regularization: float = 1e-6) -> list[Vec3]:
     n_src = len(source_rest_verts)
@@ -253,10 +270,8 @@ def deform_biharmonic_rbf(target_verts: Sequence[Vec3], source_rest_verts: Seque
     for i, c_i in enumerate(ctrl):
         d_i = _vsub(source_deformed_verts[idx[i]], c_i)
         mat[i][i], rhs[i] = regularization, [d_i[0], d_i[1], d_i[2]]
-        for j in range(i + 1, k):
-            mat[i][j] = mat[j][i] = _vnorm(_vsub(c_i, ctrl[j]))
-        for c, pv in enumerate((1.0, c_i[0], c_i[1], c_i[2])):
-            mat[i][k + c] = mat[k + c][i] = pv
+        for j in range(i + 1, k): mat[i][j] = mat[j][i] = _vnorm(_vsub(c_i, ctrl[j]))
+        for c, pv in enumerate((1.0, c_i[0], c_i[1], c_i[2])): mat[i][k + c] = mat[k + c][i] = pv
     sol = _solve_linear_system(mat, rhs)
     weights, poly, out = sol[:k], sol[k:], []
     for pt in target_verts:
@@ -269,29 +284,23 @@ def deform_biharmonic_rbf(target_verts: Sequence[Vec3], source_rest_verts: Seque
 def closest_point_on_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> tuple[Vec3, Vec3, float]:
     ab, ac, ap = _vsub(b, a), _vsub(c, a), _vsub(p, a)
     d1, d2 = _vdot(ab, ap), _vdot(ac, ap)
-    if d1 <= 0.0 and d2 <= 0.0:
-        return a, (1.0, 0.0, 0.0), _vnorm(ap)
+    if d1 <= 0.0 and d2 <= 0.0: return a, (1.0, 0.0, 0.0), _vnorm(ap)
     bp = _vsub(p, b)
     d3, d4 = _vdot(ab, bp), _vdot(ac, bp)
-    if d3 >= 0.0 and d4 <= d3:
-        return b, (0.0, 1.0, 0.0), _vnorm(bp)
+    if d3 >= 0.0 and d4 <= d3: return b, (0.0, 1.0, 0.0), _vnorm(bp)
     vc = d1 * d4 - d3 * d2
     if vc <= 0.0 and d1 >= 0.0 and d3 <= 0.0:
-        v = d1 / max(d1 - d3, 1e-15)
-        q = _vadd(a, _vmul(ab, v))
+        v = d1 / max(d1 - d3, 1e-15); q = _vadd(a, _vmul(ab, v))
         return q, (1.0 - v, v, 0.0), _vnorm(_vsub(p, q))
     cp = _vsub(p, c)
     d5, d6 = _vdot(ab, cp), _vdot(ac, cp)
-    if d6 >= 0.0 and d5 <= d6:
-        return c, (0.0, 0.0, 1.0), _vnorm(cp)
+    if d6 >= 0.0 and d5 <= d6: return c, (0.0, 0.0, 1.0), _vnorm(cp)
     vb, va = d5 * d2 - d1 * d6, d3 * d6 - d5 * d4
     if vb <= 0.0 and d2 >= 0.0 and d6 <= 0.0:
-        w = d2 / max(d2 - d6, 1e-15)
-        q = _vadd(a, _vmul(ac, w))
+        w = d2 / max(d2 - d6, 1e-15); q = _vadd(a, _vmul(ac, w))
         return q, (1.0 - w, 0.0, w), _vnorm(_vsub(p, q))
     if va <= 0.0 and (d4 - d3) >= 0.0 and (d5 - d6) >= 0.0:
-        w = (d4 - d3) / max((d4 - d3) + (d5 - d6), 1e-15)
-        q = _vadd(b, _vmul(_vsub(c, b), w))
+        w = (d4 - d3) / max((d4 - d3) + (d5 - d6), 1e-15); q = _vadd(b, _vmul(_vsub(c, b), w))
         return q, (0.0, 1.0 - w, w), _vnorm(_vsub(p, q))
     denom = 1.0 / max(va + vb + vc, 1e-15)
     v, w = vb * denom, vc * denom
@@ -299,25 +308,22 @@ def closest_point_on_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> tuple[Vec3,
     q = _vadd(_vadd(_vmul(a, u), _vmul(b, v)), _vmul(c, w))
     return q, (u, v, w), _vnorm(_vsub(p, q))
 
-
 def transfer_skin_weights_barycentric(target_verts: Sequence[Vec3], source_verts: Sequence[Vec3], source_faces: Sequence[Sequence[int]], source_weights: Sequence[Mapping[str, float]], *, max_influences: int = MAX_SKIN_INFLUENCES) -> list[dict[str, float]]:
-    tris, out = _triangulate_faces(source_faces), []
+    require_non_empty_mesh(target_verts, None, "target_mesh")
+    tris, out = require_non_empty_mesh(source_verts, source_faces, "source_mesh"), []
     for pt in target_verts:
         best_d, best_tri, best_uvw = float("inf"), tris[0], (1.0, 0.0, 0.0)
         for tri in tris:
             _, uvw, dist = closest_point_on_triangle(pt, source_verts[tri[0]], source_verts[tri[1]], source_verts[tri[2]])
-            if dist < best_d:
-                best_d, best_tri, best_uvw = dist, tri, uvw
+            if dist < best_d: best_d, best_tri, best_uvw = dist, tri, uvw
         blended: dict[str, float] = {}
         for vi, bw in zip(best_tri, best_uvw):
             for bone, val in source_weights[vi].items():
-                if bw > 0.0:
-                    blended[bone] = blended.get(bone, 0.0) + bw * float(val)
+                if bw > 0.0: blended[bone] = blended.get(bone, 0.0) + bw * float(val)
         top = sorted(((w, b) for b, w in blended.items() if w > 0.0), reverse=True)[:max_influences]
         total = sum(w for w, _ in top)
         out.append({b: round(w / total, 6) for w, b in top} if total > 0.0 else {"hips": 1.0})
     return out
-
 
 def resolve_interaction_states(equipped_parts: Sequence[Mapping[str, Any]], requested_states: Mapping[str, str] | None = None) -> dict[str, Any]:
     req, by_slot, morphs, culls, body_regions = dict(requested_states or {}), {}, {}, {}, set()
@@ -329,53 +335,43 @@ def resolve_interaction_states(equipped_parts: Sequence[Mapping[str, Any]], requ
     resolved, conflicts = {}, []
     for zone, allowed in INTERACTION_ZONE_STATES.items():
         st = req.get(zone, allowed[0])
-        if st not in allowed:
-            conflicts.append(f"Invalid state {st!r} for zone {zone!r}; allowed={allowed}")
-            continue
+        if st not in allowed: conflicts.append(f"Invalid state {st!r} for zone {zone!r}; allowed={allowed}"); continue
         resolved[zone] = st
         if (zone, st) in _ZONE_EFFECTS:
             m_specs, (c_slots, c_name), regions = _ZONE_EFFECTS[(zone, st)]
             for m_slots, m_name, m_val in m_specs:
-                for pid in (p for s in m_slots for p in by_slot.get(s, ())):
-                    morphs[pid][m_name] = m_val
+                for pid in (p for s in m_slots for p in by_slot.get(s, ())): morphs[pid][m_name] = m_val
             if c_name:
-                for pid in (p for s in c_slots for p in by_slot.get(s, ())):
-                    culls[pid].append(c_name)
-            body_regions.update(regions)
+                for pid in (p for s in c_slots for p in by_slot.get(s, ())): culls[pid].append(c_name)
+            if all(any(slot in by_slot for slot in slots) for slots, _, _ in m_specs): body_regions.update(regions)
     valid_regions = {r for r, _ in CULL_REGIONS_24}
     bitmask = sum(1 << idx for idx, (name, _) in enumerate(CULL_REGIONS_24) if name in body_regions)
     return {"valid": len(conflicts) == 0, "resolved_states": resolved, "morph_weights": morphs, "zone_cull_masks": culls, "body_cull_regions": sorted(r for r in body_regions if r in valid_regions), "body_cull_bitmask_32": bitmask, "unresolved_conflicts": conflicts, "clearance_schedule_mm": dict(DEFAULT_LOD_CLEARANCE_MM)}
 
-
 def bake_eroded_body_cull_mask(culled_regions: Sequence[str], out_png_path: Path | str | None = None, *, width: int = 256, height: int = 256, erode_px: int = 3, component_local_micro_ao: bool = True) -> dict[str, Any]:
     lo, hi = ERODE_PX_RANGE
-    if not (lo <= int(erode_px) <= hi):
-        raise ValueError(f"erode_px must be in [{lo}, {hi}], got {erode_px!r}")
+    if not (lo <= int(erode_px) <= hi): raise ValueError(f"erode_px must be in [{lo}, {hi}], got {erode_px!r}")
     atlas_by_name = {item["name"]: item for item in build_cull_atlas_metadata()}
     unknown = [r for r in culled_regions if r not in atlas_by_name]
-    if unknown:
-        raise ValueError(f"Unknown body cull regions: {unknown!r}")
+    if unknown: raise ValueError(f"Unknown body cull regions: {unknown!r}")
     bitmask, raw, r_px = 0, [False] * (width * height), int(erode_px)
     for rname in sorted(set(culled_regions)):
         rec = atlas_by_name[rname]
         bitmask |= 1 << int(rec["region_id"])
         u0, v0, u1, v1 = rec["uv_rect"]
         for y in range(max(0, int(math.floor((1.0 - v1) * height))), min(height, int(math.ceil((1.0 - v0) * height)))):
-            for x in range(max(0, int(math.floor(u0 * width))), min(width, int(math.ceil(u1 * width)))):
-                raw[y * width + x] = True
+            for x in range(max(0, int(math.floor(u0 * width))), min(width, int(math.ceil(u1 * width)))): raw[y * width + x] = True
     eroded = [r_px <= y < height - r_px and r_px <= x < width - r_px and raw[y * width + x] and all(raw[(y + dy) * width + (x + dx)] for dy in range(-r_px, r_px + 1) for dx in range(-r_px, r_px + 1)) for y in range(height) for x in range(width)]
     png_bytes, written = encode_png(width, height, bytearray(b"".join(b"\xff\xff\xff\xff" if f else b"\x00\x00\x00\xff" for f in eroded))), None
     if out_png_path is not None:
-        target = Path(out_png_path)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(png_bytes)
-        written = str(target)
+        target = Path(out_png_path); target.parent.mkdir(parents=True, exist_ok=True); target.write_bytes(png_bytes); written = str(target)
     return {"bitmask_32": bitmask, "uv_mask_path": written or "in_memory_cull_mask.png", "erode_px": r_px, "width": width, "height": height, "raw_culled_px": sum(raw), "eroded_culled_px": sum(eroded), "component_local_micro_ao": bool(component_local_micro_ao), "png_bytes_len": len(png_bytes)}
 
 
 def drape_garment_in_blender(garment_obj_name: str, body_obj_name: str, *, preferred_backend: str = "auto", rim_solidify_mm: float = 2.0, lod_level: str = "lod0", gpu_available: bool = False) -> dict[str, Any]:
     import bmesh, bpy
-    thick_mm, route = validate_rim_solidify_mm(rim_solidify_mm), select_cloth_drape_backend(preferred_backend, gpu_available=gpu_available)
+    thick_mm = validate_rim_solidify_mm(rim_solidify_mm)
+    route = select_cloth_drape_backend(preferred_backend, gpu_available=gpu_available)
     garment, body, bm = bpy.data.objects[garment_obj_name], bpy.data.objects[body_obj_name], bmesh.new()
     bm.from_mesh(garment.data)
     rim_verts = sorted(find_boundary_rim_vertices([tuple(v.index for v in f.verts) for f in bm.faces], ring_depth=1))
@@ -394,4 +390,5 @@ def drape_garment_in_blender(garment_obj_name: str, body_obj_name: str, *, prefe
     eval_mesh = eval_obj.to_mesh()
     vert_count, poly_count = len(eval_mesh.vertices), len(eval_mesh.polygons)
     eval_obj.to_mesh_clear()
-    return {"backend": route["backend"], "fallback_used": route["fallback_used"], "rim_solidify_mm": thick_mm, "rim_vertex_count": len(rim_verts), "lod_level": lod_level, "evaluated_vertices": vert_count, "evaluated_faces": poly_count}
+    return {"backend": "blender_builtin_shrinkwrap_cloth", "fallback_used": preferred_backend != "blender_builtin_shrinkwrap_cloth", "selected_backend": route["backend"],
+            "rim_solidify_mm": thick_mm, "rim_vertex_count": len(rim_verts), "lod_level": lod_level, "evaluated_vertices": vert_count, "evaluated_faces": poly_count}

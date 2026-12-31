@@ -1,0 +1,19 @@
+{
+  "root_cause": "The gate reused a shared consistency output directory. An empty checker response could silently read a previous report and the gate also tried to remove the prior rendered copy.",
+  "prevention": "Create a unique run directory under the gate output root. Require the reported target and directory to match this invocation and read fallback JSON and rendered copy only from that directory.",
+  "scope": "Searched studio JavaScript, Python and TypeScript sources for browser report readers and rendered copy handoffs, including both checkers and the gate. One shared output handoff in the studio gate.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/design-taste-frontend/scripts/gate.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_gate.py",
+    "command": "python -IB scripts/test_studio_gate.py -v",
+    "failure": "A preexisting successful report and an empty current response returned GATE: PASS. The prior rendered copy was removed.",
+    "success": "Missing current output returns ERROR with the previous files intact. Fresh file-only reports pass and a shell needs a newly rendered copy.",
+    "mutation": "Replacing the unique run directory with its shared parent restored the false PASS and failed the stale-file case. Restoring isolation passed.",
+    "sha256": "6025000022acce26012ff8630480d3c30518cc88f1b50e2054e7b2f8c31f9d36"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root_cause": "A one-level project reference loop ignored cycles and invalid nested dependencies.",
+  "prevention": "Follow relative references from each resolved declaring config, validate non-solution strictness and detect cycles across the complete graph.",
+  "scope": "Compared project validation, config loaders, reference handling and their engine CLI callers and tests across both studios. One affected logic site in this validator. Excludes vendored tools and assets.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/engine_qa_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_engine_qa_tsconfig.py",
+    "command": "python -B -m unittest scripts.test_engine_qa_tsconfig",
+    "failure": "Both two-node and three-node cycles passed verify-web despite TS6202 from tsc --build --dry. Four new test failures per project.",
+    "success": "Nested missing, malformed, escaping and non-strict dependencies fail. Shared strict dependencies and nested solutions pass. CLI agrees with both TS6202 cases.",
+    "mutation": "Skipping TopologicalSorter failed three nested cycle subtests. Stopping at direct children missed the absent nested target. Restoring the graph traversal returned both tests to green.",
+    "sha256": "f0cc47d1b46259d0a050edd87f7606dd9cf5299a5da64d345e976662a2a224c9"
+  }
+}

@@ -86,7 +86,7 @@ def check_weight_path_safety(weight_paths: list[str] | tuple[str, ...]) -> list[
     errors: list[str] = []
     for raw_path in weight_paths:
         suffix = Path(raw_path).suffix.lower()
-        if suffix in UNSAFE_CHECKPOINT_SUFFIXES:
+        if suffix not in {".safetensors", ".gguf", ".onnx"}:
             errors.append(
                 f"Unsafe checkpoint format '{raw_path}' ({suffix}): only .safetensors, .gguf, or .onnx weights are allowed."
             )

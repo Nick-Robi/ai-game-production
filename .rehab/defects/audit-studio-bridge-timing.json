@@ -1,0 +1,20 @@
+{
+  "root_cause": "Nonfinite motion timing could be reported as successful.",
+  "prevention": "Require a positive safe integer frame count and finite positive frame rate before loading the solver.",
+  "scope": "Checked scripts/humanoit_cleanroom_bridge.mjs, both cleanroom bridges and the v1.1 rig entry points. One timing contract in this checkout.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/humanoit_cleanroom_bridge.mjs",
+    "scripts/humanoit_io.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_bridge.mjs",
+    "command": "node --test scripts/test_audit_studio_bridge.mjs",
+    "failure": "Synthetic timing failed before correction. Nonfinite motion timing could be reported as successful.",
+    "success": "All synthetic bridge checks passed on restoration. Require a positive safe integer frame count and finite positive frame rate before loading the solver.",
+    "mutation": "Reintroduced timing failure in an isolated module. Node reported the expected assertion failure and exited 1.",
+    "sha256": "d8eb39a9e7f0de450e4dbc2d993d71ed2ce39f9d8111e7721e00c6a596af6363"
+  }
+}

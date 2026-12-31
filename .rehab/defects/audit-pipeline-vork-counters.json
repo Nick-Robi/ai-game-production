@@ -1,0 +1,19 @@
+{
+  "root_cause": "Frame count included empty entries and integer coercion truncated invalid counters.",
+  "prevention": "Require frame evidence and nonnegative integer counters before counting frames.",
+  "scope": "Checked vork_pipeline.py and corresponding studio script variants and test callers for counters. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/vork_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_vork.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_vork.py -v",
+    "failure": "test_counters failed before repair. Frame count included empty entries and integer coercion truncated invalid counters.",
+    "success": "test_counters passed with synthetic controls. Require frame evidence and nonnegative integer counters before counting frames.",
+    "mutation": "Reinstating 'valid_frames = len(frames)\\n    for fr in frames:\\n        if not isinstance(fr, dict):\\n            continue\\n        f_idx = fr.get(' in an isolated copy failed test_counters. Restoring the fix passed.",
+    "sha256": "6b18339149d7b61c1b3ef37e37fbcc4c4fcd4b2eb69491580fefc5de467c2724"
+  }
+}

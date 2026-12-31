@@ -183,6 +183,16 @@ def run_smoke(
     if timeout <= 0.0:
         errors.append(f"timeout must be > 0 (got {timeout})")
 
+    outputs = [path for path in (state_out, screenshot_out, out_report) if path is not None]
+    try:
+        for index, path in enumerate(outputs):
+            for other in outputs[:index]:
+                if path.resolve() == other.resolve() or (path.exists() and other.exists() and path.samefile(other)):
+                    raise ValueError("Smoke state, screenshot and report paths must be distinct")
+    except (OSError, RuntimeError, ValueError) as exc:
+        errors.append(str(exc))
+        out_report = None
+
     shot_exists = bool(screenshot_out is not None and screenshot_out.is_file())
     if dry_run:
         ok = len(errors) == 0
@@ -285,9 +295,21 @@ def normalize_glb(
         )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        before = _artifact_stamp(output_path)
+    except OSError as exc:
+        return _report_payload(
+            "normalize-glb", engine, dry_run=False, passed=False, guard_status="PASS", exit_code=1,
+            duration_ms=0.0, argv=argv, errors=[f"Cannot inspect output GLB: {exc}"], stdout_tail="", stderr_tail="",
+        )
     exit_code, stdout_text, stderr_text, exec_errors, duration_ms = _exec_subprocess(argv, timeout)
-    if not exec_errors and not output_path.is_file():
-        exec_errors.append(f"Expected output GLB missing after gltfpack: {output_path}")
+    if not exec_errors:
+        try:
+            after = _artifact_stamp(output_path)
+            if not after or after == before or not after[2]:
+                exec_errors.append(f"Expected output GLB missing, empty or stale after gltfpack: {output_path}")
+        except OSError as exc:
+            exec_errors.append(f"Cannot inspect output GLB: {exc}")
     return _report_payload(
         "normalize-glb", engine, dry_run=False, passed=len(exec_errors) == 0, guard_status="PASS",
         exit_code=exit_code, duration_ms=duration_ms, argv=argv, errors=exec_errors,

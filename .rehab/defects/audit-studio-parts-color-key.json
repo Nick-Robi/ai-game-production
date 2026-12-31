@@ -1,0 +1,19 @@
+{
+  "root_cause": "RGB and grayscale inputs with a PNG transparency key skipped compositing.",
+  "prevention": "Route any transparency metadata through RGBA and white compositing while preserving opaque input conversion.",
+  "scope": "Reviewed scripts/partcrafter_clean_wrapper.py and callers, corresponding studio variants and local tests for color key. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/partcrafter_clean_wrapper.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_parts.py",
+    "command": "python -IB scripts/test_audit_studio_parts.py -v",
+    "failure": "test_color_key failed before repair. RGB and grayscale inputs with a PNG transparency key skipped compositing.",
+    "success": "All 2 tests passed in isolation, including test_color_key. Route any transparency metadata through RGBA and white compositing while preserving opaque input conversion.",
+    "mutation": "Restoring the original color key logic in isolation made test_color_key fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "89e8a610233654a7f95e3488ff0f71f70e87c0c49adf5bb63696bae4237257ef"
+  }
+}

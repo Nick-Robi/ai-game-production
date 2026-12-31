@@ -5,7 +5,7 @@
   "boundary_policy": {
     "scope": "authoring_time_dcc_tooling_only",
     "never_ship_in_game": true,
-    "rationale": "All 31 projects (14 Git submodules + 17 pinned external/package tools) are offline DCC authoring, parametric CAD, physics simulation, AI 3D reconstruction, 3DGS reference capture, material/look-dev, MCP orchestration, static typing, rendering, or QA verification tools living strictly outside game/. Authoring-only GPL/LGPL/Apache/MIT/BSD/Zlib tools never ship into game/; generated/exported .glb/.fbx/.png art outputs are user-authored assets and must pass scripts/asset_pipeline.py, scripts/visual_pipeline.py, and scripts/rig_pipeline.py before entering game/."
+    "rationale": "All 37 projects (20 Git submodules + 17 pinned external/package tools) are offline DCC authoring, parametric CAD, physics simulation, AI 3D reconstruction, 3DGS reference capture, material/look-dev, MCP orchestration, static typing, rendering, or QA verification tools living strictly outside game/. Authoring-only GPL/LGPL/Apache/MIT/BSD/Zlib tools never ship into game/; generated/exported .glb/.fbx/.png art outputs are user-authored assets and must pass scripts/asset_pipeline.py, scripts/visual_pipeline.py, and scripts/rig_pipeline.py before entering game/."
   },
   "submodules_init_command": "git submodule update --init --depth 1",
   "repositories": [
@@ -57,7 +57,7 @@
       ],
       "blender_versions": "Standalone C++/GGML CLI -> Blender 5.2+/5.3 retopo/UV/Cycles bake",
       "purpose": "Mainlined Option 1 $0 worldwide-clean C++/GGML 3D generator running both 1-view TRELLIS.2-4B and 4-view canonical Pixal3D on 16 GB RTX 5080 (Vulkan/CUDA) or colab CLI Linux GPU burst, using MIT BiRefNet + MIT xatlas with ZERO NC nvdiffrast or BRIA RMBG 2.0. Always invoke with --webp off and run Blender Stage 6 Cycles baking (outputs baseColor + metallicRoughness only).",
-      "security_notes": "Code and weights are MIT except the Meta DINOv3 encoder (LICENSE.md Aug 2025): exported .glb/.png assets are not DINO Materials (no UI/700M MAU notice), but \u00a71(b)(v) prohibits military/warfare and firearms/illegal weapons \u2014 author weapons via Blender Geometry Script or Option 3 on-hold paid APIs."
+      "security_notes": "Code and weights are MIT except the Meta DINOv3 encoder (LICENSE.md Aug 2025): exported .glb/.png assets are not DINO Materials (no UI/700M MAU notice), but §1(b)(v) prohibits military/warfare and firearms/illegal weapons — author weapons via Blender Geometry Script or Option 3 on-hold paid APIs."
     },
     {
       "id": "blender-mcp",
@@ -157,7 +157,7 @@
       ],
       "blender_versions": "Standalone Python / Warp simulator -> Blender retopo & rig",
       "purpose": "Parametric sewing-pattern Python framework (pygarment) with cloth draping simulation for robes, capes, sleeves, and layered outfits prior to quad retopology and bone/spring-bone rigging.",
-      "security_notes": "Code is MIT. Caveats: (1) assets/bodies/*smpl*.obj mannequins are CC-BY-4.0 (authoring-only draping dummies \u2014 NEVER ship SMPL body meshes in game/); (2) pygarment/pattern/cairo_dlls/ bundles 85 Windows Cairo/GTK DLLs for local SVG-to-PNG pattern export; zero unsafe pickle checkpoints.",
+      "security_notes": "Code is MIT. Caveats: (1) assets/bodies/*smpl*.obj mannequins are CC-BY-4.0 (authoring-only draping dummies — NEVER ship SMPL body meshes in game/); (2) pygarment/pattern/cairo_dlls/ bundles 85 Windows Cairo/GTK DLLs for local SVG-to-PNG pattern export; zero unsafe pickle checkpoints.",
       "embedded_subcomponent_guards": [
         {
           "id": "garmentcode-cairo-dlls-lgpl3",
@@ -222,7 +222,7 @@
       "skills": [
         "3d-model-design"
       ],
-      "blender_versions": "2.80 - 5.2+ (legacy bl_info addon; register/unregister verified on Blender 5.2.3 LTS \u2014 audit individual baking/UV operators before headless batch use)",
+      "blender_versions": "2.80 - 5.2+ (legacy bl_info addon; register/unregister verified on Blender 5.2.3 LTS — audit individual baking/UV operators before headless batch use)",
       "purpose": "Blender UV layout (Rectify, Align, Sort, Texel Density) and multi-map texture baking (Normal, AO, Curvature, Color ID, Cavity) add-on.",
       "security_notes": "Authoring-only GPL-3.0-or-later add-on; zero binaries or unsafe checkpoints."
     },
@@ -867,6 +867,226 @@
       "blender_versions": "N/A (Web component @google/model-viewer@4.4.0 for .glb review & AR)",
       "purpose": "Apache-2.0 zero-server HTML web component for interactive 360-degree owner/stakeholder .glb review sheets, Playwright visual verification, and mobile AR scale previews.",
       "security_notes": "Apache-2.0 web component; self-host bundled JS locally for offline/CI review sheets and never hotlink external CDNs."
+    },
+    {
+      "id": "Anime-Character-AI-Guide",
+      "index": 32,
+      "category": "character_and_face_reference",
+      "upstream": "https://github.com/toyxyz/Anime-Character-AI-Guide",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/Anime-Character-AI-Guide",
+      "commit": "22ed72c23f65a1c6ffe12110f6e3625a2ecdfd8e",
+      "spdx_license": "MIT AND CC-BY-4.0",
+      "skills": [
+        "character-artist",
+        "technical-artist",
+        "technical-animator",
+        "3d-model-design"
+      ],
+      "blender_versions": "N/A (offline HTML/JS Face Lab & parametric stylized anime anatomy/face reference)",
+      "purpose": "Offline parametric anime face/body modeling guide and Face Lab reference (dual upper-eye creases, concave dish iris, continuous cheek normals, p99 slope/cheek audits, translucent bangs, rib-before-bust decoupling, rigid digit ratios, and 312-ray + 5-sub-edge hole checks).",
+      "security_notes": "37 JS scripts are MIT while 314 docs/Face_Lab assets are CC-BY-4.0 (console TPM/attribution guard). Strictly offline authoring reference outside game/; never ship upstream CC-BY-4.0 assets in game/.",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "anime-character-ai-guide-ccby4-assets",
+          "path_globs": [
+            "*.md",
+            "Sections.json",
+            "docs/**",
+            "Face_Lab/**/*.md",
+            "Face_Lab/**/*.html",
+            "Face_Lab/**/*.glb",
+            "Face_Lab/**/*.obj",
+            "Face_Lab/**/*.png",
+            "Face_Lab/**/*.svg",
+            "Face_Lab/**/*.csv",
+            "Face_Lab/**/*.json"
+          ],
+          "spdx_license": "CC-BY-4.0",
+          "risk_class": "attribution_or_tpm",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "Sections.json"
+          ],
+          "safe_staging_rule": "Use Anime-Character-AI-Guide strictly offline as parametric anatomy/face reference; never copy CC-BY-4.0 docs, meshes, textures, or Face_Lab assets into game/."
+        }
+      ]
+    },
+    {
+      "id": "ICT-FaceKit",
+      "index": 33,
+      "category": "character_and_face_reference",
+      "upstream": "https://github.com/USC-ICT/ICT-FaceKit",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/ICT-FaceKit",
+      "commit": "da5f95a607f5e6b37755b38d3385d7f2853732e5",
+      "spdx_license": "MIT",
+      "skills": [
+        "character-artist",
+        "technical-animator",
+        "3d-model-design"
+      ],
+      "blender_versions": "N/A (pure ASCII .obj/.mtl/.json + Python reference)",
+      "purpose": "USC ICT-FaceKit Light morphable face model (MIT GitHub Light model only) providing offline topological reference for mouth-socket/gums/teeth/ear geometry and 53+2 bilateral expression blendshapes (browInnerUp_L/R, cheekPuff_L/R, PupilDilate_L/R).",
+      "security_notes": "MIT license applies strictly to the GitHub Light model and scripts (full high-res ICT Face Model is separately licensed and excluded). Pure ASCII .obj/.mtl/.json with zero pickle checkpoints; offline authoring reference strictly outside game/ (never_ship_in_game: true)."
+    },
+    {
+      "id": "NatuPy",
+      "index": 34,
+      "category": "cloth_and_topology",
+      "upstream": "https://github.com/mino-minomushi/NatuPy",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/NatuPy",
+      "commit": "534d8fec3f7889a4628ad308ebef43e2917c99d5",
+      "spdx_license": "MIT",
+      "version": "v0.1.0",
+      "skills": [
+        "technical-animator",
+        "game-programmer",
+        "3d-rigging-animation"
+      ],
+      "blender_versions": "N/A (offline Python FEM-fitted 5-DOF + 12-strap soft-tissue ROM -> clean-room engine port)",
+      "purpose": "MIT 5-DOF + 12-strap nonlinear FEM-fitted soft-tissue reduced-order model with coeff_root log-volume interpolation for frame-rate-independent adult character secondary motion with ReduceMotion disable.",
+      "security_notes": "MIT Python reference outside game/; guard validation/fem/dance.zip and export clean-room runtime tables strictly as JSON or .bytes (never .bin).",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "natupy-validation-dance-zip",
+          "path_globs": [
+            "validation/fem/dance.zip"
+          ],
+          "spdx_license": "LicenseRef-Unaudited-Validation-Fixture",
+          "risk_class": "attribution_or_tpm",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "dance.zip"
+          ],
+          "safe_staging_rule": "Use NatuPy strictly offline and port ROM parameters to game/ exclusively as JSON or .bytes tables with ReduceMotion disable; never copy validation/fem/dance.zip or .bin files into game/."
+        }
+      ]
+    },
+    {
+      "id": "any-hair",
+      "index": 35,
+      "category": "cloth_and_topology",
+      "upstream": "https://github.com/baitouwuya/any-hair",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/any-hair",
+      "commit": "0918d6aaddd548c826232ad13fb264cfb47edd52",
+      "spdx_license": "Apache-2.0",
+      "version": "v1.4.3",
+      "skills": [
+        "character-artist",
+        "technical-animator",
+        "3d-model-design",
+        "3d-rigging-animation"
+      ],
+      "blender_versions": "Blender 5.3+ authoring extension (Cards v2 stylized ribbons, AhCardsMotionRig, facial_hair.cpp)",
+      "purpose": "Geometry-driven hair card generator (Cards v2 Bishop-frame ribbons, AhCardsMotionRig spring guides, NORMAL_FLOW_LINEAR flow maps, facial hair) for offline Blender 5.3 authoring.",
+      "security_notes": "Core repo is Apache-2.0 while addon/any_hair imports GPL bpy, web/public/samples and web/public/draco contain unaudited sample artifacts, and web/vendor/baitouwuya-webgpu-xpbd* falls under the US11270041B2 XPBD runtime ban. Authoring-only strictly outside game/.",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "any-hair-blender-addon-gpl",
+          "path_globs": [
+            "addon/any_hair/**"
+          ],
+          "spdx_license": "GPL-3.0-or-later",
+          "risk_class": "copyleft_gpl",
+          "allowed_in_game": false,
+          "blocked_filenames": [],
+          "safe_staging_rule": "Run addon/any_hair strictly offline in Blender 5.3; export only clean user-authored hair meshes, UVs, and motion.json to game/."
+        },
+        {
+          "id": "any-hair-samples-and-draco",
+          "path_globs": [
+            "web/public/samples/**",
+            "web/public/draco/**"
+          ],
+          "spdx_license": "LicenseRef-Unaudited-Samples",
+          "risk_class": "attribution_or_tpm",
+          "allowed_in_game": false,
+          "blocked_filenames": [],
+          "safe_staging_rule": "Never copy upstream sample .glb files or bundled Draco web decoders into game/."
+        },
+        {
+          "id": "any-hair-webgpu-xpbd-ban",
+          "path_globs": [
+            "web/vendor/baitouwuya-webgpu-xpbd*"
+          ],
+          "spdx_license": "Apache-2.0 (US11270041B2 XPBD runtime ban)",
+          "risk_class": "proprietary_sdk",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "baitouwuya-webgpu-xpbd*"
+          ],
+          "safe_staging_rule": "Keep XPBD hair solvers strictly offline outside game/ per patent US11270041B2 exclusion."
+        }
+      ]
+    },
+    {
+      "id": "gait-motion-lab",
+      "index": 36,
+      "category": "render_and_check",
+      "upstream": "https://github.com/na-bey/gait-motion-lab",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/gait-motion-lab",
+      "commit": "01183a15446d2b007c94082e65e6d88a7813c93d",
+      "spdx_license": "MIT",
+      "skills": [
+        "technical-animator",
+        "gameplay-animator",
+        "qa-lead"
+      ],
+      "blender_versions": "N/A (zero-dependency Python 3.9+ stdlib scripts)",
+      "purpose": "Zero-dependency Python stdlib biomechanical walking/running generator (5 body profiles, 29-joint 60 fps BVH) and CoM/CoP/GRF/foot-slide unittest oracle; sample poses are never copied unchanged (the male sample has a jolt).",
+      "security_notes": "MIT zero-dependency Python stdlib authoring/QA oracle pinned strictly outside game/ (never_ship_in_game: true). Preserve the MIT notice; zero third-party deps and zero pickle checkpoints."
+    },
+    {
+      "id": "symplect3d",
+      "index": 37,
+      "category": "cloth_and_topology",
+      "upstream": "https://github.com/tuzuminami/symplect3d",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/3d-pipeline/symplect3d",
+      "commit": "d6926b8c758e1ee9fa47b8cc2127227f3465ac3b",
+      "spdx_license": "MIT",
+      "version": "v0.4.0",
+      "skills": [
+        "technical-animator",
+        "game-programmer",
+        "environment-artist",
+        "qa-lead"
+      ],
+      "blender_versions": "N/A (offline Rust physics oracle: NatuPy port, LayeredClothWorld, shore::Whitewater)",
+      "purpose": "MIT Rust portable physics prototype (v0.4.0) providing solver-agnostic separating-slab truncation (Slab/truncate), shore::Whitewater foam/wetness reference, deterministic physics patterns, and offline flat-rest/post-sim intersection proofs.",
+      "security_notes": "Quarantined strictly offline outside game/. Guard src/soft_tissue/400_bra.bin (.bin suffix policy) and src/cloth/layered.rs (US11270041B2 XPBD runtime ban; flat restAngle=0.0 only, never pleated garments).",
+      "embedded_subcomponent_guards": [
+        {
+          "id": "symplect3d-soft-tissue-bin",
+          "path_globs": [
+            "src/soft_tissue/400_bra.bin"
+          ],
+          "spdx_license": "MIT (unsafe .bin suffix policy)",
+          "risk_class": "non_open_source",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "400_bra.bin"
+          ],
+          "safe_staging_rule": "Never copy .bin files into game/ (zero-pickle / .bin suffix policy); store clean-room runtime tables as JSON or .bytes."
+        },
+        {
+          "id": "symplect3d-layered-cloth-xpbd-ban",
+          "path_globs": [
+            "src/cloth/layered.rs"
+          ],
+          "spdx_license": "MIT (US11270041B2 XPBD runtime ban)",
+          "risk_class": "proprietary_sdk",
+          "allowed_in_game": false,
+          "blocked_filenames": [
+            "layered.rs"
+          ],
+          "safe_staging_rule": "Keep LayeredClothWorld XPBD strictly offline for flat-rest layers or post-sim intersection verification (flat restAngle=0.0 irons out pleats); port only solver-agnostic separating-slab truncation (Slab/truncate) to game/."
+        }
+      ]
     }
   ]
 }

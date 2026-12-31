@@ -1,4 +1,12 @@
 #!/usr/bin/env node
+import {
+  changedPaths,
+  diffChangedCodeFiles,
+  gitCommitMessages,
+  gitGrepAnchorsBatch,
+  gitMergeBase,
+  gitShow,
+} from "./comment_rules_paths.ts";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -19,7 +27,7 @@ type RuleCode =
   | "no-unresolved-why-anchor"
   | "no-unjustified-why-removal";
 
-export type AnchorResolver = (anchor: string) => boolean;
+export type AnchorResolver = (anchor: string, rationale?: string) => boolean;
 
 type Verdict = { rule: RuleCode; message: string };
 
@@ -346,7 +354,7 @@ function countOccurrences(haystack: string, needle: string): number {
 }
 
 function sameFileResolver(source: string): AnchorResolver {
-  return (anchor) => countOccurrences(source, anchor) >= 2;
+  return (anchor, rationale = "") => countOccurrences(source, anchor) > countOccurrences(rationale, anchor);
 }
 
 function classifyWhy(body: string, resolveAnchor: AnchorResolver): Verdict | null {
@@ -404,7 +412,7 @@ function classifyWhy(body: string, resolveAnchor: AnchorResolver): Verdict | nul
         message: `WHY(${kind}) must name the code, schema, or file it depends on in backticks.`,
       };
     }
-    const missing = anchors.filter((anchor) => !resolveAnchor(anchor));
+    const missing = anchors.filter((anchor) => !resolveAnchor(anchor, body));
     if (missing.length > 0) {
       return {
         rule: "no-unresolved-why-anchor",
@@ -1342,9 +1350,9 @@ function scanHashAndPython(source: string, family: "python" | "hash" | "powershe
       const quote = ch;
       advance();
       while (i < n && source[i] !== quote) {
-        if (source[i] === "\\" && (quote === '"' || family !== "hash")) {
+        if (source[i] === "\\" && family !== "powershell" && (quote === '"' || family !== "hash")) {
           advance(2);
-        } else if (family === "powershell" && source[i] === "`") {
+        } else if (family === "powershell" && quote === '"' && source[i] === "`") {
           advance(2);
         } else {
           advance();
@@ -1523,26 +1531,6 @@ function isIgnoredAutoPath(relPosix: string): boolean {
   return IGNORED_SUBTREES.some((prefix) => relPosix.startsWith(prefix));
 }
 
-function gitChangedFiles(args: string[], cwd: string): string[] {
-  const topLevel = execFileSync("git", ["rev-parse", "--show-toplevel"], {
-    cwd,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  }).trim();
-  const baseDir = topLevel || cwd;
-  const out = execFileSync("git", [...args, "-z"], {
-    cwd: baseDir,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  return out
-    .split("\0")
-    .filter((rel) => rel.length > 0)
-    .filter((rel) => !isIgnoredAutoPath(normalizePosix(rel)))
-    .map((rel) => path.resolve(baseDir, rel))
-    .filter((abs) => fs.existsSync(abs) && fs.statSync(abs).isFile());
-}
-
 function gitTopLevel(cwd: string): string | null {
   try {
     const top = execFileSync("git", ["rev-parse", "--show-toplevel"], {
@@ -1562,45 +1550,28 @@ function samePath(a: string, b: string): boolean {
   return process.platform === "win32" ? left.toLowerCase() === right.toLowerCase() : left === right;
 }
 
-function makeRepoResolver(topLevel: string | null): (absPath: string, source: string) => AnchorResolver {
+function makeRepoResolver(topLevel: string | null): {
+  resolverFor: (absPath: string, source: string) => AnchorResolver;
+  preload: (anchors: Iterable<string>) => void;
+} {
   const cache = new Map<string, string[]>();
+  const preload = (anchors: Iterable<string>): void => {
+    if (!topLevel) return;
+    const missing = [...anchors].filter((a) => !cache.has(a));
+    if (missing.length === 0) return;
+    for (const [anchor, files] of gitGrepAnchorsBatch(topLevel, missing, IGNORED_SUBTREES)) {
+      cache.set(anchor, files);
+    }
+  };
   const filesContaining = (anchor: string): string[] => {
     const cached = cache.get(anchor);
-    if (cached) {
-      return cached;
-    }
-    let files: string[] = [];
-    if (topLevel) {
-      try {
-        const out = execFileSync(
-          "git",
-          [
-            "grep",
-            "--untracked",
-            "-l",
-            "-z",
-            "-F",
-            "-e",
-            anchor,
-            "--",
-            ".",
-            ...IGNORED_SUBTREES.map((prefix) => `:(exclude)${prefix}`),
-          ],
-          { cwd: topLevel, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 },
-        );
-        files = out
-          .split("\0")
-          .filter((rel) => rel.length > 0)
-          .map((rel) => path.resolve(topLevel, rel));
-      } catch {
-        files = [];
-      }
-    }
+    if (cached) return cached;
+    const files = topLevel ? (gitGrepAnchorsBatch(topLevel, [anchor], IGNORED_SUBTREES).get(anchor) ?? []) : [];
     cache.set(anchor, files);
     return files;
   };
-  return (absPath, source) => (anchor) => {
-    if (countOccurrences(source, anchor) >= 2) {
+  const resolverFor = (absPath: string, source: string): AnchorResolver => (anchor, rationale = "") => {
+    if (countOccurrences(source, anchor) > countOccurrences(rationale, anchor)) {
       return true;
     }
     const base = topLevel ?? path.dirname(absPath);
@@ -1609,64 +1580,7 @@ function makeRepoResolver(topLevel: string | null): (absPath: string, source: st
     }
     return filesContaining(anchor).some((file) => !samePath(file, absPath));
   };
-}
-
-interface DiffFileLines {
-  oldPath: string | null;
-  newPath: string | null;
-  removed: Set<number>;
-  added: Set<number>;
-}
-
-function stripDiffPath(raw: string, prefix: string): string | null {
-  const value = raw.replace(/\t$/, "");
-  if (value === "/dev/null") {
-    return null;
-  }
-  return value.startsWith(prefix) ? value.slice(prefix.length) : value;
-}
-
-function parseZeroContextDiff(out: string): DiffFileLines[] {
-  const entries: DiffFileLines[] = [];
-  let current: DiffFileLines | null = null;
-  let oldLine = 0;
-  let newLine = 0;
-  for (const line of out.split("\n")) {
-    if (line.startsWith("diff --git ")) {
-      current = { oldPath: null, newPath: null, removed: new Set(), added: new Set() };
-      entries.push(current);
-    } else if (!current) {
-      continue;
-    } else if (line.startsWith("--- ")) {
-      current.oldPath = stripDiffPath(line.slice(4), "a/");
-    } else if (line.startsWith("+++ ")) {
-      current.newPath = stripDiffPath(line.slice(4), "b/");
-    } else if (line.startsWith("@@")) {
-      const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
-      if (hunk) {
-        oldLine = Number(hunk[1]);
-        newLine = Number(hunk[2]);
-      }
-    } else if (line.startsWith("-")) {
-      current.removed.add(oldLine++);
-    } else if (line.startsWith("+")) {
-      current.added.add(newLine++);
-    }
-  }
-  return entries;
-}
-
-function gitShow(topLevel: string, spec: string): string | null {
-  try {
-    return execFileSync("git", ["show", spec], {
-      cwd: topLevel,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-      maxBuffer: 64 * 1024 * 1024,
-    });
-  } catch {
-    return null;
-  }
+  return { resolverFor, preload };
 }
 
 function whyTokensOnLines(filePath: string, source: string | null, lines: Set<number>): CommentToken[] {
@@ -1689,44 +1603,54 @@ function collectWhyDiff(
   diffArgs: string[],
   oldRev: string,
   newRev: string,
-  resolverFor: (absPath: string, source: string) => AnchorResolver,
+  resolver: { resolverFor: (absPath: string, source: string) => AnchorResolver; preload: (anchors: Iterable<string>) => void },
 ): WhyDiff {
-  const out = execFileSync(
-    "git",
-    ["-c", "core.quotePath=false", "diff", "-U0", "--no-color", "--no-renames", "--no-ext-diff", ...diffArgs],
-    { cwd: topLevel, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 },
-  );
+  const entries = diffChangedCodeFiles(topLevel, diffArgs, (rel) => !isIgnoredAutoPath(rel) && getLanguageFamily(rel) !== null);
   const added: WhyChange[] = [];
   const removed: WhyChange[] = [];
   const addedViolations: Violation[] = [];
-  for (const entry of parseZeroContextDiff(out)) {
-    if (entry.oldPath && !isIgnoredAutoPath(entry.oldPath) && getLanguageFamily(entry.oldPath)) {
+  const pendingAdded: { newPath: string; newSource: string; token: CommentToken }[] = [];
+  const batchAnchors = new Set<string>();
+  for (const entry of entries) {
+    if (entry.oldPath && entry.hasWhyRemoved) {
       const oldSource = gitShow(topLevel, `${oldRev}:${entry.oldPath}`);
       for (const token of whyTokensOnLines(entry.oldPath, oldSource, entry.removed)) {
         removed.push({ file: entry.oldPath, line: token.line, text: token.body.trim() });
       }
     }
-    if (entry.newPath && !isIgnoredAutoPath(entry.newPath) && getLanguageFamily(entry.newPath)) {
+    if (entry.newPath && entry.hasWhyAdded) {
       const newSource = gitShow(topLevel, `${newRev}:${entry.newPath}`);
       for (const token of whyTokensOnLines(entry.newPath, newSource, entry.added)) {
         const text = token.body.trim();
         added.push({ file: entry.newPath, line: token.line, text });
-        const verdict = classifyWhy(text, resolverFor(path.resolve(topLevel, entry.newPath), newSource ?? ""));
-        if (verdict) {
-          addedViolations.push({
-            file: entry.newPath,
-            line: token.line,
-            column: token.column,
-            rule: verdict.rule,
-            message: verdict.message,
-            snippet: token.raw.slice(0, 120),
-          });
-        }
+        for (const m of text.matchAll(WHY_ANCHOR_RE)) batchAnchors.add(m[1]);
+        pendingAdded.push({ newPath: entry.newPath, newSource: newSource ?? "", token });
       }
     }
   }
-  const addedTexts = new Set(added.map((change) => change.text));
-  return { added, removed: removed.filter((change) => !addedTexts.has(change.text)), addedViolations };
+  resolver.preload(batchAnchors);
+  for (const { newPath, newSource, token } of pendingAdded) {
+    const verdict = classifyWhy(token.body.trim(), resolver.resolverFor(path.resolve(topLevel, newPath), newSource));
+    if (verdict) {
+      addedViolations.push({
+        file: newPath,
+        line: token.line,
+        column: token.column,
+        rule: verdict.rule,
+        message: verdict.message,
+        snippet: token.raw.slice(0, 120),
+      });
+    }
+  }
+  const counts = new Map<string, number>();
+  for (const { text } of added) counts.set(text, (counts.get(text) ?? 0) + 1);
+  const unmatched = removed.filter(({ text }) => {
+    const remaining = counts.get(text) ?? 0;
+    if (!remaining) return true;
+    counts.set(text, remaining - 1);
+    return false;
+  });
+  return { added, removed: unmatched, addedViolations };
 }
 
 function parseArgs(argv: string[]): CliOptions {
@@ -1796,17 +1720,9 @@ function main(argv: string[]): number {
       if (!opts.staged && opts.diffRef === null) {
         throw new Error("--why-only requires --staged or --diff <ref>.");
       }
-    } else if (opts.staged) {
-      for (const f of gitChangedFiles(["diff", "--cached", "--name-only", "--diff-filter=ACMR"], cwd)) {
-        fileSet.add(f);
-      }
-    } else if (opts.diffRef !== null) {
-      for (const f of gitChangedFiles(
-        ["diff", "--name-only", "--diff-filter=ACMR", `${opts.diffRef}...HEAD`],
-        cwd,
-      )) {
-        fileSet.add(f);
-      }
+    } else if (opts.staged || opts.diffRef !== null) {
+      const revision = opts.staged ? "--cached" : opts.diffRef + "...HEAD";
+      for (const file of changedPaths(cwd, revision, isIgnoredAutoPath)) fileSet.add(file);
     } else if (opts.paths.length > 0) {
       for (const target of opts.paths) {
         const isExplicitDir = fs.existsSync(path.resolve(cwd, target)) && fs.statSync(path.resolve(cwd, target)).isDirectory();
@@ -1829,7 +1745,14 @@ function main(argv: string[]): number {
   const allViolations: Violation[] = [];
   let checkedCount = 0;
   const topLevel = gitTopLevel(cwd);
+  const gitMode = opts.staged || opts.diffRef !== null;
+  if (gitMode && !topLevel) {
+    process.stderr.write("Git mode requires a repository.\n");
+    return 2;
+  }
   const repoResolver = makeRepoResolver(topLevel);
+  const loadedFiles: { absPath: string; relLabel: string; source: string }[] = [];
+  const fileAnchors = new Set<string>();
 
   for (const absPath of files) {
     if (opts.context !== "code" || opts.whyOnly) {
@@ -1840,8 +1763,21 @@ function main(argv: string[]): number {
     }
     checkedCount++;
     const relLabel = normalizePosix(path.relative(cwd, absPath) || path.basename(absPath));
-    const source = fs.readFileSync(absPath, "utf8");
-    allViolations.push(...checkSource(relLabel, source, opts.strict, opts.context, repoResolver(absPath, source)));
+    const source = gitMode && topLevel
+      ? gitShow(topLevel, (opts.staged ? ":" : "HEAD:") + normalizePosix(path.relative(topLevel, absPath)))
+      : fs.readFileSync(absPath, "utf8");
+    if (source === null) {
+      process.stderr.write("Unable to read Git snapshot for " + relLabel + "\n");
+      return 2;
+    }
+    if (source.includes("WHY(")) {
+      for (const m of source.matchAll(WHY_ANCHOR_RE)) fileAnchors.add(m[1]);
+    }
+    loadedFiles.push({ absPath, relLabel, source });
+  }
+  repoResolver.preload(fileAnchors);
+  for (const { absPath, relLabel, source } of loadedFiles) {
+    allViolations.push(...checkSource(relLabel, source, opts.strict, opts.context, repoResolver.resolverFor(absPath, source)));
   }
 
   let whyDiff: WhyDiff | null = null;
@@ -1851,24 +1787,9 @@ function main(argv: string[]): number {
       if (opts.staged) {
         whyDiff = collectWhyDiff(topLevel, ["--cached"], "HEAD", "", repoResolver);
       } else {
-        let base: string;
-        try {
-          base = execFileSync("git", ["merge-base", opts.diffRef!, "HEAD"], {
-            cwd: topLevel,
-            encoding: "utf8",
-            stdio: ["ignore", "pipe", "pipe"],
-          }).trim();
-        } catch {
-          throw new Error(
-            `No merge base between ${opts.diffRef} and HEAD; fetch the target branch with history (scripts/ci_fetch_target_branch.sh <branch>).`,
-          );
-        }
+        const base = gitMergeBase(topLevel, opts.diffRef!);
         whyDiff = collectWhyDiff(topLevel, [base, "HEAD"], base, "HEAD", repoResolver);
-        const messages = execFileSync("git", ["log", "--format=%B", `${base}..HEAD`], {
-          cwd: topLevel,
-          encoding: "utf8",
-          stdio: ["ignore", "pipe", "pipe"],
-        });
+        const messages = gitCommitMessages(topLevel, base);
         whyRemovalTrailers = (messages.match(WHY_REMOVAL_TRAILER_RE) ?? []).length;
 
         if (whyDiff.removed.length > whyRemovalTrailers) {

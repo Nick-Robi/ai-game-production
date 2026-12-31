@@ -1,0 +1,20 @@
+{
+  "root_cause": "An empty leaf name bypassed the named tip rule.",
+  "prevention": "Check the suffix even for unnamed leaves.",
+  "scope": "Checked scripts/vrm1_rig_guards.py and adjacent callers and tests for spring tip. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/vrm1_rig_guards.py",
+    "scripts/vrm_neck_vertices.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_vrm_checks.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_vrm_checks.py -v",
+    "failure": "Original failed test_spring_tip. AssertionError: [] is not true",
+    "success": "Regression.test_spring_tip and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous spring tip behavior in an isolated copy. test_spring_tip failed with AssertionError: [] is not true",
+    "sha256": "6b20f1a12fe63700583c7a8cd0b2bb9e9e51d369855161d72e2245c91ca2eeb2"
+  }
+}

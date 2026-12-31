@@ -9,10 +9,22 @@ import math
 from pathlib import Path
 import random
 import re
-import struct
 import sys
 from typing import Any
-import wave
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.pipeline_pcm_wav import read_pcm_wav, write_pcm_wav
+from scripts.pipeline_voice_qc import (
+    analyze_voice_acoustic_qc,
+    audit_booth_clock,
+    audit_cast_separation,
+    detect_loop_seam_click,
+    evaluate_picture_cut_batch,
+    evaluate_picture_cut_cue,
+    inspect_git_lfs_pointer,
+)
 
 SCHEMA_VERSION = "1.0.0"
 
@@ -75,109 +87,14 @@ def check_audio_model(model_name: str, *, weight_file: str = "") -> AudioModelDe
     raw = model_name.strip()
     norm = canonical_audio_model_id(raw)
     if weight_file and weight_file.lower().endswith(UNSAFE_WEIGHT_SUFFIXES):
-        return AudioModelDecision(
-            model=raw,
-            allowed=False,
-            runtime="blocked",
-            license="UNSAFE_PICKLE",
-            reason=f"Unsafe pickle checkpoint '{weight_file}'; require .safetensors or .onnx weights.",
-        )
+        return AudioModelDecision(model=raw, allowed=False, runtime="blocked", license="UNSAFE_PICKLE", reason=f"Unsafe pickle checkpoint '{weight_file}'; require .safetensors or .onnx weights.")
     for blocked, reason in BLOCKED_AUDIO_MODELS.items():
         if norm == blocked or _matches_model_token(norm, blocked):
-            return AudioModelDecision(
-                model=raw,
-                allowed=False,
-                runtime="blocked",
-                license="BLOCKED",
-                reason=reason,
-            )
+            return AudioModelDecision(model=raw, allowed=False, runtime="blocked", license="BLOCKED", reason=reason)
     if norm in ALLOWED_AUDIO_MODELS:
         info = ALLOWED_AUDIO_MODELS[norm]
-        return AudioModelDecision(
-            model=raw,
-            allowed=True,
-            runtime=info["runtime"],
-            license=info["license"],
-            reason=f"Approved 2026 commercial-safe audio/voice model ({info['domain']}).",
-        )
-    return AudioModelDecision(
-        model=raw,
-        allowed=False,
-        runtime="unknown",
-        license="UNVERIFIED",
-        reason=f"Audio/voice model '{raw}' is not on the verified commercial-safe allowlist.",
-    )
-
-
-def read_pcm_wav(path: Path) -> dict[str, Any]:
-    with wave.open(str(path), "rb") as wf:
-        n_channels = wf.getnchannels()
-        sampwidth = wf.getsampwidth()
-        framerate = wf.getframerate()
-        n_frames = wf.getnframes()
-        raw = wf.readframes(n_frames)
-
-    if sampwidth not in (2, 3):
-        raise ValueError(f"{path.name}: unsupported WAV sample width {sampwidth * 8}-bit (expected 16-bit or 24-bit PCM)")
-    if n_channels < 1 or n_channels > 2:
-        raise ValueError(f"{path.name}: unsupported channel count {n_channels} (expected mono or stereo)")
-
-    channels: list[list[float]] = [[] for _ in range(n_channels)]
-    if sampwidth == 2:
-        total_samples = n_frames * n_channels
-        unpacked = struct.unpack(f"<{total_samples}h", raw)
-        inv = 1.0 / 32768.0
-        for idx, val in enumerate(unpacked):
-            channels[idx % n_channels].append(val * inv)
-    else:
-        inv = 1.0 / 8388608.0
-        step = 3 * n_channels
-        for f_i in range(n_frames):
-            base = f_i * step
-            for ch in range(n_channels):
-                off = base + ch * 3
-                b0, b1, b2 = raw[off], raw[off + 1], raw[off + 2]
-                ival = b0 | (b1 << 8) | (b2 << 16)
-                if ival & 0x800000:
-                    ival -= 0x1000000
-                channels[ch].append(ival * inv)
-
-    return {
-        "channels": channels,
-        "n_channels": n_channels,
-        "bit_depth": sampwidth * 8,
-        "sample_rate": framerate,
-        "n_frames": n_frames,
-        "duration_ms": round(1000.0 * n_frames / max(1, framerate), 2),
-    }
-
-
-def write_pcm_wav(path: Path, channels: list[list[float]], *, sample_rate: int = 48000, bit_depth: int = 24) -> None:
-    if bit_depth not in (16, 24):
-        raise ValueError("bit_depth must be 16 or 24")
-    n_channels = len(channels)
-    n_frames = len(channels[0]) if channels else 0
-    path.parent.mkdir(parents=True, exist_ok=True)
-    buf = bytearray()
-    if bit_depth == 16:
-        for i in range(n_frames):
-            for ch in range(n_channels):
-                s = max(-1.0, min(0.999969, channels[ch][i]))
-                buf.extend(struct.pack("<h", int(round(s * 32767.0))))
-    else:
-        for i in range(n_frames):
-            for ch in range(n_channels):
-                s = max(-1.0, min(0.9999998, channels[ch][i]))
-                ival = int(round(s * 8388607.0))
-                if ival < 0:
-                    ival += 0x1000000
-                buf.extend((ival & 0xFF, (ival >> 8) & 0xFF, (ival >> 16) & 0xFF))
-
-    with wave.open(str(path), "wb") as wf:
-        wf.setnchannels(n_channels)
-        wf.setsampwidth(bit_depth // 8)
-        wf.setframerate(sample_rate)
-        wf.writeframes(bytes(buf))
+        return AudioModelDecision(model=raw, allowed=True, runtime=info["runtime"], license=info["license"], reason=f"Approved 2026 commercial-safe audio/voice model ({info['domain']}).")
+    return AudioModelDecision(model=raw, allowed=False, runtime="unknown", license="UNVERIFIED", reason=f"Audio/voice model '{raw}' is not on the verified commercial-safe allowlist.")
 
 
 def _lin_to_dbfs(val: float) -> float:
@@ -279,8 +196,6 @@ def _gated_lkfs_estimate(channels: list[list[float]], sample_rate: int) -> float
     ungated_lkfs = -0.691 + 10.0 * math.log10(ungated_mean)
     rel_thresh_lkfs = ungated_lkfs - 10.0
     gated = [e for e in block_energies if (-0.691 + 10.0 * math.log10(e)) >= rel_thresh_lkfs]
-    if not gated:
-        return round(ungated_lkfs, 2)
     return round(-0.691 + 10.0 * math.log10(sum(gated) / len(gated)), 2)
 
 
@@ -304,9 +219,26 @@ def analyze_wav(
     require_48k: bool = True,
     require_24bit: bool = False,
     require_mono: bool = False,
+    check_f0_band: str | None = None,
+    check_loop_seam: bool = False,
+    max_seam_delta: float = 0.03,
+    word_count: int | None = None,
+    expected_frames: int | None = None,
 ) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
+    if not math.isfinite(target_lkfs) or not math.isfinite(lkfs_tolerance) or lkfs_tolerance < 0:
+        return {"path": str(path), "valid": False, "errors": ["Invalid loudness threshold"], "warnings": [], "metrics": {}}
+    if path.is_file():
+        lfs = inspect_git_lfs_pointer(
+            path,
+            expected_channels=1 if require_mono else 1,
+            expected_sampwidth=3 if require_24bit else 2,
+            expected_sr=48000,
+            expected_frames=expected_frames,
+        )
+        if lfs is not None:
+            return {"path": str(path), "valid": lfs["valid"], "errors": lfs["errors"], "warnings": ["Unhydrated Git LFS v1 pointer; PCM DSP checks skipped"], "metrics": lfs["metrics"]}
     try:
         audio = read_pcm_wav(path)
     except Exception as exc:
@@ -354,11 +286,11 @@ def analyze_wav(
         if n_frames < handle_frames * 3:
             errors.append(f"Clip too short ({audio['duration_ms']} ms) for 100-200 ms head/tail room-tone handles")
         else:
-            head_rms = math.sqrt(sum(x * x for x in channels[0][:handle_frames]) / handle_frames)
-            tail_rms = math.sqrt(sum(x * x for x in channels[0][-handle_frames:]) / handle_frames)
-            head_db = round(_lin_to_dbfs(head_rms), 2)
-            tail_db = round(_lin_to_dbfs(tail_rms), 2)
-            if head_rms <= 1e-7 or tail_rms <= 1e-7:
+            heads = [math.sqrt(sum(x * x for x in ch[:handle_frames]) / handle_frames) for ch in channels]
+            tails = [math.sqrt(sum(x * x for x in ch[-handle_frames:]) / handle_frames) for ch in channels]
+            head_db = round(_lin_to_dbfs(max(heads)), 2)
+            tail_db = round(_lin_to_dbfs(max(tails)), 2)
+            if min(heads + tails) <= 1e-7:
                 errors.append(
                     f"Digital silence (-inf dBFS) head/tail cut detected (head={head_db} dBFS, tail={tail_db} dBFS); use matched <= -60 dBFS room tone"
                 )
@@ -367,22 +299,21 @@ def analyze_wav(
                     f"Room-tone handle noise floor exceeds -60 dBFS (head={head_db} dBFS, tail={tail_db} dBFS)"
                 )
 
+    qc_errs, qc_metrics = analyze_voice_acoustic_qc(channels, sr, f0_band=check_f0_band, word_count=word_count)
+    errors.extend(qc_errs)
+    if check_loop_seam and n_frames >= 2:
+        click_found, s_delta, s_res, s_peak = detect_loop_seam_click(channels, max_seam_delta=max_seam_delta)
+        qc_metrics.update({"seam_delta": round(s_delta, 5), "seam_residual": round(s_res, 5), "boundary_peak": round(s_peak, 5)})
+        if click_found:
+            errors.append(f"Loop-seam click/discontinuity detected (seam_delta={s_delta:.4f}, seam_residual={s_res:.4f} > {max_seam_delta})")
+
     return {
-        "path": str(path),
-        "valid": len(errors) == 0,
-        "errors": errors,
-        "warnings": warnings,
+        "path": str(path), "valid": len(errors) == 0, "errors": errors, "warnings": warnings,
         "metrics": {
-            "sample_rate": sr,
-            "bit_depth": bits,
-            "channels": n_ch,
-            "duration_ms": audio["duration_ms"],
-            "peak_dbfs": peak_dbfs,
-            "true_peak_dbtp": true_peak_dbtp,
-            "loudness_lkfs": lkfs,
-            "stereo_phase_correlation": phase_corr,
-            "head_handle_dbfs": head_db,
-            "tail_handle_dbfs": tail_db,
+            "sample_rate": sr, "bit_depth": bits, "channels": n_ch, "duration_ms": audio["duration_ms"],
+            "peak_dbfs": peak_dbfs, "true_peak_dbtp": true_peak_dbtp, "loudness_lkfs": lkfs,
+            "stereo_phase_correlation": phase_corr, "head_handle_dbfs": head_db, "tail_handle_dbfs": tail_db,
+            **qc_metrics,
         },
     }
 
@@ -464,7 +395,10 @@ def _safe_float(val: Any) -> float | None:
 def _extract_frame_time(frame: dict[str, Any]) -> tuple[bool, float | None]:
     for key in ("t_ms", "time_ms", "timestamp_ms", "time", "t_s", "timestamp", "timestamp_s", "t", "timeCode", "timecode", "frame", "frame_index"):
         if key in frame:
-            return True, _safe_float(frame[key])
+            value = _safe_float(frame[key])
+            if value is not None and key.endswith("_ms"):
+                value /= 1000
+            return True, value
     return False, None
 
 
@@ -514,11 +448,16 @@ def _validate_viseme_timing_meta(meta: dict[str, Any], errors: list[str], metric
 
 def _audit_viseme_frames(frames: list[Any], errors: list[str]) -> tuple[int, int]:
     prev_t: float | None = None
+    frame_basis = None
     total_weights = 0
     for idx, frame in enumerate(frames):
         if not isinstance(frame, dict):
             errors.append(f"Frame {idx}: expected JSON object")
             continue
+        indexed = "frame" in frame or "frame_index" in frame
+        if frame_basis is not None and frame_basis != indexed:
+            errors.append(f"Frame {idx}: mixed frame and time units")
+        frame_basis = indexed
         has_t, t_val = _extract_frame_time(frame)
         if not has_t or t_val is None or t_val < 0.0:
             errors.append(f"Frame {idx}: missing, negative, or non-finite timestamp")
@@ -601,6 +540,8 @@ def audit_viseme_sidecar(path: Path) -> dict[str, Any]:
         if not doc:
             errors.append("Viseme frame list is empty")
         else:
+            if isinstance(doc[0], dict):
+                _validate_viseme_timing_meta(doc[0], errors, metrics)
             n_frames, n_weights = _audit_viseme_frames(doc, errors)
             metrics["frames"] = n_frames
             metrics["weights_checked"] = n_weights
@@ -664,6 +605,8 @@ def audit_music_loop(
 ) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
+    if not math.isfinite(max_seam_delta) or max_seam_delta < 0:
+        return {"path": str(path), "valid": False, "errors": ["Invalid max_seam_delta"], "warnings": [], "metrics": {}}
     if not math.isfinite(bpm) or bpm <= 0:
         return {"path": str(path), "valid": False, "errors": [f"Invalid BPM={bpm} (must be finite > 0)"], "warnings": [], "metrics": {}}
     if beats_per_bar <= 0:
@@ -695,59 +638,20 @@ def audit_music_loop(
             f"at {bpm:g} BPM ({beats_per_bar}/4 = {expected_ms:.2f} ms, tolerance ±{tolerance_ms:g} ms)"
         )
 
-    seam_delta = max(abs(ch[0] - ch[-1]) for ch in channels)
-    boundary_peak = max(max(abs(ch[0]), abs(ch[-1])) for ch in channels)
-    seam_residual = 0.0
-    seam_click_detected = False
-    for ch in channels:
-        if len(ch) >= 4:
-            s_prev = ch[-1] - ch[-2]
-            s_seam = ch[0] - ch[-1]
-            s_next = ch[1] - ch[0]
-            step_res = abs(s_seam - 0.5 * (s_prev + s_next))
-            d2_seam = max(abs(ch[1] - 2.0 * ch[0] + ch[-1]), abs(ch[0] - 2.0 * ch[-1] + ch[-2]))
-            ch_res = max(step_res, d2_seam)
-            interior_d2 = 0.0
-            if len(ch) >= 16:
-                win_idxs = list(range(4, min(36, len(ch) - 4))) + list(range(max(4, len(ch) - 36), len(ch) - 4))
-                d2_vals = sorted(abs(ch[i + 1] - 2.0 * ch[i] + ch[i - 1]) for i in win_idxs)
-                if d2_vals:
-                    interior_d2 = d2_vals[int(0.85 * (len(d2_vals) - 1))]
-            seam_residual = max(seam_residual, ch_res)
-            thresh = max(max_seam_delta, 2.5 * interior_d2)
-            if ch_res > thresh:
-                seam_click_detected = True
-        else:
-            ch_res = abs(ch[0] - ch[-1])
-            seam_residual = max(seam_residual, ch_res)
-            if ch_res > max_seam_delta:
-                seam_click_detected = True
-
+    seam_click_detected, seam_delta, seam_residual, boundary_peak = detect_loop_seam_click(channels, max_seam_delta=max_seam_delta)
     if seam_click_detected:
         errors.append(
             f"Loop-seam click/discontinuity detected (seam_delta={seam_delta:.4f}, seam_residual={seam_residual:.4f} > {max_seam_delta}); "
             "trim loop endpoints to zero-crossings or apply seamless micro-crossfade"
         )
-
     return {
-        "path": str(path),
-        "valid": len(errors) == 0,
-        "errors": errors,
-        "warnings": warnings,
+        "path": str(path), "valid": len(errors) == 0, "errors": errors, "warnings": warnings,
         "metrics": {
-            "sample_rate": sr,
-            "channels": audio["n_channels"],
-            "duration_ms": round(duration_ms, 2),
-            "bpm": bpm,
-            "beats_per_bar": beats_per_bar,
-            "bar_ms": round(bar_ms, 2),
-            "bars_exact": round(bars_exact, 4),
-            "nearest_bars": nearest_bars,
-            "expected_duration_ms": round(expected_ms, 2),
-            "drift_ms": round(drift_ms, 2),
-            "seam_delta": round(seam_delta, 5),
-            "seam_residual": round(seam_residual, 5),
-            "boundary_peak": round(boundary_peak, 5),
+            "sample_rate": sr, "channels": audio["n_channels"], "duration_ms": round(duration_ms, 2),
+            "bpm": bpm, "beats_per_bar": beats_per_bar, "bar_ms": round(bar_ms, 2),
+            "bars_exact": round(bars_exact, 4), "nearest_bars": nearest_bars, "expected_duration_ms": round(expected_ms, 2),
+            "drift_ms": round(drift_ms, 2), "seam_delta": round(seam_delta, 5),
+            "seam_residual": round(seam_residual, 5), "boundary_peak": round(boundary_peak, 5),
         },
     }
 
@@ -765,7 +669,11 @@ def validate_voice_manifest(
     doc = json.loads(manifest_path.read_text(encoding="utf-8"))
     errors: list[str] = []
 
-    lines: list[dict[str, Any]] = doc.get("lines", [])
+    if not isinstance(doc, dict) or not isinstance(doc.get("lines"), list):
+        return ["Voice manifest requires a lines array"]
+    lines = doc["lines"]
+    if not all(isinstance(row, dict) for row in lines):
+        return ["Voice manifest lines must be JSON objects"]
     source_durations: dict[str, float] = {}
     efforts_counts: dict[tuple[str, str], set[str]] = {}
     referenced_files: set[str] = set()
@@ -788,14 +696,13 @@ def validate_voice_manifest(
             model_res = check_audio_model(gen_model, weight_file=weight_file)
             if not model_res.allowed:
                 errors.append(f"{lid}: {model_res.reason}")
-            unauth = row.get("unauthorized_likeness", ai_prov.get("unauthorized_likeness", False))
-            if unauth is True:
+            likeness = [item["unauthorized_likeness"] for item in (row, ai_prov) if "unauthorized_likeness" in item]
+            if any(value is not False for value in likeness):
                 errors.append(f"{lid}: unauthorized real-person voice likeness prohibited (TN ELVIS / CA AB 2602 / NO FAKES)")
-            c2pa_ok = bool(
-                row.get("c2pa_signed", False)
-                or ai_prov.get("c2pa_signed", False)
-                or ai_prov.get("c2pa_manifest")
-            )
+            declarations = [item["c2pa_signed"] for item in (row, ai_prov) if "c2pa_signed" in item]
+            if any(type(value) is not bool for value in declarations) or (True in declarations and False in declarations):
+                errors.append(f"{lid}: invalid or conflicting c2pa_signed declarations")
+            c2pa_ok = bool(declarations) and all(value is True for value in declarations)
             if require_c2pa and not c2pa_ok:
                 errors.append(f"{lid}: missing EU AI Act Art. 50 c2pa_signed provenance for approved_synthetic clip")
         elif status not in ("approved_human", "scratch", "approved_synthetic"):
@@ -846,22 +753,38 @@ def validate_voice_manifest(
 
         if row.get("effort_cell"):
             ekey = (str(row.get("character_id", "")), str(row["effort_cell"]))
-            efforts_counts.setdefault(ekey, set()).add(str(row.get("filename") or f"{lid}_{row.get('take', idx)}"))
+            takes = efforts_counts.setdefault(ekey, set())
+            filename = row.get("filename")
+            take = row.get("take")
+            if isinstance(filename, str) and filename.strip():
+                takes.add(Path(filename.strip()).as_posix())
+            elif type(take) in (str, int) and str(take).strip():
+                takes.add(f"{lid}_{str(take).strip()}")
+            elif not release_gate:
+                takes.add(f"{lid}_{idx}")
 
         fname = row.get("filename")
         if fname:
-            referenced_files.add(str(fname))
-            if audio_root is not None and not (audio_root / str(fname)).is_file():
-                errors.append(f"{lid}: manifest references missing audio file '{fname}'")
+            if audio_root is not None:
+                root = audio_root.resolve()
+                candidate = (root / str(fname)).resolve()
+                if not candidate.is_relative_to(root) or not candidate.is_file():
+                    errors.append(f"{lid}: manifest references missing audio file '{fname}' or path outside audio root")
+                else:
+                    referenced_files.add(candidate.relative_to(root).as_posix())
 
     for row in lines:
         lid = str(row.get("line_id", ""))
+        if row.get("sync_mode") not in ("strict_sync", "wild_sync"):
+            errors.append(f"{lid}: invalid sync_mode")
         if row.get("sync_mode") == "strict_sync":
             inline_src = _safe_float(row.get("source_duration_ms"))
             src_dur = inline_src if (inline_src is not None and inline_src > 0) else (
                 source_durations.get(lid) if row.get("locale") not in ("en-US", "en") else None
             )
             dub_dur = _safe_float(row.get("duration_ms"))
+            if not src_dur and row.get("locale") not in ("en-US", "en"):
+                errors.append(f"{lid}: strict_sync dub requires a source duration")
             if src_dur and src_dur > 0 and dub_dur is not None:
                 drift = abs(dub_dur - src_dur) / src_dur
                 if drift > 0.10:
@@ -949,7 +872,7 @@ def build_parser() -> argparse.ArgumentParser:
     cm.add_argument("model_name")
     cm.add_argument("--weight-file", default="")
 
-    aw = sub.add_parser("analyze-wav", help="Audit PCM WAV loudness, true peak, stereo phase & room-tone handles.")
+    aw = sub.add_parser("analyze-wav", help="Audit PCM WAV loudness, true peak, stereo phase, YIN F0, spectral warmth/air, loop seam & LFS pointers.")
     aw.add_argument("wav_path", type=Path)
     aw.add_argument("--target-lkfs", type=float, default=-24.0)
     aw.add_argument("--tolerance", type=float, default=2.0)
@@ -957,6 +880,11 @@ def build_parser() -> argparse.ArgumentParser:
     aw.add_argument("--check-vo-handles", action="store_true")
     aw.add_argument("--require-24bit", action="store_true")
     aw.add_argument("--require-mono", action="store_true")
+    aw.add_argument("--check-f0-band", choices=("male", "contralto", "female"), default=None)
+    aw.add_argument("--check-loop-seam", action="store_true")
+    aw.add_argument("--max-seam-delta", type=float, default=0.03)
+    aw.add_argument("--word-count", type=int, default=None)
+    aw.add_argument("--expected-frames", type=int, default=None)
 
     nw = sub.add_parser("normalize-wav", help="Normalize PCM WAV to ASWG-R001A target LKFS & dBTP with optional room-tone handles.")
     nw.add_argument("src", type=Path)
@@ -988,6 +916,17 @@ def build_parser() -> argparse.ArgumentParser:
     al.add_argument("--beats-per-bar", type=int, default=4)
     al.add_argument("--tolerance-ms", type=float, default=25.0)
     al.add_argument("--max-seam-delta", type=float, default=0.03)
+
+    cs = sub.add_parser("audit-cast-separation", help="Audit 6D z-score Euclidean cast acoustic separation (>= 0.78) across non-alias pairs.")
+    cs.add_argument("profiles_json", type=Path)
+    cs.add_argument("--min-distance", type=float, default=0.78)
+
+    pc = sub.add_parser("eval-picture-cut", help="Evaluate word-anchored picture-cut cue modes (carry_across_cut/hold_reaction_tail/land_on_cut).")
+    pc.add_argument("cues_json", type=Path)
+    pc.add_argument("--wpm", type=float, default=150.0)
+
+    cc = sub.add_parser("clock-check", help="Validate vocal-safety booth schedule (Blocks A-E, Block D 120 min cap, 600s/3000s hydration).")
+    cc.add_argument("schedule_json", type=Path)
     return p
 
 
@@ -999,14 +938,25 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if res.allowed else 1
     if args.command == "analyze-wav":
         res = analyze_wav(
-            args.wav_path,
-            target_lkfs=args.target_lkfs,
-            lkfs_tolerance=args.tolerance,
-            pre_lossy=args.pre_lossy,
-            check_vo_handles=args.check_vo_handles,
-            require_24bit=args.require_24bit,
-            require_mono=args.require_mono,
+            args.wav_path, target_lkfs=args.target_lkfs, lkfs_tolerance=args.tolerance,
+            pre_lossy=args.pre_lossy, check_vo_handles=args.check_vo_handles,
+            require_24bit=args.require_24bit, require_mono=args.require_mono,
+            check_f0_band=args.check_f0_band, check_loop_seam=args.check_loop_seam,
+            max_seam_delta=args.max_seam_delta, word_count=args.word_count,
+            expected_frames=args.expected_frames,
         )
+        print(json.dumps(res, indent=2))
+        return 0 if res["valid"] else 1
+    if args.command == "audit-cast-separation":
+        res = audit_cast_separation(json.loads(args.profiles_json.read_text(encoding="utf-8")), min_distance=args.min_distance)
+        print(json.dumps(res, indent=2))
+        return 0 if res["valid"] else 1
+    if args.command == "eval-picture-cut":
+        res = evaluate_picture_cut_batch(json.loads(args.cues_json.read_text(encoding="utf-8")), wpm=args.wpm)
+        print(json.dumps(res, indent=2))
+        return 0 if res["valid"] else 1
+    if args.command == "clock-check":
+        res = audit_booth_clock(json.loads(args.schedule_json.read_text(encoding="utf-8")))
         print(json.dumps(res, indent=2))
         return 0 if res["valid"] else 1
     if args.command == "normalize-wav":

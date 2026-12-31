@@ -339,6 +339,7 @@
       "wgsl",
       "wwise",
       "xess",
+      "yarnspinner",
       "zfighting"
     ],
     "strict_game_override_phrases": [
@@ -351,6 +352,7 @@
       "baked lightmaps",
       "battle royale",
       "browser game",
+      "casting dashboard",
       "cel shaded",
       "clip inside",
       "clip through",
@@ -362,6 +364,8 @@
       "colorblind mode",
       "cooking game",
       "coyote time",
+      "credits video",
+      "cutscene video",
       "delta time",
       "depth buffer",
       "difficulty curve",
@@ -369,6 +373,7 @@
       "draw call",
       "draw calls",
       "draw distance",
+      "ending video",
       "fixed timestep",
       "flipped normals",
       "foot ik",
@@ -388,6 +393,7 @@
       "horror game",
       "html5 game",
       "idle animation",
+      "intro video",
       "inverted normals",
       "jump buffer",
       "jump buffering",
@@ -410,6 +416,8 @@
       "occlusion culling",
       "online lobby",
       "open world",
+      "opening video",
+      "outro video",
       "pause menu",
       "physics engine",
       "pop in",
@@ -419,6 +427,7 @@
       "render texture",
       "reverb zone",
       "reverb zones",
+      "review hub",
       "root motion",
       "roughness map",
       "rubber banding",
@@ -448,10 +457,14 @@
       "vertex normals",
       "vertical slice",
       "view distance",
+      "voice casting",
       "walk cycle",
       "web game",
       "weight painting",
       "world partition",
+      "yarn 3",
+      "yarn compiler",
+      "yarn spinner",
       "z fighting"
     ],
     "strong_game_context_extra": [
@@ -795,6 +808,7 @@
       "zones"
     ],
     "ambiguous_signals_extra": [
+      "a star",
       "aa",
       "aces",
       "ai",
@@ -817,6 +831,7 @@
       "bt",
       "buoyancy",
       "bus",
+      "button feel",
       "bvh",
       "cage",
       "captions",
@@ -864,6 +879,7 @@
       "lights flicker",
       "listeners",
       "lobby",
+      "lockstep",
       "lod",
       "loop",
       "mask",
@@ -3556,6 +3572,8 @@
           "stepped",
           "bands",
           "rings",
+          "stripe",
+          "striped",
           "stripes"
         ],
         [
@@ -3565,8 +3583,6 @@
           "sunset",
           "twilight",
           "fog",
-          "shadow",
-          "shadows",
           "falloff",
           "vignette"
         ],
@@ -3583,12 +3599,16 @@
           "render",
           "fix",
           "dark",
-          "fade"
+          "fade",
+          "harsh",
+          "visible",
+          "smoothly"
         ]
       ],
       "exclude_any": [
         "acne",
         "bias",
+        "cel",
         "cloud",
         "clouds",
         "concert",
@@ -3607,17 +3627,24 @@
         "ripples",
         "roof",
         "sawtooth",
+        "shadow",
+        "shadows",
         "slope",
+        "speckle",
+        "speckled",
+        "speckles",
         "stair",
         "stairstep",
         "stairsteppy",
         "story",
         "surface",
         "surfaces",
+        "toon",
         "tree",
         "trees",
         "wall",
-        "walls"
+        "walls",
+        "zebra"
       ],
       "terms": [
         "Dithering",
@@ -3726,7 +3753,22 @@
           "slope",
           "roof",
           "roofs",
-          "sunlight"
+          "sunlight",
+          "appear",
+          "appears",
+          "appearing",
+          "show",
+          "shows",
+          "showing",
+          "scene",
+          "floor",
+          "ground",
+          "mesh",
+          "model",
+          "corner",
+          "corners",
+          "dark",
+          "across"
         ]
       ],
       "exclude_any": [
@@ -4181,8 +4223,7 @@
       ],
       "terms": [
         "Input Deadzone",
-        "Turn rate / sensitivity curves",
-        "Camera Damping / Smooth Follow"
+        "Turn rate / sensitivity curves"
       ],
       "require_ctx": false,
       "exclude_any": [
@@ -4587,8 +4628,7 @@
           "particle",
           "material",
           "shader",
-          "enemy",
-          "area"
+          "enemy"
         ],
         [
           "stutter",
@@ -4605,13 +4645,23 @@
       ],
       "terms": [
         "Shader precompilation / pipeline cache",
-        "Object Pooling"
+        "Micro-stutter"
       ],
       "require_ctx": false,
       "exclude_any": [
         "story",
         "lore",
-        "cutscene"
+        "cutscene",
+        "loading",
+        "load",
+        "seconds",
+        "minute",
+        "minutes",
+        "area",
+        "region",
+        "zone",
+        "level",
+        "map"
       ]
     },
     {
@@ -4951,6 +5001,35 @@
       "terms": [
         "Micro-interactions",
         "Easing curves"
+      ],
+      "exclude_any": [
+        "jump",
+        "jumps",
+        "jumping",
+        "attack",
+        "dodge",
+        "parry",
+        "shoot",
+        "fire",
+        "sprint",
+        "crouch",
+        "dash",
+        "combat",
+        "gamepad",
+        "controller",
+        "landing",
+        "ledge",
+        "coyote",
+        "miss",
+        "missed",
+        "misses",
+        "dropped",
+        "eaten",
+        "ignored",
+        "buffer",
+        "buffering",
+        "story",
+        "lore"
       ]
     },
     {
@@ -5340,7 +5419,20 @@
           "walk",
           "walking",
           "step",
-          "stepping"
+          "stepping",
+          "model",
+          "mesh",
+          "character",
+          "shader",
+          "material",
+          "hologram",
+          "scan",
+          "scanline",
+          "scanlines",
+          "surface",
+          "surfaces",
+          "texture",
+          "textures"
         ]
       ],
       "exclude_any": [
@@ -5350,20 +5442,36 @@
         "card",
         "cars",
         "cliff",
+        "desert",
+        "diamond",
+        "dress",
+        "gem",
+        "gown",
+        "heat",
+        "jewelry",
+        "lake",
         "loot",
+        "lore",
         "magic",
         "magical",
+        "mirage",
         "npc",
+        "ocean",
         "path",
+        "pond",
         "potion",
         "racing",
         "rock",
         "route",
+        "sea",
+        "sequin",
         "shadow",
         "shadows",
+        "silk",
         "spell",
         "steer",
         "steering",
+        "story",
         "sword",
         "vehicle",
         "vehicles"
@@ -5713,8 +5821,7 @@
       ],
       "terms": [
         "Economy Sinks & Faucets",
-        "Mudflation & Sink-Starvation Spiral",
-        "Power Creep"
+        "Mudflation & Sink-Starvation Spiral"
       ],
       "require_ctx": false
     },
@@ -6312,12 +6419,88 @@
       ],
       "require_ctx": false,
       "exclude_any": [
+        "country",
+        "dust",
+        "fog",
+        "kingdom",
+        "lore",
+        "mist",
+        "particle",
+        "particles",
+        "photo",
+        "plume",
+        "smoke",
+        "steam",
         "story",
+        "treaty",
+        "vapor"
+      ]
+    },
+    {
+      "id": "ctx_vfx_soft_particles_clip",
+      "any_of_groups": [
+        [
+          "smoke",
+          "steam",
+          "fog",
+          "mist",
+          "dust",
+          "plume",
+          "exhaust",
+          "particle",
+          "particles",
+          "vapor"
+        ],
+        [
+          "hard",
+          "sharp",
+          "harsh",
+          "cut",
+          "cutoff",
+          "clip",
+          "clips",
+          "clipping",
+          "crunchy",
+          "flat",
+          "abrupt",
+          "seam",
+          "line",
+          "edge",
+          "edges"
+        ],
+        [
+          "floor",
+          "ground",
+          "wall",
+          "walls",
+          "surface",
+          "terrain",
+          "geometry",
+          "object",
+          "objects",
+          "meets",
+          "touch",
+          "touches",
+          "touching",
+          "intersect",
+          "intersects",
+          "intersecting"
+        ]
+      ],
+      "terms": [
+        "Alpha Blending",
+        "Depth Buffer (Z-Buffer)"
+      ],
+      "require_ctx": false,
+      "exclude_any": [
+        "candle",
+        "chimney",
+        "cigarette",
+        "kitchen",
         "lore",
         "photo",
-        "country",
-        "kingdom",
-        "treaty"
+        "story",
+        "stove"
       ]
     },
     {
@@ -6375,20 +6558,29 @@
         ]
       ],
       "exclude_any": [
-        "ghost",
-        "spirit",
-        "wraith",
-        "phantom",
-        "fairy",
-        "magic",
-        "levitate",
-        "levitating",
-        "spell",
         "curse",
         "enchanted",
-        "wizard",
+        "fairy",
+        "ghost",
+        "levitate",
+        "levitating",
+        "magic",
+        "phantom",
+        "ramp",
+        "ramps",
+        "slope",
+        "slopes",
+        "spell",
+        "spirit",
+        "stair",
+        "staircase",
+        "stairs",
+        "step",
+        "steps",
+        "story",
         "witch",
-        "story"
+        "wizard",
+        "wraith"
       ],
       "terms": [
         "Contact Shadows",
@@ -6639,7 +6831,6 @@
         ],
         [
           "weightless",
-          "weak",
           "floaty",
           "flat",
           "soft",
@@ -6675,7 +6866,30 @@
       "exclude_any": [
         "story",
         "cutscene",
-        "lore"
+        "lore",
+        "compared",
+        "compare",
+        "comparison",
+        "underpowered",
+        "overpowered",
+        "nerf",
+        "nerfed",
+        "buff",
+        "buffed",
+        "damage",
+        "dps",
+        "balance",
+        "balanced",
+        "unbalanced",
+        "meta",
+        "stats",
+        "stat",
+        "tier",
+        "useless",
+        "obsolete",
+        "endgame",
+        "stronger",
+        "weaker"
       ]
     },
     {
@@ -6981,7 +7195,6 @@
           "clearly",
           "crisp",
           "unmuffled",
-          "open",
           "muffled",
           "muffle",
           "occluded",
@@ -7134,8 +7347,7 @@
       ],
       "terms": [
         "Level of Detail (LOD)",
-        "Frustum Culling",
-        "Aerial Perspective"
+        "Frustum Culling"
       ],
       "require_ctx": false
     },
@@ -7451,9 +7663,8 @@
           "seams",
           "seam",
           "splits",
-          "lines",
-          "cut",
-          "cuts"
+          "unwrap",
+          "unwrapping"
         ],
         [
           "texture",
@@ -7516,7 +7727,16 @@
         "script",
         "story",
         "lore",
-        "sfx"
+        "sfx",
+        "scan",
+        "scanline",
+        "scanlines",
+        "hologram",
+        "spoken",
+        "lip",
+        "lips",
+        "cutscene",
+        "cutscenes"
       ]
     },
     {
@@ -7795,7 +8015,6 @@
           "repeat",
           "repeating",
           "repetitive",
-          "tile",
           "tiled",
           "tiling",
           "checkerboard",
@@ -7823,10 +8042,16 @@
         "baking",
         "bathroom",
         "bedroom",
+        "bleed",
+        "bleeding",
         "collider",
         "collision",
+        "crack",
+        "cracks",
         "crawl",
         "crawling",
+        "gap",
+        "gaps",
         "hallway",
         "hitbox",
         "kitchen",
@@ -7844,6 +8069,10 @@
         "snag",
         "snagged",
         "snagging",
+        "split",
+        "splits",
+        "stitch",
+        "stitching",
         "stuck",
         "swirl",
         "trip",
@@ -8229,8 +8458,7 @@
         "lore"
       ],
       "terms": [
-        "Depth Buffer (Z-Buffer)",
-        "Depth Pre-Pass (Z-Prepass)"
+        "Depth Buffer (Z-Buffer)"
       ],
       "require_ctx": false
     },
@@ -8968,8 +9196,7 @@
       ],
       "terms": [
         "Static & Dynamic Friction",
-        "Rigid Body",
-        "Acceleration / Deceleration Curves"
+        "Rigid Body"
       ],
       "require_ctx": false
     },
@@ -9244,7 +9471,6 @@
           "staging",
           "codebase",
           "project",
-          "game",
           "release",
           "pipeline"
         ],
@@ -9273,9 +9499,7 @@
           "patch",
           "update",
           "pr",
-          "nightly",
-          "someone",
-          "teammate"
+          "nightly"
         ]
       ],
       "exclude_any": [
@@ -9299,7 +9523,17 @@
         "refinery",
         "grass",
         "seal",
-        "scroll"
+        "scroll",
+        "join",
+        "joins",
+        "joining",
+        "match",
+        "mid",
+        "lobby",
+        "session",
+        "disconnect",
+        "scripts",
+        "spaghetti"
       ],
       "terms": [
         "Regression gates",
@@ -9426,7 +9660,9 @@
           "legally",
           "legal",
           "license",
+          "licence",
           "licensing",
+          "licencing",
           "rights",
           "copyright",
           "disclose",
@@ -9496,7 +9732,83 @@
       ],
       "terms": [
         "Full-Chain Transitive Licensing Audit",
-        "Commercial Output Ownership & ToS Rights",
+        "Commercial Output Ownership & ToS Rights"
+      ]
+    },
+    {
+      "id": "ctx_steam_ai_disclosure_plain",
+      "require_ctx": false,
+      "any_of_groups": [
+        [
+          "legally",
+          "legal",
+          "license",
+          "licence",
+          "licensing",
+          "licencing",
+          "rights",
+          "copyright",
+          "disclose",
+          "disclosure",
+          "clearance",
+          "ownership",
+          "tos",
+          "eula",
+          "steam",
+          "storefront",
+          "ship",
+          "commercial",
+          "commercially",
+          "policy",
+          "compliance",
+          "publish",
+          "release"
+        ],
+        [
+          "ai",
+          "generate",
+          "generated",
+          "generative",
+          "weight",
+          "weights",
+          "llm",
+          "diffusion",
+          "lora",
+          "midjourney",
+          "flux",
+          "hunyuan",
+          "trellis",
+          "suno",
+          "udio",
+          "synthetic"
+        ]
+      ],
+      "exclude_any": [
+        "merchant",
+        "shopkeeper",
+        "vendor",
+        "gold",
+        "potion",
+        "trophy",
+        "trophies",
+        "quest",
+        "story",
+        "local",
+        "market",
+        "tax",
+        "medieval",
+        "wares",
+        "crafted",
+        "viable",
+        "performed",
+        "performing",
+        "poorly",
+        "successful",
+        "sales",
+        "revenue",
+        "charts"
+      ],
+      "terms": [
         "Steam AI Disclosure Compliance (Jan 2026)"
       ]
     },
@@ -10146,19 +10458,16 @@
         [
           "bandwidth",
           "traffic",
-          "internet",
           "data",
           "packets",
           "network",
           "replication"
         ],
         [
-          "too",
           "high",
           "heavy",
           "much",
           "spike",
-          "lag",
           "flood",
           "crowded",
           "many"
@@ -10179,7 +10488,11 @@
         "Area of Interest (AOI)",
         "Interest Management / Relevancy"
       ],
-      "require_ctx": false
+      "require_ctx": false,
+      "exclude_any": [
+        "host",
+        "wifi"
+      ]
     },
     {
       "id": "ctx_matchmaking_skill_queue",
@@ -10190,8 +10503,7 @@
           "queue",
           "match",
           "matches",
-          "ranked",
-          "hosted"
+          "ranked"
         ],
         [
           "forever",
@@ -10203,17 +10515,18 @@
           "pro",
           "pros",
           "stomp",
-          "connect",
-          "join",
-          "nat",
-          "firewall"
+          "smurf",
+          "smurfs",
+          "unbalanced",
+          "skill",
+          "elo",
+          "mmr",
+          "sbmm"
         ]
       ],
       "terms": [
         "Matchmaking (SBMM, ELO, Glicko-2, TrueSkill)",
-        "Lobby Service",
-        "NAT Punchthrough",
-        "Relay Server"
+        "Lobby Service"
       ],
       "require_ctx": false,
       "exclude_any": [
@@ -10234,8 +10547,54 @@
         "state",
         "story",
         "supermarket",
-        "sync"
+        "sync",
+        "crash",
+        "crashes",
+        "crashing",
+        "crashed",
+        "freeze",
+        "freezes",
+        "mid"
       ]
+    },
+    {
+      "id": "ctx_nat_firewall_lobby_connect",
+      "any_of_groups": [
+        [
+          "lobby",
+          "hosted",
+          "host",
+          "peer",
+          "p2p",
+          "session",
+          "multiplayer",
+          "match"
+        ],
+        [
+          "nat",
+          "firewall",
+          "router",
+          "routers",
+          "port",
+          "ports",
+          "unreachable",
+          "blocked"
+        ]
+      ],
+      "exclude_any": [
+        "crash",
+        "crashes",
+        "crashing",
+        "crashed",
+        "story",
+        "lore"
+      ],
+      "terms": [
+        "NAT Punchthrough",
+        "Relay Server",
+        "Lobby Service"
+      ],
+      "require_ctx": false
     },
     {
       "id": "ctx_cloud_save_cross_device",
@@ -10271,14 +10630,16 @@
         [
           "another",
           "cloud",
-          "console",
+          "cross",
+          "crossplay",
+          "crosssave",
           "device",
           "devices",
           "different",
           "machine",
-          "pc",
-          "phone",
-          "steam",
+          "machines",
+          "other",
+          "second",
           "switch",
           "switching"
         ]
@@ -10290,8 +10651,15 @@
       "require_ctx": false,
       "exclude_any": [
         "contacts",
+        "corrupt",
+        "corrupted",
+        "crash",
+        "crashed",
+        "crashing",
+        "outage",
+        "phone",
         "photos",
-        "phone"
+        "power"
       ]
     },
     {
@@ -10420,25 +10788,16 @@
           "ambience",
           "ambient",
           "audio",
-          "bgm",
-          "engine",
-          "fire",
-          "music",
           "rain",
           "river",
-          "sfx",
-          "song",
-          "sound",
-          "sounds",
-          "soundtrack",
-          "track",
           "wind",
           "ocean",
           "wave",
           "waves",
           "water",
           "background",
-          "crowd"
+          "crowd",
+          "fire"
         ],
         [
           "loop",
@@ -10452,7 +10811,6 @@
           "wraps",
           "wrapping",
           "beginning",
-          "start",
           "restart"
         ],
         [
@@ -10474,16 +10832,36 @@
       ],
       "terms": [
         "Ambience / Soundscape",
-        "Audio Middleware (FMOD, Wwise)",
-        "Adaptive / Dynamic Music",
-        "Horizontal Re-sequencing"
+        "Audio Middleware (FMOD, Wwise)"
       ],
       "require_ctx": false,
       "exclude_any": [
         "spotify",
         "podcast",
         "dj",
-        "party"
+        "party",
+        "gun",
+        "guns",
+        "gunshot",
+        "gunshots",
+        "rifle",
+        "weapon",
+        "weapons",
+        "sfx",
+        "foley",
+        "footstep",
+        "footsteps",
+        "laser",
+        "engine",
+        "motor",
+        "chainsaw",
+        "siren",
+        "music",
+        "bgm",
+        "soundtrack",
+        "song",
+        "songs",
+        "score"
       ]
     },
     {
@@ -10694,8 +11072,6 @@
           "broke",
           "broken",
           "corrupt",
-          "resurrect",
-          "back",
           "incompatible"
         ],
         [
@@ -10703,7 +11079,6 @@
           "saves",
           "savefile",
           "old",
-          "deleted",
           "items",
           "player",
           "progress"
@@ -10711,9 +11086,49 @@
       ],
       "terms": [
         "Forward (v1->vN) & Rollback (N->N-1) Migration",
-        "Serialization / Deserialization (JSON, Binary, Protobuf)",
-        "Deletion Tombstone Anti-Resurrection",
-        "LiveOps Rollback & Patch-Regression Cascade"
+        "Serialization / Deserialization (JSON, Binary, Protobuf)"
+      ],
+      "require_ctx": false
+    },
+    {
+      "id": "ctx_deletion_tombstone_resurrection",
+      "any_of_groups": [
+        [
+          "deleted",
+          "delete",
+          "deletion",
+          "erased",
+          "removed",
+          "wiped"
+        ],
+        [
+          "resurrect",
+          "resurrected",
+          "resurrection",
+          "back",
+          "reappear",
+          "reappeared",
+          "restore",
+          "restored",
+          "returned"
+        ],
+        [
+          "save",
+          "saves",
+          "savefile",
+          "backup",
+          "backups",
+          "cloud",
+          "sync",
+          "items",
+          "item",
+          "account",
+          "inventory",
+          "gdpr"
+        ]
+      ],
+      "terms": [
+        "Deletion Tombstone Anti-Resurrection"
       ],
       "require_ctx": false
     },
@@ -15084,8 +15499,13 @@
       ],
       "exclude_any": [
         "ash",
+        "band",
+        "banding",
+        "bands",
         "camera",
         "campfire",
+        "dither",
+        "dithering",
         "ember",
         "embers",
         "fire",
@@ -15096,11 +15516,18 @@
         "particles",
         "photo",
         "poem",
+        "posterize",
+        "posterized",
         "prophecy",
+        "rings",
         "smoke",
         "spark",
         "sparks",
+        "stepped",
         "story",
+        "stripe",
+        "striped",
+        "stripes",
         "vacation"
       ],
       "terms": [
@@ -15612,9 +16039,8 @@
       ],
       "terms": [
         "Rigid Body",
-        "Restitution (Bounciness)",
-        "Constraints & Joints (Hinge, Spring, Fixed, Ball-and-Socket)",
-        "Torque"
+        "Torque",
+        "Constraints & Joints (Hinge, Spring, Fixed, Ball-and-Socket)"
       ]
     },
     {
@@ -15700,7 +16126,6 @@
         [
           "steer",
           "steering",
-          "racing",
           "turn",
           "turns",
           "turning",
@@ -15752,7 +16177,32 @@
         "sky",
         "explode",
         "flying",
-        "airborne"
+        "airborne",
+        "online",
+        "multiplayer",
+        "lag",
+        "laggy",
+        "ping",
+        "latency",
+        "packet",
+        "packets",
+        "network",
+        "netcode",
+        "server",
+        "wifi",
+        "jump",
+        "jumps",
+        "jumping",
+        "teleport",
+        "teleports",
+        "teleporting",
+        "snap",
+        "snaps",
+        "snapping",
+        "jitter",
+        "rubberband",
+        "rubberbanding",
+        "desync"
       ],
       "terms": [
         "Steering Behaviors (Seek, Flee, Arrive, Wander, Pursue, Evade)",
@@ -15983,7 +16433,8 @@
           "job",
           "jobs",
           "offload",
-          "background"
+          "async",
+          "asynchronous"
         ],
         [
           "main",
@@ -16003,6 +16454,24 @@
       "terms": [
         "Multithreading / Job System",
         "Async / Threaded Asset Loading"
+      ],
+      "exclude_any": [
+        "screen",
+        "screens",
+        "image",
+        "images",
+        "photo",
+        "photos",
+        "art",
+        "artwork",
+        "logo",
+        "logos",
+        "wallpaper",
+        "backdrop",
+        "backdrops",
+        "google",
+        "title",
+        "menu"
       ]
     },
     {
@@ -17390,9 +17859,601 @@
         "Lens Flare",
         "Anamorphic Flare"
       ]
+    },
+    {
+      "id": "ctx_multiplayer_host_connection_lag",
+      "require_ctx": false,
+      "any_of_groups": [
+        [
+          "host",
+          "hosting",
+          "peer",
+          "peers",
+          "p2p",
+          "multiplayer",
+          "online",
+          "lobby",
+          "match",
+          "coop"
+        ],
+        [
+          "internet",
+          "wifi",
+          "connection",
+          "isp",
+          "ping",
+          "latency",
+          "hotspot"
+        ],
+        [
+          "lag",
+          "lags",
+          "lagging",
+          "laggy",
+          "sluggish",
+          "stutter",
+          "stutters",
+          "stuttering",
+          "spike",
+          "spikes",
+          "unplayable",
+          "rubberband",
+          "rubberbanding"
+        ]
+      ],
+      "exclude_any": [
+        "story",
+        "lore",
+        "zoom",
+        "webinar",
+        "meeting",
+        "conference",
+        "church",
+        "wedding",
+        "concert",
+        "graduation",
+        "sermon",
+        "worship",
+        "podcast",
+        "netflix",
+        "youtube",
+        "twitch",
+        "video",
+        "movie",
+        "laptop",
+        "phone",
+        "printer",
+        "office",
+        "hotel",
+        "spotify",
+        "monitor"
+      ],
+      "terms": [
+        "Ping / RTT (Round-Trip Time)",
+        "Jitter"
+      ]
+    },
+    {
+      "id": "ctx_multiplayer_mid_match_join",
+      "require_ctx": false,
+      "any_of_groups": [
+        [
+          "join",
+          "joins",
+          "joining",
+          "joined",
+          "rejoin",
+          "rejoining",
+          "latejoin"
+        ],
+        [
+          "mid",
+          "midmatch",
+          "late",
+          "ongoing",
+          "progress",
+          "halfway",
+          "middle",
+          "crash",
+          "crashes",
+          "crashing",
+          "crashed",
+          "desync",
+          "desyncs",
+          "desynced",
+          "freeze",
+          "freezes",
+          "frozen"
+        ],
+        [
+          "match",
+          "matches",
+          "lobby",
+          "lobbies",
+          "session",
+          "raid",
+          "coop",
+          "multiplayer",
+          "online",
+          "server",
+          "round"
+        ]
+      ],
+      "exclude_any": [
+        "story",
+        "lore",
+        "zoom",
+        "webinar",
+        "meeting",
+        "conference",
+        "call",
+        "class",
+        "church",
+        "wedding",
+        "concert",
+        "video",
+        "youtube",
+        "podcast",
+        "queue",
+        "matchmaking",
+        "nat",
+        "firewall",
+        "router",
+        "routers"
+      ],
+      "terms": [
+        "State Synchronization",
+        "Network Replication"
+      ]
+    },
+    {
+      "id": "ctx_terrain_tile_seam",
+      "require_ctx": false,
+      "any_of_groups": [
+        [
+          "terrain",
+          "ground",
+          "landscape",
+          "grass",
+          "dirt",
+          "sand",
+          "snow",
+          "mud",
+          "world",
+          "floor"
+        ],
+        [
+          "tile",
+          "tiles",
+          "chunk",
+          "chunks",
+          "patch",
+          "patches",
+          "square",
+          "squares"
+        ],
+        [
+          "seam",
+          "seams",
+          "line",
+          "lines",
+          "crack",
+          "cracks",
+          "gap",
+          "gaps",
+          "border",
+          "borders",
+          "edge",
+          "edges",
+          "bleed",
+          "bleeding"
+        ]
+      ],
+      "exclude_any": [
+        "snag",
+        "snagged",
+        "snagging",
+        "catch",
+        "catching",
+        "caught",
+        "trip",
+        "tripping",
+        "stuck",
+        "collider",
+        "collision",
+        "capsule",
+        "physics",
+        "hitbox",
+        "story",
+        "lore",
+        "bake",
+        "baked",
+        "baking",
+        "lightmap",
+        "lightmaps",
+        "kitchen",
+        "bathroom",
+        "grout",
+        "procedural",
+        "pcg",
+        "revisit",
+        "seed",
+        "wfc",
+        "checkerboard",
+        "repetitive",
+        "repeating"
+      ],
+      "terms": [
+        "UV Seams",
+        "Mipmapping",
+        "Splat Map (Terrain Blending)"
+      ]
+    },
+    {
+      "id": "ctx_sfx_loop_seam_click",
+      "require_ctx": false,
+      "any_of_groups": [
+        [
+          "sfx",
+          "sound",
+          "sounds",
+          "gun",
+          "guns",
+          "gunshot",
+          "gunshots",
+          "rifle",
+          "weapon",
+          "weapons",
+          "engine",
+          "motor",
+          "chainsaw",
+          "laser",
+          "siren",
+          "foley",
+          "footstep",
+          "footsteps",
+          "effect",
+          "effects"
+        ],
+        [
+          "loop",
+          "loops",
+          "looping",
+          "repeat",
+          "repeating",
+          "restarts",
+          "restart",
+          "seam",
+          "wrap",
+          "wraps",
+          "wrapping",
+          "beginning"
+        ],
+        [
+          "abrupt",
+          "click",
+          "clicks",
+          "clicking",
+          "crackle",
+          "cut",
+          "gap",
+          "harsh",
+          "hitch",
+          "noticeable",
+          "obvious",
+          "pause",
+          "pop",
+          "pops",
+          "seamless",
+          "seamlessly"
+        ]
+      ],
+      "exclude_any": [
+        "spotify",
+        "podcast",
+        "dj",
+        "party",
+        "ambience",
+        "ambient",
+        "rain",
+        "wind",
+        "ocean",
+        "music",
+        "bgm",
+        "soundtrack",
+        "song",
+        "score",
+        "songs"
+      ],
+      "terms": [
+        "SFX (Sound Effects)",
+        "Audio Middleware (FMOD, Wwise)"
+      ]
+    },
+    {
+      "id": "ctx_music_loop_seam_click",
+      "require_ctx": false,
+      "any_of_groups": [
+        [
+          "music",
+          "bgm",
+          "soundtrack",
+          "song",
+          "songs",
+          "score"
+        ],
+        [
+          "loop",
+          "loops",
+          "looping",
+          "repeat",
+          "repeating",
+          "restarts",
+          "restart",
+          "seam",
+          "wrap",
+          "wraps",
+          "wrapping",
+          "beginning"
+        ],
+        [
+          "abrupt",
+          "click",
+          "clicks",
+          "clicking",
+          "crackle",
+          "cut",
+          "gap",
+          "harsh",
+          "hitch",
+          "noticeable",
+          "obvious",
+          "pause",
+          "pop",
+          "pops",
+          "seamless",
+          "seamlessly",
+          "smooth"
+        ]
+      ],
+      "exclude_any": [
+        "spotify",
+        "podcast",
+        "dj",
+        "party",
+        "gun",
+        "guns",
+        "gunshot",
+        "gunshots",
+        "rifle",
+        "weapon",
+        "weapons",
+        "sfx",
+        "engine",
+        "motor",
+        "laser",
+        "foley"
+      ],
+      "terms": [
+        "Adaptive / Dynamic Music",
+        "Horizontal Re-sequencing",
+        "Audio Middleware (FMOD, Wwise)"
+      ]
+    },
+    {
+      "id": "ctx_online_entity_jump_interpolation",
+      "require_ctx": false,
+      "any_of_groups": [
+        [
+          "online",
+          "multiplayer",
+          "network",
+          "netcode",
+          "server",
+          "coop",
+          "pvp",
+          "mmo"
+        ],
+        [
+          "other",
+          "others",
+          "players",
+          "opponents",
+          "cars",
+          "vehicles",
+          "ships",
+          "enemies",
+          "teammates",
+          "friends"
+        ],
+        [
+          "jump",
+          "jumps",
+          "jumping",
+          "teleport",
+          "teleports",
+          "teleporting",
+          "warp",
+          "warps",
+          "warping",
+          "snap",
+          "snaps",
+          "snapping",
+          "choppy",
+          "jerky",
+          "jitter",
+          "jittery",
+          "stutter",
+          "stutters"
+        ]
+      ],
+      "exclude_any": [
+        "story",
+        "lore",
+        "zoom",
+        "video",
+        "youtube",
+        "netflix",
+        "podcast",
+        "steering",
+        "turn",
+        "turns",
+        "turning",
+        "corner",
+        "corners",
+        "curve",
+        "curving",
+        "line",
+        "lines"
+      ],
+      "terms": [
+        "Snapshot Interpolation",
+        "Client-Side Prediction",
+        "Server Reconciliation"
+      ]
+    },
+    {
+      "id": "ctx_console_save_missing",
+      "require_ctx": false,
+      "any_of_groups": [
+        [
+          "save",
+          "saves",
+          "savefile",
+          "autosave",
+          "progress"
+        ],
+        [
+          "missing",
+          "gone",
+          "disappear",
+          "disappeared",
+          "lost",
+          "wiped"
+        ],
+        [
+          "console",
+          "consoles",
+          "ps5",
+          "ps4",
+          "playstation",
+          "xbox",
+          "switch"
+        ]
+      ],
+      "exclude_any": [
+        "contacts",
+        "corrupt",
+        "corrupted",
+        "crash",
+        "crashed",
+        "crashing",
+        "freeze",
+        "froze",
+        "lore",
+        "outage",
+        "phone",
+        "photos",
+        "power",
+        "reboot",
+        "shutdown",
+        "story"
+      ],
+      "terms": [
+        "Cloud Saves",
+        "Save State / Checkpoints"
+      ]
+    },
+    {
+      "id": "ctx_save_crash_corruption",
+      "require_ctx": false,
+      "any_of_groups": [
+        [
+          "save",
+          "saves",
+          "savefile",
+          "autosave"
+        ],
+        [
+          "lose",
+          "lost",
+          "gone",
+          "missing",
+          "disappear",
+          "wiped",
+          "broken",
+          "corrupt",
+          "corrupted"
+        ],
+        [
+          "crash",
+          "crashed",
+          "crashing",
+          "power",
+          "outage",
+          "freeze",
+          "froze",
+          "shutdown",
+          "reboot"
+        ]
+      ],
+      "exclude_any": [
+        "cloud",
+        "contacts",
+        "cross",
+        "excel",
+        "phone",
+        "photos",
+        "spreadsheet",
+        "sync",
+        "synced",
+        "syncing",
+        "word"
+      ],
+      "terms": [
+        "Atomic fsync Save-Swap & .bak Fallback",
+        "Save State / Checkpoints"
+      ]
     }
   ],
   "symptom_rules": [
+    {
+      "id": "sym_gameplay_mutation",
+      "patterns": [
+        "\\b(?:game(?:play)?\\s+tests?|playtests?)\\s+(?:still\\s+)?pass(?:es)?\\b[^.!?\\n]{0,48}\\b(?:remov(?:e|ed|ing)|disabl(?:e|ed|ing)|break(?:ing)?)\\s+(?:the\\s+)?(?:jump|dash|dodge|attack|damage|healing)\\s+(?:mechanic|action|ability|input)\\b",
+        "\\b(?:game(?:play)?\\s+tests?|playtests?)\\s+(?:still\\s+)?pass(?:es)?\\b[^.!?\\n]{0,48}\\b(?:jumping|dashing|dodging|attacks?|damage|healing)\\s+(?:(?:is|was|are|were)\\s+)?(?:disabled|removed|broken|missing)\\b"
+      ],
+      "terms": [
+        "Authoritative State Oracle"
+      ]
+    },
+    {
+      "id": "sym_gameplay_transient_state",
+      "patterns": [
+        "\\b(?:gameplay\\s+tests?|playtests?)\\b[^.!?\\n]{0,64}\\b(?:miss(?:es|ed)?|ignor(?:e|es|ed))\\s+(?:a\\s+)?(?:single|one|1)[ -]tick\\s+(?:health|hp|score|inventory|position)\\s+(?:drop|spike|change|reset)\\b"
+      ],
+      "terms": [
+        "Authoritative State Oracle"
+      ]
+    },
+    {
+      "id": "sym_playtest_seed_coverage",
+      "patterns": [
+        "\\b(?:playtest|test|qa)\\s+bots?\\b[^.!?\\n]{0,72}\\b(?:fail(?:s|ed)?|(?:get(?:s)?|got)\\s+stuck|breaks?)\\s+(?:on|with|in)\\s+(?:(?:any|a|an|the)\\s+)?(?:different|new|other|unseen|held[- ]out|fresh)\\s+(?:level|map|dungeon|world)\\s+seeds?\\b"
+      ],
+      "terms": [
+        "Spatial & State Exploration Coverage"
+      ]
+    },
+    {
+      "id": "sym_gameplay_timing_regression",
+      "patterns": [
+        "\\b(?:gameplay\\s+tests?|playtests?)\\s+(?:fail(?:s|ed)?|breaks?)\\b[^.!?\\n]{0,48}\\b(?:jump|dash|dodge|attack|heal|interact)\\s+(?:one|1|a)\\s+(?:tick|frame)\\s+(?:earlier|later|early|late)\\b"
+      ],
+      "terms": [
+        "Interaction Trajectory Checkpoints (UniGameBench)"
+      ]
+    },
     {
       "id": "sym_soak_bot_overnight",
       "patterns": [
@@ -17790,12 +18851,96 @@
       "id": "sym_juice_feel",
       "patterns": [
         "\\bmake\\s+(?:it|combat|gameplay|the\\s+game|hits?|attacks?)\\s+feel\\s+(?:more\\s+)?(?:juicy|punchy|crunchy|snappy|impactful|satisfying)\\b",
-        "\\b(?:combat|hits?|attacks?|swings?|gameplay)\\s+(?:feel|feels|lack|lacks)\\s+(?:(?:so|really|too|super|very)\\s+)?(?:flat|floaty|weightless|weak|lifeless|no\\s+weight|no\\s+punch|no\\s+impact)\\b"
+        "\\b(?:combat|melee|hits?|attacks?|swings?|strikes?|punches?|slashes?|kicks?|gameplay)\\s+(?:feel|feels|look|looks|lack|lacks)\\s+(?:(?:so|really|too|super|very)\\s+)?(?:flat|floaty|weightless|weak|lifeless|no\\s+weight|no\\s+punch|no\\s+impact)\\b",
+        "\\b(?:combat|melee|hits?|attacks?|swings?|strikes?|punches?|slashes?|kicks?|sword|axe|hammer)\\s+(?:has\\s+no|have\\s+no|lacks?)\\s+(?:punch|impact|weight|oomph)\\b"
       ],
       "terms": [
         "Juice",
         "Hitstop / Impact Freeze",
         "Screen Shake / Trauma-Based Camera Shake"
+      ],
+      "exclude_any": [
+        "compared",
+        "compare",
+        "comparison",
+        "underpowered",
+        "overpowered",
+        "nerf",
+        "nerfed",
+        "buff",
+        "buffed",
+        "damage",
+        "dps",
+        "drum",
+        "balance",
+        "balanced",
+        "unbalanced",
+        "joke",
+        "marker",
+        "meta",
+        "shot",
+        "shots",
+        "stats",
+        "stat",
+        "stronger",
+        "ttk",
+        "weaker"
+      ]
+    },
+    {
+      "id": "sym_multiplayer_internet_bandwidth",
+      "patterns": [
+        "\\b(?:internet|network|upload|download|data)\\s+(?:usage|consumption|traffic|footprint|overhead)\\b.*\\b(?:players?|match|matches|lobby|server|multiplayer|online|mmo)\\b",
+        "\\b(?:players?|match|matches|lobby|server|multiplayer|online|mmo)\\b.*\\b(?:internet|network|upload|download|data)\\s+(?:usage|consumption|traffic|footprint|overhead)\\b"
+      ],
+      "exclude_any": [
+        "host",
+        "lore",
+        "netflix",
+        "phone",
+        "router",
+        "story",
+        "twitch",
+        "wifi",
+        "youtube",
+        "zoom"
+      ],
+      "terms": [
+        "Interest Management / Relevancy",
+        "Interest-Graph Bandwidth Budgeting",
+        "Delta Compression"
+      ]
+    },
+    {
+      "id": "sym_matchmaking_queue_wait",
+      "patterns": [
+        "\\b(?:matchmaking|lobby|match)\\s+queues?\\b",
+        "\\bqueues?\\s+(?:takes?|taking|took|lasts?|are|is|feels?)\\s+(?:forever|too\\s+long|ages|hours|minutes)\\b",
+        "\\bwait(?:ing)?\\s+(?:forever|too\\s+long|ages)\\s+(?:in\\s+(?:the\\s+)?queue|for\\s+a\\s+(?:match|lobby|game))\\b"
+      ],
+      "exclude_any": [
+        "airport",
+        "bank",
+        "checkout",
+        "coffee",
+        "customer",
+        "dmv",
+        "email",
+        "grocery",
+        "hotel",
+        "lore",
+        "print",
+        "printer",
+        "restaurant",
+        "story",
+        "supermarket",
+        "support",
+        "ticket",
+        "tickets"
+      ],
+      "terms": [
+        "Matchmaking (SBMM, ELO, Glicko-2, TrueSkill)",
+        "Lobby Service"
       ]
     },
     {
@@ -17966,8 +19111,7 @@
     {
       "id": "sym_economy_broken_inflation",
       "patterns": [
-        "\\b(?:excess|way\\s+too\\s+much|too\\s+much|infinite|worthless|flooded\\s+with)\\s+(?:gold|money|coins|currency|credits)\\b",
-        "\\b(?:old|early|starter|previous)\\s+(?:gear|weapons?|items?|equipment)\\s+(?:is|are|became|becomes?)\\s+(?:useless|obsolete|worthless)\\b"
+        "\\b(?:excess|way\\s+too\\s+much|too\\s+much|infinite|worthless|flooded\\s+with)\\s+(?:gold|money|coins|currency|credits)\\b"
       ],
       "exclude_any": [
         "hack",
@@ -17993,7 +19137,38 @@
         "godmode"
       ],
       "terms": [
-        "Economy Sinks & Faucets",
+        "Economy Sinks & Faucets"
+      ]
+    },
+    {
+      "id": "sym_economy_power_creep",
+      "patterns": [
+        "\\b(?:(?:old|early|starter|previous)\\s+){1,2}(?:gear|weapons?|items?|equipment)\\s+(?:is|are|became|becomes?|feels?)\\s+(?:(?:completely|totally|entirely)\\s+)?(?:useless|obsolete|worthless)\\b"
+      ],
+      "exclude_any": [
+        "hack",
+        "hacks",
+        "hacker",
+        "hackers",
+        "hacking",
+        "cheat",
+        "cheats",
+        "cheater",
+        "cheaters",
+        "cheating",
+        "exploit",
+        "exploits",
+        "exploiter",
+        "spoof",
+        "spoofing",
+        "trainer",
+        "trainers",
+        "aimbot",
+        "wallhack",
+        "speedhack",
+        "godmode"
+      ],
+      "terms": [
         "Power Creep"
       ]
     },
@@ -18212,8 +19387,7 @@
         "\\bflickering\\s+stripes?\\s+where\\s+two\\s+(?:floors?|walls?|surfaces?|planes?|meshes?)\\s+overlap\\b"
       ],
       "terms": [
-        "Depth Buffer (Z-Buffer)",
-        "Depth Pre-Pass (Z-Prepass)"
+        "Depth Buffer (Z-Buffer)"
       ]
     },
     {
@@ -18319,11 +19493,10 @@
       ]
     },
     {
-      "id": "sym_audio_dry_reverb_music_cut",
+      "id": "sym_audio_dry_reverb",
       "patterns": [
         "\\b(?:audio|sound|footsteps?|voices?|cave|hallway|cathedral)\\s+sounds?\\s+(?:too\\s+|really\\s+)?(?:dry|hollow)\\s+with\\s+no\\s+(?:echo|reverb)\\b",
-        "\\b(?:audio|sound|footsteps?|voices?)\\s+sounds?\\s+(?:way\\s+|so\\s+|really\\s+)?(?:too\\s+)?(?:dry|hollow|flat)\\b",
-        "\\bmusic\\s+(?:cuts?(?:\\s+off)?|stops?|switches?)\\s+(?:abruptly|suddenly|awkwardly)\\s+(?:when|between|in)\\b"
+        "\\b(?:audio|sound|footsteps?|voices?)\\s+sounds?\\s+(?:way\\s+|so\\s+|really\\s+)?(?:too\\s+)?(?:dry|hollow|flat)\\b"
       ],
       "exclude_any": [
         "clap",
@@ -18336,9 +19509,29 @@
         "concert"
       ],
       "terms": [
-        "Reverb Zones",
+        "Reverb Zones"
+      ]
+    },
+    {
+      "id": "sym_audio_abrupt_music_cut",
+      "patterns": [
+        "\\bmusic\\s+(?:cuts?(?:\\s+off)?|stops?|switches?|transitions?)\\s+(?:abruptly|suddenly|awkwardly|harshly)\\s+(?:when|between|in|after|into)\\b",
+        "\\b(?:abrupt|sudden|jarring|awkward)\\s+music\\s+(?:cut|cuts|switch|switches|transition|transitions)\\b"
+      ],
+      "exclude_any": [
+        "clap",
+        "basement",
+        "apartment",
+        "dj",
+        "party",
+        "spotify",
+        "netflix",
+        "concert"
+      ],
+      "terms": [
         "Adaptive / Dynamic Music",
-        "Vertical Remixing (Stems)"
+        "Vertical Remixing (Stems)",
+        "Horizontal Re-sequencing"
       ]
     },
     {
@@ -18697,9 +19890,23 @@
       ],
       "terms": [
         "Ambience / Soundscape",
-        "Audio Middleware (FMOD, Wwise)",
-        "Adaptive / Dynamic Music",
-        "Horizontal Re-sequencing"
+        "Audio Middleware (FMOD, Wwise)"
+      ],
+      "exclude_any": [
+        "gun",
+        "guns",
+        "gunshot",
+        "gunshots",
+        "rifle",
+        "weapon",
+        "weapons",
+        "sfx",
+        "engine",
+        "motor",
+        "laser",
+        "foley",
+        "spotify",
+        "podcast"
       ]
     },
     {
@@ -18718,6 +19925,37 @@
       "terms": [
         "Film Grain",
         "Denoising (SVGF / a-trous)"
+      ]
+    },
+    {
+      "id": "sym_jagged_pixels_aliasing",
+      "patterns": [
+        "\\b(?:jagged|stair[- ]?stepped|sparkling|shimmering|crawling)\\s+(?:[a-z]+\\s+){0,2}pixels?\\b",
+        "\\bpixels?\\s+(?:sparkl\\w*|shimmer\\w*|crawl\\w*|look\\s+jagged)\\b"
+      ],
+      "terms": [
+        "Anti-Aliasing (AA)",
+        "Specular aliasing",
+        "TAA (Temporal Anti-Aliasing)"
+      ]
+    },
+    {
+      "id": "sym_cross_platform_cloud_save",
+      "patterns": [
+        "\\b(?:saves?|progress|account|inventory|unlocks?|cosmetics?)\\b.{0,50}\\b(?:pc\\s+(?:and|to)\\s+(?:console|switch|mobile|phone|steam\\s+deck)|(?:console|switch|mobile|phone|steam\\s+deck)\\s+(?:and|to)\\s+pc)\\b"
+      ],
+      "exclude_any": [
+        "crash",
+        "crashed",
+        "crashing",
+        "corrupt",
+        "corrupted",
+        "power",
+        "outage"
+      ],
+      "terms": [
+        "Cloud Saves",
+        "BaaS (Backend-as-a-Service: PlayFab, Nakama, Supabase)"
       ]
     }
   ],
@@ -19426,6 +20664,200 @@
       "session",
       "simulation",
       "state"
+    ],
+    "lockstep": [
+      "multiplayer",
+      "online",
+      "netcode",
+      "network",
+      "sync",
+      "synced",
+      "desync",
+      "deterministic",
+      "determinism",
+      "rollback",
+      "ggpo",
+      "input",
+      "inputs",
+      "delay",
+      "latency",
+      "ping",
+      "lag",
+      "laggy",
+      "rts",
+      "simulation",
+      "server",
+      "client",
+      "clients",
+      "peer",
+      "peers",
+      "p2p",
+      "packet",
+      "packets",
+      "replay",
+      "replays",
+      "match",
+      "frame",
+      "frames",
+      "tick",
+      "ticks",
+      "checksum"
+    ],
+    "splashes": [
+      "rain",
+      "raining",
+      "rainy",
+      "raindrop",
+      "raindrops",
+      "storm",
+      "storms",
+      "water",
+      "puddle",
+      "puddles",
+      "wet",
+      "ripple",
+      "ripples",
+      "droplet",
+      "droplets",
+      "weather",
+      "downpour",
+      "drizzle",
+      "river",
+      "lake",
+      "ocean",
+      "sea",
+      "pond",
+      "pool",
+      "waterfall",
+      "wave",
+      "waves",
+      "liquid",
+      "particle",
+      "particles",
+      "vfx"
+    ],
+    "billboards": [
+      "impostor",
+      "impostors",
+      "lod",
+      "lods",
+      "sprite",
+      "sprites",
+      "card",
+      "cards",
+      "cardboard",
+      "cutout",
+      "cutouts",
+      "quad",
+      "quads",
+      "camera",
+      "facing",
+      "foliage",
+      "tree",
+      "trees",
+      "forest",
+      "grass",
+      "bush",
+      "bushes",
+      "leaf",
+      "leaves",
+      "distant",
+      "far",
+      "horizon",
+      "shader",
+      "shaders",
+      "render",
+      "rendering",
+      "gpu",
+      "fps",
+      "drawcall",
+      "drawcalls",
+      "particle",
+      "particles",
+      "vfx",
+      "flat",
+      "2d",
+      "proxy",
+      "proxies",
+      "octahedral",
+      "rotate",
+      "rotating",
+      "spin",
+      "spinning",
+      "pop",
+      "popping",
+      "smoke",
+      "fire",
+      "cloud",
+      "clouds",
+      "mesh",
+      "meshes",
+      "polygon",
+      "polygons",
+      "polycount",
+      "performance"
+    ],
+    "a star": [
+      "ai",
+      "algorithm",
+      "algorithms",
+      "avoidance",
+      "bfs",
+      "dfs",
+      "dijkstra",
+      "flowfield",
+      "graph",
+      "grid",
+      "heuristic",
+      "heuristics",
+      "jps",
+      "nav",
+      "navigation",
+      "navmesh",
+      "node",
+      "nodes",
+      "obstacle",
+      "obstacles",
+      "path",
+      "pathfind",
+      "pathfinder",
+      "pathfinding",
+      "paths",
+      "route",
+      "routes",
+      "routing",
+      "search",
+      "shortest",
+      "steering",
+      "waypoint",
+      "waypoints"
+    ],
+    "button feel": [
+      "checkbox",
+      "click",
+      "dialog",
+      "hover",
+      "hud",
+      "icon",
+      "icons",
+      "interface",
+      "menu",
+      "menus",
+      "micro",
+      "modal",
+      "panel",
+      "panels",
+      "popup",
+      "popups",
+      "slider",
+      "spring",
+      "tab",
+      "tabs",
+      "tactile",
+      "toggle",
+      "tooltip",
+      "ui",
+      "widget"
     ]
   },
   "verb_inflection_guards": {
@@ -20222,6 +21654,117 @@
       "suppress_b": [
         "Rubber-banding (difficulty)",
         "Rubber-Banding"
+      ]
+    },
+    "splash_screen": {
+      "ui_pattern": "\\b(?:splash\\s+screens?|(?:title|logo|boot|loading|startup)\\s+splash)\\b",
+      "weather_tokens": [
+        "rain",
+        "raindrops",
+        "puddle",
+        "puddles",
+        "water"
+      ],
+      "suppress_terms": [
+        "Rain / rain streaks / splashes"
+      ]
+    },
+    "billboard": {
+      "triggers": [
+        "billboard",
+        "billboards"
+      ],
+      "ad_tokens": [
+        "ad",
+        "ads",
+        "advertising",
+        "brand",
+        "brands",
+        "commercial",
+        "logo",
+        "logos",
+        "sponsor",
+        "street"
+      ],
+      "rendering_tokens": [
+        "impostor",
+        "impostors",
+        "lod",
+        "sprite",
+        "sprites",
+        "shader",
+        "shaders",
+        "octahedral",
+        "quad"
+      ],
+      "suppress_terms": [
+        "Impostors / Billboards"
+      ],
+      "def_forms": [
+        "billboards"
+      ]
+    },
+    "hard_soft_edges": {
+      "triggers": [
+        "edge",
+        "edges"
+      ],
+      "def_forms": [
+        "hard vs soft edges",
+        "hard edges",
+        "soft edges",
+        "sharp edges",
+        "creased edges",
+        "smooth edges",
+        "beveled edges",
+        "bevelled edges edge wear"
+      ],
+      "vfx_tokens": [
+        "smoke",
+        "steam",
+        "fog",
+        "mist",
+        "dust",
+        "fire",
+        "flame",
+        "flames",
+        "particle",
+        "particles",
+        "vfx",
+        "vapor",
+        "plume",
+        "cloud",
+        "clouds",
+        "explosion",
+        "explosions",
+        "exhaust",
+        "puff",
+        "puffs"
+      ],
+      "mesh_tokens": [
+        "normal",
+        "normals",
+        "vertex",
+        "mesh",
+        "meshes",
+        "polygon",
+        "polygons",
+        "cylinder",
+        "cylinders",
+        "sphere",
+        "spheres",
+        "bevel",
+        "beveled",
+        "bevelled",
+        "crease",
+        "creased",
+        "faceted",
+        "smoothing",
+        "topology",
+        "silhouette"
+      ],
+      "suppress_terms": [
+        "Hard vs. Soft Edges"
       ]
     }
   },
@@ -22199,7 +23742,7 @@
     "game_product_frame_patterns": [
       "\\b(?:our|my|this)\\s+(?:[a-z0-9'-]+\\s+){0,4}(?:game|title|port|demo|prototype|playtest|edition|remake|remaster|sequel|prequel|spinoff|mod|dlc|expansion|satire|parody|mystery|thriller|simulator|sim|rpg|jrpg|arpg|mmorpg|fps|tps|rts|moba|platformer|metroidvania|roguelike|roguelite|soulslike|shooter|brawler|fighter|racer|derby|puzzle|puzzler|battler|deckbuilder|adventure|visual\\s+novel|escape\\s+room|dating\\s+sim|city\\s+builder|base\\s+builder|factory\\s+builder|tower\\s+defense|sandbox|survival|horror|stealth|rhythm|clicker|idler|autobattler|auto-?battler|bullet\\s+hell|dungeon\\s+crawler|tactics|tycoon|runner|trivia|quiz|arcade)(?:'s|\\b)",
       "\\b(?:react\\s+three\\s+fiber|three\\.?js|babylon(?:\\.?js)?|pixi(?:\\.?js)?|playcanvas|phaser|rpg\\s+maker|construct\\s+3|pico-?8|ren'?py|love2d)\\b",
-      "\\b(?:card\\s+battler|escape\\s+room|point-?and-?click|falling-?blocks?|visual\\s+novel|tower\\s+defense|bullet\\s+hell|dungeon\\s+crawler|endless\\s+runner|match-?3|deck\\s*builder|auto-?battler|city\\s+builder|factory\\s+builder|dialogue\\s+choices?|dialog\\s+choices?|dialogue\\s+tree|shuffles?\\s+the\\s+deck|drops?\\s+frames|dropping\\s+frames|frame\\s+drops?|leaderboard|high\\s+score|save\\s+slot|boss\\s+fight|skill\\s+tree|loot\\s+table)\\b",
+      "\\b(?:card\\s+battler|escape\\s+room|point-?and-?click|falling-?blocks?|visual\\s+novel|tower\\s+defense|bullet\\s+hell|dungeon\\s+crawler|endless\\s+runner|match-?3|deck\\s*builder|auto-?battler|city\\s+builder|factory\\s+builder|dialogue\\s+choices?|dialog\\s+choices?|dialogue\\s+tree|shuffles?\\s+the\\s+deck|leaderboard|high\\s+score|save\\s+slot|boss\\s+fight|skill\\s+tree|loot\\s+table)\\b",
       "\\b(?:browser|web|webpage|html5|webgl|webgpu|wasm|webassembly|three\\.?js|babylon(?:\\.?js)?|phaser|pixi(?:\\.?js)?|canvas|safari|chrome|firefox|edge|react|vue|svelte|vite|electron)\\s+(?:dev\\s+)?(?:build|builds|version|port|export|client|runtime|game|renderer|canvas)\\b",
       "\\b(?:horror|retro|crt|vhs|pixel|toon|cel|post-?process(?:ing)?)\\s+(?:filter|shader|effect)s?\\b",
       "\\b(?:twitch\\s+drops|inventory\\s+hud|character\\s+viewer|companion\\s+launcher|card\\s+game|rhythm\\s+game)\\b",
@@ -22256,7 +23799,7 @@
       "\\bhost\\s+(?:migrat\\w*|disconnect\\w*|drops?|dropped|leaves?|left|lags?|lagging|freezes?|crashes?|pauses?|paused|quits?|desyncs?|timeout|authority)\\b"
     ],
     "non_game_level_patterns": [
-      "\\b(?:sea|street|ground|entry|grade|noise|water|blood|sugar|cholesterol|stress|hormone|vitamin|executive|senior|junior|c-?suite)\\s+level\\b"
+      "\\b(?:sea|street|ground|entry|grade|noise|water|blood|sugar|cholesterol|stress|hormone|vitamin|executive|senior|junior|c-?suite|audio|sound|volume|mic|microphone|recording|decibel|db|signal|gain|loudness)\\s+levels?\\b"
     ],
     "non_game_builder_patterns": [
       "\\b(?:website|site|web|page|form|resume|query|home|house|body|muscle|credit)\\s+builder\\b"
@@ -22287,28 +23830,398 @@
         "\\b(?:his|her|their|its|our|my|[a-z]+['’]s|a|an)\\s+trademarks?\\b",
         "\\btrademarks?\\s+(?:(?:finishing|signature|special|iconic|classic|cozy|visual|pixel|spinning|double-bladed|twin|dual|crimson|scarlet|golden|silver|red|blue|dark)\\s+)?(?:move|moves|attack|attacks|combo|combos|weapon|weapons|ability|abilities|spell|spells|skill|skills|pose|poses|style|look|grin|smile|laugh|sneer|finisher|finishers|catchphrase|taunt|dash|slash|kick|punch|mechanic|mechanics|dagger|daggers|sword|blade|cloak|coat|scarf|bow|staff|hammer|axe|hat|mask|boots|gauntlets|entrance|latte|recipe|dish|joke|humor|sound|beat|riff|melody|line|quote|phrase|slogan|gesture|dance|walk|stride|stance|salute|flourish|technique|trick|twist|aesthetic|palette|vibe|polish|animation|search|art)\\b"
       ],
-      "clearance_action_pattern": "\\b(?:(?:can|could|may|are|would|do)\\s+(?:we|i|you)\\s+(?:legally\\s+)?(?:sell|monetize|ship|publish|distribute|put|show|display|feature|place|use|include|reuse|cover|sample|train|link|statically\\s+link|release|model|copy|recreate|reproduce|imitate|mimic|base|add|adapt|port|rip|scrape|download|need\\s+permission\\s+to|(?:allowed|okay|ok|fine|permitted)\\s+to\\s+(?:use|sell|ship|monetize|include|put|show|sample|distribute|cover|reuse|link|release|model|copy|recreate))|(?:is\\s+it|would\\s+it\\s+be|are\\s+we)\\s+(?:okay|ok|legal|legally|safe|allowed|permitted|fine|alright)\\s+to\\s+(?:use|sell|ship|release|publish|monetize|include|put|show|sample|distribute|cover|reuse|link|train|model|copy)|(?:allowed|permitted|legal|legally|safe|okay|ok|fine)\\s+(?:to\\s+(?:use|sell|ship|release|publish|monetize|include|show|sample|distribute|link|statically\\s+link|model|copy)|for\\s+(?:a\\s+)?(?:paid|commercial|steam|retail|public|closed-?source)\\s+(?:release|game|title|use|distribution|launch|sale|project|build))|sell\\s+(?:the\\s+game|copies|our\\s+game|a\\s+game|the\\s+resulting)|monetize\\s+(?:the|this|a|our)|paid\\s+(?:[a-z0-9'-]+\\s+){0,2}(?:release|game|build|title|dlc)|commercial\\s+(?:[a-z0-9'-]+\\s+){0,2}(?:game|indie|title|release|build|launch)|charge\\s+\\$?\\d+|get\\s+(?:sued|in(?:to)?\\s+legal\\s+trouble)|legal\\s+trouble|need\\s+permission|fair\\s+use|dmca|infringe(?:ment)?)\\b",
+      "clearance_action_pattern": "\\b(?:(?:can|could|may|are|would|do|should)\\s+(?:we|i|you|(?:our|my|the|this)\\s+(?:[a-z0-9'-]+\\s+){0,5}[a-z0-9'-]+)\\s+(?:legally\\s+)?(?:sell|monetize|ship|publish|distribute|put|show|display|feature|place|use|include|reuse|cover|sample|train|link|statically\\s+link|release|model|copy|recreate|reproduce|imitate|mimic|base|add|adapt|port|rip|scrape|download|trace|redraw|borrow|play|wear|perform|record|recreate|name|rename|need\\s+permission\\s+to|(?:allowed|okay|ok|fine|permitted)\\s+to\\s+(?:use|sell|ship|monetize|include|put|show|sample|distribute|cover|reuse|link|release|model|copy|recreate|trace))|(?:is\\s+it|would\\s+it\\s+be|are\\s+we)\\s+(?:okay|ok|legal|legally|safe|allowed|permitted|fine|alright)\\s+to\\s+(?:use|sell|ship|release|publish|monetize|include|put|show|sample|distribute|cover|reuse|link|train|model|copy|trace)|(?:allowed|permitted|legal|legally|safe|okay|ok|fine)\\s+(?:to\\s+(?:use|sell|ship|release|publish|monetize|include|show|sample|distribute|link|statically\\s+link|model|copy|trace)|for\\s+(?:a\\s+)?(?:paid|commercial|steam|retail|public|closed-?source)\\s+(?:release|game|title|use|distribution|launch|sale|project|build))|sell\\s+(?:the\\s+game|copies|our\\s+game|a\\s+game|the\\s+resulting)|monetize\\s+(?:the|this|a|our)|paid\\s+(?:[a-z0-9'-]+\\s+){0,2}(?:release|game|build|title|dlc)|commercial\\s+(?:[a-z0-9'-]+\\s+){0,2}(?:game|indie|title|release|build|launch)|charge\\s+\\$?\\d+|get\\s+(?:sued|in(?:to)?\\s+legal\\s+trouble)|legal\\s+trouble|need\\s+permission|fair\\s+use|dmca|infringe(?:ment)?|(?:would|is)\\s+(?:a|an|the|this|that)\\s+(?:[a-z0-9'-]+\\s+){1,5}(?:be\\s+)?(?:okay|ok|fine|allowed|safe|legal|permitted)|allowed\\s+to\\s+appear|wear(?:ing)?\\s+(?:a|an|the)\\s+(?:[a-z0-9'-]+\\s+){0,4}with\\s+the)\\b",
       "explicit_third_party_ip_patterns": [
-        "\\b(?:found\\s+online|from\\s+online|downloaded|from\\s+the\\s+internet|google\\s+images?|image\\s+search|bing\\s+images?|free[- ]?(?:fonts?|typefaces?)|(?:font|stock|texture|sound|audio|music|asset)\\s+(?:site|website)|stock\\s+(?:photos?|photographs?|images?|footage|music|audio|sounds?|art|site|website|library|assets?|packs?|sfx|clips?|loops?|tracks?|textures?|models?|icons?|fonts?|vectors?|sprites?|samples?)|third-?party|open-?source|creative\\s+commons|cc-?by(?:-?[a-z]+)?|gpl|lgpl|agpl|apache\\s+licen[cs]e|mit-?licen[cs]ed|royalty-?free|public\\s+domain|fair\\s+use|marketplace|asset\\s+store|ripped\\s+from|scraped|sampled\\s+from|fan-?made|fan\\s+art|fan\\s+game|knockoff|bootleg|look-?alike|parody|celebrity|voice\\s+clone|freesound|sketchfab|deviantart|artstation|opengameart|civitai|mixamo|shutterstock|getty|unsplash|pexels|pinterest|dafont|spotify|soundcloud|youtube(?:\\s+video)?|tiktok|netflix|(?:screenshots?|stills?|clips?|audio|sound(?:track)?|footage|music|quotes?)\\s+from\\s+(?:a|an|the|some)\\s+(?:[a-z0-9'-]+\\s+){0,2}(?:movie|film|tv\\s+show|show|anime|album|record|video|playstation|nintendo|xbox|sega|arcade|game)|(?:train(?:ing)?\\s+(?:a\\s+)?(?:lora|model|ai)|lora\\s+(?:trained\\s+)?)\\s*on)\\b",
-        "\\b(?:real-?world|real\\s+(?:[a-z0-9'-]+\\s+){0,4}(?:brand|brands|logo|logos|car|cars|gun|guns|weapon|weapons|stadium|stadiums|arena|arenas|landmark|landmarks|building|buildings|monument|monuments|photo|photos|photograph|photographs|product|products|company|companies|soda|drink|shoe|shoes|clothing|aircraft|tank|jersey|uniform|airline|team|celebrity|celebrities|actor|actors|singer|singers|band|bands|musician|musicians|person|people|face|faces|voice|voices|models?)|photos?\\s+of\\s+(?:a\\s+|an\\s+|the\\s+)?(?:real[- ]?(?:world\\s+)?)?(?:stadium|stadiums|landmark|landmarks|monument|monuments|celebrity|celebrities|actor|actors|singer|singers|band|bands)|brand\\s+names?|(?:famous|popular|iconic|well-?known|classic)\\s+(?:band|artist|singer|song|movie|film|theme|brand|logo|character|mascot|landmark|building|painting|artwork|franchise|quote|actor|composer|album|record|track|hip-?hop|rock|pop))\\b",
-        "\\b(?:coca-?cola|pepsi|red\\s+bull|nike|adidas|ferrari|porsche|lamborghini|bmw|ikea|mcdonald(?:'?s)?|star\\s+wars|lightsaber|disney|pixar|pokemon|pikachu|mario|zelda|nintendo|playstation|halo|minecraft|lego|marvel|dc\\s+comics|harry\\s+potter|studio\\s+ghibli|ghibli|metallica|beatles|nirvana|(?:(?:a|some|classic|rock|band)\\s+queen|queen['’]s)\\s+(?:song|track|music|album)|daft\\s+punk|taylor\\s+swift|john\\s+williams|eiffel\\s+tower|empire\\s+state\\s+building|statue\\s+of\\s+liberty|hollywood\\s+sign|mona\\s+lisa|nba|nfl|humvee|glock)\\b"
+        "\\b(?:found\\s+online|from\\s+online|(?:found|grabbed|pulled|taken|took|copied|downloaded|ripped|scraped|lifted|sourced|got|came)\\s+(?:(?:this|that|a|an|the|some|our)\\s+)?(?:[a-z0-9'-]+\\s+){0,4}(?:online|from\\s+online|from\\s+the\\s+internet|from\\s+a\\s+(?:free[- ]?font|font|stock|texture|sound|audio|music|asset|3d|model)\\s+(?:site|website|pack|library))|downloaded|from\\s+the\\s+internet|google\\s+images?|image\\s+search|bing\\s+images?|free[- ]?(?:fonts?|typefaces?)|(?:font|stock|texture|sound|audio|music|asset)\\s+(?:site|website)|stock\\s+(?:photos?|photographs?|images?|footage|music|audio|sounds?|art|site|website|library|assets?|packs?|sfx|clips?|loops?|tracks?|textures?|models?|icons?|fonts?|vectors?|sprites?|samples?)|third-?party|open-?source|creative\\s+commons|cc-?by(?:-?[a-z]+)?|gpl|lgpl|agpl|apache\\s+licen[cs]e|mit-?licen[cs]ed|royalty-?free|public\\s+domain|fair\\s+use|(?:online|digital|asset|unreal|fab|unity|3d|model|texture|audio|font)\\s+marketplace|asset\\s+store|ripped\\s+from|scraped|sampled\\s+from|fan-?made|fan\\s+art|fan\\s+game|knockoff|bootleg|look-?alike|parody|celebrity|voice\\s+clone|freesound|sketchfab|deviantart|artstation|opengameart|civitai|mixamo|shutterstock|getty|unsplash|pexels|pinterest|dafont|(?:from\\s+(?:(?:somebody|someone)['\\u2019]?s\\s+|a\\s+)?|ripped\\s+from\\s+|downloaded\\s+from\\s+|pulled\\s+from\\s+|copied\\s+from\\s+|sampled\\s+from\\s+)(?:spotify|soundcloud|youtube|tiktok|netflix|github|gitlab)|(?:spotify|soundcloud|youtube|tiktok|netflix)\\s+(?:video|clip|audio|track|song|music|footage|channel)|(?:screenshots?|stills?|clips?|audio|sound(?:track)?|footage|music|quotes?)\\s+from\\s+(?:a|an|the|some)\\s+(?:[a-z0-9'-]+\\s+){0,2}(?:movie|film|tv\\s+show|show|anime|album|record|video|playstation|nintendo|xbox|sega|arcade|game)|(?:train(?:ing)?\\s+(?:a\\s+)?(?:lora|model|ai)|lora\\s+(?:trained\\s+)?)\\s*on)\\b",
+        "\\b(?:real-?world|real\\s+(?:[a-z0-9'-]+\\s+){0,4}(?:brand|brands|logo|logos|car|cars|gun|guns|weapon|weapons|stadium|stadiums|arena|arenas|landmark|landmarks|building|buildings|monument|monuments|photo|photos|photograph|photographs|product|products|company|companies|soda|drink|shoe|shoes|clothing|aircraft|tank|jersey|uniform|airline|team|celebrity|celebrities|actor|actors|singer|singers|band|bands|musician|musicians|person|people|face|faces|voice|voices|models?|billboards?)|(?:photos?|photographs?|pictures?|images?|scans?|footage|models?)\\s+of\\s+(?:(?:a|an|the)\\s+)?(?:[a-z0-9'-]+\\s+){0,3}(?:stadium|arena|colosseum|cathedral|basilica|bridge|monument|square|palace|museum|landmark|skyline|celebrity|actor|singer|band)s?|brand\\s+names?|(?:famous|popular|iconic|well-?known|classic)\\s+(?:band|artist|singer|song|movie|film|theme|brand|logo|character|mascot|landmark|building|painting|artwork|franchise|quote|actor|composer|album|record|track|hip-?hop|rock|pop|anime|cartoon|show|series))\\b",
+        "\\b(?:coca-?cola|pepsi|red\\s+bull|nike|adidas|puma|ferrari|porsche|lamborghini|bugatti|bmw|mercedes|audi|tesla|ikea|mcdonald(?:'?s)?|starbucks|gucci|rolex|louis\\s+vuitton|supreme|monster\\s+energy|gatorade|star\\s+wars|lightsaber|lord\\s+of\\s+the\\s+rings|middle-?earth|hobbit|star\\s+trek|game\\s+of\\s+thrones|disney|pixar|pokemon|pokémon|pikachu|mario|zelda|nintendo|playstation|halo|minecraft|lego|marvel|dc\\s+comics|harry\\s+potter|studio\\s+ghibli|ghibli|final\\s+fantasy|resident\\s+evil|street\\s+fighter|mortal\\s+kombat|sonic\\s+the\\s+hedgehog|world\\s+of\\s+warcraft|warhammer|dungeons\\s+and\\s+dragons|batman|spider-?man|superman|avengers|x-?men|transformers|barbie|hello\\s+kitty|dragon\\s+ball|naruto|one\\s+piece|metallica|beatles|nirvana|led\\s+zeppelin|pink\\s+floyd|rolling\\s+stones|radiohead|coldplay|ac/?dc|(?:(?:a|an|some|classic|rock|band)\\s+queen|queen['’]s)\\s+(?:song|track|music|album|riff|solo|guitar(?:\\s+solo)?|chorus|melody|vocal)|daft\\s+punk|taylor\\s+swift|beyonc[eé]|rihanna|drake|eminem|lady\\s+gaga|billie\\s+eilish|michael\\s+jackson|john\\s+williams|hans\\s+zimmer|nobuo\\s+uematsu|koji\\s+kondo|joe\\s+hisaishi|eiffel\\s+tower|empire\\s+state\\s+building|statue\\s+of\\s+liberty|hollywood\\s+sign|mona\\s+lisa|times\\s+square|wembley\\s+stadium|golden\\s+gate\\s+bridge|big\\s+ben|colosseum|sydney\\s+opera\\s+house|nba|nfl|fifa|nhl|mlb|olympics|humvee|glock)\\b"
       ],
-      "strict_legal_pattern": "\\b(?:legally|is\\s+it\\s+legal|would\\s+it\\s+be\\s+legal|need\\s+permission|ask\\s+permission|without\\s+permission|fair\\s+use|dmca|infringe(?:ment)?|copyright(?:ed|s)?|get\\s+(?:sued|in(?:to)?\\s+legal\\s+trouble)|legal\\s+trouble|legally\\s+safe|cleared\\s+for\\s+commercial|commercial\\s+rights|output\\s+rights|clear(?:ed|ance)?\\s+to\\s+(?:use|ship|sell|release|publish))\\b",
-      "ip_asset_noun_pattern": "\\b(?:font|fonts|typeface|song|songs|soundtrack|record|album|lyrics|music|theme|score|sound\\s+effects?|soundbank|box\\s+art|cover\\s+art|capsule\\s+art|art\\s+style|store\\s+page|steam\\s+page|itch\\.io|trailer|logo|logos|brand|creature|mascot|painting|stills|concept|asset|assets|landmark|tower|monument|stadium|building|illumination|photo|photos|photograph|voice|model|code|library|plugin|sdk|sprites?|quote)\\b",
+      "strict_legal_pattern": "\\b(?:legally|is\\s+it\\s+legal|would\\s+it\\s+be\\s+legal|need\\s+permission|ask\\s+permission|without\\s+permission|fair\\s+use|dmca|infringe(?:ment)?|get\\s+(?:sued|in(?:to)?\\s+legal\\s+trouble)|legal\\s+trouble|legally\\s+safe|cleared\\s+for\\s+commercial|commercial\\s+rights|output\\s+rights|clear(?:ed|ance)?\\s+to\\s+(?:use|ship|sell|release|publish))\\b",
+      "ip_asset_noun_pattern": "\\b(?:font|fonts|typeface|song|songs|soundtrack|record|album|lyrics|music|theme|score|sound\\s+effects?|soundbank|box\\s+art|cover\\s+art|capsule\\s+art|art\\s+style|store\\s+page|steam\\s+page|itch\\.io|trailer|logo|logos|brand|creature|mascot|painting|stills|concept|asset|assets|landmark|tower|monument|stadium|building|illumination|photo|photos|photograph|voice|model|code|library|plugin|sdk|sprites?|quote|quotes|dialogue|dialog|movie|movies|film|films|car|cars|watch|watches|stripes|clothing|jacket|jersey|jerseys|costume|costumes|skin|skins|name|names|video|videos|footage|clip|clips|audio|sound|sounds|band|bands|sequel)\\b",
       "licence_legal_pattern": "\\blicen[cs](?:e|es|ed|ing)\\b",
-      "licence_context_pattern": "\\b(?:asset|marketplace|store|steam|paid|sell|commercial|monetize|release|font|music|song|soundtrack|model|weights|engine|plugin|library|sdk|game|unreal|unity|godot|ai|third-?party|open-?source|okay|ok|allowed|permitted|legal|safe|distribute|ship|publish|console|port|ports|cover|valid|logo|splash)\\b",
+      "licence_context_pattern": "\\b(?:asset|assets|marketplace|store|steam|paid|sell|commercial|monetize|release|font|fonts|music|song|songs|track|tracks|soundtrack|model|models|weights|engine|plugin|library|sdk|game|unreal|unity|godot|ai|third-?party|open-?source|okay|ok|allowed|permitted|legal|safe|distribute|ship|publish|console|port|ports|cover|valid|logo|logos|splash|band|bands|trailer|sequel|stadium|stadiums|car|cars|brand|brands|movie|movies|film|films|video|videos|photo|photos|image|images|art|artwork|voice|voices|audio|sound|sounds|character|characters|name|names|icon|icons|texture|textures|play|include|show|perform|record|feature|reproduce|stream|broadcast|use)\\b",
       "internal_ownership_pattern": "\\b(?:we\\s+(?:designed|made|drew|created|composed|recorded|wrote|painted|modeled|sculpted|built|authored)|(?:designed|made|composed|recorded|created|built)\\s+in-?house|in-?house|our\\s+(?:own|studio(?:['’]s)?|team(?:['’]s)?))\\b",
-      "third_party_source_or_cover_pattern": "\\b(?:sampl(?:e|ed|ing)\\s+(?:(?:a|an|the)\\s+)?(?:[a-z0-9'-]+\\s+){1,5}from\\s+(?:a|an|the|some|that)\\s+(?!our\\b|my\\s+own\\b)[a-z0-9'-]+(?:\\s+[a-z0-9'-]+){0,3}\\s+(?:song|songs|track|tracks|record|album|beat|music|vocal|riff|melody|loop|vinyl|cd)|cover\\s+(?:a|an|the)\\s+(?!art|box|wall|floor|ground|screen|sky|terrain|console|our\\s+own)[a-z0-9'-]+(?:\\s+[a-z0-9'-]+)?\\s+(?:song|track|music|theme))\\b",
+      "third_party_source_or_cover_pattern": "\\b(?:sampl(?:e|es|ed|ing)\\s+(?:(?:a|an|the)\\s+)?(?:[a-z0-9'-]+\\s+){0,5}from\\s+(?:(?:a|an|the|some|that)\\s+)?(?!our\\b|my\\s+own\\b)[a-z0-9'-]+(?:\\s+[a-z0-9'-]+){0,3}\\s+(?:song|songs|track|tracks|record|album|beat|music|vocal|riff|melody|loop|vinyl|cd|solo|score|soundtrack)|cover(?:ing|ed|s)?\\s+(?:a|an|the)\\s+(?!art\\b|box\\b|wall\\b|floor\\b|ground\\b|screen\\b|sky\\b|terrain\\b|console\\b|our\\s+own\\b|my\\s+own\\b|in-?house\\b)[a-z0-9'-]+(?:\\s+[a-z0-9'-]+){0,2}\\s+(?:song|songs|track|tracks|music|theme|hit|single|ballad|anthem)|(?:trac(?:e|ed|ing)|cop(?:y|ied|ying)|redraw(?:ing)?|recreat(?:e|ed|ing))\\s+(?:a|an|the)\\s+(?:[a-z0-9'-]+\\s+){0,3}(?:drawing|illustration|painting|artwork|art|sketch|photo|photograph|portrait|sprite|design|character|model)\\s+(?:by|from)\\s+(?!our\\b|my\\b|in-?house\\b)[a-z0-9'-]+)\\b",
       "external_creator_work_pattern": "\\b(?:band|artist|singer|musician|composer|illustrator|painter|photographer|designer|author|filmmaker|director|celebrity)(?:['’]s)?\\s+(?:[a-z0-9'-]+\\s+){0,2}(?:song|songs|track|tracks|music|theme|score|album|record|lyrics|art|artwork|painting|concept|drawing|illustration|photo|photos|sprite|model|voice|likeness|stills)\\b",
       "internal_staff_prefix_pattern": "\\b(?:our|in-?house)\\s+(?:(?!favorite\\b|favourite\\b|famous\\b|popular\\b|iconic\\b|classic\\b|legendary\\b)[a-z0-9'-]+\\s+){0,3}$",
-      "bare_sample_media_pattern": "\\bsampl(?:e|ed|ing)\\s+(?:(?:a|an|the|our|my)\\s+)?(?:[a-z0-9'-]+\\s+){0,4}(?:song|songs|track|tracks|record|album|beat|music|vocal|riff|melody|loop)\\b"
+      "bare_sample_media_pattern": "\\bsampl(?:e|ed|ing)\\s+(?:(?:a|an|the|our|my)\\s+)?(?:[a-z0-9'-]+\\s+){0,4}(?:song|songs|track|tracks|record|album|beat|music|vocal|riff|melody|loop)\\b",
+      "asset_usage_subject_pattern": "\\b(?:our|my|the|this)\\s+(?:[a-z0-9'-]+\\s+){0,3}(?:game|title|trailer|soundtrack|music|score|theme|riff|song|track|menu|title\\s+screen|loading\\s+screen|splash\\s+screen|hud|ui|font|typeface|icons?|logo|logos|billboards?|cars?|vehicles?|level|levels|map|towns?|cities|npcs?|characters?|portraits?|weapons?|swords?|models?|textures?|sprites?|art|artwork|cutscene|credits|store\\s+page|steam\\s+page|box\\s+art|build|release|project|port|dlc)\\b",
+      "asset_usage_verb_pattern": "\\b(?:uses?|using|used|was\\s+sampled|is\\s+sampled|were\\s+sampled|samples?|sampled|sampling|came\\s+from|comes\\s+from|taken\\s+from|pulled\\s+from|grabbed\\s+from|lifted\\s+from|copied\\s+from|found\\s+(?:[a-z0-9'-]+\\s+){0,4}online|downloaded|ripped|scraped|traced|tracing|covered|covering|covers|shows?|showing|displays?|displaying|features?|featuring|includes?|including|ships?|shipping|sells?|selling|puts?|putting|places?|placing|contains?|built\\s+from|trained\\s+on|based\\s+on)\\b",
+      "in_game_licence_idiom_pattern": "\\b(?:(?:fishing|hunting|driving|driver['\\u2019]?s?|pilot['\\u2019]?s?|boating|boat|shop|business|pirate|captain|smuggler|bartender|alchemist|blacksmith|brewing|vendor|gun|firearm|weapon|weapons|liquor|marriage|taxi|flight|adventurer['\\u2019]?s?|guild|hunter['\\u2019]?s?|merchant['\\u2019]?s?|trader['\\u2019]?s?|miner['\\u2019]?s?|mining|crafting|foraging|salvage|bounty|carry|concealed|medical|bar|dog|pet|learner['\\u2019]?s?|provisional|temporary|fake|forged|expired|revoked)\\s+licen[cs]es?|licen[cs]es?\\s+(?:plates?|tags?|numbers?|items?|props?|cards?|badges?|tokens?|permits?|quests?|tiers?|levels?|exams?|tests?)|licen[cs]e\\s+to\\s+(?:plunder|kill|pillage|roam|thrill|steal|brawl|smuggle|loot|raid|duel|hunt|fish|sail|fly|drive))\\b",
+      "licence_strong_legal_pattern": "\\b(?:commercial|paid\\s+(?:console|steam|game|release|build|title|dlc)|sell|publish|distribute|monetize|console\\s+release|asset\\s+store|marketplace|open-?source|third-?party|cc0|cc-?by|mit|gpl|lgpl|agpl|apache|bsd|eula|tos|copyright|trademark|legal|compliance|boundary|boundaries|audit|transitive|software|sdk|library|plugin|ship(?:ping)?\\s+(?:commercially|in\\s+our|a\\s+paid|the\\s+game)|(?:we|our|i|my)\\s+(?:[a-z0-9'-]+\\s+){0,2}(?:need|have|has|had|get|got|buy|bought|obtain|require|hold)\\s+(?:a\\s+|an\\s+|the\\s+|our\\s+|my\\s+)?licen[cs]e(?!\\s+(?:plates?|tags?|numbers?|items?|props?|cards?|badges?|tokens?|permits?|quests?))|(?:does|do|will|would)\\s+(?:our|my|this|the|a)\\s+licen[cs]e(?!\\s+(?:plates?|tags?|numbers?|items?|props?|cards?|badges?|tokens?|permits?|quests?))|without\\s+(?:a\\s+)?licen[cs]e(?!\\s+(?:plates?|tags?|numbers?|items?|props?|cards?|badges?|tokens?|permits?|quests?)))\\b",
+      "copyright_legal_pattern": "\\bcopyright(?:s|ed)?\\b",
+      "in_game_copyright_idiom_pattern": "\\bcopyright\\s+(?:jokes?|gags?|puns?)\\b",
+      "copyright_strong_legal_pattern": "\\b(?:copyrighted|copyright\\s+(?:free|issue|issues|trouble|claim|claims|strike|strikes|infringe\\w*|violation|law|notice|owner|holder|clearance|check|protection|risk|risks|problem|problems)|check\\s+copyright|break(?:s|ing)?\\s+copyright|violat(?:e|es|ing|ion)|infringe\\w*|dmca|takedown|lawsuit|sue|legal|lawyer|counsel|commercial|cleared|clearance|permission|third-?party|usco|licen[cs]e|trademark)\\b",
+      "external_source_appropriation_pattern": "\\b(grabbed|copied|ripped|scraped|pirated|stolen|stole|lifted|taken|took|downloaded|pulled|borrowed|sampled|cloned|traced|sourced|got|came|bought|found|made|uses|using|used)\\s+(?:(?:directly|straight)\\s+)?(?:(?!from\\b|off\\b|out\\s+of\\b|on\\b)[a-z0-9'-]+\\s+){0,6}(from|off(?:\\s+of)?|out\\s+of|on)\\s+(?!our\\s+(?!favorite\\b|favourite\\b)|my\\s+(?!favorite\\b|favourite\\b)|in-?house\\b|scratch\\b|(?:(?:the|a|an)\\s+)?(?:disk|memory|cache|ram|vram|server|servers|database|db|save|saves|local(?:\\s+cache)?|engine|config|json|csv|tsv|table|tables|file|files|array|list|pool|queue|buffer|buffers|framebuffer|gbuffer|stack|heap|repo|git|branch|build|scene|prefab|folder|directory|project|level|inventory|chest|shop|npc|enemy|enemies|boss|bosses|player|players|camera|light|lights|probe|probes|cubemap|heightmap|normal\\s+map|shadow\\s+map|depth|noise|lut|curve|spline|mesh|rig|skeleton|bone|bones|layer|channel|template|above|below|behind|front|inside|outside|fire|poison|traps?|lava|ground|floor|wall|shelf|ledge|guild|temple|bank|vault|merchant|vendor|blacksmith|library|neighbor|corpse|crate|barrel|object\\s+pool|loot\\s+table|spawn\\s+table|drop\\s+table|depth\\s+buffer|frame\\s+buffer|noise\\s+texture|base\\s+(?:rig|mesh|skeleton|model|texture)|high-?poly|low-?poly|same\\s+(?:scene|level|build|mesh|rig|file|folder)|another\\s+(?:level|scene|room|prefab|rig|mesh|bone|layer|buffer|branch|build|folder|project)|(?:old|older|earlier|previous|existing|other)\\s+(?:prefab|build|version|scene|level|commit|branch|save|prototype|mesh|rig|skeleton|model|texture|file|folder|repo|cache))\\b)([a-z0-9'.-]+(?:\\s+(?!found\\b|ripped\\b|pulled\\b|grabbed\\b|copied\\b|taken\\b|took\\b|got\\b|bought\\b|downloaded\\b|cloned\\b|sampled\\b|scraped\\b|traced\\b|borrowed\\b|stolen\\b|stole\\b)[a-z0-9'.-]+){0,4})",
+      "external_source_benign_prefix_pattern": "\\b(?:ray|rays|damage|hp|health|mana|stamina|shield|xp|gold|coins|loot|relic|crown|potion|quest|weights?|vertices|normals?)\\s+$",
+      "external_source_strong_verbs": [
+        "ripped",
+        "scraped",
+        "pirated",
+        "stolen",
+        "stole",
+        "lifted",
+        "cloned",
+        "traced",
+        "downloaded",
+        "grabbed",
+        "sampled"
+      ],
+      "external_source_asset_noun_pattern": "\\b(?:textures?|models?|meshes?|art|artwork|sprites?|icons?|fonts?|typefaces?|music|songs?|melod(?:y|ies)|riffs?|tracks?|sounds?|soundtracks?|audio|jingles?|sfx|voices?|clips?|videos?|footage|photos?|photographs?|images?|pictures?|drawings?|paintings?|portraits?|illustrations?|logos?|assets?|animations?|skins?|costumes?|samples?|quotes?|shaders?|scripts?|code|effects?|vfx|recordings?|swoosh(?:es)?|maps?|layouts?|tilesets?|characters?|creatures?|monsters?)\\b",
+      "explicit_cover_remix_pattern": "\\b(?:cover|covers|covering|covered|remix|remixes|remixing|remixed|sample|samples|sampling|sampled)\\s+(?:of\\s+)?(?:a|an|the)\\s+(?!our\\b|my\\b|in-?house\\b|original\\b|custom\\b|temp\\b|placeholder\\b|same\\b|old\\b|new\\b|shorter\\b|longer\\b|main\\b|boss\\b|menu\\b|title\\b|victory\\b|battle\\b|combat\\b|level\\b|stage\\b|credits\\b|intro\\b|outro\\b|demo\\b|village\\b|tavern\\b|camp\\b|guild\\b|inn\\b|town\\b|city\\b|forest\\b|castle\\b|dungeon\\b|box\\b|art\\b|wall\\b|floor\\b|ground\\b|screen\\b|sky\\b|terrain\\b|console\\b|book\\b|magazine\\b|table\\b|chair\\b)([a-z0-9'-]+(?:\\s+[a-z0-9'-]+){0,3})\\s+(?:song|songs|track|tracks|riff|riffs|solo|solos|melody|melodies|hit|hits|single|singles|album|albums)\\b",
+      "local_internal_suffix_pattern": "^\\s*(?:that\\s+)?(?:we\\s+(?:composed|recorded|wrote|made|created|designed)|in-?house)\\b",
+      "real_brand_entity_pattern": "\\breal\\s+([A-Z][A-Za-z0-9'-]+(?:\\s+[A-Z][A-Za-z0-9'-]+){0,2})\\s+(?:logo|logos|brand|brands|billboard|billboards|stadium|stadiums|product|products|jersey|jerseys|car|cars|truck|trucks|van|vans|machine|machines|store|stores|sign|signs|costume|costumes|sneakers|soda|stripes|song|songs|movie|movies|uniform|uniforms|label|labels|packaging|poster|posters)\\b",
+      "brand_appearance_cue_pattern": "\\b(?:allowed|okay|ok|legal|legally|fine|safe|permission|appear|appears|appearing|show|shows|showing|display|displays|displaying|include|includes|including|feature|features|featuring|put|puts|putting|use|uses|using|wear|wears|wearing|with\\s+the|recreate|reproduce|model|build|depict|copy|clone|visible|plays|playing|belongs|belonging|looks?\\s+(?:just\\s+)?like)\\b",
+      "branded_trade_dress_pattern": "(?<!^)(?<![.!?\\n]\\s)(?<![.!?\\n])\\b([A-Z][A-Za-z0-9'-]+(?:\\s+[A-Z][A-Za-z0-9'-]+){0,2})\\s+(?:vending\\s+machine|machine|machines|costume|costumes|stripes|logo|logos|jersey|jerseys|billboard|billboards|soda|sneakers|car|cars|truck|trucks|van|vans|stadium|stadiums|arena|arenas|bridge|tower|monument|watch|watches|movie|movies|song|songs|brand|brands|packaging)\\b",
+      "fictional_entity_pattern": "\\b(?:fictional|made-?up|invented|in-?universe)\\b",
+      "non_brand_capitalized_tokens": [
+        "2D",
+        "3D",
+        "A",
+        "AI",
+        "AR",
+        "Alchemist",
+        "Alien",
+        "All",
+        "An",
+        "Ancient",
+        "Angel",
+        "Any",
+        "Arcane",
+        "Arctic",
+        "Armored",
+        "Assassin",
+        "Astral",
+        "Autumn",
+        "BGM",
+        "Bandit",
+        "Barbarian",
+        "Bard",
+        "Berserker",
+        "Blacksmith",
+        "Blender",
+        "Blood",
+        "Bonus",
+        "Boss",
+        "Bounty",
+        "CUDA",
+        "Celestial",
+        "Christmas",
+        "Classic",
+        "Cleric",
+        "Clown",
+        "Crimson",
+        "Cursed",
+        "Custom",
+        "Cyber",
+        "Dark",
+        "Default",
+        "Demon",
+        "Desert",
+        "DirectX",
+        "Dragon",
+        "Drift",
+        "Druid",
+        "Dwarf",
+        "Dwarven",
+        "Easter",
+        "Egyptian",
+        "Elf",
+        "Elven",
+        "Emerald",
+        "Emperor",
+        "Enemy",
+        "FPS",
+        "Fallen",
+        "Festive",
+        "Fictional",
+        "Final",
+        "Fire",
+        "Flying",
+        "Forest",
+        "Frost",
+        "GitHub",
+        "Gladiator",
+        "Goblin",
+        "Godot",
+        "Gold",
+        "Golden",
+        "Greek",
+        "Guard",
+        "Guardian",
+        "HDR",
+        "HUD",
+        "Halloween",
+        "Hero",
+        "High",
+        "Holy",
+        "Hover",
+        "Hunter",
+        "I",
+        "Ice",
+        "Imperial",
+        "Iron",
+        "Jungle",
+        "King",
+        "Knight",
+        "LOD",
+        "Lady",
+        "Light",
+        "Linux",
+        "Lord",
+        "Lunar",
+        "MMO",
+        "Mage",
+        "Main",
+        "Medieval",
+        "Merchant",
+        "Metal",
+        "Modern",
+        "Monk",
+        "Muscle",
+        "My",
+        "Mystic",
+        "NPC",
+        "Necromancer",
+        "Neon",
+        "Ninja",
+        "No",
+        "Noble",
+        "Ocean",
+        "OpenGL",
+        "Orc",
+        "Original",
+        "Our",
+        "Outlaw",
+        "PBR",
+        "PVP",
+        "Paladin",
+        "Patrol",
+        "Peasant",
+        "Pharaoh",
+        "Pirate",
+        "Player",
+        "Police",
+        "Prince",
+        "Princess",
+        "Queen",
+        "RPG",
+        "RTS",
+        "Race",
+        "Racing",
+        "Rally",
+        "Ranger",
+        "Retro",
+        "Robot",
+        "Rogue",
+        "Roman",
+        "Royal",
+        "SFX",
+        "Samurai",
+        "Santa",
+        "Secret",
+        "Shadow",
+        "Shaman",
+        "Silver",
+        "Solar",
+        "Soldier",
+        "Some",
+        "Sorcerer",
+        "Space",
+        "Spartan",
+        "Spooky",
+        "Sports",
+        "Spring",
+        "Starter",
+        "Steam",
+        "Steampunk",
+        "Stock",
+        "Storm",
+        "Studio",
+        "Summer",
+        "Team",
+        "That",
+        "The",
+        "This",
+        "Troll",
+        "UI",
+        "UX",
+        "Unity",
+        "Unreal",
+        "VFX",
+        "VR",
+        "Valkyrie",
+        "Vampire",
+        "Victorian",
+        "Viking",
+        "Vintage",
+        "Void",
+        "Volcanic",
+        "Vulkan",
+        "Warrior",
+        "Windows",
+        "Winter",
+        "Witch",
+        "Wizard",
+        "Wood",
+        "Your",
+        "Zombie",
+        "Aseprite",
+        "Cargo",
+        "Delivery",
+        "Dump",
+        "Editor",
+        "Engine",
+        "FMOD",
+        "Houdini",
+        "Maya",
+        "Painter",
+        "Pickup",
+        "Substance",
+        "Wwise",
+        "ZBrush"
+      ],
+      "in_game_proper_noun_markers": [
+        "Act",
+        "Admiral",
+        "Armory",
+        "Art",
+        "Audio",
+        "Bank",
+        "Base",
+        "Bay",
+        "Branch",
+        "Build",
+        "Captain",
+        "Castle",
+        "Cave",
+        "Chapter",
+        "Citadel",
+        "City",
+        "Clan",
+        "Commander",
+        "Commit",
+        "Design",
+        "Dungeon",
+        "Editor",
+        "Ember",
+        "Engine",
+        "Engineering",
+        "Folder",
+        "Forest",
+        "Fort",
+        "General",
+        "Guild",
+        "Hall",
+        "Harbor",
+        "Inn",
+        "Island",
+        "Keep",
+        "Kingdom",
+        "Lab",
+        "Level",
+        "Market",
+        "Mine",
+        "Mountain",
+        "Order",
+        "Outpost",
+        "Port",
+        "Prefab",
+        "Production",
+        "QA",
+        "Realm",
+        "Region",
+        "Repo",
+        "Room",
+        "Ruins",
+        "Sanctuary",
+        "Scene",
+        "Sector",
+        "Sergeant",
+        "Shop",
+        "Shrine",
+        "Spire",
+        "Stage",
+        "Station",
+        "Store",
+        "Tavern",
+        "Team",
+        "Temple",
+        "Town",
+        "Tribe",
+        "Valley",
+        "Vault",
+        "Village",
+        "Zone"
+      ],
+      "staff_person_reference_pattern": "\\b[a-z][a-z'-]+\\s+from\\s+(?:qa|art|design|audio|sound|engineering|production|tech|team|testing|narrative|vfx|ui|ux|animation|programming|marketing|ops|devops|studio|localization|level\\s+design)\\b",
+      "unlisted_external_entity_pattern": "\\b(?i:looks?\\s+(?:(?:just|exactly|too\\s+much)\\s+)?like|resembles?|modeled\\s+after|based\\s+on)\\s+(?i:a\\s+|an\\s+)?([A-Z][A-Za-z0-9'-]+(?:\\s+[A-Z][A-Za-z0-9'-]+){0,2})\\b|\\b(?i:(?:can|could|may|would|should)\\s+(?:we|i)\\s+(?:put|include|feature|add|show|recreate|depict|cast|clone))\\s+([A-Z][a-z]+(?:\\s+[A-Z][a-z]+)+)\\b|\\b(?i:belongs?\\s+to)\\s+([A-Z][A-Za-z0-9'-]+(?:\\s+[A-Z][A-Za-z0-9'-]+){0,2})\\b",
+      "external_source_target_pattern": "\\b(?:websites?|web\\s+sites?|sites?|internet|online|github|gitlab|itch\\.io|fab\\.com|google\\s+earth|google(?:\\s+images?)?|bing(?:\\s+images?)?|pinterest|instagram|youtube|tiktok|spotify|soundcloud|reddit|twitter|facebook|flickr|unsplash|pexels|pixabay|shutterstock|getty|istock|alamy|adobe\\s+stock|deviantart|artstation|sketchfab|freesound|opengameart|civitai|mixamo|dafont|fiverr|upwork|99designs|envato|turbosquid|cgtrader|vimeo|bandcamp|wikimedia|wikipedia|(?:online|digital|asset|unreal|fab|unity|3d|model|texture|audio|font)\\s+marketplace|asset\\s+store|free[- ]?fonts?|stock\\s+(?:photos?|images?|sites?|packs?|librar(?:y|ies)|music|audio|sounds?|footage|videos?|art|assets?)|(?:another|other|different|commercial|real|real-?world|famous|popular|classic|hit|licensed|copyrighted|rock|pop|jazz|rap|hip-?hop|metal|hollywood|indie|old|retro|nintendo|sony|playstation|xbox|sega|arcade|aaa|deviantart|artstation|pinterest|instagram|spotify|soundcloud|youtube|tiktok)\\s+(?:games?|titles?|movies?|films?|shows?|animes?|albums?|records?|songs?|tracks?|soundtracks?|bands?|artists?|singers?|composers?|musicians?|actors?|franchises?)|(?:a|an|the|some|that)\\s+(?:[a-z0-9'-]+\\s+){0,3}(?:movies?|films?|tv\\s+shows?|animes?|vinyl|cd|soundtracks?|celebrit(?:y|ies)|blogs?|forums?|youtube\\s+channels?|twitch\\s+channels?|videos?|podcasts?|magazines?|comics?)|call\\s+of\\s+duty|skyrim|adele|star\\s+wars|nintendo|disney|marvel|pokemon|pok\\u00e9mon|pikachu|zelda|mario|minecraft|fortnite|rolex|adidas|nike|ferrari|coca-?cola|taylor\\s+swift|beyonc[e\\u00e9]|beatles|nirvana|led\\s+zeppelin|hans\\s+zimmer|morgan\\s+freeman|camp\\s+nou)\\b",
+      "external_music_cue_pattern": "\\b(?:pop|rock|jazz|hip-?hop|rap|metal|country|punk|disco|soul|funk|blues|r&b|edm|techno|reggae|famous|popular|iconic|classic|hit|chart|radio|real|licensed|copyrighted|commercial|anime|movie|film|band|singer|artist|composer|indie|vinyl|80s|90s|beatles|nirvana|taylor\\s+swift|beyonc[e\\u00e9]|queen|adele|led\\s+zeppelin|pink\\s+floyd|metallica|coldplay|radiohead|daft\\s+punk|rihanna|eminem|lady\\s+gaga|billie\\s+eilish|michael\\s+jackson|hans\\s+zimmer|john\\s+williams|nobuo\\s+uematsu|koji\\s+kondo|joe\\s+hisaishi)\\b",
+      "declarative_third_party_ip_pattern": "\\b(?:coca-?cola|pepsi|red\\s+bull|nike|adidas|ferrari|porsche|lamborghini|bugatti|bmw|mercedes|audi|ikea|mcdonald(?:'?s)?|starbucks|gucci|rolex|louis\\s+vuitton|monster\\s+energy|gatorade|star\\s+wars|lightsaber|lord\\s+of\\s+the\\s+rings|middle-?earth|hobbit|star\\s+trek|game\\s+of\\s+thrones|disney(?!\\+|\\s+plus)|pixar|pokemon|pok\\u00e9mon|pikachu|mario|zelda|nintendo|playstation|minecraft|lego|marvel|dc\\s+comics|harry\\s+potter|studio\\s+ghibli|ghibli|final\\s+fantasy|resident\\s+evil|street\\s+fighter|mortal\\s+kombat|sonic\\s+the\\s+hedgehog|world\\s+of\\s+warcraft|warhammer|dungeons\\s+and\\s+dragons|batman|spider-?man|superman|avengers|x-?men|barbie|hello\\s+kitty|dragon\\s+ball|naruto|one\\s+piece|metallica|beatles|nirvana|led\\s+zeppelin|pink\\s+floyd|rolling\\s+stones|radiohead|coldplay|ac/?dc|daft\\s+punk|taylor\\s+swift|beyonc[e\\u00e9]|adele|rihanna|eminem|lady\\s+gaga|billie\\s+eilish|michael\\s+jackson|john\\s+williams|hans\\s+zimmer|nobuo\\s+uematsu|koji\\s+kondo|joe\\s+hisaishi|morgan\\s+freeman|eiffel\\s+tower|empire\\s+state\\s+building|statue\\s+of\\s+liberty|hollywood\\s+sign|mona\\s+lisa|times\\s+square|wembley\\s+stadium|camp\\s+nou|golden\\s+gate\\s+bridge|big\\s+ben|sydney\\s+opera\\s+house|skyrim|call\\s+of\\s+duty|fortnite|overwatch|elden\\s+ring|fiverr|upwork|99designs|envato|turbosquid|cgtrader|humvee|glock)\\b",
+      "declarative_ip_context_pattern": "\\b(?:watch|watches|wrist|villain|enemy|enemies|hero|character|npc|boss|player|runner|driver|cab|car|cars|truck|van|radio|station|song|songs|track|tracks|music|soundtrack|melody|riff|solo|audio|sound|sounds|voice|narrator|font|fonts|typeface|title\\s+screen|loading\\s+screen|splash\\s+screen|menu|hud|ui|icon|icons|logo|logos|billboard|billboards|stripes|jacket|shirt|jersey|costume|skin|sneakers|machine|stadium|arena|landmark|bridge|tower|monument|painting|photo|art|artwork|texture|model|asset|game|level|map|scene|world|town|city|store|shop|shopkeeper|merchant|bartender|guard|monster|creature|school|academy|terrain|soccer|football|basketball|quest|dungeon|tavern|village|armor|armour|sword|weapon|spell|portrait|dialog|dialogue|can|bottle|drink|drinks|drinking|eat|eats|eating|holds|holding|carries|carrying|drives|driving|trailer|cutscene|credits|wear|wears|wearing|plays|playing|visible|belongs|looks?\\s+(?:just\\s+)?like|recreate|reproduce|feature|features|show|shows|display|displays|put|include|use|uses|using|bought)\\b"
     },
     "story_frame_patterns": [
       "\\b(?:our|the|this|my)\\s+(?:(?!marketing|ad|advertising|email|election|political|pr|sales|instagram|tiktok|facebook|snapchat|substack|news|bedtime|first|second|third|fourth|fifth|ground|top|bottom|upper|lower|podcast|tv|television|netflix|hulu|hbo|disney|spotify|youtube|audible|audiobook|kindle|book|history|short|whole|entire|full|latest|pilot|documentary|comedy|magic|circus|opening|clean|air|company|corporate|business|tax|school|college|textbook|legal|criminal|bankruptcy|hoa|rotary|church|fundraising|kickstarter|gofundme|patreon|charity|vaccination|health|life|true|real|family|personal|work|office)[a-z-]+\\s+){1,2}(?:story|campaign|narrative|mystery|adventure|scenario|chapter|act|episode|mission|quest|novel|tale)\\b",
-      "\\b(?:in|for)\\s+(?:our|my|this)\\s+(?:story|campaign|narrative|chapter|act|episode|mission|quest)\\b"
+      "\\b(?:in|for)\\s+(?:our|my|this)\\s+(?:story|campaign|narrative|chapter|act|episode|mission|quest)\\b",
+      "\\b(?:drops?\\s+frames|dropping\\s+frames|frame\\s+drops?)\\b"
     ],
     "non_game_player_patterns": [
       "\\b(?:podcast|video|media|music|audio|record|vinyl|dvd|blu-?ray|cd|mp3|tape|cassette|spotify|youtube|vlc|streaming|soccer|basketball|baseball|football|tennis|hockey|golf|piano|violin|guitar)\\s+player\\b"
+    ],
+    "real_world_media_patterns": [
+      "\\b(?:(?:my|our|the|this|a)\\s+)?(?:short|feature|indie|student|documentary)\\s+film(?:'s|\\b)",
+      "\\b(?:tv|television)\\s+(?:series|show|episode|broadcast|special|drama|sitcom|miniseries)\\b",
+      "\\b(?:final|pilot|latest|season|series|new|first|last)\\s+episode\\s+of\\s+(?:the|a|my|our|this)\\s+(?:tv\\s+)?(?:series|show|podcast|documentary|miniseries|drama|sitcom)\\b",
+      "\\b(?:my|our|the|this)\\s+(?:documentary|miniseries|web\\s+series|podcast(?:\\s+episode)?|vlog|video\\s+essay|wedding\\s+video|home\\s+video|movie\\s+edit|film\\s+edit)(?:'s|\\b)",
+      "\\b(?:uploaded?\\s+to|posted\\s+on|looks?\\s+[a-z\\s]{0,20}\\s+on)\\s+(?:youtube|vimeo|tiktok|netflix|hulu)\\b",
+      "\\b(?:live\\s*stream(?:ing)?|livestream(?:ing)?|broadcast(?:ing)?|stream(?:ing)?|recording|footage|video|audio|feed)\\s+(?:of|from|at|during)\\s+(?:(?:our|my|the|a|this)\\s+)?(?:[a-z0-9'-]+\\s+){0,2}(?:church(?:\\s+service)?|worship(?:\\s+service)?|sermon|wedding|funeral|graduation|concert|recital|choir|symphony|conference|keynote|lecture|webinar|town\\s+hall|school\\s+play|talent\\s+show|ceremony)\\b",
+      "\\b(?:our|my|the|this|a)\\s+(?:church(?:\\s+service)?|worship(?:\\s+service)?|sermon|wedding|graduation|concert|recital|choir)\\s+(?:live\\s*stream|livestream|stream|broadcast|recording|video|footage|audio)\\b",
+      "\\b(?:film\\s+school|cinema\\s+(?:class|school|course|project)|film\\s+(?:class|course|degree|major|project|thesis|festival)|movie\\s+trailer\\s+(?:i|we)\\s+(?:cut|edited|made|shot|filmed)|(?:cut|edited)\\s+(?:a\\s+|the\\s+|my\\s+|our\\s+)?movie\\s+trailer)\\b",
+      "\\b(?:(?:my|our|the|this|a)\\s+(?:[a-z0-9'-]+\\s+){0,2}(?:live\\s*stream|livestream|stream)\\s+(?:on|via|to|with|in|through)\\s+(?:twitch|youtube|obs|kick|facebook|tiktok|streamlabs|restream)|(?:obs|streamlabs|twitch|youtube)\\s+(?:live\\s*stream|livestream|stream|broadcast|recording|capture)|(?:live\\s*stream(?:ing)?|livestream(?:ing)?|streaming)\\s+(?:on|to)\\s+(?:twitch|youtube|kick|facebook|tiktok))\\b",
+      "\\b(?:(?:zoom|microsoft\\s+teams|teams|google\\s+meet|webex|facetime|skype)\\s+(?:call|meeting|recording|video|audio|stream|session|webinar|playback)|(?:meeting|conference\\s+call|video\\s+call|phone\\s+call)\\s+recording|(?:recording|video|audio|footage)\\s+of\\s+(?:(?:my|our|the|this|a)\\s+)?(?:[a-z0-9'-]+\\s+){0,2}(?:meeting|call|zoom|interview|webinar|standup|presentation|class|lecture|panel))\\b",
+      "\\b(?:(?:recording|video|audio|footage|mix|sound)\\s+of\\s+(?:(?:my|our|the|a|this)\\s+)?(?:[a-z0-9'-]+\\s+){0,2}(?:band['\\u2019]?s?\\s+gig|gig|rehearsal|jam\\s+session|live\\s+set|open\\s+mic|recital)|(?:my|our|the|a)\\s+(?:[a-z0-9'-]+\\s+)?band['\\u2019]?s?\\s+(?:gig|rehearsal|live\\s+set|concert|recording))\\b",
+      "\\b(?:news|weather|sports?|radio|evening|morning|nightly|local|cable|network)\\s+broadcast(?:s|ing)?\\b",
+      "\\b(?:the|a|that|this)\\s+(?:movie|film|documentary|show|series|episode|play|musical|concert)\\s+(?:i|we|they|you)\\s+(?:saw|watched|streamed|went\\s+to|caught|rented|finished)\\b",
+      "\\b(?:football|soccer|basketball|baseball|hockey|tennis|cricket|rugby|boxing|mma|ufc|wrestling|golf|f1|nascar)\\s+(?:match|game|broadcast|coverage|highlights?|replay)\\s+(?:on|via)\\s+(?:tv|television|espn|cable|fox|nbc|cbs|abc|bbc|sky|dazn|youtube\\s+tv|hulu)\\b"
+    ],
+    "media_shared_tokens": [
+      "animation",
+      "animations",
+      "audio",
+      "bloom",
+      "bokeh",
+      "captions",
+      "color",
+      "fps",
+      "framerate",
+      "games",
+      "grading",
+      "grain",
+      "hdr",
+      "keyframe",
+      "keyframes",
+      "lut",
+      "mix",
+      "render",
+      "rendering",
+      "sfx",
+      "sound",
+      "subtitles",
+      "tonemap",
+      "tonemapping",
+      "vfx",
+      "viewport",
+      "vignette"
+    ],
+    "media_shared_phrases": [
+      "color grading",
+      "depth of field",
+      "frame drops",
+      "frame rate",
+      "motion blur",
+      "safe area",
+      "tone mapping"
     ]
   },
   "retrieval_config": {
@@ -23437,13 +25350,8 @@
         "mmaudio",
         "trademarked",
         "trademarking",
-        "copyright",
-        "copyrights",
-        "copyrighted",
         "commercial use",
         "use commercially",
-        "licence",
-        "licences",
         "licencing"
       ],
       "engine_harness_engineer": [
@@ -23862,6 +25770,116 @@
           "raycast",
           "hitbox"
         ]
+      },
+      {
+        "role": "systems_designer",
+        "keywords": [
+          "underpowered",
+          "overpowered",
+          "nerf",
+          "nerfed",
+          "buff",
+          "buffed",
+          "dps",
+          "ttk",
+          "weaker",
+          "compared",
+          "too weak",
+          "too strong",
+          "every other",
+          "feels weak",
+          "feel weak",
+          "shots to kill",
+          "shot to kill",
+          "hits to kill",
+          "hit to kill",
+          "time to kill",
+          "bullet sponge",
+          "damage sponge"
+        ],
+        "required_ctx": [
+          "weapon",
+          "weapons",
+          "bow",
+          "sword",
+          "swords",
+          "axe",
+          "axes",
+          "hammer",
+          "dagger",
+          "spear",
+          "gun",
+          "guns",
+          "rifle",
+          "rifles",
+          "shotgun",
+          "pistol",
+          "sniper",
+          "smg",
+          "loadout",
+          "loadouts",
+          "gear",
+          "armor",
+          "damage",
+          "dps",
+          "ttk"
+        ]
+      },
+      {
+        "role": "systems_designer",
+        "keywords": [
+          "shots to kill",
+          "shot to kill",
+          "hits to kill",
+          "hit to kill",
+          "time to kill",
+          "bullet sponge",
+          "damage sponge"
+        ],
+        "required_ctx": [
+          "enemy",
+          "enemies",
+          "boss",
+          "bosses",
+          "mob",
+          "mobs",
+          "damage",
+          "kill",
+          "kills",
+          "shots",
+          "hits"
+        ]
+      },
+      {
+        "role": "vfx_artist",
+        "keywords": [
+          "smoke",
+          "steam",
+          "mist",
+          "plume",
+          "exhaust"
+        ],
+        "required_ctx": [
+          "hard",
+          "sharp",
+          "harsh",
+          "cut",
+          "cutoff",
+          "clip",
+          "clipping",
+          "seam",
+          "edge",
+          "edges",
+          "fade",
+          "fading",
+          "alpha",
+          "depth",
+          "z-buffer",
+          "particle",
+          "particles",
+          "emitter",
+          "vfx"
+        ]
       }
     ],
     "extra_asset_legal_triggers": [
@@ -23966,9 +25984,6 @@
       "mmaudio",
       "trademarked",
       "trademarking",
-      "copyright",
-      "copyrights",
-      "copyrighted",
       "commercial use",
       "use commercially",
       "licencing",

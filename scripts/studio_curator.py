@@ -19,6 +19,13 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from scripts.studio_shell_commands import (
+    SHELL_ENV_ASSIGN_RE,
+    PY_RUNNER_RE,
+    _norm_script_arg,
+    _segment_invokes_script,
+    _split_shell_segments,
+)
 from scripts.check_repository import (
     CORE_SHARED_STUDIO_SKILLS,
     GIT_SHA_RE,
@@ -106,8 +113,6 @@ YAML_GENERIC_ANCHOR_RE = re.compile(
 YAML_CMD_KEY_RE = re.compile(
     r"^(?P<lead>[ \t]*)(?P<dash>-\s+)?(?P<key>run|script|before_script|after_script)\s*:\s*(?P<rest>.*)$"
 )
-SHELL_ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=.*$")
-PY_RUNNER_RE = re.compile(r"^python(?:3(?:\.\d+)?)?$")
 GITLAB_IMAGE_LINE_RE = re.compile(r"^(?P<indent>[ \t]*)image\s*:\s*(?P<rest>.*)$")
 GITLAB_IMAGE_NAME_RE = re.compile(r"^(?P<indent>[ \t]*)name\s*:\s*(?P<val>.+)$")
 GITLAB_INLINE_IMAGE_NAME_RE = re.compile(
@@ -165,11 +170,15 @@ def normalize_repo_url(url: str) -> str:
 
 def _repo_url_key(url: str) -> str:
     norm = normalize_repo_url(url)
-    parsed = urllib.parse.urlsplit(norm)
+    try:
+        parsed = urllib.parse.urlsplit(norm)
+        port_number = parsed.port
+    except ValueError:
+        return norm
     host = (parsed.hostname or "").lower()
     if parsed.scheme and host:
         scheme = parsed.scheme.lower()
-        port = f":{parsed.port}" if parsed.port else ""
+        port = f":{port_number}" if port_number is not None else ""
         path = parsed.path.lower() if host in CASE_INSENSITIVE_GIT_HOSTS else parsed.path
         return f"{scheme}://{host}{port}{path}"
     return norm.lower()
@@ -182,6 +191,8 @@ def validate_https_repo_url(url: str) -> str:
     if any(ord(ch) < 32 or ch == " " for ch in cleaned):
         raise ValueError(f"Invalid characters in URL: {url!r}")
     parsed = urllib.parse.urlsplit(cleaned)
+    if parsed.port == 0:
+        raise ValueError("Invalid repository port")
     if parsed.scheme != "https":
         raise ValueError(f"Only https:// URLs are permitted (got {url!r})")
     if not parsed.netloc or "@" in parsed.netloc or not HOSTNAME_RE.fullmatch(parsed.hostname or ""):
@@ -545,6 +556,8 @@ def query_git_remote(
         return _ls_remote_error(str(exc))
 
     mocked = _lookup_mock_git(safe_url, mock_remotes)
+    if mock_remotes is not None and mocked is None:
+        return _ls_remote_error("Missing mock git response")
     if mocked is not None:
         raw_tag_shas = mocked.get("tag_shas")
         tag_shas = (
@@ -696,6 +709,8 @@ def query_npm_latest(
                 "deprecated": mocked.get("deprecated"),
                 "error": mocked.get("error"),
             }
+    if mock_remotes is not None:
+        return {"ok": False, "latest_version": None, "deprecated": None, "error": "Missing mock npm response"}
     encoded = urllib.parse.quote(package_name, safe="@/")
     url = f"https://registry.npmjs.org/{encoded}/latest"
     req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "ai-game-production-studio-curator"})
@@ -731,6 +746,8 @@ def query_pypi_latest(
                 "yanked": bool(mocked.get("yanked", False)),
                 "error": mocked.get("error"),
             }
+    if mock_remotes is not None:
+        return {"ok": False, "latest_version": None, "yanked": False, "error": "Missing mock PyPI response"}
     encoded = urllib.parse.quote(package_name, safe="")
     url = f"https://pypi.org/pypi/{encoded}/json"
     req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "ai-game-production-studio-curator"})
@@ -919,6 +936,19 @@ def audit_agents(
     commands_audited, cmd_findings = _audit_gemini_commands(root)
     findings.extend(cmd_findings)
 
+    def failed_audit() -> dict[str, Any]:
+        return {
+            "agents_audited": 0,
+            "audited_roles": [],
+            "commands_audited": commands_audited,
+            "repo_governance_errors": repo_errors,
+            "model_audit": None,
+            "sync_check": None,
+            "token_report": None,
+            "live_gemini_sync": None,
+            "findings": findings,
+        }
+
     catalog_path = root / "studio/model_catalog.json"
     if not catalog_path.is_file():
         findings.append(
@@ -931,17 +961,7 @@ def audit_agents(
                 "recommended_action": "Restore studio/model_catalog.json and re-run model_efficiency.py audit",
             }
         )
-        return {
-            "agents_audited": 0,
-            "audited_roles": [],
-            "commands_audited": commands_audited,
-            "repo_governance_errors": repo_errors,
-            "model_audit": None,
-            "sync_check": None,
-            "token_report": None,
-            "live_gemini_sync": None,
-            "findings": findings,
-        }
+        return failed_audit()
 
     try:
         catalog = load_catalog(root)
@@ -956,17 +976,7 @@ def audit_agents(
                 "recommended_action": "Fix JSON structure in studio/model_catalog.json and re-run model_efficiency.py audit",
             }
         )
-        return {
-            "agents_audited": 0,
-            "audited_roles": [],
-            "commands_audited": commands_audited,
-            "repo_governance_errors": repo_errors,
-            "model_audit": None,
-            "sync_check": None,
-            "token_report": None,
-            "live_gemini_sync": None,
-            "findings": findings,
-        }
+        return failed_audit()
 
     available_cached: set[str] | None = None
     try:
@@ -1076,11 +1086,13 @@ def audit_agents(
     live_gemini_sync: dict[str, Any] | None = None
     if online:
         mock_gem = mock_remotes.get("gemini_api") if isinstance(mock_remotes, dict) else None
-        api_key = os.environ.get("GEMINI_API_KEY", "").strip() or os.environ.get("GOOGLE_API_KEY", "").strip()
-        if isinstance(mock_gem, dict) or api_key:
+        api_key = "" if mock_remotes is not None else os.environ.get("GEMINI_API_KEY", "").strip()
+        if mock_remotes is not None or api_key:
             try:
                 if isinstance(mock_gem, dict):
                     payload = mock_gem
+                elif mock_remotes is not None:
+                    raise ValueError("Missing mock Gemini response")
                 else:
                     endpoint = str(
                         catalog.get("gemini_api_models_endpoint", "https://generativelanguage.googleapis.com/v1beta/models")
@@ -1093,7 +1105,7 @@ def audit_agents(
                 active_pinned = sorted(
                     m
                     for m in (model_audit.get("gemini_model_distribution") or {}).keys()
-                    if m != "inherit" and m not in live_set
+                    if m.startswith("gemini-") and m not in live_set
                 )
                 live_gemini_sync = {
                     "checked": True,
@@ -1148,7 +1160,7 @@ def audit_agents(
             live_gemini_sync = {
                 "checked": False,
                 "ok": None,
-                "reason": "GEMINI_API_KEY / GOOGLE_API_KEY not set in environment",
+                "reason": "GEMINI_API_KEY not set in environment",
             }
 
     agents_dir = root / ".gemini/agents"
@@ -1170,12 +1182,16 @@ def audit_agents(
 def _select_skill_remote_tag(rinfo: dict[str, Any], skill_name: str, pinned_version: str | None) -> tuple[str | None, str | None]:
     tag_scheme = str(rinfo.get("tag_scheme", "none"))
     prefixed = rinfo.get("prefixed_latest_tags")
-    if pinned_version and isinstance(prefixed, dict) and prefixed:
+    if pinned_version:
         parsed_pin = _parse_semver_with_prefix(pinned_version)
         if parsed_pin is not None and parsed_pin[0] is not None:
             pin_prefix = parsed_pin[0]
-            if pin_prefix in prefixed and isinstance(prefixed[pin_prefix], dict):
+            if isinstance(prefixed, dict) and isinstance(prefixed.get(pin_prefix), dict):
                 return prefixed[pin_prefix].get("tag"), prefixed[pin_prefix].get("sha")
+            latest = _parse_semver_with_prefix(str(rinfo.get("latest_tag") or ""))
+            if latest and latest[0] == pin_prefix:
+                return rinfo.get("latest_tag"), rinfo.get("latest_tag_sha")
+            return None, None
     if tag_scheme.startswith("prefixed") and isinstance(prefixed, dict) and prefixed:
         for candidate_key in (skill_name.lower(), "skill", "skills"):
             if candidate_key in prefixed and isinstance(prefixed[candidate_key], dict):
@@ -1464,7 +1480,8 @@ def audit_skills(
                 }
             )
 
-        for ln_no, line in enumerate(body.splitlines(), start=1):
+        first_line = raw_text.count("\n") - body.count("\n") + 1
+        for ln_no, line in enumerate(body.splitlines(), start=first_line):
             if deprecated_model_re.search(line) and not GUARD_LINE_RE.search(line):
                 findings.append(
                     {
@@ -1684,7 +1701,7 @@ def _check_local_submodule_working_tree(root: Path, local_path: str, expected_sh
     except (OSError, subprocess.SubprocessError):
         return {"initialized": True, "checked_out_sha": None, "matches_manifest": False, "dirty": False}
     checked_sha = head_proc.stdout.strip().lower() if head_proc.returncode == 0 and head_proc.stdout.strip() else None
-    dirty = bool(stat_proc.stdout.strip()) if stat_proc.returncode == 0 else False
+    dirty = bool(stat_proc.stdout.strip()) if stat_proc.returncode == 0 else None
     return {
         "initialized": True,
         "checked_out_sha": checked_sha,
@@ -1777,6 +1794,16 @@ def audit_linked_repos(
                     }
                 )
 
+            if clone_mode == "git_submodule" and not norm_lp:
+                local_status = "missing_submodule_path"
+                findings.append({
+                    "severity": "P0",
+                    "surface": "repos",
+                    "target": f"{manifest_rel}:{rid}",
+                    "status": local_status,
+                    "summary": f"Submodule '{rid}' has no local_path",
+                    "recommended_action": "Specify the checkout path from .gitmodules",
+                })
             if clone_mode == "git_submodule" and norm_lp:
                 seen_submodule_paths.add(norm_lp)
                 if norm_lp not in all_gitmodules:
@@ -1835,7 +1862,16 @@ def audit_linked_repos(
                 if pinned_commit:
                     wt_info = _check_local_submodule_working_tree(root, norm_lp, pinned_commit)
                     if wt_info.get("initialized"):
-                        if wt_info.get("dirty"):
+                        if wt_info.get("dirty") is None:
+                            findings.append({
+                                "severity": "P1",
+                                "surface": "repos",
+                                "target": norm_lp,
+                                "status": "submodule_status_failed",
+                                "summary": f"Cannot determine working tree status for '{norm_lp}'",
+                                "recommended_action": "Check local git status before updating",
+                            })
+                        elif wt_info.get("dirty"):
                             findings.append(
                                 {
                                     "severity": "P2",
@@ -2214,6 +2250,28 @@ def _iter_yaml_non_block_lines(text: str) -> list[tuple[int, str, str]]:
     return out
 
 
+def _inline_commands(text: str) -> list[str]:
+    parts: list[str] = []
+    quote = ""
+    start = 0
+    escaped = False
+    for index, char in enumerate(text):
+        if escaped:
+            escaped = False
+        elif quote == '"' and char == "\\":
+            escaped = True
+        elif char == quote:
+            quote = ""
+        elif not quote and char in ("'", '"') and not text[start:index].strip():
+            quote = char
+        elif char == "," and not quote:
+            parts.append(text[start:index])
+            start = index + 1
+    if not quote:
+        parts.append(text[start:])
+    return parts
+
+
 def _extract_workflow_command_lines(workflow_text: str) -> list[str]:
     commands: list[str] = []
     block_parent_indent: int | None = None
@@ -2282,7 +2340,7 @@ def _extract_workflow_command_lines(workflow_text: str) -> list[str]:
             if not rest:
                 cmd_list_indent = len(m_ck.group("lead")) + len(m_ck.group("dash") or "")
             elif rest.startswith("[") and rest.endswith("]"):
-                for part in rest[1:-1].split(","):
+                for part in _inline_commands(rest[1:-1]):
                     item = _unquote_yaml_scalar(part)
                     if item:
                         commands.append(item)
@@ -2302,203 +2360,6 @@ def _extract_workflow_command_lines(workflow_text: str) -> list[str]:
             elif indent > cmd_list_indent:
                 append_cmd(stripped, fold_into_prev=True)
     return commands
-
-
-def _split_shell_segments(cmd_line: str) -> list[list[str]]:
-    segments: list[list[str]] = []
-    cur_seg: list[str] = []
-    cur_tok: list[str] = []
-    in_single = False
-    in_double = False
-    idx = 0
-    n = len(cmd_line)
-
-    def flush_tok() -> None:
-        if cur_tok:
-            cur_seg.append("".join(cur_tok))
-            cur_tok.clear()
-
-    def flush_seg() -> None:
-        flush_tok()
-        if cur_seg:
-            segments.append(list(cur_seg))
-            cur_seg.clear()
-
-    while idx < n:
-        ch = cmd_line[idx]
-        if in_single:
-            if ch == "'":
-                in_single = False
-            else:
-                cur_tok.append(ch)
-            idx += 1
-            continue
-        if in_double:
-            if ch == "\\" and idx + 1 < n and cmd_line[idx + 1] in ('"', "\\", "$", "`"):
-                cur_tok.append(cmd_line[idx + 1])
-                idx += 2
-                continue
-            if ch == '"':
-                in_double = False
-            else:
-                cur_tok.append(ch)
-            idx += 1
-            continue
-        if ch == "'":
-            in_single = True
-            idx += 1
-            continue
-        if ch == '"':
-            in_double = True
-            idx += 1
-            continue
-        if ch == "\\" and idx + 1 < n and (cmd_line[idx + 1].isspace() or cmd_line[idx + 1] in ('"', "'", "\\")):
-            cur_tok.append(cmd_line[idx + 1])
-            idx += 2
-            continue
-        if ch in (";", "|", "&", "(", ")"):
-            flush_seg()
-            if ch in ("|", "&") and idx + 1 < n and cmd_line[idx + 1] == ch:
-                idx += 2
-            else:
-                idx += 1
-            continue
-        if ch.isspace():
-            flush_tok()
-            idx += 1
-            continue
-        cur_tok.append(ch)
-        idx += 1
-
-    flush_seg()
-    return segments
-
-
-def _norm_script_arg(tok: str) -> str:
-    cleaned = tok.strip().replace("\\", "/")
-    while cleaned.startswith("./"):
-        cleaned = cleaned[2:]
-    return cleaned
-
-
-def _segment_invokes_script(tokens: list[str], script_rel: str) -> bool:
-    idx = 0
-    n = len(tokens)
-    while idx < n and tokens[idx] in ("!", "then", "do", "else", "elif", "time"):
-        idx += 1
-    while idx < n and SHELL_ENV_ASSIGN_RE.fullmatch(tokens[idx]):
-        idx += 1
-    if idx < n and Path(tokens[idx]).name.lower() == "env":
-        idx += 1
-        while idx < n:
-            if tokens[idx] in ("-u", "--unset") and idx + 1 < n:
-                idx += 2
-                continue
-            if tokens[idx].startswith("-") or SHELL_ENV_ASSIGN_RE.fullmatch(tokens[idx]):
-                idx += 1
-                continue
-            break
-    if idx >= n:
-        return False
-
-    runner = Path(tokens[idx]).name.lower()
-    for suf in (".exe", ".cmd", ".bat"):
-        if runner.endswith(suf):
-            runner = runner[: -len(suf)]
-            break
-    idx += 1
-
-    if script_rel.endswith(".py"):
-        if runner == "uv":
-            if idx >= n or tokens[idx] != "run":
-                return False
-            idx += 1
-            uv_val_flags = {"--python", "-p", "--with", "-w", "--directory", "--project", "--from", "--env-file", "--group"}
-            while idx < n and tokens[idx].startswith("-"):
-                if tokens[idx] == "--":
-                    idx += 1
-                    break
-                if tokens[idx] in uv_val_flags:
-                    idx += 2
-                    continue
-                idx += 1
-            if idx < n:
-                sub_runner = Path(tokens[idx]).name.lower().removesuffix(".exe")
-                if sub_runner == "py" or PY_RUNNER_RE.fullmatch(sub_runner):
-                    idx += 1
-        elif runner != "py" and not PY_RUNNER_RE.fullmatch(runner):
-            return False
-
-        py_val_flags = {"-X", "-W", "--check-hash-based-pycs"}
-        while idx < n:
-            tok = tokens[idx]
-            if tok == "--":
-                idx += 1
-                break
-            if tok in ("-c", "-m", "--version", "-V") or tok.startswith(("-c", "-m")):
-                return False
-            if tok in py_val_flags:
-                idx += 2
-                continue
-            if tok.startswith("-"):
-                idx += 1
-                continue
-            break
-        return idx < n and _norm_script_arg(tokens[idx]) == script_rel
-
-    if script_rel.endswith((".ts", ".mjs", ".js")):
-        if runner == "deno":
-            if idx >= n or tokens[idx] != "run":
-                return False
-            idx += 1
-        elif runner not in ("node", "tsx", "bun"):
-            return False
-
-        node_stop_flags = {"-e", "--eval", "-p", "--print", "-c", "--check", "--test", "-v", "--version"}
-        node_val_flags = {
-            "-C",
-            "--conditions",
-            "-r",
-            "--require",
-            "--import",
-            "--loader",
-            "--experimental-loader",
-            "--env-file",
-            "--env-file-if-exists",
-            "--config",
-            "--max-old-space-size",
-            "--openssl-config",
-        }
-        while idx < n:
-            tok = tokens[idx]
-            if tok == "--":
-                idx += 1
-                break
-            if tok in node_stop_flags:
-                return False
-            if tok in node_val_flags:
-                idx += 2
-                continue
-            if tok.startswith("-"):
-                idx += 1
-                continue
-            break
-        return idx < n and _norm_script_arg(tokens[idx]) == script_rel
-
-    if runner not in ("bash", "sh", "pwsh", "powershell"):
-        return False
-    while idx < n:
-        tok = tokens[idx]
-        if tok == "--":
-            idx += 1
-            break
-        if tok in ("-c", "-Command"):
-            return False
-        if tok.startswith("-"):
-            idx += 1
-            continue
-        break
-    return idx < n and _norm_script_arg(tokens[idx]) == script_rel
 
 
 def _workflow_invokes_script(workflow_text: str, script_rel: str) -> bool:
@@ -3012,7 +2873,9 @@ def audit_mcp_and_ci(
                             )
                             if cmp_tag is None and rec_a["comment_tag"] and rinfo["latest_tag"]:
                                 cmp_tag = _compare_major_minor_against_semver(rec_a["comment_tag"], rinfo["latest_tag"])
-                            if claimed_sha is not None or cmp_tag is None or cmp_tag < 0:
+                            if claimed_sha is not None and cmp_tag is not None and cmp_tag > 0:
+                                rec_a["status"] = "up_to_date"
+                            elif claimed_sha is not None or cmp_tag is None or cmp_tag < 0:
                                 rec_a["status"] = "update_available"
                                 updates_available += 1
                                 findings.append(

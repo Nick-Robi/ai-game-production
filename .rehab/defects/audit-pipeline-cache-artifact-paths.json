@@ -1,0 +1,19 @@
+{
+  "root_cause": "Artifact paths were checked before normalization, so aliases could replace the manifest or an earlier file.",
+  "prevention": "Check path anchors, reserved root names and normalized duplicate destinations before writing staged payloads.",
+  "scope": "Examined pipeline_dag_cache store and lookup, cache callers in closed_loop_3d_driver, and studio variants for the same artifact validation and replacement paths. One cache implementation.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/pipeline_dag_cache.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_cache_publication.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_cache_publication.py -v",
+    "failure": "An alias for the reserved manifest was accepted and produced an unusable entry.",
+    "success": "Both a manifest alias and duplicate path are refused. A nested payload round-trips.",
+    "mutation": "Restoring the old raw path guard accepted ./manifest.json and failed test_artifact_aliases. Reinstating the path checks passed.",
+    "sha256": "35e5bf09fa206371b9797f3a51afc1556c2de2ede41361f5364d5486338713fa"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root_cause": "Midpoint samples discarded cubic tangents and behaved like linear or spherical linear tracks.",
+  "prevention": "Apply Hermite basis weights scaled by key duration and normalize interpolated quaternions.",
+  "scope": "Reviewed scripts/asset_kit_retarget.py and callers, corresponding studio variants and local tests for cubic tracks. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/asset_kit_retarget.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_kit.py",
+    "command": "python -IB scripts/test_audit_studio_kit.py -v",
+    "failure": "test_cubic_tracks failed before repair. Midpoint samples discarded cubic tangents and behaved like linear or spherical linear tracks.",
+    "success": "All 7 tests passed in isolation, including test_cubic_tracks. Apply Hermite basis weights scaled by key duration and normalize interpolated quaternions.",
+    "mutation": "Restoring the original cubic tracks logic in isolation made test_cubic_tracks fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "dabddae832b87a603e76d2a4b2358a7ce39d9383e66547de3ba0b12335c56998"
+  }
+}

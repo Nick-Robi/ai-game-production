@@ -1,0 +1,19 @@
+{
+  "root_cause": "First atlas blit invalidated the blank texture without submitting the source.",
+  "prevention": "Initialize a missing renderer handle before uploading. A GL spy saw a single upload per call with correct coordinates and failure on unresolved initialization.",
+  "scope": "Compared assigned studio sources, runtime siblings, schema consumers and installed-template tests. Other projects, pinned mirrors and actual assets excluded.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/character-artist/resources/runtime/web_modular_vrm_assembler.ts"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_template_assembler.mjs",
+    "command": "node --test scripts/test_template_assembler.mjs",
+    "failure": "Returning early on first use produced no upload and failed the source assertion.",
+    "success": "Initialize a missing renderer handle before uploading. A GL spy saw a single upload per call with correct coordinates and failure on unresolved initialization.",
+    "mutation": "Returning early on first use produced no upload and failed the source assertion. Reversing only the fault restored a passing run.",
+    "sha256": "6ee5cbb017e3f5aacdb046f47d3095c5b3dbc79b9513338e0089eab253ae6f8d"
+  }
+}

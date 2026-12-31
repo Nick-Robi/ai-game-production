@@ -1,0 +1,19 @@
+{
+  "root_cause": "Draft placeholder revisions passed the hexadecimal shape check after a verdict was promoted.",
+  "prevention": "Reject all-zero revisions on PASS while preserving incomplete draft templates.",
+  "scope": "Reviewed scripts/studio_orchestrator.py and callers, corresponding studio variants and local tests for placeholder. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_orchestrator.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_orchestration.py",
+    "command": "python -IB scripts/test_audit_studio_orchestration.py -v",
+    "failure": "test_placeholder failed before repair. Draft placeholder revisions passed the hexadecimal shape check after a verdict was promoted.",
+    "success": "All 5 tests passed in isolation, including test_placeholder. Reject all-zero revisions on PASS while preserving incomplete draft templates.",
+    "mutation": "Restoring the original placeholder logic in isolation made test_placeholder fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "56b14f240ecc301ad2e0b178e10f1f421718418ae35a3048ff2d407cbd167744"
+  }
+}

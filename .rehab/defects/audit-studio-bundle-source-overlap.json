@@ -1,0 +1,19 @@
+{
+  "root_cause": "Bundle exports allowed an output tree to coincide with or contain a source.",
+  "prevention": "Preflight all resolved copy and generated destinations before sync or export, rejecting shared paths, nested directories and aliases.",
+  "scope": "Reviewed scripts/sync_terminology.py and callers, corresponding studio variants and local tests for source overlap. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/sync_terminology.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_bundle.py",
+    "command": "python -IB scripts/test_audit_studio_bundle.py -v",
+    "failure": "test_source_overlap failed before repair. Bundle exports allowed an output tree to coincide with or contain a source.",
+    "success": "All 2 tests passed in isolation, including test_source_overlap. Preflight all resolved copy and generated destinations before sync or export, rejecting shared paths, nested directories and aliases.",
+    "mutation": "Restoring the original source overlap logic in isolation made test_source_overlap fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "afaef38dc16514be5b5cba426ee89da82529957b4c595bd92af55b3c98050f96"
+  }
+}

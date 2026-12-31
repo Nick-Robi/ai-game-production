@@ -1,0 +1,19 @@
+{
+  "root_cause": "A generic key silently enabled account discovery without the required project-specific key.",
+  "prevention": "Use only GEMINI_API_KEY for live sync and keep keyless fixture mode.",
+  "scope": "Reviewed scripts/model_efficiency.py and callers, corresponding studio variants and local tests for dedicated key. Counted the affected production boundary in this project.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/model_efficiency.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_model.py",
+    "command": "python -IB scripts/test_audit_studio_model.py -v",
+    "failure": "test_dedicated_key failed before repair. A generic key silently enabled account discovery without the required project-specific key.",
+    "success": "All 3 tests passed in isolation, including test_dedicated_key. Use only GEMINI_API_KEY for live sync and keep keyless fixture mode.",
+    "mutation": "Restoring the original dedicated key logic in isolation made test_dedicated_key fail again. Undoing the mutation restored the passing suite.",
+    "sha256": "c72dc3e4384d84b33178598f1c31ccacaeb8d52c443e0cf88e25bd19b1bd6b1b"
+  }
+}

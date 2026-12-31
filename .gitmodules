@@ -262,3 +262,31 @@
 	path = tools/3d-pipeline/ppf-contact-solver
 	url = https://github.com/st-tech/ppf-contact-solver.git
 	update = none
+[submodule "tools/3d-pipeline/Anime-Character-AI-Guide"]
+	path = tools/3d-pipeline/Anime-Character-AI-Guide
+	url = https://github.com/toyxyz/Anime-Character-AI-Guide.git
+	update = none
+[submodule "tools/3d-pipeline/ICT-FaceKit"]
+	path = tools/3d-pipeline/ICT-FaceKit
+	url = https://github.com/USC-ICT/ICT-FaceKit.git
+	update = none
+[submodule "tools/3d-pipeline/NatuPy"]
+	path = tools/3d-pipeline/NatuPy
+	url = https://github.com/mino-minomushi/NatuPy.git
+	update = none
+[submodule "tools/3d-pipeline/any-hair"]
+	path = tools/3d-pipeline/any-hair
+	url = https://github.com/baitouwuya/any-hair.git
+	update = none
+[submodule "tools/3d-pipeline/gait-motion-lab"]
+	path = tools/3d-pipeline/gait-motion-lab
+	url = https://github.com/na-bey/gait-motion-lab.git
+	update = none
+[submodule "tools/3d-pipeline/symplect3d"]
+	path = tools/3d-pipeline/symplect3d
+	url = https://github.com/tuzuminami/symplect3d.git
+	update = none
+[submodule "tools/gamedev-ecosystem/windows-computer-use-mcp"]
+	path = tools/gamedev-ecosystem/windows-computer-use-mcp
+	url = https://github.com/sshh12/windows-computer-use-mcp.git
+	update = none

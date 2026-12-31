@@ -1,0 +1,19 @@
+{
+  "root_cause": "A body object group index was compared against garment group memberships.",
+  "prevention": "Resolve mask names using the same garment whose vertex memberships are tested.",
+  "scope": "Checked scripts/character_studio/modular_rom_audit.py and adjacent callers and tests for group owner. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/character_studio/modular_rom_audit.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_rom.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_rom.py -v",
+    "failure": "Original failed test_group_owner. AssertionError: None != 1.0",
+    "success": "Regression.test_group_owner and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous group owner behavior in an isolated copy. test_group_owner failed with AssertionError: None != 1.0",
+    "sha256": "fddec8a84ace29b2789db5aefa9391a4b3e98635134fd55411af16c686310a04"
+  }
+}

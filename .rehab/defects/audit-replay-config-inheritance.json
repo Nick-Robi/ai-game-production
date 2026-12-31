@@ -1,0 +1,19 @@
+{
+  "root_cause": "The extends lookup only handled a local path and ignored missing package bases.",
+  "prevention": "Resolve local and installed configs within the project, with ordered inheritance, package entry and export handling and cycle checks.",
+  "scope": "Compared project validation, config loaders, reference handling and their engine CLI callers and tests across both studios. One affected logic site in this validator. Excludes vendored tools and assets.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/engine_qa_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_engine_qa_tsconfig.py",
+    "command": "python -B -m unittest scripts.test_engine_qa_tsconfig",
+    "failure": "Installed @studio/base/strict.json incorrectly failed. A missing package passed when the referring config explicitly enabled strict.",
+    "success": "Package inheritance works for direct, extensionless, nearest and exported paths. Missing, unreadable, escaping and cyclic bases fail.",
+    "mutation": "Local-only lookup broke installed strict inheritance. Ignoring missing extends errors failed nine malformed-base subtests. Both tests passed after restoration.",
+    "sha256": "f0cc47d1b46259d0a050edd87f7606dd9cf5299a5da64d345e976662a2a224c9"
+  }
+}

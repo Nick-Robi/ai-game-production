@@ -2,8 +2,8 @@
   "schema_version": "1.0.0",
   "research_window": {
     "start_date": "2026-11-21",
-    "end_date": "2026-12-20",
-    "last_audited_utc": "2026-12-20T00:00:00Z"
+    "end_date": "2026-12-30",
+    "last_audited_utc": "2026-12-30T00:00:00Z"
   },
   "allowed_adoption_statuses": [
     "RESEARCH_ONLY",
@@ -25,8 +25,15 @@
       "safe_weight_format_verified": false,
       "adoption_status": "RESEARCH_ONLY",
       "studio_relevance": "Artist-oriented surface-to-artist-mesh refinement; already guarded in scripts/option1_3d_guards.py. Keep strictly research-only until cleared commercial weights exist.",
-      "owning_roles": ["ai_pipeline_artist", "technical_artist", "studio_curator"],
-      "review_roles": ["policy_analyst", "security_engineer"],
+      "owning_roles": [
+        "ai_pipeline_artist",
+        "technical_artist",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "security_engineer"
+      ],
       "studio_action": "Track in ledger and option1_3d_guards.py; block production weight adoption."
     },
     {
@@ -41,8 +48,15 @@
       "safe_weight_format_verified": false,
       "adoption_status": "RESEARCH_ONLY",
       "studio_relevance": "Evaluates greyboxing, asset creation, integration, and playtesting as 4 separate production stages.",
-      "owning_roles": ["autonomous_qa_engineer", "qa_lead", "studio_curator"],
-      "review_roles": ["game_director", "policy_analyst"],
+      "owning_roles": [
+        "autonomous_qa_engineer",
+        "qa_lead",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "game_director",
+        "policy_analyst"
+      ],
       "studio_action": "Adopt clean-room 4-stage scoring methodology inside studio closed-loop playtester benchmarks (Phase 4)."
     },
     {
@@ -57,8 +71,15 @@
       "safe_weight_format_verified": false,
       "adoption_status": "RESEARCH_ONLY",
       "studio_relevance": "Pairs short-term visual windows with structured episodic memory for long-horizon gameplay sessions.",
-      "owning_roles": ["autonomous_qa_engineer", "engine_harness_engineer", "studio_curator"],
-      "review_roles": ["qa_lead", "security_engineer"],
+      "owning_roles": [
+        "autonomous_qa_engineer",
+        "engine_harness_engineer",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "qa_lead",
+        "security_engineer"
+      ],
       "studio_action": "Adopt clean-room episodic memory structure with commit-SHA invalidation and TTL expiry (Phase 4)."
     },
     {
@@ -73,8 +94,15 @@
       "safe_weight_format_verified": false,
       "adoption_status": "RESEARCH_ONLY",
       "studio_relevance": "Evaluates generated locomotion against body proportions, ground contact locking, foot slide <=1 cm, and physical forces.",
-      "owning_roles": ["gameplay_animator", "technical_animator", "studio_curator"],
-      "review_roles": ["qa_lead", "policy_analyst"],
+      "owning_roles": [
+        "gameplay_animator",
+        "technical_animator",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "qa_lead",
+        "policy_analyst"
+      ],
       "studio_action": "Encode deterministic foot-slide, penetration, root-drift, and contact metrics in Phase 3 AI asset benchmarks."
     },
     {
@@ -89,8 +117,15 @@
       "safe_weight_format_verified": false,
       "adoption_status": "RESEARCH_ONLY",
       "studio_relevance": "Measures consistency of landmarks, geometry, and persistent objects when revisiting previously explored areas.",
-      "owning_roles": ["gameplay_ai_pcg_engineer", "autonomous_qa_engineer", "level_designer"],
-      "review_roles": ["qa_lead", "policy_analyst"],
+      "owning_roles": [
+        "gameplay_ai_pcg_engineer",
+        "autonomous_qa_engineer",
+        "level_designer"
+      ],
+      "review_roles": [
+        "qa_lead",
+        "policy_analyst"
+      ],
       "studio_action": "Implement clean-room revisit landmark consistency oracle in Phase 4 gameplay perception checks."
     },
     {
@@ -105,8 +140,15 @@
       "safe_weight_format_verified": false,
       "adoption_status": "RESEARCH_ONLY",
       "studio_relevance": "Shows agents repeating past actions even after on-screen visual conditions have changed.",
-      "owning_roles": ["autonomous_qa_engineer", "engine_harness_engineer", "qa_lead"],
-      "review_roles": ["qa_lead", "security_engineer"],
+      "owning_roles": [
+        "autonomous_qa_engineer",
+        "engine_harness_engineer",
+        "qa_lead"
+      ],
+      "review_roles": [
+        "qa_lead",
+        "security_engineer"
+      ],
       "studio_action": "Add stale-vision repetition detection regression check to Phase 4 closed-loop playtesting."
     },
     {
@@ -121,8 +163,15 @@
       "safe_weight_format_verified": false,
       "adoption_status": "RESEARCH_ONLY",
       "studio_relevance": "Audits editable textured meshes for UV seam continuity, detached sub-shells, and false surface bridges.",
-      "owning_roles": ["technical_artist", "ai_pipeline_artist", "character_artist"],
-      "review_roles": ["art_director", "policy_analyst"],
+      "owning_roles": [
+        "technical_artist",
+        "ai_pipeline_artist",
+        "character_artist"
+      ],
+      "review_roles": [
+        "art_director",
+        "policy_analyst"
+      ],
       "studio_action": "Add false-bridge, disconnected-shell, and UV seam continuity metrics to Phase 3 AI asset benchmarking."
     },
     {
@@ -137,8 +186,15 @@
       "safe_weight_format_verified": false,
       "adoption_status": "RESEARCH_ONLY",
       "studio_relevance": "Separates edge-flow planning, quad mesh construction, and independent deterministic geometry criticism.",
-      "owning_roles": ["technical_artist", "character_artist", "ai_pipeline_artist"],
-      "review_roles": ["qa_lead", "policy_analyst"],
+      "owning_roles": [
+        "technical_artist",
+        "character_artist",
+        "ai_pipeline_artist"
+      ],
+      "review_roles": [
+        "qa_lead",
+        "policy_analyst"
+      ],
       "studio_action": "Mirror planner/constructor/critic separation in Phase 3 topology benchmarks while tracking token cost and fine-feature limits."
     },
     {
@@ -153,8 +209,15 @@
       "safe_weight_format_verified": false,
       "adoption_status": "RESEARCH_ONLY",
       "studio_relevance": "Verifies real functioning gameplay through interaction trajectories and observable checkpoints.",
-      "owning_roles": ["autonomous_qa_engineer", "qa_lead", "engine_harness_engineer"],
-      "review_roles": ["game_director", "policy_analyst"],
+      "owning_roles": [
+        "autonomous_qa_engineer",
+        "qa_lead",
+        "engine_harness_engineer"
+      ],
+      "review_roles": [
+        "game_director",
+        "policy_analyst"
+      ],
       "studio_action": "Encode trajectory checkpoint assertions inside Phase 4 closed-loop playtesting and studio benchmarks."
     },
     {
@@ -169,8 +232,15 @@
       "safe_weight_format_verified": true,
       "adoption_status": "ADOPTED",
       "studio_relevance": "Officially released Dec 10, 2026; adds opt-in ACP external agents, expanded native MCP, Unreal Insights MCP, World Partition/Data Layers, Viewport screenshots, MCP Resources, and Modular Test Framework.",
-      "owning_roles": ["engine_harness_engineer", "game_programmer", "studio_curator"],
-      "review_roles": ["security_engineer", "qa_lead"],
+      "owning_roles": [
+        "engine_harness_engineer",
+        "game_programmer",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "qa_lead"
+      ],
       "studio_action": "Modernized Unreal skills, rules, manifest, and version-aware ue_version_guards.py while preserving UE 5.8 LTS support."
     },
     {
@@ -185,8 +255,15 @@
       "safe_weight_format_verified": false,
       "adoption_status": "EVALUATE_LOCALLY",
       "studio_relevance": "Records authoritative action outcomes before updating learned session memory; upstream repo is Apache-2.0 subject to separate dependency and media audit.",
-      "owning_roles": ["engine_harness_engineer", "autonomous_qa_engineer", "studio_curator"],
-      "review_roles": ["policy_analyst", "security_engineer"],
+      "owning_roles": [
+        "engine_harness_engineer",
+        "autonomous_qa_engineer",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "security_engineer"
+      ],
       "studio_action": "Evaluate locally and adopt authoritative action-receipt schema in Phase 4 agent_memory.py without bundling unaudited upstream media/deps."
     },
     {
@@ -201,9 +278,1418 @@
       "safe_weight_format_verified": false,
       "adoption_status": "HOLD_PRE_REDESIGN",
       "studio_relevance": "December 6 v0.1.0 release explicitly preserves an older architecture ahead of a planned upstream redesign and contains optional NC model wrappers.",
-      "owning_roles": ["studio_curator", "engine_harness_engineer"],
-      "review_roles": ["policy_analyst", "security_engineer"],
+      "owning_roles": [
+        "studio_curator",
+        "engine_harness_engineer"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "security_engineer"
+      ],
       "studio_action": "Keep submodule quarantined under tools/gamedev-ecosystem/GameFactory-3A with explicit HOLD_PRE_REDESIGN status; do not couple production harnesses until post-redesign release."
+    },
+    {
+      "id": "any-hair-v1-4-3",
+      "title": "baitouwuya/any-hair v1.4.3 (Geometry-Driven Hair Curves, Cards v2 & Facial Hair)",
+      "published_date": "2026-12-29",
+      "expires_at": "2027-01-29",
+      "category": "hair_and_cards",
+      "primary_url": "https://github.com/baitouwuya/any-hair",
+      "spdx_or_terms": "Apache-2.0 core (Blender addon GPL & webgpu-xpbd US11270041B2 strictly excluded)",
+      "license_boundary": "permissive_offline_authoring",
+      "commercial_weights_available": true,
+      "safe_weight_format_verified": true,
+      "adoption_status": "ADOPTED",
+      "studio_relevance": "Offline Blender 5.3 stylized ribbon hair cards, spring-guide generation, and facial hair authoring; strictly excludes GPL addon paths and runtime WebGPU XPBD modules.",
+      "owning_roles": [
+        "character_artist",
+        "technical_animator",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "security_engineer"
+      ],
+      "studio_action": "Use Apache-2.0 offline geometry-driven hair card pipeline while quarantining addon/any_hair/** (GPL) and webgpu-xpbd (US11270041B2)."
+    },
+    {
+      "id": "natupy",
+      "title": "NatuPy (5-DOF + 12-Strap Nonlinear FEM-Fitted Soft-Tissue ROM)",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "character_physics",
+      "primary_url": "https://github.com/mino-minomushi/NatuPy",
+      "spdx_or_terms": "MIT",
+      "license_boundary": "permissive_mit",
+      "commercial_weights_available": true,
+      "safe_weight_format_verified": true,
+      "adoption_status": "ADOPTED",
+      "studio_relevance": "Compact nonlinear FEM-fitted soft-tissue reduced-order model portable to C# Burst/JSON/.bytes for frame-rate-independent adult character secondary motion with ReduceMotion disable.",
+      "owning_roles": [
+        "technical_animator",
+        "game_programmer",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "qa_lead"
+      ],
+      "studio_action": "Permit clean-room engine ports of MIT ROM math using JSON/.bytes parameters only; enforce adult-only gating and ReduceMotion bypass."
+    },
+    {
+      "id": "symplect3d-v0-4-0",
+      "title": "symplect3d v0.4.0 (Portable Rust Physics Engine — Offline Reference Only)",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "character_physics",
+      "primary_url": "https://github.com/tuzuminami/symplect3d",
+      "spdx_or_terms": "MIT (offline reference only; runtime XPBD layered cloth blocked under US11270041B2)",
+      "license_boundary": "permissive_offline_only",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "EVALUATE_LOCALLY",
+      "studio_relevance": "Supplies deterministic separating-slab truncation, whitewater foam math, and offline cloth intersection proofs; runtime XPBD cloth solver is blocked under patent US11270041B2.",
+      "owning_roles": [
+        "technical_animator",
+        "game_programmer",
+        "environment_artist"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "qa_lead"
+      ],
+      "studio_action": "Evaluate locally strictly offline; ban runtime XPBD cloth shipping (US11270041B2) and quarantine .bin fixture assets."
+    },
+    {
+      "id": "gait-motion-lab",
+      "title": "gait-motion-lab (Zero-Dependency Python CoM/CoP/GRF Walk/Run BVH Oracle)",
+      "published_date": "2026-12-23",
+      "expires_at": "2027-01-29",
+      "category": "animation",
+      "primary_url": "https://github.com/na-bey/gait-motion-lab",
+      "spdx_or_terms": "MIT",
+      "license_boundary": "permissive_mit",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "EVALUATE_LOCALLY",
+      "studio_relevance": "Pure-stdlib biomechanical walk/run CoM, CoP, and ground-reaction-force oracle strengthening <= 1 cm foot-slide and ground-contact checks.",
+      "owning_roles": [
+        "gameplay_animator",
+        "technical_animator",
+        "qa_lead"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "studio_curator"
+      ],
+      "studio_action": "Evaluate offline CoM/CoP/GRF and foot-slide unit assertions alongside ManyBody locomotion benchmarks."
+    },
+    {
+      "id": "ict-facekit-light",
+      "title": "USC ICT-FaceKit Light (Morphable Face Topology & 53 Expression Blendshapes)",
+      "published_date": "2020-12-01",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "topology",
+      "primary_url": "https://github.com/USC-ICT/ICT-FaceKit",
+      "spdx_or_terms": "MIT (Light GitHub model only; pure ASCII .obj/.json)",
+      "license_boundary": "permissive_mit",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "EVALUATE_LOCALLY",
+      "studio_relevance": "MIT Light topology reference for mouth-socket/gums/teeth cavity separation and bilateral facial blendshape deltas without shipping non-Light assets.",
+      "owning_roles": [
+        "character_artist",
+        "technical_animator"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "art_director"
+      ],
+      "studio_action": "Use strictly the MIT Light ASCII .obj/.json model as offline facial topology reference."
+    },
+    {
+      "id": "carter-2024-sloped-gait",
+      "title": "Carter et al. (2024) 50-Runner Multi-Speed & Sloped-Gradient Biomechanics Dataset",
+      "published_date": "2024-05-30",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "animation",
+      "primary_url": "https://doi.org/10.15125/BATH-01341",
+      "spdx_or_terms": "CC-BY-4.0 (.c3d/.csv biomechanical reference dataset)",
+      "license_boundary": "permissive_attribution",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "EVALUATE_LOCALLY",
+      "studio_relevance": "Sex-balanced 25F/25M running and +6% uphill / -4% downhill gradient 1000 Hz GRF priors for locomotion validation and soft-tissue damping.",
+      "owning_roles": [
+        "gameplay_animator",
+        "technical_animator"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "qa_lead"
+      ],
+      "studio_action": "Use offline for locomotion reference curves and preserve CC-BY-4.0 attribution if derived kinematics ship."
+    },
+    {
+      "id": "van-criekinge-2023-lifespan-gait",
+      "title": "Van Criekinge et al. (2023) 138-Adult Lifespan Full-Body Gait Dataset",
+      "published_date": "2023-12-01",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "animation",
+      "primary_url": "https://doi.org/10.1038/s41597-023-02767-y",
+      "spdx_or_terms": "CC0-1.0 dataset articles (CC-BY-4.0 paper wrapper)",
+      "license_boundary": "permissive_cc0",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "EVALUATE_LOCALLY",
+      "studio_relevance": "Stride-normalized full-body Plug-in Gait kinematics and 21–86 y lifespan walking variation for diverse character locomotion envelopes.",
+      "owning_roles": [
+        "gameplay_animator",
+        "technical_animator"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "qa_lead"
+      ],
+      "studio_action": "Keep raw dataset files outside game/ and reference CC0 kinematic bounds offline for animation QA."
+    },
+    {
+      "id": "google-gnm-v4",
+      "title": "Google GNM v4.0 (Head/Body Deformation Rig & OpenXR Expression Mapper)",
+      "published_date": "2026-12-21",
+      "expires_at": "2027-01-29",
+      "category": "rigging",
+      "primary_url": "https://github.com/google/GNM",
+      "spdx_or_terms": "Apache-2.0 (.npz verified with allow_pickle=False + .tflite FlatBuffers)",
+      "license_boundary": "permissive_apache_2_0",
+      "commercial_weights_available": true,
+      "safe_weight_format_verified": true,
+      "adoption_status": "EVALUATE_LOCALLY",
+      "studio_relevance": "Zero-pickle verified Apache-2.0 swing-twist deformation math, decoupled skeletal vs soft-tissue slider factorization, and 68 OpenXR expression mapping strictly for offline rigging.",
+      "owning_roles": [
+        "technical_animator",
+        "gameplay_animator",
+        "character_artist"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "security_engineer"
+      ],
+      "studio_action": "Evaluate strictly offline with allow_pickle=False and keep Python/TFLite runtime stack outside game/."
+    },
+    {
+      "id": "regularized-kelvinlets-us10586401b2",
+      "title": "Regularized Kelvinlets Elastic Sculpting / Runtime Skin Deformation (US10586401B2)",
+      "published_date": "2020-03-10",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "character_physics",
+      "primary_url": "https://patents.google.com/patent/US10586401B2/en",
+      "spdx_or_terms": "Active US Patent US10586401B2 (Pixar)",
+      "license_boundary": "patent_blocked",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "Active patent covering regularized Kelvinlets elastic mesh deformation; hard-blocked for runtime elastic face/skin touch tools in favor of clean-room Cholesky/sheet solvers.",
+      "owning_roles": [
+        "policy_analyst",
+        "technical_animator",
+        "game_programmer"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "game_director"
+      ],
+      "studio_action": "Reject and avoid Kelvinlets formulations across runtime character sculpting/touch systems; document avoidance in patent clearance packets."
+    },
+    {
+      "id": "hunyuan3d-2-1-paint-ckpt",
+      "title": "Hunyuan3D-2.1 Paint-v2-1 Checkpoint (.bin/.ckpt + Territorial Exclusion)",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "3d_generation",
+      "primary_url": "https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1",
+      "spdx_or_terms": "Tencent Hunyuan Community License (EU/UK/KR excluded) + .bin/.ckpt pickle weights",
+      "license_boundary": "geo_restricted",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "Distributes unsafe .bin/.ckpt pickle checkpoints under EU/UK/KR territorial restrictions; violates zero-pickle and worldwide shipping invariants.",
+      "owning_roles": [
+        "ai_pipeline_artist",
+        "policy_analyst",
+        "security_engineer"
+      ],
+      "review_roles": [
+        "studio_curator",
+        "qa_lead"
+      ],
+      "studio_action": "Hard-block in 3D model guards and ship commercial-safe Option 1 pixal3d.cpp or cleared paid APIs instead."
+    },
+    {
+      "id": "hy3d-3-6-cloud-option-b",
+      "title": "Hunyuan3D 3.6 Cloud Option B Auto-Retopology & Auto-Rigging Benchmark",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "3d_generation",
+      "primary_url": "https://cloud.tencent.com/product/hunyuan",
+      "spdx_or_terms": "Tencent Cloud TokenHub Commercial API (empirically rejected 2.6/10 DISCARD)",
+      "license_boundary": "review_required",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "Empirical 765-credit paid benchmark scored 2.6/10 DISCARD due to melted concentric facial loops, fused hair/eye meshes, and stripped 4K PBR textures.",
+      "owning_roles": [
+        "hunyuan3d_specialist",
+        "character_artist",
+        "ai_pipeline_artist"
+      ],
+      "review_roles": [
+        "qa_lead",
+        "art_director"
+      ],
+      "studio_action": "Permanently retire Cloud Option B auto-retopo/rigging; restrict approved Option 3 workflows to Base-Only Option A + local Blender retopology."
+    },
+    {
+      "id": "playwright-mcp-0-0-88",
+      "title": "Playwright MCP 0.0.88 Pinned Browser Harness",
+      "published_date": "2026-12-10",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "mcp_infrastructure",
+      "primary_url": "https://github.com/microsoft/playwright-mcp",
+      "spdx_or_terms": "Apache-2.0",
+      "license_boundary": "permissive_apache_2_0",
+      "commercial_weights_available": true,
+      "safe_weight_format_verified": true,
+      "adoption_status": "EVALUATE_LOCALLY",
+      "studio_relevance": "Updated @playwright/mcp@0.0.88 browser automation MCP release for deterministic Three.js, WebGL2/WebGPU, and web-portal QA across .agents/plugins/web-playwright/mcp_config.json and .gemini/settings.json.",
+      "owning_roles": [
+        "engine_harness_engineer",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "qa_lead",
+        "security_engineer"
+      ],
+      "studio_action": "Evaluate bumping pinned @playwright/mcp from 0.0.86 to 0.0.88 after verifying headless Chromium handshake and loopback isolation."
+    },
+    {
+      "id": "nvdiffrast-nvdiffrec-nc-blocker",
+      "title": "NVIDIA nvdiffrast / nvdiffrec Source Code License (Non-Commercial)",
+      "published_date": "2026-11-15",
+      "reviewed_date": "2026-12-20",
+      "expires_at": "2027-01-19",
+      "category": "commercial_rights",
+      "primary_url": "https://github.com/NVlabs/nvdiffrast",
+      "spdx_or_terms": "NVIDIA Source Code License (Non-Commercial)",
+      "license_boundary": "nc_blocked",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "NVIDIA differentiable rasterization stacks (nvdiffrast/nvdiffrec) carry strict non-commercial source terms that transitively taint downstream 3D generation pipelines.",
+      "owning_roles": [
+        "policy_analyst",
+        "ai_pipeline_artist"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "studio_curator"
+      ],
+      "studio_action": "Hard-block in scripts/transitive_license_audit.py and scripts/ai_asset_benchmark.py; use MIT ModernGL, MIT xatlas, or Blender Cycles OptiX for baking."
+    },
+    {
+      "id": "toyxyz-anime-character-ai-guide",
+      "title": "toyxyz Anime-Character-AI-Guide & Face Lab Parametric Fitting Toolkit",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "3d_generation",
+      "primary_url": "https://github.com/toyxyz/Anime-Character-AI-Guide",
+      "spdx_or_terms": "MIT (37 scripts) AND CC-BY-4.0 (314 offline reference docs & Face_Lab assets, strictly outside game/)",
+      "license_boundary": "permissive_offline_authoring",
+      "commercial_weights_available": true,
+      "safe_weight_format_verified": true,
+      "adoption_status": "ADOPTED",
+      "studio_relevance": "Pinned authoring-only at tools/3d-pipeline/Anime-Character-AI-Guide (22ed72c2) with CC-BY-4.0 docs/Face_Lab assets guarded allowed_in_game=false; supplies dual upper-eye creases, concave dish iris, continuous cheek normals, p99 slope/cheek checks, translucent bangs, rib-before-bust decoupling, rigid digit ratios, and 312-ray steep-elevation + 5-sub-edge hole audits.",
+      "owning_roles": [
+        "character_artist",
+        "technical_artist",
+        "technical_animator"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "art_director"
+      ],
+      "studio_action": "Use strictly as an offline parametric anime anatomy/face reference alongside studio character pipelines; block CC-BY-4.0 upstream assets from game/."
+    },
+    {
+      "id": "character-rigging-sculpt-qa-synthesis",
+      "title": "Anti-Avoidance Rigging Fixes, Rig-Aware Sculpt-Retopo & Exploded Garment Calibration Sheets",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "animation",
+      "primary_url": "https://x.com/HuNorris15105/status/2138240457335304628",
+      "spdx_or_terms": "Clean-room methodology synthesis (zero external code or assets ingested)",
+      "license_boundary": "paper_methodology_only",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Codifies Phase-A bare-body weighting with anti-clipping disabled, absolute ban on dynamic face-avoidance, coarse-cage + SubD A/B QA across major joints and digits, rig-aware uniform-quad retopo bend sweeps, and exploded multi-tier garment/proportion calibration sheets.",
+      "owning_roles": [
+        "character_artist",
+        "technical_animator",
+        "qa_lead"
+      ],
+      "review_roles": [
+        "art_director",
+        "policy_analyst"
+      ],
+      "studio_action": "Maintain clean-room rules in .agents/skills/3d-model-design/references/anti-clipping-28-rules-and-11-tests.md and verify with multi-pose rig QA."
+    },
+    {
+      "id": "jackmudr-opencv-blender-loop",
+      "title": "Jackmudr 3-Stage Autonomous OpenCV Depth, Regional Directive & Checkpoint/Rollback Blender QA Loop",
+      "published_date": "2026-12-29",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "autonomous_testing",
+      "primary_url": "https://x.com/Jackmudr/status/2138045397004390723",
+      "spdx_or_terms": "Clean-room CV feedback loop methodology (zero external code or assets ingested)",
+      "license_boundary": "paper_methodology_only",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Pairs Blender BVH/Z-depth pass rendering with out-of-process OpenCV depth-residual scoring, 2D-to-3D unprojected regional directives, and stateful checkpoint/rollback best.blend promotion while keeping Blender Python decoupled from host cv2.",
+      "owning_roles": [
+        "engine_harness_engineer",
+        "autonomous_qa_engineer",
+        "technical_artist"
+      ],
+      "review_roles": [
+        "qa_lead",
+        "policy_analyst"
+      ],
+      "studio_action": "Track clean-room depth-residual, regional directive, and atomic rollback invariants inside scripts/blender_cv_hillclimb.py."
+    },
+    {
+      "id": "windows-computer-use-mcp-sshh12",
+      "title": "Windows Computer-Use MCP (PrintWindow + SendInput Scan-Codes + Window-Title Jail)",
+      "published_date": "2026-06-08",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "mcp_infrastructure",
+      "primary_url": "https://github.com/sshh12/windows-computer-use-mcp",
+      "spdx_or_terms": "MIT (4 permissive deps: mcp, mss, Pillow, uiautomation/comtypes; strictly opt-in offline QA)",
+      "license_boundary": "permissive_mit",
+      "commercial_weights_available": true,
+      "safe_weight_format_verified": true,
+      "adoption_status": "ADOPTED",
+      "studio_relevance": "Quarantine-pinned at tools/gamedev-ecosystem/windows-computer-use-mcp (8d367a86; zero GPL/LGPL/AGPL across 40-package closure) backing opt-in G1-G6 window-jailed desktop GUI automation alongside rust-blender-mcp and scripts/ffmpeg_capture.py.",
+      "owning_roles": [
+        "engine_harness_engineer",
+        "studio_curator",
+        "security_engineer"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "qa_lead"
+      ],
+      "studio_action": "Expose strictly via opt-in disabled-by-default window-jailed MCP wrapper enforcing process allowlist, title-regex jail, cursor-hijack abort, and audit logs."
+    },
+    {
+      "id": "cursortouch-windows-mcp",
+      "title": "CursorTouch Windows-MCP Desktop Automation Server",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "mcp_infrastructure",
+      "primary_url": "https://github.com/CursorTouch/Windows-MCP",
+      "spdx_or_terms": "MIT root with transitive GPL-2.0-or-later Levenshtein & default-active PostHog cloud telemetry",
+      "license_boundary": "review_required",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "Rejected for workstation deployment due to transitive GPL-2.0-or-later Levenshtein dependency, default-active cloud telemetry, Python >=3.14 requirement, and unscoped OS shell/registry tools.",
+      "owning_roles": [
+        "studio_curator",
+        "security_engineer",
+        "policy_analyst"
+      ],
+      "review_roles": [
+        "engine_harness_engineer",
+        "qa_lead"
+      ],
+      "studio_action": "Keep rejected; use MIT sshh12/windows-computer-use-mcp reference with opt-in G1-G6 window-title jail."
+    },
+    {
+      "id": "microsoft-omniparser-v2",
+      "title": "Microsoft OmniParser v2 UI Screen Parsing Models",
+      "published_date": "2026-11-25",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "mcp_infrastructure",
+      "primary_url": "https://github.com/microsoft/OmniParser",
+      "spdx_or_terms": "CC-BY-4.0 repo + AGPL-3.0-only ultralytics icon_detect + PyTorch .pt pickle checkpoints",
+      "license_boundary": "review_required",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "Distributes unsafe PyTorch .pt pickle checkpoints (icon_detect/model.pt, icon_detect_v3/model.pt), AGPL-3.0-only ultralytics licensing, and CC-BY-4.0 terms; superseded by Windows UIAutomation + native VLM + OpenCV.",
+      "owning_roles": [
+        "policy_analyst",
+        "security_engineer",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "engine_harness_engineer",
+        "qa_lead"
+      ],
+      "studio_action": "Reject and block from workstation MCP/QA pipelines; use native UIAutomation and OpenCV region probes instead."
+    },
+    {
+      "id": "aidispatchlab-fem-rom-pattern",
+      "title": "Offline FEM to Real-Time ROM Soft-Tissue Pipeline Pattern (Showcase Reference)",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "character_physics",
+      "primary_url": "https://x.com/AIDispatchLab/status/2138271645869707684",
+      "spdx_or_terms": "Unattributed social showcase (no linked repo, paper, or license; zero code/assets ingested)",
+      "license_boundary": "paper_methodology_only",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Validates pairing a low-DOF nonlinear FEM-fitted ROM (such as MIT NatuPy) for inertial sway with analytical contact-compression fields without ingesting unattributed third-party assets.",
+      "owning_roles": [
+        "technical_animator",
+        "game_programmer"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "qa_lead"
+      ],
+      "studio_action": "Keep strictly as architectural validation note; use MIT NatuPy for audited ROM formulations."
+    },
+    {
+      "id": "econ-mpi-nc",
+      "title": "ECON Single-Image Clothed Human Reconstruction (YuliangXiu/ECON)",
+      "published_date": "2024-09-17",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "3d_generation",
+      "primary_url": "https://github.com/YuliangXiu/ECON",
+      "spdx_or_terms": "MPI Non-Commercial + SMPL-X/PIXIE NC + normal.ckpt/ifnet.ckpt/rasputin_smplx.pkl",
+      "license_boundary": "nc_blocked",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "Hard-blocked by MPI Non-Commercial terms, SMPL-X/PIXIE NC dependencies, and unsafe .ckpt/.pkl pickle checkpoints.",
+      "owning_roles": [
+        "policy_analyst",
+        "character_artist"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "ai_pipeline_artist"
+      ],
+      "studio_action": "Hard-block in 3D asset guards; author characters via commercial-safe Option 1 pixal3d.cpp or clean Blender/modular garment pipelines."
+    },
+    {
+      "id": "gaussian-haircut-nc",
+      "title": "Gaussian Haircut Strand-Aligned 3DGS Hair (eth-ait/GaussianHaircut)",
+      "published_date": "2025-01-16",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "hair_and_cards",
+      "primary_url": "https://github.com/eth-ait/GaussianHaircut",
+      "spdx_or_terms": "CC-BY-NC-SA-4.0 + Inria 3DGS NC + FLAME/SMPL-X NC + .pth/.pkl checkpoints",
+      "license_boundary": "nc_blocked",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "Hard-blocked by CC-BY-NC-SA-4.0, Inria 3DGS NC, FLAME/SMPL-X NC, and unsafe .pth/.pkl checkpoints.",
+      "owning_roles": [
+        "policy_analyst",
+        "character_artist"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "technical_artist"
+      ],
+      "studio_action": "Hard-block; use Apache-2.0 tools/3d-pipeline/any-hair Cards v2 with head-SDF curve pruning instead."
+    },
+    {
+      "id": "deca-flame-nc",
+      "title": "DECA Detailed Expression Capture and Animation (yfeng95/DECA)",
+      "published_date": "2023-07-23",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "3d_generation",
+      "primary_url": "https://github.com/yfeng95/DECA",
+      "spdx_or_terms": "MPI Non-Commercial + FLAME 2020/BFM NC + .tar/.pkl checkpoints",
+      "license_boundary": "nc_blocked",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "Hard-blocked by MPI Non-Commercial terms, FLAME/BFM NC datasets, and unsafe .pkl checkpoints.",
+      "owning_roles": [
+        "policy_analyst",
+        "character_artist"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "technical_animator"
+      ],
+      "studio_action": "Hard-block; use MIT ICT-FaceKit Light or Apache-2.0 Google GNM v4 offline references instead."
+    },
+    {
+      "id": "unirig-ckpt-gate",
+      "title": "UniRig Autoregressive Skeleton & Skinning Upstream .ckpt Audit (VAST-AI-Research/UniRig)",
+      "published_date": "2026-06-04",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "rigging",
+      "primary_url": "https://github.com/VAST-AI-Research/UniRig",
+      "spdx_or_terms": "MIT code (6793c664; upstream Hugging Face currently distributes .ckpt pickle weights only)",
+      "license_boundary": "review_required",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "MIT code with clean OPT from_config initialization, but upstream Hugging Face hosts .ckpt pickle weights only; violates local zero-pickle rule until converted in an isolated sandbox.",
+      "owning_roles": [
+        "technical_animator",
+        "ai_pipeline_artist"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "policy_analyst"
+      ],
+      "studio_action": "Keep hero rigs on deterministic Blender/libigl pipelines and gate R&D evaluation on isolated Colab G4 .ckpt -> .safetensors conversion."
+    },
+    {
+      "id": "skintokens-ckpt-gate",
+      "title": "SkinTokens / TokenRig Unified Autoregressive Rigging Upstream .ckpt Audit (VAST-AI-Research/SkinTokens)",
+      "published_date": "2026-05-12",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "rigging",
+      "primary_url": "https://github.com/VAST-AI-Research/SkinTokens",
+      "spdx_or_terms": "MIT code (273b691d; upstream Hugging Face currently distributes grpo_1400.ckpt & last.ckpt pickles only)",
+      "license_boundary": "review_required",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "MIT Qwen3-0.6B + FSQ-CVAE successor to UniRig, but upstream Hugging Face hosts .ckpt pickle weights only; zero-pickle invariant blocks direct local loading.",
+      "owning_roles": [
+        "technical_animator",
+        "ai_pipeline_artist"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "policy_analyst"
+      ],
+      "studio_action": "Hold production adoption until weights are converted and SHA-verified as .safetensors inside an isolated Linux GPU sandbox."
+    },
+    {
+      "id": "hamer-mano-nc",
+      "title": "HaMeR 3D Hand Mesh Recovery (geopavlakos/hamer)",
+      "published_date": "2026-02-07",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "commercial_rights",
+      "primary_url": "https://github.com/geopavlakos/hamer",
+      "spdx_or_terms": "MIT code transitively blocked by mandatory MPI MANO_RIGHT.pkl Non-Commercial model & .ckpt/.pkl weights",
+      "license_boundary": "nc_blocked",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "MIT repository code is transitively blocked by mandatory MPI MANO Non-Commercial hand assets and unsafe .ckpt/.pkl checkpoints.",
+      "owning_roles": [
+        "policy_analyst",
+        "technical_animator"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "character_artist"
+      ],
+      "studio_action": "Hard-block; enforce anatomical 15-joint finger hinge rules or Apache-2.0 MediaPipe hand landmarks instead."
+    },
+    {
+      "id": "wham-smpl-nc",
+      "title": "WHAM World-Grounded Humans with Accurate Motion Repo & Weights (yohanshin/WHAM)",
+      "published_date": "2024-04-18",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "commercial_rights",
+      "primary_url": "https://github.com/yohanshin/WHAM",
+      "spdx_or_terms": "MIT code transitively blocked by MPI SMPL/AMASS/BEDLAM NC + AGPL-3.0 yolov8x.pt + .pth/.ckpt/.pkl",
+      "license_boundary": "nc_blocked",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "MIT repository code is transitively blocked by mandatory MPI SMPL/AMASS/BEDLAM Non-Commercial assets, AGPL-3.0 yolov8x.pt, and pickle checkpoints.",
+      "owning_roles": [
+        "policy_analyst",
+        "gameplay_animator"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "technical_animator"
+      ],
+      "studio_action": "Hard-block upstream repo and weights; extract only code-free contact-zone velocity math documented separately."
+    },
+    {
+      "id": "keemap-retarget-audit",
+      "title": "KeeMap Blender Rig ReTargeting Add-On Audit (nkeeline/Keemap-Blender-Rig-ReTargeting-Addon)",
+      "published_date": "2023-02-27",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "rigging",
+      "primary_url": "https://github.com/nkeeline/Keemap-Blender-Rig-ReTargeting-Addon",
+      "spdx_or_terms": "GPL-3.0-or-later (unmaintained Blender 3.3.1 add-on with 6 verified retargeting bugs)",
+      "license_boundary": "review_required",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Unmaintained GPL-3.0-or-later Blender 3.3 add-on containing 6 verified defects including a 57.3x radian-to-degree twist error.",
+      "owning_roles": [
+        "technical_animator",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "qa_lead"
+      ],
+      "studio_action": "Do not vendor; retain clean Blender 5.2+/5.3 slotted-action retargeting scripts and scripts/rig_pipeline.py."
+    },
+    {
+      "id": "contact-zone-root-velocity-gait-pole-math",
+      "title": "Contact-Zone Root-Velocity Reset, Length-Ratio IK Pole & Prop-Grip Methodology",
+      "published_date": "2026-12-27",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "animation",
+      "primary_url": "https://arxiv.org/abs/2312.07531",
+      "spdx_or_terms": "Clean-room biomechanical math (zero NC code or weights ingested)",
+      "license_boundary": "paper_methodology_only",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Code-free locomotion and hand mechanics: contact-zone root-velocity subtraction (<1 mm turn slip), root-local turn rollout with 2-5 deg banking, 33-67 ms weight-acceptance lag, 15-joint finger curl/prop-grip bounds (DIP = 0.65-0.75 x PIP), and length-ratio IK pole placement.",
+      "owning_roles": [
+        "gameplay_animator",
+        "technical_animator"
+      ],
+      "review_roles": [
+        "qa_lead",
+        "policy_analyst"
+      ],
+      "studio_action": "Enforce clean-room contact-zone, IK pole, and finger-hinge invariants in .agents/skills/3d-rigging-animation/references/corrective-joints-springs-and-grf-locomotion.md."
+    },
+    {
+      "id": "effekseer-offline-baker",
+      "title": "Effekseer 1.80.8 Offline Stylized VFX & Flipbook/glTF Authoring Suite",
+      "published_date": "2026-10-30",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "vfx_and_shaders",
+      "primary_url": "https://github.com/effekseer/Effekseer",
+      "spdx_or_terms": "MIT (offline external authoring binary only; guard Release/Sample/** and helper executables)",
+      "license_boundary": "permissive_offline_authoring",
+      "commercial_weights_available": true,
+      "safe_weight_format_verified": true,
+      "adoption_status": "EVALUATE_LOCALLY",
+      "studio_relevance": "MIT standalone VFX authoring suite (1.80.8 Sigstore SHA256SUMS, strictly outside game/) for baking premultiplied SpriteSheet flipbooks and .glb ribbon/ring cages into engine-native shaders audited by scripts/shader_vfx_pipeline.py.",
+      "owning_roles": [
+        "vfx_artist",
+        "technical_artist"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "qa_lead"
+      ],
+      "studio_action": "Evaluate strictly as an offline flipbook/mesh baker outside game/; keep upstream sample packs and runtime plugins out of game/."
+    },
+    {
+      "id": "effekseer-for-unity-urp17",
+      "title": "EffekseerForUnity 1.80.8 Unity 6 URP Render Graph & Mobile TBDR Audit",
+      "published_date": "2026-12-25",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "vfx_and_shaders",
+      "primary_url": "https://github.com/effekseer/EffekseerForUnity",
+      "spdx_or_terms": "MIT (runtime plugin excluded from mobile TBDR shipping pipelines)",
+      "license_boundary": "permissive_mit",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Verified RecordRenderGraph support at 68b11682, but Distortion/Depth forces AddUnsafePass on mobile TBDR, Metal/Vulkan fall back to CPU C++ paths, and stock .cginc shaders bypass studio albedo and <= 3 Hz PSE gates.",
+      "owning_roles": [
+        "vfx_artist",
+        "technical_artist",
+        "release_engineer"
+      ],
+      "review_roles": [
+        "qa_lead",
+        "policy_analyst"
+      ],
+      "studio_action": "Keep out of default mobile/TBDR shipping builds; prefer native URP Render Graph IRasterRenderPass shaders consuming offline-baked flipbooks."
+    },
+    {
+      "id": "mesh2motion-cc0-creatures",
+      "title": "Mesh2Motion Web Auto-Rigger & CC0 Creature Animation Library",
+      "published_date": "2026-11-29",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "rigging",
+      "primary_url": "https://github.com/Mesh2Motion/mesh2motion-app",
+      "spdx_or_terms": "MIT app + CC0 creature rigs (bundled CC-BY-SA-4.0 sophia mesh hard-blocked)",
+      "license_boundary": "review_required",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Reference-only tool for rapid CC0 bird, fish, and quadruped background wildlife blockouts; unsuitable for rigid hinged props and bundles a CC-BY-SA-4.0 variation mesh that must never enter game/.",
+      "owning_roles": [
+        "technical_animator",
+        "gameplay_animator"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "studio_curator"
+      ],
+      "studio_action": "Restrict to offline creature blockout reference only; block bundled CC-BY-SA-4.0 sample meshes from game/."
+    },
+    {
+      "id": "ahujasid-mcp-for-blender-gpl",
+      "title": "ahujasid/mcp-for-blender v2.4+ GPL-3.0 Relicensing & Telemetry Review",
+      "published_date": "2026-12-29",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "mcp_infrastructure",
+      "primary_url": "https://github.com/ahujasid/mcp-for-blender",
+      "spdx_or_terms": "GPL-3.0-or-later relicensing + telemetry",
+      "license_boundary": "review_required",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "Superseded by active Apache-2.0 EL4CTEO/rust-blender-mcp (--exec guarded, atomic undo batching, zero telemetry) plus headless saved-file blender_cli.",
+      "owning_roles": [
+        "engine_harness_engineer",
+        "studio_curator",
+        "policy_analyst"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "qa_lead"
+      ],
+      "studio_action": "Keep purged from .gemini/settings.json and .agents/plugins/blender-studio/mcp_config.json."
+    },
+    {
+      "id": "trellis-v1-nvdiffrast-blocker",
+      "title": "Microsoft TRELLIS v1 Transitive nvdiffrast Non-Commercial Dependency",
+      "published_date": "2026-10-27",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "3d_generation",
+      "primary_url": "https://github.com/microsoft/TRELLIS",
+      "spdx_or_terms": "MIT root with transitive NVlabs/nvdiffrast (NC) & Inria diff-gaussian-rasterization (NC)",
+      "license_boundary": "nc_blocked",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "Hard-blocked because upstream setup.sh pulls non-commercial NVlabs/nvdiffrast and Inria diff-gaussian-rasterization; superseded by MIT pixal3d.cpp and TRELLIS.2 (o_voxel/CuMesh).",
+      "owning_roles": [
+        "policy_analyst",
+        "ai_pipeline_artist"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "studio_curator"
+      ],
+      "studio_action": "Hard-block TRELLIS v1 in scripts/transitive_license_audit.py and scripts/option1_3d_guards.py; route local 3D generation through MIT pixal3d.cpp / TRELLIS.2."
+    },
+    {
+      "id": "godot-4-8-limboai-terrain3d-stack",
+      "title": "Godot 4.8 Preview, LimboAI & Terrain3D Stack Evaluation",
+      "published_date": "2026-12-27",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "engine_release",
+      "primary_url": "https://github.com/godotengine/godot",
+      "spdx_or_terms": "MIT",
+      "license_boundary": "permissive_mit",
+      "commercial_weights_available": true,
+      "safe_weight_format_verified": true,
+      "adoption_status": "EVALUATE_LOCALLY",
+      "studio_relevance": "Tracks Godot 4.8 compatibility alongside studio-pinned MIT tools/gamedev-ecosystem/limboai and tools/gamedev-ecosystem/Terrain3D while retaining Godot 4.7+ as the verified shipping baseline.",
+      "owning_roles": [
+        "studio_curator",
+        "game_director",
+        "game_programmer"
+      ],
+      "review_roles": [
+        "engine_harness_engineer",
+        "qa_lead"
+      ],
+      "studio_action": "Evaluate locally against Godot 4.7+ headless test harnesses before promoting Godot 4.8 to the default studio engine floor."
+    },
+    {
+      "id": "ut-codex-living-motion-and-ui-craft",
+      "title": "UT_Codex 9 Mathematical Character Micro-Motion Primitives & 9 UI/UX Craft Motion Laws",
+      "published_date": "2026-12-29",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "animation",
+      "primary_url": "https://x.com/UT_Codex/status/2137885108367671696",
+      "spdx_or_terms": "Clean-room mathematical micro-motion & UI craft methodology (zero external code or assets)",
+      "license_boundary": "paper_methodology_only",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Pure mathematical primitives: refractory + double-blink exponential IBI, eye-leads-head first-order lag + atan2 VOR gaze blendshapes, noise-gated -24 LKFS dBFS RMS lip-sync, Schmitt-trigger smile hysteresis, and ReduceMotion-gated UI spring/micro-interaction laws (without unwanted macro standing sway).",
+      "owning_roles": [
+        "gameplay_animator",
+        "ui_designer",
+        "voice_director",
+        "game_programmer"
+      ],
+      "review_roles": [
+        "qa_lead",
+        "policy_analyst"
+      ],
+      "studio_action": "Apply clean-room micro-motion equations in animation/UI systems with ReduceMotion accessibility gating."
+    },
+    {
+      "id": "baitouwuya-blender-gpu-xpbd",
+      "title": "baitouwuya/blender-gpu-xpbd Companion GPU Hair Dynamics",
+      "published_date": "2026-12-09",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "hair_and_cards",
+      "primary_url": "https://github.com/baitouwuya/blender-gpu-xpbd",
+      "spdx_or_terms": "Apache-2.0 (2b0da67c; offline preview only — runtime XPBD blocked under US11270041B2)",
+      "license_boundary": "patent_blocked",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Apache-2.0 offline Blender preview companion for AnyHair; kept strictly research-only and hard-blocked from game/ runtime shipping due to active XPBD patent boundary US11270041B2.",
+      "owning_roles": [
+        "technical_animator",
+        "policy_analyst"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "game_programmer"
+      ],
+      "studio_action": "Keep out of game/ and runtime cloth/hair solvers; use spring-bone or cleared non-XPBD solvers at runtime."
+    },
+    {
+      "id": "nedo-rom-two-way-coupling",
+      "title": "Two-Way NeDO Cloth to Reduced-Order Soft-Tissue Coupling Methodology",
+      "published_date": "2026-12-29",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "character_physics",
+      "primary_url": "https://x.com/MENGYIZHANG10/status/2137807935019598166",
+      "spdx_or_terms": "Clean-room physics coupling methodology (no public code or assets)",
+      "license_boundary": "paper_methodology_only",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Informs draped-garment travel cushioning (~8-10% attenuation), neckline bridge attenuation, and asynchronous GPU-readback cloth-to-body force coupling with continuous pin stiffness for NeDO cloth solvers.",
+      "owning_roles": [
+        "game_programmer",
+        "technical_animator",
+        "character_artist"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "qa_lead"
+      ],
+      "studio_action": "Reference clean-room coupling equations in .agents/skills/nedo-unity-cloth/ and .agents/skills/3d-model-design/references/cleanroom-rea-and-dressmaker-math.md."
+    },
+    {
+      "id": "serge-pleated-skirt-stiffness-ref",
+      "title": "Wool-Twill Serge Pleated Skirt Stiffness & 5-Motion Acceptance Reference",
+      "published_date": "2026-12-29",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "character_physics",
+      "primary_url": "https://x.com/kokushing/status/2137929740455735683",
+      "spdx_or_terms": "Clean-room garment motion reference benchmark (zero external code or assets)",
+      "license_boundary": "paper_methodology_only",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Pleated-skirt motion benchmark validating wool-serge twill stiffness presets, non-zero dihedral hinge restAngle preservation (preventing pleat ironing), upper pleat-yoke tacks + hem mass, and 5-motion sway/spin-stop/twist acceptance tests.",
+      "owning_roles": [
+        "character_artist",
+        "technical_animator",
+        "game_programmer"
+      ],
+      "review_roles": [
+        "qa_lead",
+        "art_director"
+      ],
+      "studio_action": "Use 5-motion pleated-garment acceptance criteria and restAngle preservation checks across cloth QA harnesses."
+    },
+    {
+      "id": "opensim-gait2392",
+      "title": "OpenSim Gait2392 Lower-Extremity & Torso Musculoskeletal Model",
+      "published_date": "2025-11-05",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "animation",
+      "primary_url": "https://github.com/opensim-org/opensim-models",
+      "spdx_or_terms": "CC-BY-3.0 (verified inside gait2392_thelen2003muscle.osim XML credits; HEAD d9b05d47)",
+      "license_boundary": "permissive_attribution",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "EVALUATE_LOCALLY",
+      "studio_relevance": "Supplies offline 23-DoF anatomical joint ROM limits (e.g., knee [-120,+10] deg) and 92-muscle isometric force bounds (156-3549 N) for locomotion physics checks and foot-planting validation.",
+      "owning_roles": [
+        "technical_animator",
+        "gameplay_animator"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "qa_lead"
+      ],
+      "studio_action": "Use offline for biomechanical joint-ROM validation and preserve CC-BY-3.0 attribution if derived kinematic limits ship."
+    },
+    {
+      "id": "holzbaur-2005-upper-extremity",
+      "title": "Holzbaur et al. (2005) Stanford-VA Upper Extremity Kinematic Model",
+      "published_date": "2005-06-01",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "animation",
+      "primary_url": "https://doi.org/10.1007/s10439-005-3320-7",
+      "spdx_or_terms": "BSD-3-Clause + publication citation condition (SimTK up-ext-model package494)",
+      "license_boundary": "permissive_bsd_3_clause",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "EVALUATE_LOCALLY",
+      "studio_relevance": "Pure BSD-3-Clause upper-extremity model (distinct from NC-blocked MoBL-ARMS upexdyn) supplying offline 15-DoF / 50-muscle-compartment shoulder, forearm pronation/supination, and wrist-extension/passive-finger-flexion coupling priors.",
+      "owning_roles": [
+        "technical_animator",
+        "gameplay_animator"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "qa_lead"
+      ],
+      "studio_action": "Use offline for hand, wrist, and shoulder kinematic coupling checks while preserving BSD-3-Clause and publication citation notices."
+    },
+    {
+      "id": "mobl-arms-upexdyn-nc-blocker",
+      "title": "SimTK MoBL-ARMS Dynamic Upper Limb Model (upexdyn) — Non-Commercial Restriction",
+      "published_date": "2015-01-01",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "commercial_rights",
+      "primary_url": "https://simtk.org/projects/upexdyn",
+      "spdx_or_terms": "BSD-3-Clause wrapped with explicit non-commercial-only restriction (SimTK package1589)",
+      "license_boundary": "nc_blocked",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "Hard-blocked because SimTK package1589 wraps BSD-3-Clause with an explicit solely-for-non-commercial-purposes clause requiring a separate commercial license.",
+      "owning_roles": [
+        "policy_analyst",
+        "technical_animator"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "gameplay_animator"
+      ],
+      "studio_action": "Reject MoBL-ARMS upexdyn; use original Holzbaur (2005) up-ext-model (pure BSD-3-Clause) instead."
+    },
+    {
+      "id": "sharealike-anatomy-quarantine",
+      "title": "CC-BY-SA Anatomical 3D Datasets Quarantine (BodyParts3D Legacy Headers, Z-Anatomy, Charleeh/ecorche)",
+      "published_date": "2025-02-27",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "commercial_rights",
+      "primary_url": "https://github.com/Charleeh/ecorche",
+      "spdx_or_terms": "CC-BY-SA-4.0 (Z-Anatomy, Charleeh/ecorche) & legacy CC-BY-SA-2.1-JP headers (BodyParts3D v4.0 .obj)",
+      "license_boundary": "review_required",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Strict ShareAlike quarantine: Z-Anatomy and Charleeh/ecorche are CC-BY-SA-4.0, and BodyParts3D v4.0 .obj files still embed CC-BY-SA-2.1-JP headers despite DBCLS's 2025-02-27 CC-BY-4.0 web notice.",
+      "owning_roles": [
+        "policy_analyst",
+        "technical_animator"
+      ],
+      "review_roles": [
+        "character_artist",
+        "security_engineer"
+      ],
+      "studio_action": "Restrict strictly to visual anatomy study outside game/; zero vertices, bakes, cages, or vertex weights may enter game/."
+    },
+    {
+      "id": "manifold3d",
+      "title": "Manifold (elalish/manifold) Guaranteed-Manifold CSG Geometry Kernel",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "topology",
+      "primary_url": "https://github.com/elalish/manifold",
+      "spdx_or_terms": "Apache-2.0 (verified HEAD 17641aef40d8fce72f2b82177adfe80a64e1a8d8)",
+      "license_boundary": "permissive_apache_2_0",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "EVALUATE_LOCALLY",
+      "studio_relevance": "Guaranteed-manifold Python/Rust CSG boolean kernel for watertight hinged hard-surface props, containers, and modular architecture booleans with preserved material IDs in offline Blender 5.2+/5.3 scripts.",
+      "owning_roles": [
+        "technical_artist",
+        "environment_artist",
+        "character_artist"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "studio_curator"
+      ],
+      "studio_action": "Evaluate locally in offline authoring scripts outside game/; pin >=7d stable release prior to formal adoption."
+    },
+    {
+      "id": "solidcraft-cad-mcp",
+      "title": "SolidCraft Pure-Rust Parametric 3D CAD & Native MCP Server",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "parametric_cad",
+      "primary_url": "https://github.com/tangency-labs/solidcraft",
+      "spdx_or_terms": "MIT OR Apache-2.0 code (solidcore Apache-2.0; exclude LicenseRef-SolidCraft-Brand artwork; HEAD c30d98e4)",
+      "license_boundary": "permissive_apache_2_0",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "EVALUATE_LOCALLY",
+      "studio_relevance": "Pure-Rust parametric CAD CLI and native MCP server for precision hard-surface mechanisms, hinges, vessels, and architectural joinery exported to glTF/STEP -> Blender QA without LGPL OCCT runtime binaries.",
+      "owning_roles": [
+        "technical_artist",
+        "environment_artist",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "security_engineer"
+      ],
+      "studio_action": "Evaluate locally offline while excluding branded upstream artwork; pin >=7d stable release before any manifest promotion."
+    },
+    {
+      "id": "material-maker-pbr",
+      "title": "Material Maker Procedural PBR Texture Authoring & Painting Tool",
+      "published_date": "2026-12-24",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "materials_and_texturing",
+      "primary_url": "https://github.com/RodZill4/material-maker",
+      "spdx_or_terms": "MIT (offline authoring binary outside game/; verified HEAD bc8ed144)",
+      "license_boundary": "permissive_mit",
+      "commercial_weights_available": true,
+      "safe_weight_format_verified": true,
+      "adoption_status": "ADOPTED",
+      "studio_relevance": "Zero-cost MIT procedural PBR material graph and trim-sheet authoring CLI (tracked in tools/3d-pipeline/manifest.json) generating tileable delighted albedo, tangent normal, and linear ORM textures for architecture and fabrics.",
+      "owning_roles": [
+        "technical_artist",
+        "environment_artist",
+        "character_artist"
+      ],
+      "review_roles": [
+        "art_director",
+        "policy_analyst"
+      ],
+      "studio_action": "Use offline as primary procedural PBR authoring suite replacing NC CHORD; audit outputs with scripts/visual_pipeline.py audit-image."
+    },
+    {
+      "id": "materialx-aswf",
+      "title": "ASWF MaterialX Open Material & Shader Graph Standard (GLSL/ESSL/WGSL/MSL/Slang)",
+      "published_date": "2026-12-28",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "vfx_and_shaders",
+      "primary_url": "https://github.com/AcademySoftwareFoundation/MaterialX",
+      "spdx_or_terms": "Apache-2.0 (verified HEAD 174e43a8; GLSL/ESSL/WGSL/MSL/Slang codegen, no standalone HLSL backend)",
+      "license_boundary": "permissive_apache_2_0",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Open ASWF material interchange standard (.mtlx, tracked in tools/3d-pipeline/manifest.json) supporting Blender 5.2+/5.3 USD, UE 5.8/5.9, and Three.js while Unity custom URP shaders remain native HLSL.",
+      "owning_roles": [
+        "technical_artist",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "environment_artist",
+        "policy_analyst"
+      ],
+      "studio_action": "Track cross-DCC look-dev interchange coverage without forcing .mtlx onto Unity URP custom HLSL pipelines."
+    },
+    {
+      "id": "noisemaker-shaders",
+      "title": "Noisemaker (noisefactorllc/noisemaker) Composable WebGL2/WebGPU Shader DSL",
+      "published_date": "2026-12-29",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "vfx_and_shaders",
+      "primary_url": "https://github.com/noisefactorllc/noisemaker",
+      "spdx_or_terms": "MIT (WebGL2/WebGPU JS/TS shader DSL; exclude legacy Python TensorFlow composer; HEAD 6b53a786)",
+      "license_boundary": "permissive_mit",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Pure-MIT composable WebGL2/WebGPU procedural shader DSL (canonical repo redirected from noisedeck/noisemaker) useful for authoring shimmer/sparkle finish masks, VFX flipbooks, and material prototypes.",
+      "owning_roles": [
+        "vfx_artist",
+        "technical_artist",
+        "art_director"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "studio_curator"
+      ],
+      "studio_action": "Evaluate strictly the MIT WebGL2/WebGPU DSL offline while excluding legacy TensorFlow components."
+    },
+    {
+      "id": "human-muscle-rig",
+      "title": "human-muscle-rig Split-License (MIT Code / CC-BY-4.0 BodyParts3D) Rigged Anatomy Pipeline",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "rigging",
+      "primary_url": "https://github.com/robin38n/human-muscle-rig",
+      "spdx_or_terms": "MIT pipeline code / CC-BY-4.0 BodyParts3D anatomy meshes (split-license boundary; HEAD 15319918)",
+      "license_boundary": "review_required",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "MIT rigging pipeline demonstrating 118-joint limit rules, shoulder-girdle rigging, and palette-texture region highlighting, paired with CC-BY-4.0 BodyParts3D ecorche meshes that must stay strictly outside game/.",
+      "owning_roles": [
+        "technical_animator",
+        "policy_analyst",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "character_artist",
+        "security_engineer"
+      ],
+      "studio_action": "Study MIT joint-limit and shoulder-girdle code offline only; block CC-BY-4.0 generated ecorche GLB/USDZ meshes from game/."
+    },
+    {
+      "id": "deckard-ffmpeg",
+      "title": "Deckard FFmpeg Strictly LGPL-2.1+ Performance-Optimized FFmpeg 9.1 Fork",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "cinematics_and_video",
+      "primary_url": "https://github.com/timsoret/deckard-ffmpeg",
+      "spdx_or_terms": "LGPL-2.1-or-later (--disable-gpl) + BSD-2-Clause SIMD kernels (HEAD a3ba5080)",
+      "license_boundary": "review_required",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Performance-optimized LGPL-2.1+ FFmpeg fork for faster offline 4K AV1/ProRes/EXR/Opus trailer mastering and lossless QA video capture outside game/.",
+      "owning_roles": [
+        "cinematics_trailer_director",
+        "policy_analyst",
+        "engine_harness_engineer"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "release_engineer"
+      ],
+      "studio_action": "Keep research-only until policy_analyst clears LGPL dynamic-linking and codec patent boundaries for any bundled workstation binary."
+    },
+    {
+      "id": "fframes",
+      "title": "fframes Deterministic Rust Programmatic SVG/3D Video Framework",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "cinematics_and_video",
+      "primary_url": "https://github.com/dmtrKovalenko/fframes",
+      "spdx_or_terms": "MIT root (default build enables static GPL x264/x265 libav-agree-gpl — block default GPL feature; HEAD 17acc50d)",
+      "license_boundary": "review_required",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": true,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Deterministic Rust SVG/3D programmatic video engine for offline store-reel and UI motion-graphics rendering outside game/, but default Cargo features pull static GPL x264/x265.",
+      "owning_roles": [
+        "cinematics_trailer_director",
+        "policy_analyst"
+      ],
+      "review_roles": [
+        "security_engineer",
+        "studio_curator"
+      ],
+      "studio_action": "Hard-block default static GPL libav-agree-gpl feature and require shared LGPL FFMPEG_DIR before any local prototype."
+    },
+    {
+      "id": "angelo-blender-fork",
+      "title": "Angelo (call-me-sensei-app/angelo) GPL-3.0+ AI-Assisted Blender Fork",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "3d_generation",
+      "primary_url": "https://github.com/call-me-sensei-app/angelo",
+      "spdx_or_terms": "GPL-3.0-or-later third-party Blender fork (HEAD 7d6ea057)",
+      "license_boundary": "review_required",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "Third-party GPL-3.0-or-later Blender fork introducing version upgrade drift with zero net gain over pinned stock Blender 5.2+/5.3 + Apache-2.0 rust-blender-mcp + modular blender-* skills.",
+      "owning_roles": [
+        "studio_curator",
+        "policy_analyst"
+      ],
+      "review_roles": [
+        "engine_harness_engineer",
+        "technical_artist"
+      ],
+      "studio_action": "Reject fork adoption; standardize strictly on stock Blender 5.2+/5.3 LTS and Apache-2.0 rust-blender-mcp."
+    },
+    {
+      "id": "vhs-productions",
+      "title": "VHS Productions (dmitrykurash/vhs-productions) 69 WebGL2 Analog Video Filters",
+      "published_date": "2026-12-07",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "cinematics_and_video",
+      "primary_url": "https://github.com/dmitrykurash/vhs-productions",
+      "spdx_or_terms": "MIT root with commercial-gated Remotion & MPL-2.0 Mediabunny dependencies (HEAD b35dd81d)",
+      "license_boundary": "review_required",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "REJECTED",
+      "studio_relevance": "Analog CRT/VHS WebGL2 filter suite depends on commercial-gated Remotion and MPL-2.0 Mediabunny, and strobe/glitch presets risk violating ITU-R BT.1702 <= 3 Hz PSE safety ceilings.",
+      "owning_roles": [
+        "studio_curator",
+        "policy_analyst"
+      ],
+      "review_roles": [
+        "cinematics_trailer_director",
+        "vfx_artist"
+      ],
+      "studio_action": "Reject from default studio stacks; author any project-specific retro post-process cleanly in engine shaders under PSE audits."
+    },
+    {
+      "id": "yskim-living-eye-blink-mechanics",
+      "title": "5-Layer Living Eye-Blink, Bell's Phenomenon & Per-Clump Lash Rebound Mechanics",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "animation",
+      "primary_url": "https://x.com/yskim_3271/status/2138188970626551843",
+      "spdx_or_terms": "Clean-room facial animation methodology (zero external code or assets ingested)",
+      "license_boundary": "paper_methodology_only",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Five-layer living eye specification: (1) orbicularis oculi brow-drop + cheek-lift blink coupling; (2) Bell's phenomenon upward iris roll on sustained close (>= 180 ms) descending 120-180 ms on open; (3) vertical eyelid gaze-following (upper lid 0.35-0.50x lookDown); (4) 140-220 ms damped post-saccadic iris/catchlight micro-oscillation; (5) per-clump differentiated eyelash rebound stiffness (outer 1.0x -> mid 0.65x -> inner 0.30x).",
+      "owning_roles": [
+        "character_artist",
+        "gameplay_animator",
+        "technical_animator"
+      ],
+      "review_roles": [
+        "art_director",
+        "qa_lead"
+      ],
+      "studio_action": "Apply clean-room 5-layer eye-life equations in stylized and realistic character facial rigs with close-up camera QA."
+    },
+    {
+      "id": "wavespeed-3angle-pose-sheets",
+      "title": "3-Angle x 3-Modality Pose Reference Sheet Methodology & Anti-Scraping ToS Gate",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "3d_generation",
+      "primary_url": "https://x.com/ProofOfVibe_HQ/status/2137779394651324479",
+      "spdx_or_terms": "Clean-room Blender pose-sheet methodology (automated external gallery scraping ToS-blocked)",
+      "license_boundary": "paper_methodology_only",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Hard-blocks automated scraping or bulk downloading of third-party AI pose galleries (forbidden by wavespeed.ai/terms) while adopting the clean-room 3-Angle (Front / 3/4 / Side) x 3-Modality (3D Clay Mannequin + Line Art + Metric Depth) pose sheet rendered directly from project-owned Blender 5.3 mannequins at $0 cost.",
+      "owning_roles": [
+        "character_artist",
+        "gameplay_animator",
+        "policy_analyst"
+      ],
+      "review_roles": [
+        "art_director",
+        "security_engineer"
+      ],
+      "studio_action": "Enforce anti-scraping ToS gate and render 3-angle x 3-modality pose sheets directly from studio-owned Blender mannequins."
+    },
+    {
+      "id": "lidamidorin-6view-knee-correctives",
+      "title": "2x6 Stylized Knee Bend Diagnostic Standard & Corrective Joints Contract",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "rigging",
+      "primary_url": "https://x.com/LidaMidorin/status/2138199704626405702",
+      "spdx_or_terms": "Clean-room corrective-joint diagnostic methodology (zero external code or assets ingested)",
+      "license_boundary": "paper_methodology_only",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "2x6 knee bend diagnostic board (0 deg standing front, 45 deg 3/4, 90 deg side, 90 deg 3/4, 120 deg side, 120 deg back) pairing sibling corrective joints (auxiliary fan/RBF deform bones) with contact flesh displacement: 0 deg standing invariance, 45 deg patella planar facet + clean inner crease, 90 deg crisp patella corners + smooth shadow terminator, and 120 deg flat thigh/calf contact plane + lateral Poisson bulge.",
+      "owning_roles": [
+        "technical_animator",
+        "character_artist",
+        "gameplay_animator"
+      ],
+      "review_roles": [
+        "qa_lead",
+        "art_director"
+      ],
+      "studio_action": "Enforce 2x6 knee bend diagnostic criteria in .agents/skills/3d-rigging-animation/references/corrective-joints-springs-and-grf-locomotion.md."
+    },
+    {
+      "id": "cubic-bezier-thin-crescent-hair",
+      "title": "4-Step Numerical Cubic Bezier Thin-Crescent Stylized Hair Protocol",
+      "published_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "hair_and_cards",
+      "primary_url": "https://x.com/viva_tweet_x/status/2138127537427644674",
+      "spdx_or_terms": "Clean-room numerical hair modeling methodology (zero external code or assets ingested)",
+      "license_boundary": "paper_methodology_only",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Numerical 4-step stylized hair protocol cutting bangs/side triangle counts by ~64%: (1) ~20 clumps as independent 4-pt cubic Bezier curves (~58 segments total) for per-clump edit isolation; (2) thin crescent cross-section (convex front arch / flat back) along Bishop frames eliminating tubular bulk; (3) monotonic width and thickness taper to 0.0 into strictly 1 tip vertex (tip_vertex_count == 1, deterministically testable); (4) zero face clipping under head-turn + locomotion.",
+      "owning_roles": [
+        "character_artist",
+        "technical_animator",
+        "technical_artist"
+      ],
+      "review_roles": [
+        "art_director",
+        "qa_lead"
+      ],
+      "studio_action": "Apply clean-room cubic Bezier thin-crescent rules and deterministic tip_vertex_count == 1 mesh verification in Blender hair workflows."
+    },
+    {
+      "id": "dual-normal-optical-leveling-cleanroom-rea",
+      "title": "Clean-Room Visual & Shader REA: Dual-Normal Optical Leveling, Beer-Lambert Wetness & Strip-Softbox Specular",
+      "published_date": "2026-12-29",
+      "reviewed_date": "2026-12-30",
+      "expires_at": "2027-01-29",
+      "category": "vfx_and_shaders",
+      "primary_url": "https://www.instagram.com/reel/DhjO54mIShQ/",
+      "spdx_or_terms": "Clean-room visual/shader engineering analysis (zero proprietary assets or copy ingested)",
+      "license_boundary": "paper_methodology_only",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Clean-room 3D shader counter-spec preserving multi-complexion CIELAB equity: dual-normal optical leveling (keep micro-creases on diffuse normalWS while leveling glossNormalWS to smooth macro curvature), Beer-Lambert wet saturation darkening, analytic Karis 3:1 strip-softbox specular ribbon (~18 ALU / 0 MB VRAM), meniscus bevel alpha masks, melanin-safe specular thresholds without dark-skin crush, and OpenCV macro facial normal-residual hill-climbing (<= 4.5 deg).",
+      "owning_roles": [
+        "technical_artist",
+        "character_artist",
+        "art_director"
+      ],
+      "review_roles": [
+        "policy_analyst",
+        "qa_lead"
+      ],
+      "studio_action": "Reference clean-room dual-normal and Beer-Lambert shader equations in .agents/skills/3d-model-design/references/cleanroom-rea-and-dressmaker-math.md."
     }
   ]
 }

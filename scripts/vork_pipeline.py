@@ -13,6 +13,11 @@ import subprocess
 import sys
 from typing import Any
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.pipeline_vork_scene import _collect_scene_nodes_and_files, inspect_scene_static
+
 SCHEMA_VERSION = "1.0.0"
 VORK_LICENSE_ID = "LicenseRef-vork-Preview"
 VORK_UPSTREAM_REPO = "https://github.com/voyager-so/vork"
@@ -196,24 +201,14 @@ def _parse_setup_output(output: str) -> dict[str, Any]:
         "pipeline_cache": None,
         "video_encoder": None,
     }
+    labels = {
+        "GPU": "gpu", "Ray queries": "ray_queries", "Slang": "slang", "Denoiser": "denoiser",
+        "FFmpeg": "ffmpeg_status", "Cache": "cache_dir", "Pipeline cache": "pipeline_cache", "Video": "video_encoder",
+    }
     for raw_line in output.splitlines():
-        line = raw_line.strip()
-        if line.startswith("GPU:"):
-            parsed["gpu"] = line.split(":", 1)[1].strip()
-        elif line.startswith("Ray queries:"):
-            parsed["ray_queries"] = line.split(":", 1)[1].strip()
-        elif line.startswith("Slang:"):
-            parsed["slang"] = line.split(":", 1)[1].strip()
-        elif line.startswith("Denoiser:"):
-            parsed["denoiser"] = line.split(":", 1)[1].strip()
-        elif line.startswith("FFmpeg:"):
-            parsed["ffmpeg_status"] = line.split(":", 1)[1].strip()
-        elif line.startswith("Cache:"):
-            parsed["cache_dir"] = line.split(":", 1)[1].strip()
-        elif line.startswith("Pipeline cache:"):
-            parsed["pipeline_cache"] = line.split(":", 1)[1].strip()
-        elif line.startswith("Video:"):
-            parsed["video_encoder"] = line.split(":", 1)[1].strip()
+        key, sep, value = raw_line.strip().partition(":")
+        if sep and key in labels:
+            parsed[labels[key]] = value.strip()
     return parsed
 
 
@@ -794,11 +789,11 @@ def scaffold_project(
             "min_subject_inside_frame": 0.95,
         },
         "commands": {
-            "check": f"python scripts/vork_pipeline.py check {scene_path.as_posix()} --profile std/previs",
-            "ask_bounds": f"python scripts/vork_pipeline.py ask-bounds {scene_path.as_posix()}",
-            "previs": f"python scripts/vork_pipeline.py iterate {scene_path.as_posix()} --out {(target_dir / 'renders' / '01_previs.png').as_posix()} --profile std/previs",
-            "draft": f"python scripts/vork_pipeline.py iterate {scene_path.as_posix()} --out {(target_dir / 'renders' / '02_draft.png').as_posix()} --profile std/draft",
-            "final": f"python scripts/vork_pipeline.py iterate {scene_path.as_posix()} --out {(target_dir / 'renders' / '03_final.png').as_posix()} --profile std/final",
+            "check": f"python scripts/vork_pipeline.py check \"{scene_path.as_posix()}\" --profile std/previs",
+            "ask_bounds": f"python scripts/vork_pipeline.py ask-bounds \"{scene_path.as_posix()}\"",
+            "previs": f"python scripts/vork_pipeline.py iterate \"{scene_path.as_posix()}\" --out \"{(target_dir / 'renders' / '01_previs.png').as_posix()}\" --profile std/previs",
+            "draft": f"python scripts/vork_pipeline.py iterate \"{scene_path.as_posix()}\" --out \"{(target_dir / 'renders' / '02_draft.png').as_posix()}\" --profile std/draft",
+            "final": f"python scripts/vork_pipeline.py iterate \"{scene_path.as_posix()}\" --out \"{(target_dir / 'renders' / '03_final.png').as_posix()}\" --profile std/final",
         },
     }
     plan_path.write_text(json.dumps(plan_doc, indent=2) + "\n", encoding="utf-8")
@@ -833,130 +828,6 @@ def scaffold_project(
         "language": language,
         "directory": str(target_dir),
         "files_written": [str(p) for p in planned_files],
-    }
-
-
-def _collect_scene_nodes_and_files(
-    nodes: list[Any],
-    *,
-    named_nodes: list[str],
-    subject_nodes: list[str],
-    file_refs: list[str],
-) -> None:
-    for item in nodes:
-        if not isinstance(item, dict):
-            continue
-        name = item.get("name")
-        ntype = str(item.get("type") or "")
-        if isinstance(name, str) and name.strip():
-            named_nodes.append(name)
-            if ntype in ("mesh", "asset", "node", "text", "path") and name != "floor":
-                subject_nodes.append(name)
-        if isinstance(item.get("file"), str) and item["file"].strip():
-            file_refs.append(item["file"].strip())
-        audio = item.get("audio")
-        if isinstance(audio, dict) and isinstance(audio.get("file"), str) and audio["file"].strip():
-            file_refs.append(audio["file"].strip())
-        children = item.get("children")
-        if isinstance(children, list):
-            _collect_scene_nodes_and_files(
-                children,
-                named_nodes=named_nodes,
-                subject_nodes=subject_nodes,
-                file_refs=file_refs,
-            )
-
-
-def inspect_scene_static(scene_path: Path) -> dict[str, Any]:
-    errors: list[str] = []
-    warnings: list[str] = []
-    named_nodes: list[str] = []
-    subject_nodes: list[str] = []
-    file_refs: list[str] = []
-
-    if not scene_path.is_file():
-        return {
-            "verdict": "FAIL",
-            "scene": str(scene_path),
-            "errors": [f"Scene file not found: {scene_path}"],
-            "warnings": [],
-            "named_nodes": [],
-            "subject_nodes": [],
-            "missing_files": [],
-        }
-
-    try:
-        doc = json.loads(scene_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        return {
-            "verdict": "FAIL",
-            "scene": str(scene_path),
-            "errors": [f"Invalid JSON in {scene_path}: {exc}"],
-            "warnings": [],
-            "named_nodes": [],
-            "subject_nodes": [],
-            "missing_files": [],
-        }
-
-    if not isinstance(doc, dict):
-        errors.append("Scene root must be a JSON object.")
-        return {
-            "verdict": "FAIL",
-            "scene": str(scene_path),
-            "errors": errors,
-            "warnings": warnings,
-            "named_nodes": named_nodes,
-            "subject_nodes": subject_nodes,
-            "missing_files": [],
-        }
-
-    if doc.get("version") != 2:
-        errors.append(f"Expected scene version 2, got {doc.get('version')!r}.")
-
-    nodes = doc.get("nodes")
-    if not isinstance(nodes, list) or not nodes:
-        errors.append("Scene must contain a non-empty 'nodes' array.")
-    else:
-        _collect_scene_nodes_and_files(
-            nodes,
-            named_nodes=named_nodes,
-            subject_nodes=subject_nodes,
-            file_refs=file_refs,
-        )
-
-    for table_key in ("images", "buffers"):
-        table = doc.get(table_key)
-        if isinstance(table, dict):
-            for entry in table.values():
-                if isinstance(entry, dict) and isinstance(entry.get("file"), str) and entry["file"].strip():
-                    file_refs.append(entry["file"].strip())
-
-    missing_files: list[str] = []
-    base_dir = scene_path.parent
-    for ref in file_refs:
-        ref_path = (base_dir / ref)
-        if not ref_path.is_file():
-            missing_files.append(ref)
-            errors.append(f"Missing referenced scene file: {ref}")
-
-    if file_refs and not (base_dir / "CREDITS.json").is_file() and not (base_dir / "CREDITS").is_file():
-        warnings.append("Scene references external file(s) without a companion CREDITS.json or CREDITS file.")
-
-    render_cfg = doc.get("render")
-    if isinstance(render_cfg, dict) and render_cfg.get("root"):
-        warnings.append("render.root is set: remember std/path refuses subtree renders; use std/final without DOF/path-only effects.")
-
-    return {
-        "verdict": "FAIL" if errors else ("WARN" if warnings else "PASS"),
-        "scene": str(scene_path),
-        "version": doc.get("version"),
-        "is_2d_canvas": isinstance(doc.get("composition"), dict) and doc["composition"].get("space") == "2d",
-        "named_nodes": named_nodes,
-        "subject_nodes": subject_nodes,
-        "referenced_files": file_refs,
-        "missing_files": missing_files,
-        "errors": errors,
-        "warnings": warnings,
     }
 
 
@@ -1015,6 +886,23 @@ def check_scene(
         "errors": errors,
         "warnings": static["warnings"],
     }
+
+
+def _finite_number(value: Any) -> bool:
+    try:
+        return type(value) in (int, float) and math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def _bounds_pair(value: Any) -> bool:
+    if isinstance(value, dict):
+        value = [value.get("min"), value.get("max")]
+    return (
+        isinstance(value, list) and len(value) == 2
+        and all(isinstance(point, list) and len(point) == 3 and all(map(_finite_number, point)) for point in value)
+        and all(lo <= hi for lo, hi in zip(*value))
+    )
 
 
 def ask_scene_bounds(
@@ -1085,21 +973,41 @@ def ask_scene_bounds(
             "results": [],
         }
 
-    answers = json.loads(proc.stdout)
     grouped: dict[str, dict[str, Any]] = {n: {"node": n} for n in target_nodes}
     framing_issues: list[str] = []
+    try:
+        answers = json.loads(proc.stdout)
+    except ValueError as exc:
+        answers = None
+        framing_issues.append(f"Invalid JSON from vork ask: {exc}")
+    if not isinstance(answers, list) or len(answers) != len(meta_index):
+        framing_issues.append(f"Expected {len(meta_index)} ordered answers from vork ask.")
+        answers = []
+    if not _finite_number(min_inside) or not 0 <= min_inside <= 1:
+        framing_issues.append("min_inside must be a finite fraction in [0, 1].")
+        answers = []
 
+    expected = len(at_times) if at_times else 1
     for (node_name, read_kind), answer in zip(meta_index, answers):
         grouped[node_name][read_kind] = answer
-        if read_kind == "screen":
+        if read_kind == "bounds" and _bounds_pair(answer):
+            samples = [answer]
+        else:
             samples = answer if isinstance(answer, list) else [answer]
-            for idx, sample in enumerate(samples):
-                if isinstance(sample, dict) and isinstance(sample.get("inside"), (int, float)):
-                    inside_val = float(sample["inside"])
-                    if inside_val < min_inside:
-                        framing_issues.append(
-                            f"Node '{node_name}' sample {idx} inside={inside_val:.3f} < min_inside={min_inside:.3f}"
-                        )
+        if len(samples) != expected:
+            framing_issues.append(f"Node '{node_name}' expected {expected} {read_kind} samples, got {len(samples)}.")
+            continue
+        for idx, sample in enumerate(samples):
+            label = f"Node '{node_name}' sample {idx}"
+            if read_kind == "bounds":
+                if not _bounds_pair(sample):
+                    framing_issues.append(f"{label} has invalid bounds.")
+                continue
+            inside = sample.get("inside") if isinstance(sample, dict) else None
+            if not _finite_number(inside) or not 0 <= inside <= 1:
+                framing_issues.append(f"{label} needs a finite inside fraction in [0, 1].")
+            elif inside < min_inside:
+                framing_issues.append(f"{label} inside={inside:.3f} < min_inside={min_inside:.3f}")
 
     return {
         "schema_version": SCHEMA_VERSION,
@@ -1185,13 +1093,19 @@ def audit_render_meta(
     total_invalid_pixels = 0
     total_dropped_light = 0
     total_dropped_path = 0
-    for fr in frames:
-        if not isinstance(fr, dict):
+    valid_frames = 0
+    counters = ("invalid_pixel_count", "dropped_light_samples", "dropped_path_samples")
+    for position, fr in enumerate(frames):
+        if not isinstance(fr, dict) or not any(key in fr for key in ("index", *counters)):
+            failures.append(f"Frame entry {position} has no frame data.")
             continue
-        f_idx = fr.get("index", "?")
-        inv = int(fr.get("invalid_pixel_count") or 0)
-        d_light = int(fr.get("dropped_light_samples") or 0)
-        d_path = int(fr.get("dropped_path_samples") or 0)
+        invalid = [key for key in ("index", *counters) if key in fr and (type(fr[key]) is not int or fr[key] < 0)]
+        if invalid:
+            failures.append(f"Frame entry {position} requires nonnegative integers for {', '.join(invalid)}.")
+            continue
+        valid_frames += 1
+        f_idx = fr.get("index", position)
+        inv, d_light, d_path = (fr.get(key, 0) for key in counters)
         total_invalid_pixels += inv
         total_dropped_light += d_light
         total_dropped_path += d_path
@@ -1202,9 +1116,24 @@ def audit_render_meta(
         if d_path > max_dropped_path_samples:
             failures.append(f"Frame {f_idx} dropped_path_samples={d_path} > {max_dropped_path_samples}.")
 
+    limits = {
+        "max_clipped": max_clipped, "max_near_black": max_near_black,
+        "min_mean": min_mean, "max_mean": max_mean, "min_coverage": min_coverage,
+    }
+    invalid_limits = [name for name, value in limits.items() if not _finite_number(value)]
+    if invalid_limits:
+        failures.append(f"Nonfinite exposure limits: {', '.join(invalid_limits)}.")
     exposure = meta.get("exposure")
     exposure_summary: dict[str, Any] | None = None
+    if "exposure" in meta and not isinstance(exposure, dict):
+        failures.append("Exposure must be an object.")
     if isinstance(exposure, dict):
+        invalid_fields = [key for key in ("clipped", "near_black", "mean", "coverage")
+                          if key in exposure and not _finite_number(exposure[key])]
+        if invalid_fields:
+            failures.append(f"Exposure needs finite numbers for {', '.join(invalid_fields)}.")
+            exposure = None
+    if isinstance(exposure, dict) and not invalid_limits:
         clipped = float(exposure.get("clipped", 0.0))
         near_black = float(exposure.get("near_black", 0.0))
         mean_luma = float(exposure.get("mean", 0.0))
@@ -1235,7 +1164,7 @@ def audit_render_meta(
         "profile": profile_name,
         "output_display": meta.get("output_display"),
         "output_png_depth": meta.get("output_png_depth"),
-        "frame_count": len(frames),
+        "frame_count": valid_frames,
         "invalid_pixel_count": total_invalid_pixels,
         "dropped_light_samples": total_dropped_light,
         "dropped_path_samples": total_dropped_path,
@@ -1499,13 +1428,19 @@ def _format_markdown(payload: dict[str, Any], title: str) -> str:
     for key in ("version", "license_id", "scene", "profile", "output", "meta_path", "total_frames", "workers"):
         if key in payload and payload[key] is not None:
             lines.append(f"- **{key}**: `{payload[key]}`")
-    for list_key in ("issues", "errors", "failures", "warnings", "recommendations"):
+    for list_key in ("issues", "errors", "failures", "warnings", "recommendations", "prohibited_use_cases", "unknown_use_cases"):
         items = payload.get(list_key)
         if isinstance(items, list) and items:
             lines.append("")
             lines.append(f"## {list_key.title()}")
             for item in items:
                 lines.append(f"- {item}")
+    audit = payload.get("audit")
+    if isinstance(audit, dict):
+        for key in ("failures", "errors", "warnings"):
+            if isinstance(audit.get(key), list) and audit[key]:
+                lines.extend(["", f"## Audit {key.title()}"])
+                lines.extend(f"- {item}" for item in audit[key])
     return "\n".join(lines)
 
 
@@ -1735,7 +1670,6 @@ def main(argv: list[str] | None = None) -> int:
         title = "Vork License Compliance Check"
     else:
         parser.error(f"Unknown command: {args.command}")
-        return 2
 
     if args.format == "markdown":
         print(_format_markdown(result, title))

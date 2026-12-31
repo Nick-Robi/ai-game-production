@@ -2,7 +2,7 @@
 
 <!-- Generated deterministically by scripts/sync_terminology.py — do not hand-edit. -->
 
-Total concepts in this reference pack: **34**.
+Total concepts in this reference pack: **36**.
 
 ## Decision Making
 
@@ -207,6 +207,26 @@ Total concepts in this reference pack: **34**.
 - **Guidance**: Place authored NavMeshLink (Unity), NavigationLink3D (Godot), or NavLinkProxy / Smart Link (UE5) connectors across valid level_designer jump/drop/ladder/doorway metrics (explicit bidirectional flag—one-way for high drops!). Bind link traversal to a dedicated animation-synced handoff (AutoTraverseOffMeshLink = false in Unity so custom parabola jump / climb / door-open montage plays cleanly without sliding or snapping, locking link occupancy if single-file like a ladder).
 - **Tradeoff**: Lets AI vault ledges, drop down, and open doors seamlessly, requiring synchronized traversal animations so units do not teleport.
 - **Verification**: Lead companions over porches, gaps, and ladders and confirm smooth traversal animations without dead stops or jarring teleports.
+
+### Swept-Capsule Voxel Reservation Padding
+- **Plain English**: Widening navigation obstacle margins by the character body width plus two grid cells—and checking the full body capsule along every step and endpoint—so walkers steer cleanly past corners without clipping or spinning.
+- **Aliases**: swept capsule voxel padding, navmesh actor radius two voxel pad, junction elevation span guard
+- **Common Symptoms**: Walkers clip their shoulders through tight railings or spin wildly after brushing a corner; Characters randomly step onto walled-off decorative courtyards
+- **Example Prompt**: Pad navigation obstacles by actor radius plus two voxels, stamp closed courtyards solid, and enforce swept-capsule endpoint clearance plus a 240 deg/s turn cap.
+- **Owning Roles**: `gameplay_ai_pcg_engineer`, `level_designer`
+- **Guidance**: Reserve NavMesh obstacle clearances by actor_radius + 2 voxels, verify swept-capsule clearance at 0.25 m intervals plus both start/end points, enforce <= 0.25 m total elevation span across all edges meeting at a junction, and cap walker turn velocity to <= 240 deg/s.
+- **Tradeoff**: Slightly narrows ultra-tight decorative alleys while eliminating corner snagging, courtyard leaks, and post-brush 1500 deg/s spin spikes.
+- **Verification**: Run automated path sweeps across all spawn-to-goal routes asserting 0 capsule penetrations, <= 0.25 m junction deltas, and <= 240 deg/s yaw rates.
+
+### Pre-Subdivided Spline Fitting (Overshoot Guard)
+- **Plain English**: Breaking long straight spans into short 5-meter segments before fitting smooth curves so tracks hug their intended path tightly without swinging sideways or dipping into hillsides.
+- **Aliases**: pre subdivided spline fitting, cubic spline overshoot guard, monotonic spline rail sampling
+- **Common Symptoms**: Curved rails and roads swing wildly off the map where a tight bend meets a long straightaway; Vehicles drift off their rails or sink into tunnel entrances
+- **Example Prompt**: Subdivide long spline spans to <= 5 m before fitting cubic curves and hold tunnel portal floors flat for 4 m so tracks and roads stay glued to the route without wild overshoot.
+- **Owning Roles**: `environment_artist`, `game_programmer`
+- **Guidance**: Drop near-duplicate control points (<= 0.1 m) and subdivide spans to <= 5.0 m before fitting CubicSpline, resample at 0.25 m arc-length steps (<= 0.25 m route error), hold tunnel floors flat for 4.0 m at portals with 0.25 m wall overlap, and evaluate wheel/rod kinematics from arc distance.
+- **Tradeoff**: Adds extra control knots prior to interpolation while eliminating 10–20 m spline overshoot and cumulative mechanical drift.
+- **Verification**: Measure maximum lateral and vertical spline deviation against control polyline and assert <= 0.25 m error and <= 0.02 m portal floor seam.
 
 ## Perception & Combat AI
 

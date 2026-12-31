@@ -1,0 +1,20 @@
+{
+  "root_cause": "Typed arrays ignored the declared distance between successive GLB elements.",
+  "prevention": "Read per-element byte strides and check the full range within the buffer view.",
+  "scope": "Checked scripts/humanoit_cleanroom_bridge.mjs, both cleanroom bridges and the v1.1 rig entry points. One stride contract in this checkout.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/humanoit_cleanroom_bridge.mjs",
+    "scripts/humanoit_io.mjs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_bridge.mjs",
+    "command": "node --test scripts/test_audit_studio_bridge.mjs",
+    "failure": "Synthetic stride failed before correction. Typed arrays ignored the declared distance between successive GLB elements.",
+    "success": "All synthetic bridge checks passed on restoration. Read per-element byte strides and check the full range within the buffer view.",
+    "mutation": "Reintroduced stride failure in an isolated module. Node reported the expected assertion failure and exited 1.",
+    "sha256": "d8eb39a9e7f0de450e4dbc2d993d71ed2ce39f9d8111e7721e00c6a596af6363"
+  }
+}

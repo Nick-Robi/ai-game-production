@@ -1,0 +1,19 @@
+{
+  "root_cause": "The rig test generated morph names directly from the validator, so omission of a required name changed both the oracle and the input.",
+  "prevention": "Build an independent 52-shape list, check membership and count, and require the single missing tongueOut diagnostic only when auditing is enabled.",
+  "scope": "Searched studio script tests for ARKIT_52_BLENDSHAPES, generated targetNames and inspect_rig callers. One rig-validator oracle here. The locked asset-pipeline fixture has a separate companion patch.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/test_rig_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_rig_pipeline.py",
+    "command": "python -IB -X utf8 isolated.py scripts.test_rig_pipeline normal",
+    "failure": "Deleting tongueOut from the production tuple left all seven original rig tests green with only 51 named shapes.",
+    "success": "All eight isolated rig tests passed including independent success, single omission and the previous all-absent case.",
+    "mutation": "Removing tongueOut failed multiset equality. Ignoring single omissions separately failed the validity check. Both restored runs passed.",
+    "sha256": "2c40540ac716755b21aae701b127cc299209c733499bfd85f9b80eb9e1d8fa7d"
+  }
+}

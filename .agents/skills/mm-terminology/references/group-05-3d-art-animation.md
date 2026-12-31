@@ -2,7 +2,7 @@
 
 <!-- Generated deterministically by scripts/sync_terminology.py — do not hand-edit. -->
 
-Total concepts in this reference pack: **52**.
+Total concepts in this reference pack: **56**.
 
 ## Geometry & Topology
 
@@ -195,6 +195,26 @@ Total concepts in this reference pack: **52**.
 - **Guidance**: Author deterministic, seed-locked parametric generators in Blender 5.3 Geometry Nodes (blender-geometry-nodes / geometry-script), scripts/parametric_3d_dsl.py, or runtime engine mesh builders (Unity Mesh API, Godot ArrayMesh/SurfaceTool, UE5 Geometry Script / PCG, Three.js BufferGeometry), automatically maintaining UV texel density (5.12–10.24 px/cm), outward normals, watertight thickness, and baked static export for runtime zero-overhead rendering.
 - **Tradeoff**: Builds infinite parametric geometry variations on demand, adding runtime CPU generation cost and harder hand-tuned UV authoring.
 - **Verification**: Try three different seeds—do the buildings feel hand-crafted and naturally varied?
+
+### Homeomorphic Hermite FFD Garment Sizing
+- **Plain English**: A smooth 3D elastic cage shared identically by both the character body and every fitted garment so outfits resize naturally together without colliding—then pauses at zero frame cost once fitted.
+- **Aliases**: homeomorphic hermite ffd, hermite ffd garment sizing, tricubic lattice garment sizing, paused ffd cloth fitting
+- **Common Symptoms**: Changing body sliders makes clothes explode through skin or lags every frame; Tailored pleats flatten out when scaling outfits across body sizes
+- **Example Prompt**: Resize the body and tailored garment panels through one shared homeomorphic Hermite FFD lattice and pause updates after fitting so pleats stay crisp at zero runtime cost.
+- **Owning Roles**: `character_artist`, `technical_animator`
+- **Guidance**: Deform body and mounted garment panels with one shared C1 tricubic Catmull-Rom/Hermite lattice (det J > 0) paired with an analytic dual-capsule ArmMask to protect sleeves, then switch the lattice to UpdateMode.Pause once settled (0.00 ms/frame).
+- **Tradeoff**: Eliminates per-frame collision solvers and preserves baked pleats/UV0 grain at the cost of upfront lattice authoring per archetype.
+- **Verification**: Sweep all body slider corners and confirm <= 0.1 mm layer-order preservation, 0% sleeve distortion, and 0.00 ms/frame after pause.
+
+### Cubic Bezier Crescent Hair Cards
+- **Plain English**: Stylized hair locks sculpted from clean 4-point curves with a thin crescent profile—curved in front, flat in back—tapering smoothly to a single sharp tip vertex for crisp silhouettes at a third of the triangle cost.
+- **Aliases**: cubic bezier crescent hair, thin crescent hair ribbons, single tip vertex hair clump
+- **Common Symptoms**: Stylized hair clumps look thick and chunky like udon noodles; Hair geometry uses way too many triangles and still looks blobby on silhouettes
+- **Example Prompt**: Rebuild the bangs and side locks as thin crescent 4-point cubic Bezier clumps tapering to a single tip vertex so the silhouette reads razor-clean at low triangle count.
+- **Owning Roles**: `character_artist`, `technical_artist`
+- **Guidance**: Author ~20 independent 4-point cubic Bezier hair clumps extruded along Bishop frames with a thin convex-front/flat-back crescent cross-section tapering monotonically to tip_vertex_count == 1, using error-bounded mm/px LODs and linear non-albedo mask naming.
+- **Tradeoff**: Requires clean numerical curve tooling while cutting hair triangles by ~60% and eliminating thick noodle-like bulk.
+- **Verification**: Assert tip_vertex_count == 1 per clump, zero face clipping under head turns, and clean silhouette readability at target LOD distances.
 
 ## Art Styles
 
@@ -519,6 +539,26 @@ Total concepts in this reference pack: **52**.
 - **Guidance**: Enable authoring-time ghost overlays (Aseprite / Pixelorama onion skinning, Blender 5.3 Grease Pencil onion skinning or Motion Paths arc visualization, Spine ghosting) and automated contact-frame overlay sheets (frame t-1 tinted red, frame t opaque, frame t+1 tinted blue) during independent review packets (scripts/character_art.py) to expose timing hitches, popping limbs, or broken lines of action.
 - **Tradeoff**: Essential authoring preview for clean animation arcs and spacing, strictly an editor/DCC tool with zero runtime cost.
 - **Verification**: Look at the red-to-blue flow curve—does the swing trace one clean smooth arc?
+
+### Shared Body Anti-Clipping Boundary Envelope
+- **Plain English**: An invisible 0.5 mm safety shell moving with the character that sets one clear rule: every outfit stays inside the shell and every hairstyle stays outside it, preventing clipping across all combinations automatically.
+- **Aliases**: shared body boundary envelope, anti clipping garment envelope, o(n+m) cloth hair clearance
+- **Common Symptoms**: Every new hairstyle clips into coats unless we test hundreds of outfit combinations; Long bangs keep poking inside collars and jackets when characters walk
+- **Example Prompt**: Enforce a shared 0.5 mm body boundary envelope so all garments stay inside and all hair locks stay outside, preventing outfit-by-hair clipping in linear time.
+- **Owning Roles**: `character_artist`, `technical_animator`
+- **Guidance**: Author one moving boundary envelope offset 0.5 mm outside standard clothing: validate garments strictly inside and hair locks >= 0.5 mm outside (2 mm rest / 1 mm motion), reducing combinatorial O(N*M) outfit-hair QA to linear O(N+M) envelope checks.
+- **Tradeoff**: Adds a tight geometric envelope contract during asset creation while preventing combinatorial wardrobe-hair clipping regressions.
+- **Verification**: Run backface-aware poke and envelope clearance tests across extreme motions and confirm zero garments breach outward or hair breaches inward.
+
+### Unmapped Corrective Sibling Joints
+- **Plain English**: Extra half-angle helper joints attached beside shoulders, elbows, hips, and knees—kept outside the standard humanoid map so every shared animation clip plays untouched while joints bend smoothly.
+- **Aliases**: unmapped corrective sibling joints, half angle hinge corrective bone, swing twist rbf helper bone
+- **Common Symptoms**: Elbows and knees pinch flat like bent paper straws when characters squat or wave; Adding helper bones broke humanoid animation retargeting across characters
+- **Example Prompt**: Add unmapped half-angle and swing-twist corrective sibling joints at shoulders, elbows, hips, and knees so extreme bends hold clean volume without breaking humanoid animation sharing.
+- **Owning Roles**: `technical_animator`, `character_artist`
+- **Guidance**: Parent auxiliary 0.5x hinge fans and swing-twist RBF helpers as unmapped Humanoid sibling bones (<= 4 weights/vert, LOD0 ~80–96 bones, pruned on LOD1–2) evaluated in strict Clip/IK -> Corrective Job -> Springs -> Skinning order with SkinQuality.Bone4 forced across all quality levels.
+- **Tradeoff**: Adds ~12–16 bones at LOD0 in exchange for clean volume preservation at 120-degree bends and zero Humanoid retarget drift.
+- **Verification**: Capture a 2x6 knee/elbow bend board at 0, 45, 90, and 120 degrees and verify zero joint collapse and zero retargeting offset.
 
 ## Studio Core (Geometry and detail)
 

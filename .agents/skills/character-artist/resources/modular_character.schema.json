@@ -518,14 +518,8 @@
         }
       },
       "oneOf": [
-        {
-          "required": ["atlas_quadrant"],
-          "not": { "required": ["texture_array_slice"] }
-        },
-        {
-          "required": ["texture_array_slice"],
-          "not": { "required": ["atlas_quadrant"] }
-        }
+        { "required": ["atlas_quadrant"] },
+        { "required": ["texture_array_slice"] }
       ]
     },
     "triangle_budget": {

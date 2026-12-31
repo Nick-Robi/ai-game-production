@@ -14,6 +14,11 @@ import sys
 import tempfile
 from typing import Any, NamedTuple
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.pipeline_mesh_order import order_coincident_vertices, quantize_coords
+
 CACHE_STAGES: tuple[str, ...] = (
     "calibrated_views",
     "draped_raw",
@@ -119,10 +124,10 @@ def compute_stage_key(
 
 
 def _safe_artifact_relpath(rel_name: str) -> Path:
-    if not rel_name or rel_name == MANIFEST_NAME:
+    if not isinstance(rel_name, str) or not rel_name or "\0" in rel_name:
         raise ValueError(f"Invalid artifact relative path: {rel_name!r}")
     rel = Path(rel_name)
-    if rel.is_absolute() or ".." in rel.parts or any(part in ("", ".") for part in rel.parts):
+    if rel.anchor or not rel.parts or ".." in rel.parts or rel.parts[0].casefold() == MANIFEST_NAME.casefold():
         raise ValueError(f"Unsafe artifact relative path: {rel_name!r}")
     return rel
 
@@ -136,30 +141,56 @@ def cache_lookup(cache_dir: Path | str, stage: str, key: str) -> Path | None:
         return None
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError):
+        return None
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != MANIFEST_SCHEMA_VERSION:
         return None
     artifacts = manifest.get("artifacts")
+    if not artifacts:
+        return None
     if manifest.get("stage") != stage or manifest.get("key") != key or not isinstance(artifacts, dict):
         return None
     for rel_name, meta in artifacts.items():
-        if not isinstance(meta, dict) or not HEX64_RE.fullmatch(str(meta.get("sha256", ""))):
+        if not isinstance(meta, dict) or type(meta.get("bytes")) is not int:
+            return None
+        if not isinstance(meta.get("sha256"), str) or not HEX64_RE.fullmatch(meta["sha256"]):
             return None
         try:
             rel = _safe_artifact_relpath(rel_name)
-        except ValueError:
+            target = (entry_dir / rel).resolve()
+            if entry_dir not in target.parents or not target.is_file():
+                return None
+            actual_sha, actual_size = _sha256_file(target)
+        except (OSError, ValueError, RuntimeError):
             return None
-        target = (entry_dir / rel).resolve()
-        if entry_dir not in target.parents or not target.is_file():
-            return None
-        actual_sha, actual_size = _sha256_file(target)
         if actual_sha != meta["sha256"] or actual_size != meta.get("bytes"):
             return None
     return entry_dir
 
 
+def _replace_cache_entry(tmp_dir: Path, final_dir: Path) -> None:
+    backup = Path(tempfile.mkdtemp(prefix=f".stale-{final_dir.name[:12]}-", dir=final_dir.parent))
+    stale = backup / "entry"
+    try:
+        os.replace(final_dir, stale)
+    except OSError:
+        backup.rmdir()
+        raise
+    try:
+        os.replace(tmp_dir, final_dir)
+    except OSError:
+        if not final_dir.exists():
+            os.replace(stale, final_dir)
+            backup.rmdir()
+        raise
+    shutil.rmtree(backup, ignore_errors=True)
+
+
 def cache_store(cache_dir: Path | str, stage: str, key: str, artifacts: Mapping[str, bytes]) -> Path:
     _validate_stage(stage)
     _validate_key(key)
+    if not isinstance(artifacts, Mapping) or not artifacts:
+        raise ValueError("Cache entries require at least one artifact")
     stage_dir = Path(cache_dir) / stage
     stage_dir.mkdir(parents=True, exist_ok=True)
     final_dir = stage_dir / key
@@ -173,6 +204,8 @@ def cache_store(cache_dir: Path | str, stage: str, key: str, artifacts: Mapping[
             rel = _safe_artifact_relpath(rel_name)
             dest = tmp_dir / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
+            if dest.exists():
+                raise ValueError(f"Duplicate artifact path: {rel_name!r}")
             dest.write_bytes(payload)
             manifest_artifacts[rel.as_posix()] = {"sha256": hashlib.sha256(payload).hexdigest(), "bytes": len(payload)}
         manifest = {"schema_version": MANIFEST_SCHEMA_VERSION, "stage": stage, "key": key, "artifacts": manifest_artifacts}
@@ -181,39 +214,13 @@ def cache_store(cache_dir: Path | str, stage: str, key: str, artifacts: Mapping[
             if cache_lookup(cache_dir, stage, key) is not None:
                 shutil.rmtree(tmp_dir, ignore_errors=True)
                 return final_dir.resolve()
-            stale = stage_dir / f".stale-{key[:12]}-{os.getpid()}"
-            shutil.rmtree(stale, ignore_errors=True)
-            os.replace(final_dir, stale)
-            try:
-                os.replace(tmp_dir, final_dir)
-            finally:
-                shutil.rmtree(stale, ignore_errors=True)
+            _replace_cache_entry(tmp_dir, final_dir)
         else:
             os.replace(tmp_dir, final_dir)
         return final_dir.resolve()
     except Exception:
         shutil.rmtree(tmp_dir, ignore_errors=True)
         raise
-
-
-def quantize_coords(vertices: Sequence[Sequence[float]], step: float = 1e-5) -> list[tuple[float, float, float]]:
-    if not math.isfinite(step) or step <= 0.0:
-        raise ValueError(f"Quantization step must be finite and > 0, got {step!r}")
-    decimals = max(0, int(math.ceil(-math.log10(step)))) if step < 1.0 else 0
-    inv = 1.0 / step
-    out: list[tuple[float, float, float]] = []
-    for v in vertices:
-        if len(v) != 3:
-            raise ValueError(f"Expected 3D vertex coordinate, got length {len(v)}")
-        qvals: list[float] = []
-        for axis in v:
-            fval = float(axis)
-            if not math.isfinite(fval):
-                raise ValueError(f"Non-finite vertex coordinate: {axis!r}")
-            q = round(round(fval * inv) * step, decimals)
-            qvals.append(0.0 if q == 0.0 else q)
-        out.append((qvals[0], qvals[1], qvals[2]))
-    return out
 
 
 def _part1by2(n: int) -> int:
@@ -259,6 +266,7 @@ def canonicalize_mesh_order(
         gz = int(round(((qz - mins[2]) / spans[2]) * MORTON_MAX)) if spans[2] > 0.0 else 0
         keyed.append((morton3d(gx, gy, gz), qx, qy, qz, old_idx))
     keyed.sort(key=lambda item: (item[0], item[1], item[2], item[3]))
+    keyed = order_coincident_vertices(keyed, faces, material_ids)
     old_to_new = [0] * len(qverts)
     new_verts: list[tuple[float, float, float]] = []
     for new_idx, (_, qx, qy, qz, old_idx) in enumerate(keyed):

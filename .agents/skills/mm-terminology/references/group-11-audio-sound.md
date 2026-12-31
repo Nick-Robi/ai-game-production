@@ -2,7 +2,7 @@
 
 <!-- Generated deterministically by scripts/sync_terminology.py — do not hand-edit. -->
 
-Total concepts in this reference pack: **22**.
+Total concepts in this reference pack: **26**.
 
 ## Spatial & Mixing
 
@@ -116,6 +116,26 @@ Total concepts in this reference pack: **22**.
 - **Tradeoff**: Hard 100% L/R panning causes ear fatigue on headphones and accessibility failure for single-sided hearing loss unless mono downmix toggle (XAG 105) is wired.
 - **Verification**: Listen on headphones and phone speakers—does the soundstage feel balanced?
 
+### Misophonia High-Frequency Relief Cap
+- **Plain English**: A gentle accessibility sound mode that rolls off piercing high-frequency clicks and notches out harsh close-mic textures while keeping dialogue, music, and gameplay feedback clear and pleasant.
+- **Aliases**: misophonia relief cap, tactile audio harshness filter, accessible soft foley mode
+- **Common Symptoms**: Close-up brushing, clicking, or eating sound effects feel sharp and irritating to sensitive listeners; Need a cozy sound accessibility toggle that softens crisp foley without muting the game
+- **Example Prompt**: Add a Misophonia Relief audio toggle that caps tactile foley brightness at 2.1 kHz, notches harsh resonances by -14 dB, and gently limits pitch spikes.
+- **Owning Roles**: `audio_director`, `ux_researcher`
+- **Guidance**: Provide an opt-in Misophonia Relief DSP profile capping close-up tactile foley with a 2100 Hz LPF, -14 dB harsh-band notch, <= 1.04 pitch ceiling, and 0.86x gain trim while preserving dialogue intelligibility and overall ASWG loudness targets.
+- **Tradeoff**: Softens crisp ASMR-like transient sparkle when toggled on while making tactile interactions comfortable for sound-sensitive players.
+- **Verification**: Sweep tactile SFX stems with Misophonia Relief enabled and verify spectral roll-off above 2.1 kHz and zero clipping or dialogue attenuation.
+
+### Spatial Music Switch Hysteresis
+- **Plain English**: Adding a 4-meter buffer zone around music borders—plus canceling stale async track loads—so stepping near a doorway never causes background music to stutter or double-play.
+- **Aliases**: spatial music switch hysteresis, zone music boundary deadband, async music lifetime token
+- **Common Symptoms**: Walking near a shop doorway makes the indoor and outdoor background music flicker back and forth; Returning to a previous scene causes two music tracks to overlap or go silent
+- **Example Prompt**: Add a 4-meter spatial hysteresis buffer and async request lifetime tokens to zone music triggers so doorway pacing never flickers or overlaps tracks.
+- **Owning Roles**: `audio_director`, `game_programmer`
+- **Guidance**: Enforce a >= 4 m spatial hysteresis deadband between enter/exit music zone radii, tag asynchronous track loads with monotonic owner/request lifetime tokens to discard stale completions, and invalidate cached zone handles cleanly on scene reload.
+- **Tradeoff**: Delays zone theme transitions by a couple of steps at borders while eliminating doorway ping-pong and zombie overlapping streams.
+- **Verification**: Oscillate a test walker across a zone doorway boundary and reload scenes repeatedly, verifying zero overlapping stems or rapid track thrashing.
+
 ## Assets & Implementation
 
 ### Foley
@@ -217,6 +237,26 @@ Total concepts in this reference pack: **22**.
 - **Guidance**: Evaluate scope vs license cost & platform budget before adopting middleware (escalate any commercial middleware license fee to game_director + policy_analyst + project owner): Native Engine Audio ($0, zero extra SDK/binary size): Unity 6 AudioMixer + AudioRandomContainer, Godot 4.7 AudioBusLayout + AudioStreamInteractive/Synchronized/Randomizer, UE5 MetaSounds + Audio Modulation, Web Audio AudioWorklet. Ideal for $0-budget indie/mobile/cozy/stylized titles. Middleware (Wwise / FMOD Studio): Justified for AAA/AA dynamic combat mixes needing HDR Audio, Rooms & Portals geometric diffraction, Wwise Motion haptics, live profiling, and WAAPI batch automation (voice_audio_pipeline.py generate-wwise-waapi). Verify indie revenue caps & commercial royalty/seat licenses with policy_analyst.
 - **Tradeoff**: Middleware accelerates complex interactive mixing but adds commercial license obligations, platform SDK maintenance, and binary footprint (~5–15 MB).
 - **Verification**: Here's the trade-off in plain terms—let me know if you want to keep it simple and license-free or review a middleware budget.
+
+### Adult-Safe Acoustic Youth Correlates
+- **Plain English**: Describing bright, nimble adult voices using real singing and acoustics terms—like compact vocal resonance, crisp consonants, and lively cadence—instead of risky age labels, keeping casting accurate and filter-safe.
+- **Aliases**: acoustic youth correlates, adult safe vocal tract spec, moderation safe bright timbre
+- **Common Symptoms**: Synthetic young-adult character voices keep sounding middle-aged or sluggish; Voice prompts keep getting falsely blocked by overly strict safety filters
+- **Example Prompt**: Cast bright young-adult character voices using acoustic vocal-tract and brightness correlates while strictly separating voice identity from per-line delivery captions.
+- **Owning Roles**: `voice_director`, `audio_director`
+- **Guidance**: Specify bright adult timbres via physical acoustic correlates (compact vocal tract, forward mask resonance, clean modal closure, 4–11 kHz energy >= 3–4%) with zero banned age tokens, keeping identity prompts separate from delivery cues and validating median YIN F0 bands.
+- **Tradeoff**: Requires disciplined acoustic prompting instead of casual age adjectives while delivering 100% moderation-safe pass rates and consistent timbre.
+- **Verification**: Run automated prompt-policy regex and YIN F0 / spectral air-warmth analysis across all audition takes and assert 0 moderation blocks.
+
+### Word-Anchored Picture-Cut Cue
+- **Plain English**: Timing dialogue edits to real word boundaries around camera cuts—letting a line naturally bridge a cut or leave a brief silent reaction beat—instead of forcing every line into a rigid robotic stopwatch box.
+- **Aliases**: word anchored picture cut cue, carry across cut dialogue timing, hold reaction tail cue
+- **Common Symptoms**: Dialogue lines get flagged as too long or too short for cutscene camera shots even when they sound natural; Camera cuts interrupt characters right in the middle of an awkward word
+- **Example Prompt**: Anchor cutscene dialogue timing to natural word boundaries using carry-across-cut and hold-reaction-tail cues instead of forcing artificial robotic speedups.
+- **Owning Roles**: `voice_director`, `cinematics_trailer_director`
+- **Guidance**: Classify shot-to-line timing into land_on_cut, carry_across_cut (advancing past weak function words when > 1.1x budget_ms), and hold_reaction_tail (< 0.9x budget_ms) anchored to measured word timestamps so dub and cutscene pacing stay natural without false sync holds.
+- **Tradeoff**: Requires word-level timing metadata while preventing hundreds of false strict-sync failures and unnatural time-stretched line reads.
+- **Verification**: Audit cutscene cue tables and confirm every cut boundary lands on a strong word break or approved reaction tail with zero mid-syllable clips.
 
 ## Studio Core (Audio)
 

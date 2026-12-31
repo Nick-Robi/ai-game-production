@@ -1,0 +1,19 @@
+{
+  "root_cause": "The CLI inferred a custom contract from the presence of --contract. Naming the default file skipped repository checks and automatic synchronization when adding a milestone or card.",
+  "prevention": "Normalize an explicit path that identifies the existing default file before loading or dispatching. Discovered CLI regressions check stale documents, milestone writes, aliases and a separate override with the same file name and contents.",
+  "scope": "Inspected the DONE CLI, loaders, writers, CI and document synchronization in SGMaka, AI Game Production and Three2Asset. Each implementation has one CLI selection boundary. This record covers this repository.",
+  "paths": [
+    "scripts/done_contract.py"
+  ],
+  "found": 1,
+  "fixed": 1,
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_gates_contract.py",
+    "command": "python -IB scripts/test_audit_gates_contract.py -v",
+    "sha256": "eafa975a705fb36b4fcd12a52e15b1aad7f52ed88fb7e3ef2cc8da7a0a3ce8a5",
+    "failure": "Before normalization the two synthetic CLI tests failed five assertions. Both explicit spellings passed ci-check and validate with a stale PRODUCTION.md. Adding M2 left it out of that view.",
+    "success": "Two tests passed. Each default path now reports stale PRODUCTION.md and synchronizes milestone M2. The separate override writes only its own contract.",
+    "mutation": "Removed the default file identity check in isolation and reran the two tests. Observed four false exit codes of 0 instead of 1 and a missing M2 row. Restored the check and both tests passed."
+  }
+}

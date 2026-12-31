@@ -36,6 +36,22 @@ class ReleaseCompliancePipelineTests(unittest.TestCase):
             cdx.write_text(json.dumps({"components": [{"name": "CopyleftPkg", "licenses": [{"license": {"id": "GPL-3.0-only"}}]}]}), encoding="utf-8")
             self.assertFalse(rcp.audit_sbom(cdx, target="pc")["valid"])
 
+            nested_cdx = Path(tmp) / "nested.cdx.json"
+            nested_cdx.write_text(json.dumps({
+                "components": [{
+                    "name": "OuterPermissive", "licenses": [{"license": {"id": "MIT"}}],
+                    "components": [{"name": "HiddenChild", "licenses": [{"license": {"id": "MIT"}}, {"expression": "GPL-3.0-only"}]}],
+                }]
+            }), encoding="utf-8")
+            n_res = rcp.audit_sbom(nested_cdx, target="pc")
+            self.assertFalse(n_res["valid"])
+            self.assertEqual(n_res["summary"]["components_audited"], 2)
+            self.assertIn("HiddenChild", "\n".join(n_res["errors"]))
+
+            unk_spdx = Path(tmp) / "unk.spdx.json"
+            unk_spdx.write_text(json.dumps({"packages": [{"SPDXID": "SPDXRef-U", "name": "UnkPkg", "licenseConcluded": "MIT AND UNKNOWN"}]}), encoding="utf-8")
+            self.assertFalse(rcp.audit_sbom(unk_spdx, target="pc")["valid"])
+
     def test_ai_compliance_steam_eu_art50_usco_and_redlist(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -146,77 +162,39 @@ class ReleaseCompliancePipelineTests(unittest.TestCase):
             root = Path(tmp)
             clean = root / "clean_bundle.json"
             clean.write_text(json.dumps({
-                "platforms": ["pc", "android", "ios", "itch.io"],
-                "pre_generated_ai": True,
-                "pre_generated_disclosed": True,
-                "live_generated_ai": True,
-                "live_gen_guardrails": True,
-                "live_gen_reporting": True,
-                "adult_only_live_gen": False,
-                "c2pa_preserved": True,
-                "fictional_work_disclosed": True,
-                "undisclosed_real_human_marketing_deepfake": False,
-                "prompt_only": False,
-                "claim_copyright": True,
-                "human_authorship_actions": ["retopo", "paint_over"],
-                "real_person_clone": True,
-                "written_rider_id": "RIDER-2026-042",
-                "google_play_in_app_ai_reporting": True,
-                "apple_section_1_2_ugc_reporting": True,
-                "apple_section_2_5_19_disclosed": True,
-                "apple_privacy_manifest_verified": True,
-                "itch_io_ai_disclosure": True,
+                "platforms": ["pc", "android", "ios", "itch.io"], "pre_generated_ai": True, "pre_generated_disclosed": True,
+                "live_generated_ai": True, "live_gen_guardrails": True, "live_gen_reporting": True, "adult_only_live_gen": False,
+                "c2pa_preserved": True, "fictional_work_disclosed": True, "undisclosed_real_human_marketing_deepfake": False,
+                "prompt_only": False, "claim_copyright": True, "human_authorship_actions": ["retopo", "paint_over"],
+                "real_person_clone": True, "written_rider_id": "RIDER-2026-042",
+                "google_play_in_app_ai_reporting": True, "apple_section_1_2_ugc_reporting": True,
+                "apple_section_2_5_19_disclosed": True, "apple_privacy_manifest_verified": True, "itch_io_ai_disclosure": True,
             }), encoding="utf-8")
             ok = rcp.audit_compliance_bundle(clean)
             self.assertTrue(ok["valid"], ok["errors"])
             self.assertIn("EUR 15,000,000", ok["summary"]["eu_art99_4_max_penalty"])
 
             backend = root / "backend_only.json"
-            backend.write_text(json.dumps({
-                "backend_code_only": True,
-                "pre_generated_ai": True,
-                "pre_generated_disclosed": False,
-            }), encoding="utf-8")
+            backend.write_text(json.dumps({"backend_code_only": True, "pre_generated_ai": True, "pre_generated_disclosed": False}), encoding="utf-8")
             self.assertTrue(rcp.audit_compliance_bundle(backend)["valid"])
 
             violations = root / "bad_bundle.json"
             violations.write_text(json.dumps({
-                "pre_generated_ai": True,
-                "pre_generated_disclosed": False,
-                "live_generated_ai": True,
-                "live_gen_guardrails": False,
-                "live_gen_reporting": False,
-                "adult_only_live_gen": True,
-                "c2pa_preserved": False,
-                "undisclosed_real_human_marketing_deepfake": True,
-                "prompt_only": True,
-                "claim_copyright": True,
-                "real_person_clone": True,
-                "written_rider_id": "",
-                "google_play_in_app_ai_reporting": False,
-                "apple_section_1_2_ugc_reporting": False,
-                "apple_section_2_5_19_disclosed": False,
-                "apple_privacy_manifest_verified": False,
-                "itch_io_ai_disclosure": False,
+                "pre_generated_ai": True, "pre_generated_disclosed": False, "live_generated_ai": True,
+                "live_gen_guardrails": False, "live_gen_reporting": False, "adult_only_live_gen": True,
+                "c2pa_preserved": False, "undisclosed_real_human_marketing_deepfake": True, "prompt_only": True,
+                "claim_copyright": True, "real_person_clone": True, "written_rider_id": "",
+                "google_play_in_app_ai_reporting": False, "apple_section_1_2_ugc_reporting": False,
+                "apple_section_2_5_19_disclosed": False, "apple_privacy_manifest_verified": False, "itch_io_ai_disclosure": False,
             }), encoding="utf-8")
             bad = rcp.audit_compliance_bundle(violations)
             self.assertFalse(bad["valid"])
             joined = "\n".join(bad["errors"])
             for needle in (
-                "pre_generated_disclosed",
-                "adult_only_live_gen",
-                "live_gen_guardrails",
-                "live_gen_reporting",
-                "c2pa_preserved",
-                "EUR 15,000,000",
-                "undisclosed_real_human_marketing_deepfake",
-                "Thaler v. Perlmutter",
-                "written_rider_id",
-                "google_play_in_app_ai_reporting",
-                "apple_section_1_2_ugc_reporting",
-                "apple_section_2_5_19_disclosed",
-                "apple_privacy_manifest_verified",
-                "itch_io_ai_disclosure",
+                "pre_generated_disclosed", "adult_only_live_gen", "live_gen_guardrails", "live_gen_reporting",
+                "c2pa_preserved", "EUR 15,000,000", "undisclosed_real_human_marketing_deepfake", "Thaler v. Perlmutter",
+                "written_rider_id", "google_play_in_app_ai_reporting", "apple_section_1_2_ugc_reporting",
+                "apple_section_2_5_19_disclosed", "apple_privacy_manifest_verified", "itch_io_ai_disclosure",
             ):
                 self.assertIn(needle, joined, f"Missing expected compliance error for {needle}")
 
@@ -226,54 +204,15 @@ class ReleaseCompliancePipelineTests(unittest.TestCase):
             clean = root / "structured_clean.json"
             clean.write_text(json.dumps({
                 "platforms": ["pc", "android", "ios", "itch.io"],
-                "steam": {
-                    "pre_generated_ai": True,
-                    "pre_generated_disclosed": True,
-                    "live_generated_ai": True,
-                    "live_gen_guardrails": True,
-                    "live_gen_reporting": True,
-                    "adult_only_live_gen": False,
-                },
-                "eu_ai_act": {
-                    "c2pa_preserved": True,
-                    "fictional_work_disclosed": True,
-                    "undisclosed_real_human_marketing_deepfake": False,
-                },
+                "steam": {"pre_generated_ai": True, "pre_generated_disclosed": True, "live_generated_ai": True, "live_gen_guardrails": True, "live_gen_reporting": True, "adult_only_live_gen": False},
+                "eu_ai_act": {"c2pa_preserved": True, "fictional_work_disclosed": True, "undisclosed_real_human_marketing_deepfake": False},
                 "human_authorship_ledger": [
-                    {
-                        "asset_id": "hero_mesh",
-                        "prompt_only": False,
-                        "claim_copyright": True,
-                        "human_selection_arrangement": False,
-                        "perceptible_human_edits": ["retopo", "hand_painted_albedo"],
-                    },
-                    {
-                        "asset_id": "codex_collage",
-                        "prompt_only": False,
-                        "claim_copyright": True,
-                        "human_selection_arrangement": True,
-                        "perceptible_human_edits": [],
-                    },
-                    {
-                        "asset_id": "raw_bg_concept",
-                        "prompt_only": True,
-                        "claim_copyright": False,
-                        "human_selection_arrangement": False,
-                        "perceptible_human_edits": [],
-                    },
+                    {"asset_id": "hero_mesh", "prompt_only": False, "claim_copyright": True, "human_selection_arrangement": False, "perceptible_human_edits": ["retopo", "hand_painted_albedo"]},
+                    {"asset_id": "codex_collage", "prompt_only": False, "claim_copyright": True, "human_selection_arrangement": True, "perceptible_human_edits": []},
+                    {"asset_id": "raw_bg_concept", "prompt_only": True, "claim_copyright": False, "human_selection_arrangement": False, "perceptible_human_edits": []},
                 ],
-                "voice_likeness": {
-                    "real_person_clone": True,
-                    "written_rider_id": "RIDER-VOICE-2026-07",
-                    "blanket_waiver": False,
-                },
-                "mobile_and_indie": {
-                    "google_play_in_app_ai_reporting": True,
-                    "apple_section_1_2_ugc_reporting": True,
-                    "apple_section_2_5_19_disclosed": True,
-                    "apple_privacy_manifest_verified": True,
-                    "itch_io_ai_disclosure": True,
-                },
+                "voice_likeness": {"real_person_clone": True, "written_rider_id": "RIDER-VOICE-2026-07", "blanket_waiver": False},
+                "mobile_and_indie": {"google_play_in_app_ai_reporting": True, "apple_section_1_2_ugc_reporting": True, "apple_section_2_5_19_disclosed": True, "apple_privacy_manifest_verified": True, "itch_io_ai_disclosure": True},
             }), encoding="utf-8")
             ok = rcp.audit_compliance_bundle(clean)
             self.assertTrue(ok["valid"], ok["errors"])
@@ -283,14 +222,7 @@ class ReleaseCompliancePipelineTests(unittest.TestCase):
             bad_ledger.write_text(json.dumps({
                 "human_authorship_ledger": [
                     {"asset_id": "raw_prompt_claim", "prompt_only": True, "claim_copyright": True},
-                    {
-                        "asset_id": "zero_edit_claim",
-                        "prompt_only": False,
-                        "claim_copyright": True,
-                        "human_selection_arrangement": False,
-                        "perceptible_human_edits": [],
-                        "human_authorship_actions": 0,
-                    },
+                    {"asset_id": "zero_edit_claim", "prompt_only": False, "claim_copyright": True, "human_selection_arrangement": False, "perceptible_human_edits": [], "human_authorship_actions": 0},
                 ]
             }), encoding="utf-8")
             bl_res = rcp.audit_compliance_bundle(bad_ledger)
@@ -300,15 +232,11 @@ class ReleaseCompliancePipelineTests(unittest.TestCase):
             self.assertIn("zero_edit_claim", bl_join)
             self.assertIn("Thaler v. Perlmutter", bl_join)
 
-            for placeholder in ("", "n/a", "N/A", "none", "TBD", None):
+            for placeholder in ("", "n/a", "N/A", "none", "TBD", None, "false", "true", []):
                 vl_bad = root / "vl_placeholder.json"
                 vl_bad.write_text(json.dumps({
                     "likeness": {"real_person_clone": False},
-                    "voice_likeness": {
-                        "real_person_clone": True,
-                        "written_rider_id": placeholder,
-                        "blanket_waiver": False,
-                    },
+                    "voice_likeness": {"real_person_clone": True, "written_rider_id": placeholder, "blanket_waiver": False},
                 }), encoding="utf-8")
                 vl_res = rcp.audit_compliance_bundle(vl_bad)
                 self.assertFalse(vl_res["valid"], f"Expected placeholder rider {placeholder!r} to fail")
@@ -436,42 +364,39 @@ class ReleaseCompliancePipelineTests(unittest.TestCase):
             self.assertFalse(b_sp["valid"])
             self.assertEqual(len(b_sp["errors"]), 3)
 
+            package = {"name": "PhysicsLib", "spdx": "LGPL-2.1-only", "link": "STATIC_LINK"}
             sbom_ps5 = root / "ps5_sbom.json"
-            sbom_ps5.write_text(json.dumps({
-                "target": "ps5",
-                "packages": [
-                    {"name": "PhysicsLib", "spdx": "LGPL-2.1-only", "link": "STATIC_LINK"},
-                ],
-            }), encoding="utf-8")
+            sbom_ps5.write_text(json.dumps({"target": "ps5", "packages": [package]}), encoding="utf-8")
             r_ps5 = rcp.audit_sbom(sbom_ps5)
             self.assertFalse(r_ps5["valid"])
             self.assertEqual(r_ps5["summary"]["target"], "console")
-            for alias in ("ps5", "xbox", "switch"):
-                r_al = rcp.audit_sbom(sbom_ps5, target=alias)
-                self.assertFalse(r_al["valid"])
-                self.assertEqual(r_al["summary"]["target"], "console")
+            pc_override = rcp.audit_sbom(sbom_ps5, target="pc")
+            self.assertTrue(pc_override["valid"], pc_override["errors"])
+            self.assertEqual(pc_override["summary"]["target"], "pc")
 
+            sbom_pc = root / "pc_sbom.json"
+            sbom_pc.write_text(json.dumps({"target": "pc", "packages": [package]}), encoding="utf-8")
+            self.assertTrue(rcp.audit_sbom(sbom_pc)["valid"])
+            for alias in ("ps5", "xbox", "switch"):
+                with self.subTest(target=alias):
+                    r_al = rcp.audit_sbom(sbom_pc, target=alias)
+                    self.assertFalse(r_al["valid"])
+                    self.assertEqual(r_al["summary"]["target"], "console")
+                    self.assertEqual(r_al["errors"], r_ps5["errors"])
+
+            publishing = {
+                "short_description_by_locale": {"en-US": "Tactical deckbuilder."},
+                "steam_tags": ["Deckbuilding", "Roguelite", "Turn-Based Tactics", "Isometric", "Procedural Generation"],
+                "trailer_gameplay_onset_s": 1.5,
+            }
+            good = {**publishing, "itch_io_ai_disclosure": True, "apple_privacy_manifest_verified": True}
+            bad = {**publishing, "itch_io_ai_disclosure": False}
             nested_sf = root / "nested_storefront.json"
-            nested_sf.write_text(json.dumps({
-                "publishing": {
-                    "short_description_by_locale": {"en-US": "Tactical deckbuilder."},
-                    "steam_tags": ["Deckbuilding", "Roguelite", "Turn-Based Tactics", "Isometric", "Procedural Generation"],
-                    "trailer_gameplay_onset_s": 1.5,
-                    "itch_io_ai_disclosure": True,
-                    "apple_privacy_manifest_verified": True,
-                }
-            }), encoding="utf-8")
+            nested_sf.write_text(json.dumps({"publishing": good}), encoding="utf-8")
             self.assertTrue(rcp.audit_storefront_manifest(nested_sf)["valid"])
 
             nested_sf_bad = root / "nested_storefront_bad.json"
-            nested_sf_bad.write_text(json.dumps({
-                "publishing": {
-                    "short_description_by_locale": {"en-US": "Tactical deckbuilder."},
-                    "steam_tags": ["Deckbuilding", "Roguelite", "Turn-Based Tactics", "Isometric", "Procedural Generation"],
-                    "trailer_gameplay_onset_s": 1.5,
-                    "itch_io_ai_disclosure": False,
-                }
-            }), encoding="utf-8")
+            nested_sf_bad.write_text(json.dumps({"publishing": bad}), encoding="utf-8")
             self.assertFalse(rcp.audit_storefront_manifest(nested_sf_bad)["valid"])
 
             sf_nan = root / "sf_nan.json"
@@ -565,6 +490,45 @@ class ReleaseCompliancePipelineTests(unittest.TestCase):
 
             public_res = rcp.audit_third_party_compliance(root, target="pc", public_share=True)
             self.assertTrue(any("steam_api64.dll" in e for e in public_res["errors"]))
+
+    def test_alttester_or_bypass_literal_booleans_and_eu_uk_kr_territorial_floor(self) -> None:
+        self.assertTrue(rcp._unguarded_alttester("#if ALT_TESTER || DEVELOPMENT_BUILD\nusing AltTester;\n#endif\n"))
+        self.assertTrue(rcp._unguarded_alttester("#if ALT_TESTER && DEVELOPMENT_BUILD\n#else\nusing AltTester;\n#endif\n"))
+        self.assertFalse(rcp._unguarded_alttester("#if ALT_TESTER\n#if DEVELOPMENT_BUILD\nusing AltTester;\n#endif\n#endif\n"))
+        self.assertFalse(rcp._unguarded_alttester('// #if ALT_TESTER || DEVELOPMENT_BUILD\nvar s = "AltTester";\n'))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertFalse(rcp.audit_third_party_compliance(root / "missing_dir")["valid"])
+
+            sf = root / "sf_str_bool.json"
+            sf.write_text(json.dumps({
+                "short_description_by_locale": {"en-US": "Crisp tactical game."},
+                "steam_tags": ["Deckbuilding", "Roguelite", "Tactics", "Isometric", "Procedural"],
+                "trailer_gameplay_onset_s": 1.0, "uses_paid_virtual_currency": True,
+                "eu_cpc_real_money_equivalent_displayed": "false", "creator_sponsored_campaign": True,
+                "ftc_ad_disclosure_template": "false",
+            }), encoding="utf-8")
+            sf_res = rcp.audit_storefront_manifest(sf)
+            self.assertFalse(sf_res["valid"])
+            self.assertIn("EU CPC", "\n".join(sf_res["errors"]))
+            self.assertIn("FTC", "\n".join(sf_res["errors"]))
+
+            (root / "game/assets").mkdir(parents=True)
+            (root / "game/audio").mkdir(parents=True)
+            (root / "game/assets/visual_provenance.json").write_text(json.dumps({
+                "records": [{"asset_id": "a1", "generator_model": "Hunyuan3D-2", "c2pa_signed": "true", "territory_exclusions": ["EU"]}]
+            }), encoding="utf-8")
+            (root / "game/audio/voice_manifest.json").write_text(json.dumps({
+                "lines": [{"line_id": "v1", "status": "approved_synthetic", "generator_model": "ElevenLabs-v4", "c2pa_signed": "false"}]
+            }), encoding="utf-8")
+            ai_res = rcp.audit_ai_compliance(root, enforce_usco_ledger=False, target_regions=["US", "KR"])
+            self.assertFalse(ai_res["valid"])
+            joined = "\n".join(ai_res["errors"])
+            self.assertIn("EU/UK/KR minimum floor", joined)
+            self.assertIn("excluded in target region(s) ['KR']", joined)
+            self.assertIn("visual:a1: missing EU AI Act Art. 50", joined)
+            self.assertIn("voice:v1: missing EU AI Act Art. 50", joined)
 
 
 if __name__ == "__main__":

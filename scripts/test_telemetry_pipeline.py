@@ -12,25 +12,11 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from scripts.telemetry_pipeline import (
-    TelemetryCollectorServer,
-    analyze_events,
-    apply_tombstone_and_compact,
-    benjamini_hochberg,
-    check_srm,
-    cuped_adjust,
-    generate_duckdb_sql,
-    generate_synthetic_fixture,
-    gini_coefficient,
-    kaplan_meier,
-    main,
-    mint_platform_ticket,
-    msprt_test,
-    pseudonymize_player,
-    reconstruct_server_timestamp,
-    scaffold_workspace,
-    skill_resources_dir,
-    validate_event,
-    verify_platform_ticket,
+    TelemetryCollectorServer, analyze_events, apply_tombstone_and_compact, benjamini_hochberg,
+    check_srm, cuped_adjust, filter_queued_events, generate_duckdb_sql, generate_synthetic_fixture,
+    gini_coefficient, kaplan_meier, main, mint_platform_ticket, msprt_test, pseudonymize_player,
+    purge_spool_on_transition, reconstruct_server_timestamp, scaffold_workspace,
+    skill_resources_dir, slice_batch_prefix, validate_event, verify_platform_ticket,
     verify_privacy_manifest,
 )
 
@@ -44,33 +30,62 @@ class TelemetryPipelineTests(TestCase):
 
     def test_pii_and_s2s_economy_firewall_rejections(self):
         base = generate_synthetic_fixture(players=2, seed=1)[0]
+        self.assertTrue(any("forbidden PII field" in e for e in validate_event({**base, "payload": {**base["payload"], "email": "dev@studio.test"}})))
+        self.assertTrue(any("OS user home path" in e for e in validate_event({**base, "payload": {**base["payload"], "step_id": "crash_at_C:\\Users\\AliceSmith\\SavedGames\\slot1"}})))
+        self.assertTrue(any("IPv4 PII pattern" in e for e in validate_event({**base, "payload": {**base["payload"], "step_id": "peer_192.168.10.42"}})))
+        econ_ev = next(e for e in generate_synthetic_fixture(players=3, seed=2) if e["event_name"] == "economy.ledger.mutation")
+        self.assertIn("economy.ledger.mutation requires source_trust == 's2s_ledger'", validate_event({**econ_ev, "source_trust": "c2s_attested"}))
 
-        bad_key = {**base, "payload": {**base["payload"], "email": "dev@studio.test"}}
-        errs_key = validate_event(bad_key)
-        self.assertTrue(any("forbidden PII field" in e for e in errs_key))
+    def test_key_envelope_pii_conditionals_batch_prefix_spool_purge_and_503(self):
+        base = generate_synthetic_fixture(players=2, seed=3)[0]
+        self.assertTrue(any("key matches email PII" in e for e in validate_event({**base, "payload": {**base["payload"], "alice@leak.test": 1}})))
+        self.assertTrue(any("key matches IPv4 PII" in e for e in validate_event({**base, "payload": {**base["payload"], "10.0.0.42": 1}})))
+        env_pii = validate_event({**base, "build_sha": "C:\\Users\\Secret\\bin", "user_email": "bob@leak.test"})
+        self.assertTrue(any("envelope.build_sha" in e and "home path" in e for e in env_pii))
+        self.assertTrue(any("envelope.user_email" in e and "forbidden PII field" in e for e in env_pii))
 
-        bad_val = {
-            **base,
-            "payload": {
-                **base["payload"],
-                "step_id": "crash_at_C:\\Users\\AliceSmith\\SavedGames\\slot1",
-            },
-        }
-        errs_val = validate_event(bad_val)
-        self.assertTrue(any("OS user home path" in e for e in errs_val))
+        hitch_ok = {**base, "event_name": "perf.hitch.spike", "payload": {"frame_dt_ms": 48.5, "zone_id": "hub_01", "breadcrumbs": ["load_zone"], "pso_compiled_in_frame": 2}}
+        self.assertEqual(validate_event(hitch_ok), [])
+        hitch_bad = {**hitch_ok, "payload": {"frame_dt_ms": 12.0, "zone_id": "hub_01", "breadcrumbs": ["x"] * 17}}
+        h_errs = "\n".join(validate_event(hitch_bad))
+        self.assertIn("frame_dt_ms", h_errs)
+        self.assertIn("breadcrumbs", h_errs)
+        pf_bad = {**base, "event_name": "perf.frame.window", "payload": {"window_s": 0, "frame_count": 0, "p50_ms": 8, "p95_ms": 10, "p99_ms": 12, "hitch_gt_33ms": 0}}
+        self.assertTrue(any("frame_count" in e for e in validate_event(pf_bad)))
 
-        bad_ip = {**base, "payload": {**base["payload"], "step_id": "peer_192.168.10.42"}}
-        self.assertTrue(any("IPv4 PII pattern" in e for e in validate_event(bad_ip)))
+        big_ev = {**base, "payload": {**base["payload"], "step_id": "s" * 50}}
+        oversized = {**base, "payload": {"blob": "z" * 4000}}
+        sel, raw_b, dropped = slice_batch_prefix([oversized] + [big_ev] * 20, max_events=50, max_bytes=2048)
+        self.assertEqual(dropped, 1)
+        self.assertLessEqual(len(raw_b), 2048)
+        self.assertGreater(len(sel), 0)
+        self.assertLess(len(sel), 20)
 
-        econ_ev = next(
-            e for e in generate_synthetic_fixture(players=3, seed=2)
-            if e["event_name"] == "economy.ledger.mutation"
-        )
-        spoofed_c2s = {**econ_ev, "source_trust": "c2s_attested"}
-        self.assertIn(
-            "economy.ledger.mutation requires source_trust == 's2s_ledger'",
-            validate_event(spoofed_c2s),
-        )
+        with TemporaryDirectory() as tmp:
+            spool = Path(tmp) / "spool"
+            spool.mkdir()
+            ev_a_ana = {**base, "player_hash": "p_" + "a" * 32, "consent_tier": "consented_analytics"}
+            ev_a_nec = {**base, "player_hash": "p_" + "a" * 32, "consent_tier": "strictly_necessary"}
+            ev_b_nec = {**base, "player_hash": "p_" + "b" * 32, "consent_tier": "strictly_necessary"}
+            (spool / "seg0.jsonl").write_text("\n".join(json.dumps(e) for e in (ev_a_ana, ev_a_nec, ev_b_nec)) + "\n", encoding="utf-8")
+
+            kept_q, drop_q = filter_queued_events([ev_a_ana, ev_a_nec, ev_b_nec], consent="strictly_necessary", active_player_hash="p_" + "a" * 32)
+            self.assertEqual((len(kept_q), drop_q), (1, 2))
+            p_res = purge_spool_on_transition(spool, consent="strictly_necessary", active_player_hash="p_" + "a" * 32)
+            self.assertEqual((p_res["purged_rows"], p_res["retained_rows"]), (2, 1))
+            self.assertEqual(main(["purge-spool", "--spool-dir", str(spool), "--consent", "opted_out"]), 0)
+            self.assertEqual(list(spool.glob("*.jsonl")), [])
+
+            srv0 = TelemetryCollectorServer(("127.0.0.1", 0), data_dir=None, sinks_bound=0)
+            t0 = threading.Thread(target=srv0.serve_forever, daemon=True)
+            t0.start()
+            try:
+                with self.assertRaises(HTTPError) as ctx503:
+                    urlopen(Request(f"http://127.0.0.1:{srv0.server_address[1]}/v1/telemetry/batch", data=b"{}\n", method="POST"), timeout=5)
+                self.assertEqual(ctx503.exception.code, 503)
+            finally:
+                srv0.shutdown()
+                srv0.server_close()
 
     def test_dual_clock_skew_reconstruction_and_clamping(self):
         server_now = 1_760_000_500_000
@@ -103,29 +118,16 @@ class TelemetryPipelineTests(TestCase):
 
         events = generate_synthetic_fixture(players=160, seed=99)
         exp_events = [e for e in events if e["event_name"] == "experiment.arm.outcome"]
-        ctrl = [
-            (e["payload"]["pre_covariate_x"], e["payload"]["post_metric_y"])
-            for e in exp_events
-            if e["payload"]["variant"] == "control"
-        ]
-        trt = [
-            (e["payload"]["pre_covariate_x"], e["payload"]["post_metric_y"])
-            for e in exp_events
-            if e["payload"]["variant"] == "treatment"
-        ]
+        ctrl = [(e["payload"]["pre_covariate_x"], e["payload"]["post_metric_y"]) for e in exp_events if e["payload"]["variant"] == "control"]
+        trt = [(e["payload"]["pre_covariate_x"], e["payload"]["post_metric_y"]) for e in exp_events if e["payload"]["variant"] == "treatment"]
         cuped = cuped_adjust(ctrl, trt)
         self.assertGreater(cuped["variance_reduction_pct"], 50.0)
         self.assertLess(cuped["cuped_se"], cuped["raw_se"])
-
         seq = msprt_test(cuped["control_adjusted"], cuped["treatment_adjusted"], tau=1.5, alpha=0.05)
         self.assertTrue(seq["significant"])
         self.assertGreater(seq["ci_low"], 0.0)
-
         bh = benjamini_hochberg([0.004, 0.021, 0.40], fdr_q=0.05)
-        self.assertTrue(bh[0]["reject_h0"])
-        self.assertTrue(bh[1]["reject_h0"])
-        self.assertFalse(bh[2]["reject_h0"])
-
+        self.assertEqual([r["reject_h0"] for r in bh], [True, True, False])
         self.assertEqual(gini_coefficient([50.0, 50.0, 50.0, 50.0]), 0.0)
         self.assertGreater(gini_coefficient([1.0, 1.0, 1.0, 1000.0]), 0.70)
 
@@ -144,27 +146,14 @@ class TelemetryPipelineTests(TestCase):
             base_url = f"http://127.0.0.1:{port}"
 
             try:
-                req_unauth = Request(
-                    f"{base_url}/v1/telemetry/batch",
-                    data=b"{}\n",
-                    headers={"Content-Type": "application/x-ndjson"},
-                    method="POST",
-                )
+                req_unauth = Request(f"{base_url}/v1/telemetry/batch", data=b"{}\n", headers={"Content-Type": "application/x-ndjson"}, method="POST")
                 with self.assertRaises(HTTPError) as ctx401:
                     urlopen(req_unauth, timeout=5)
                 self.assertEqual(ctx401.exception.code, 401)
-
                 sess_req = Request(
                     f"{base_url}/v1/telemetry/session",
-                    data=json.dumps(
-                        {
-                            "build_sha": "rc_001",
-                            "provider_uid": "steam:76561198000000001",
-                            "platform_ticket": "ticket_ok",
-                        }
-                    ).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
-                    method="POST",
+                    data=json.dumps({"build_sha": "rc_001", "provider_uid": "steam:76561198000000001", "platform_ticket": "ticket_ok"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"}, method="POST",
                 )
                 with urlopen(sess_req, timeout=5) as resp:
                     sess = json.loads(resp.read().decode("utf-8"))
@@ -178,17 +167,16 @@ class TelemetryPipelineTests(TestCase):
                 ndjson = "\n".join(json.dumps(x) for x in (valid_a, valid_b, poisoned)) + "\n"
                 gz_body = gzip.compress(ndjson.encode("utf-8"))
 
-                batch_req = Request(
-                    f"{base_url}/v1/telemetry/batch",
-                    data=gz_body,
-                    headers={
-                        "Authorization": f"Bearer {token}",
-                        "Content-Type": "application/x-ndjson",
-                        "Content-Encoding": "gzip",
-                    },
-                    method="POST",
-                )
-                with urlopen(batch_req, timeout=5) as b_resp:
+                headers = {
+                    "Authorization": f"Bearer {token}",
+                    "Content-Type": "application/x-ndjson",
+                    "Content-Encoding": "gzip",
+                }
+
+                def batch_request(body: bytes) -> Request:
+                    return Request(f"{base_url}/v1/telemetry/batch", data=body, headers=headers, method="POST")
+
+                with urlopen(batch_request(gz_body), timeout=5) as b_resp:
                     self.assertEqual(b_resp.status, 202)
                     b_json = json.loads(b_resp.read().decode("utf-8"))
                 self.assertEqual(b_json["accepted"], 2)
@@ -196,23 +184,16 @@ class TelemetryPipelineTests(TestCase):
 
                 event_files = list((data_dir / "events").rglob("*.jsonl"))
                 self.assertEqual(len(event_files), 1)
-                stored_text = event_files[0].read_text(encoding="utf-8")
-                self.assertNotIn("127.0.0.1", stored_text)
+                self.assertNotIn("127.0.0.1", event_files[0].read_text(encoding="utf-8"))
+                q_files = list((data_dir / "quarantine").rglob("*.jsonl"))
+                q_text = q_files[0].read_text(encoding="utf-8")
+                self.assertNotIn("leak@bad.example", q_text)
+                self.assertIn("pii_detected", q_text)
 
                 bomb_gz = gzip.compress(b"0" * (2 * 1024 * 1024))
                 self.assertLess(len(bomb_gz), 32768)
-                bomb_req = Request(
-                    f"{base_url}/v1/telemetry/batch",
-                    data=bomb_gz,
-                    headers={
-                        "Authorization": f"Bearer {token}",
-                        "Content-Type": "application/x-ndjson",
-                        "Content-Encoding": "gzip",
-                    },
-                    method="POST",
-                )
                 with self.assertRaises(HTTPError) as ctx413:
-                    urlopen(bomb_req, timeout=5)
+                    urlopen(batch_request(bomb_gz), timeout=5)
                 self.assertEqual(ctx413.exception.code, 413)
 
                 compact_res = apply_tombstone_and_compact(
@@ -221,17 +202,7 @@ class TelemetryPipelineTests(TestCase):
                 self.assertEqual(compact_res["purged_rows"], 2)
                 self.assertEqual(list((data_dir / "events").rglob("*.jsonl")), [])
 
-                replay_req = Request(
-                    f"{base_url}/v1/telemetry/batch",
-                    data=gz_body,
-                    headers={
-                        "Authorization": f"Bearer {token}",
-                        "Content-Type": "application/x-ndjson",
-                        "Content-Encoding": "gzip",
-                    },
-                    method="POST",
-                )
-                with urlopen(replay_req, timeout=5) as r_resp:
+                with urlopen(batch_request(gz_body), timeout=5) as r_resp:
                     r_json = json.loads(r_resp.read().decode("utf-8"))
                 self.assertTrue(r_json["tombstoned"])
                 self.assertEqual(r_json["accepted"], 0)
@@ -242,12 +213,31 @@ class TelemetryPipelineTests(TestCase):
     def test_cli_scaffolding_privacy_manifest_and_guardrail_verdict(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for engine in ("godot", "unity", "unreal", "web"):
-                written = scaffold_workspace(root, engine=engine)
-                self.assertTrue(all(p.is_file() for p in written))
+            resources = skill_resources_dir()
+            common = {
+                "game/telemetry/schemas/telemetry_envelope.schema.json": "telemetry_envelope.schema.json",
+                "game/telemetry/privacy_manifest.json": "privacy_manifest.template.json",
+                "game/telemetry/collector/cloudflare_worker.mjs": "cloudflare_worker.mjs",
+            }
+            clients = {
+                "godot": ("game/telemetry/TelemetryClient.gd", "godot_telemetry_client.gd"),
+                "unity": ("game/unity/Assets/Telemetry/TelemetryClient.cs", "unity_telemetry_client.cs"),
+                "unreal": ("game/unreal/Source/Telemetry/StudioTelemetrySubsystem.h", "unreal_telemetry_subsystem.h"),
+                "web": ("game/src/telemetry/telemetryClient.ts", "web_telemetry_client.ts"),
+            }
+            for engine, (client, template) in clients.items():
+                with self.subTest(engine=engine):
+                    destination = root / engine
+                    written = scaffold_workspace(destination, engine=engine)
+                    expected = {**common, client: template}
+                    self.assertCountEqual(written, [destination / path for path in expected])
+                    for path, name in expected.items():
+                        output = destination / path
+                        self.assertTrue(output.is_file(), path)
+                        self.assertEqual(output.read_bytes(), (resources / name).read_bytes(), path)
+                    self.assertEqual(verify_privacy_manifest(destination / "game/telemetry/privacy_manifest.json"), [])
 
-            manifest_path = root / "game/telemetry/privacy_manifest.json"
-            self.assertEqual(verify_privacy_manifest(manifest_path), [])
+            manifest_path = root / "web/game/telemetry/privacy_manifest.json"
 
             tampered = json.loads(manifest_path.read_text(encoding="utf-8"))
             tampered["privacy_governance"]["ai_model_training_on_telemetry"] = True
@@ -430,23 +420,11 @@ class TelemetryPipelineTests(TestCase):
             self.assertIn("kMaxJsonDepth", header_src)
 
             sample_custom_event = {
-                "schema_version": "1.0.0",
-                "engine": "custom",
-                "event_id": "12345678-1234-4123-8123-123456789abc",
-                "event_name": "ftue.step.complete",
-                "session_id": "sess_custom_0001",
-                "player_hash": "anon_session:sess_custom_0001",
-                "event_seq": 0,
-                "session_mono_ms": 120,
-                "batch_sent_mono_ms": 240,
-                "client_ts_ms": 1700000000000,
-                "build_sha": "abc1234",
-                "platform": "windows",
-                "ruleset_rev": "1.0.0",
-                "consent_tier": "consented_analytics",
-                "source_trust": "c2s_unattested",
-                "priority": 1,
-                "client_dropped_events_total": 0,
+                "schema_version": "1.0.0", "engine": "custom", "event_id": "12345678-1234-4123-8123-123456789abc",
+                "event_name": "ftue.step.complete", "session_id": "sess_custom_0001", "player_hash": "anon_session:sess_custom_0001",
+                "event_seq": 0, "session_mono_ms": 120, "batch_sent_mono_ms": 240, "client_ts_ms": 1700000000000,
+                "build_sha": "abc1234", "platform": "windows", "ruleset_rev": "1.0.0", "consent_tier": "consented_analytics",
+                "source_trust": "c2s_unattested", "priority": 1, "client_dropped_events_total": 0,
                 "payload": {"step_id": "intro", "step_index": 0, "duration_ms": 500},
             }
             self.assertEqual(validate_event(sample_custom_event), [])

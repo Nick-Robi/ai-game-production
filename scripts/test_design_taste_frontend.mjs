@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -117,7 +117,7 @@ test("design-taste-frontend JS/MJS files pass node --check and preserve loopback
   }
 });
 
-test("design-taste-frontend CLI smoke checks: start.mjs deal, layout/deal.mjs, and copy-lint.mjs", () => {
+test("design-taste-frontend CLI smoke checks: start.mjs deal and layout/deal.mjs", () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "taste-smoke-"));
   try {
     const histFile = path.join(tmpDir, "history.json");
@@ -155,7 +155,14 @@ test("design-taste-frontend CLI smoke checks: start.mjs deal, layout/deal.mjs, a
       { cwd: tmpDir, encoding: "utf8", stdio: "pipe" },
     );
     assert.ok(heroOut.trim().length > 0, "assets/layout/deal.mjs should deal a hero layout");
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
 
+test("copy-lint.mjs rejects slop words and accepts clean copy", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "copy-lint-"));
+  try {
     const slopHtml = path.join(tmpDir, "slop.html");
     fs.writeFileSync(
       slopHtml,
@@ -164,22 +171,22 @@ test("design-taste-frontend CLI smoke checks: start.mjs deal, layout/deal.mjs, a
         "</body></html>\n",
       "utf8",
     );
-    let slopFailed = false;
-    let slopOutput = "";
-    try {
-      slopOutput = execFileSync(
+    const cleanHtml = path.join(tmpDir, "clean.html");
+    fs.writeFileSync(cleanHtml, "<!doctype html><html><body><h1>Save settings</h1></body></html>", "utf8");
+    function lintCopy(file, expectedStatus) {
+      const result = spawnSync(
         process.execPath,
-        [path.join(TASTE_ROOT, "scripts", "copy-lint.mjs"), slopHtml, "--kind", "gaming"],
-        { cwd: tmpDir, encoding: "utf8", stdio: "pipe" },
+        [path.join(TASTE_ROOT, "scripts", "copy-lint.mjs"), file, "--kind", "gaming", "--json"],
+        { cwd: tmpDir, encoding: "utf8" },
       );
-    } catch (err) {
-      slopFailed = true;
-      slopOutput = `${err.stdout || ""}${err.stderr || ""}`;
+      if (result.error) throw result.error;
+      assert.equal(result.status, expectedStatus, result.stderr || result.stdout);
+      const { files } = JSON.parse(result.stdout);
+      assert.equal(files.length, 1);
+      return files[0].findings.filter((finding) => finding.sev === "FAIL").map((finding) => finding.id);
     }
-    assert.ok(
-      slopFailed || /FAIL|WARN|slop/i.test(slopOutput),
-      `copy-lint.mjs should flag AI slop copy; output: ${slopOutput}`,
-    );
+    assert.ok(lintCopy(slopHtml, 1).includes("copy-slop-word"), "Expected copy-slop-word failure");
+    assert.deepEqual(lintCopy(cleanHtml, 0), []);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

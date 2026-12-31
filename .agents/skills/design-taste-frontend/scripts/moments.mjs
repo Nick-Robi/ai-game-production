@@ -51,6 +51,7 @@
   sheet <out>/index.html. Chrome is closed by its own PID.
 */
 import fs from 'node:fs';
+import { createProfile, removeProfile } from './studio-profile.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import http from 'node:http';
@@ -160,9 +161,46 @@ function rng(seed) {
   let a = (h >>> 0) || 1;
   return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-function readHistory(file) {
-  if (!file || file === true || !fs.existsSync(file)) return {};
-  try { const h = JSON.parse(fs.readFileSync(file, 'utf8')); return h && typeof h === 'object' && !Array.isArray(h) ? h : {}; } catch { return {}; }
+// WHY(compat): Studio pickers share `--history` across commands, including legacy effect lists.
+export function readHistory(file, keys = [], legacyPicks = false) {
+  const stat = file && fs.lstatSync(file, { throwIfNoEntry: false });
+  if (stat && !stat.isFile()) throw new Error(`history: expected a regular file at ${file}`);
+  const original = stat && fs.readFileSync(file);
+  let data = {};
+  if (original) {
+    try { data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(original)); }
+    catch { throw new Error(`history: invalid UTF-8 JSON in ${file}`); }
+  }
+  const id = value => typeof value === 'string' && value.trim().length > 0;
+  if (legacyPicks && Array.isArray(data) && data.every(p => id(p) || id(p?.id))) {
+    data = { picks: data };
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error(`history: expected an object in ${file}`);
+  for (const key of keys) {
+    if (!Object.hasOwn(data, key)) data[key] = [];
+    const entries = data[key];
+    const valid = ['picks', 'moments', 'grounds'].includes(key)
+      ? p => id(p?.id) || (key === 'picks' && id(p)) : id;
+    if (!Array.isArray(entries) || !entries.every(valid)) {
+      throw new Error(`history: invalid ${key} list in ${file}`);
+    }
+  }
+  function save(indent = 1, newline = true) {
+    const dir = path.dirname(path.resolve(file));
+    fs.mkdirSync(dir, { recursive: true });
+    const stage = fs.mkdtempSync(path.join(dir, '.taste-history-'));
+    try {
+      const next = path.join(stage, 'history.json');
+      fs.writeFileSync(next, JSON.stringify(data, null, indent) + (newline ? '\n' : ''), { mode: stat ? stat.mode & 0o777 : 0o600 });
+      if (original ? !original.equals(fs.readFileSync(file)) : fs.lstatSync(file, { throwIfNoEntry: false })) {
+        throw new Error(`history: ${file} changed during the deal`);
+      }
+      fs.renameSync(next, file);
+    } finally {
+      fs.rmSync(stage, { recursive: true, force: true });
+    }
+  }
+  return { data, save };
 }
 // a page kind as a caller says it -> { page } or { none: why } (a word that names no kind: "other" is
 // three kinds, so the caller says which)
@@ -251,6 +289,7 @@ export function deal(moments, { count = 1, seed, history = [], exclude = [], kin
   return { seed, picks, notes };
 }
 function cmdPick(a) {
+  const { data: hist, save } = readHistory(a.history === true ? null : a.history, ['moments']);
   const idx = readIndex();
   const count = Math.max(1, Math.min(2, +(a.count || 1)));
   const pg = pageKind(a.page || a.type);
@@ -261,8 +300,7 @@ function cmdPick(a) {
   // the scene's own avoidMoments are left out of the deal: the caller need not pass them as --exclude
   const exclude = [...new Set([...(list(a.exclude) || []), ...ctx.avoid])];
   if (ctx.avoid.length) console.error(`pick: scene ${a.scene} keeps off its page: ${ctx.avoid.join(', ')} (its avoidMoments, left out of the deal)`);
-  const hist = readHistory(a.history);
-  const history = (hist.moments || []).map(p => p.id);
+  const history = hist.moments.map(p => p.id);
   let out;
   try {
     out = deal(idx.moments, { count, seed: a.seed != null && a.seed !== true ? String(a.seed) : undefined, history, exclude, kinds: list(a.kind), fits: list(a.fits), photo: !!a.photo, page: pg.page, used: ctx.n });
@@ -270,9 +308,8 @@ function cmdPick(a) {
   out.notes.forEach(n => console.error(n));
   if (a.history && a.history !== true) {
     const at = new Date().toISOString();
-    hist.moments = [...(hist.moments || []), ...out.picks.map(p => ({ id: p.id, at, seed: out.seed }))].slice(-200);
-    fs.mkdirSync(path.dirname(path.resolve(a.history)), { recursive: true });
-    fs.writeFileSync(a.history, JSON.stringify(hist, null, 1) + '\n');
+    hist.moments = [...hist.moments, ...out.picks.map(p => ({ id: p.id, at, seed: out.seed }))].slice(-200);
+    save();
   }
   if (a.json) console.log(JSON.stringify({ seed: out.seed, page: pg.page, contexts: { page: ctx.n, moments: out.picks.reduce((t, p) => t + (p.webgl || 0), 0), budget: BUDGET }, picks: out.picks.map(p => ({ id: p.id, kind: p.kind, fits: p.fits, trigger: p.trigger, webgl: p.webgl, phone: p.phone, needs: p.needs })) }));
   else {
@@ -348,7 +385,7 @@ async function cmdShoot(a) {
   const out = a.out && a.out !== true ? path.resolve(a.out) : die('shoot: pass --out <dir>');
   // default Chrome profile folder: --profile, else $TASTE_SKILL_TMP/chrome/<tool>-<pid>, else a fresh folder under the system temp dir
   const defaultProfile = () => process.env.TASTE_SKILL_TMP ? path.join(process.env.TASTE_SKILL_TMP, 'chrome', 'moments-' + process.pid) : path.join(os.tmpdir(), 'taste-skill-moments-' + process.pid);
-  const profile = a.profile && a.profile !== true ? inProject(a.profile, 'moments') : defaultProfile();
+  const profile = createProfile(a.profile && a.profile !== true ? inProject(a.profile, 'moments') : defaultProfile());
   const port = +(a.port || 5720);
   const widths = (list(a.widths) || ['1440', '390']).map(Number);
   const states = list(a.states) || ['start', 'middle', 'end'];
@@ -358,14 +395,13 @@ async function cmdShoot(a) {
   if (a.url && a.url !== true) { const rel = String(a.url).replace(/^\/+/, ''); moments = [{ id: path.basename(rel, '.html'), demo: rel, states: { start: { see: true, wait: 400 }, middle: { see: true, wait: 400 }, end: { see: true, wait: 900 } } }]; }
   if (!moments.length) die('shoot: no moment matches --only');
   fs.mkdirSync(out, { recursive: true });
-  fs.mkdirSync(profile, { recursive: true });
   const srv = await server(port);
   const portFile = path.join(profile, 'DevToolsActivePort');
-  try { fs.rmSync(portFile); } catch { /* none */ }
   const W0 = widths[0], H0 = W0 < 600 ? 844 : 900;
   const child = spawn(findChrome(), ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-port=0', '--no-first-run', '--no-default-browser-check',
     '--disable-extensions', '--hide-scrollbars', '--mute-audio', '--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
     `--window-size=${W0},${H0}`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
+  child.once('exit', () => removeProfile(profile, child));
   const kill = () => { if (child.exitCode != null) return; try { execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { try { child.kill(); } catch { /* gone */ } } };
   const guard = setTimeout(() => { console.error('shoot: timed out'); kill(); process.exit(2); }, 20 * 60 * 1000);
   const report = [];

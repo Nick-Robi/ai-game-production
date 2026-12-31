@@ -8,6 +8,7 @@ thinking_level: medium
 read_only: false
 skills:
   - publishing-strategist
+  - game-postmortem-analyst
   - mobile-game-production
   - deep-research
   - steam-publish

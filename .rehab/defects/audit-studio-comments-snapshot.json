@@ -1,0 +1,20 @@
+{
+  "root_cause": "Whole-file checks opened the working file after enumerating committed or staged paths.",
+  "prevention": "Inspect selected Git blobs, include missing working files and reject unavailable snapshots.",
+  "scope": "Checked scripts/comment_rules.ts, whole-file and WHY-only code paths with isolated Git responses. One snapshot contract in this checkout.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/comment_rules.ts",
+    "scripts/comment_rules_paths.ts"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_comments.mjs",
+    "command": "node --test scripts/test_audit_studio_comments.mjs",
+    "failure": "Synthetic snapshot failed before correction. Whole-file checks opened the working file after enumerating committed or staged paths.",
+    "success": "All synthetic CLI checks passed on restoration. Inspect selected Git blobs, include missing working files and reject unavailable snapshots.",
+    "mutation": "Reintroduced snapshot failure in an isolated module. Node reported the expected assertion failure and exited 1.",
+    "sha256": "91c729daf1e7fc1880b64729529f4ba592c4348d0eaf3a31b59186548f04286f"
+  }
+}

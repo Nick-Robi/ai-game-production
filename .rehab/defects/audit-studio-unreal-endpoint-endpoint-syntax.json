@@ -1,0 +1,19 @@
+{
+  "root_cause": "Malformed host or port syntax escaped endpoint diagnostics.",
+  "prevention": "Report invalid URLs in the per-server audit and continue checking other endpoints.",
+  "scope": "Checked scripts/ue_version_guards.py and adjacent callers and tests for endpoint syntax. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/ue_version_guards.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_unreal_endpoint.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_unreal_endpoint.py -v",
+    "failure": "Original failed test_endpoint_syntax. AssertionError: URL parse failure escaped the configuration diagnostic",
+    "success": "Regression.test_endpoint_syntax and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous endpoint syntax behavior in an isolated copy. test_endpoint_syntax failed with AssertionError: URL parse failure escaped the configuration diagnostic",
+    "sha256": "795a05e36aa434f45ba3a30bb221778449ac62c9ebf8bb93a6d00d7d09471327"
+  }
+}

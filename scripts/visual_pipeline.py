@@ -8,12 +8,17 @@ from collections import deque
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.calibration_diff_oracle import enrich_silhouette_result, register_oracle_subparsers, run_oracle_command
 from scripts.option1_3d_guards import OPTION1_BLOCKED_MODELS, OPTION1_COMMERCIAL_MODELS, STAGE0_CANONICAL_WORKFLOW_BUILDER
+from scripts.pipeline_color_metrics import (
+    audit_complexion_contrast_parity, audit_integral_ssim, ciede2000_lab, ciede2000_rgb,
+    integral_windowed_ssim, register_color_metrics_subparsers, run_color_metrics_command, srgb_to_lab,
+)
 from scripts.reference_image_audit import audit_reference_impl, extract_reference_grading_flags
 from scripts.ue58_guards import TRIPO_BLOCKED_MODELS, TRIPO_FREE_MODEL
 
@@ -225,10 +230,10 @@ def decode_png(path: Path) -> dict[str, Any]:
     if trns_bytes:
         if color_type == 0 and len(trns_bytes) >= 2:
             val16 = struct.unpack_from(">H", trns_bytes, 0)[0]
-            trns_gray = (val16 >> 8) if bit_depth == 16 else (val16 & 0xFF)
+            trns_gray = val16
         elif color_type == 2 and len(trns_bytes) >= 6:
             r16, g16, b16 = struct.unpack_from(">HHH", trns_bytes, 0)
-            trns_rgb = ((r16 >> 8, g16 >> 8, b16 >> 8) if bit_depth == 16 else (r16 & 0xFF, g16 & 0xFF, b16 & 0xFF))
+            trns_rgb = (r16, g16, b16)
 
     prev_row = bytearray(stride)
     rgba_pixels: list[tuple[int, int, int, int]] = []
@@ -265,19 +270,23 @@ def decode_png(path: Path) -> dict[str, Any]:
         elif color_type == 2:
             for i in range(0, len(row8), 3):
                 rgb = (row8[i], row8[i + 1], row8[i + 2])
-                alpha = 0 if (trns_rgb is not None and rgb == trns_rgb) else 255
+                source_rgb = struct.unpack_from(">HHH", cur, i * 2) if bit_depth == 16 and trns_rgb else rgb
+                alpha = 0 if source_rgb == trns_rgb else 255
                 rgba_pixels.append((rgb[0], rgb[1], rgb[2], alpha))
         elif color_type == 4:
             for i in range(0, len(row8), 2):
                 g = row8[i]
                 rgba_pixels.append((g, g, g, row8[i + 1]))
         elif color_type == 0:
-            for g in row8:
-                alpha = 0 if (trns_gray is not None and g == trns_gray) else 255
+            for i, g in enumerate(row8):
+                source_gray = struct.unpack_from(">H", cur, i * 2)[0] if bit_depth == 16 and trns_gray is not None else g
+                alpha = 0 if source_gray == trns_gray else 255
                 rgba_pixels.append((g, g, g, alpha))
         elif color_type == 3:
             for idx in row8:
-                r, g, b = palette[idx] if idx < len(palette) else (0, 0, 0)
+                if idx >= len(palette):
+                    raise ValueError(f"{path.name}: missing palette entry for index {idx}")
+                r, g, b = palette[idx]
                 alpha = trns_bytes[idx] if (trns_bytes is not None and idx < len(trns_bytes)) else 255
                 rgba_pixels.append((r, g, b, alpha))
 
@@ -373,17 +382,16 @@ def audit_svg(path: Path) -> dict[str, Any]:
 
 
 def audit_image(
-    path: Path,
-    *,
-    capsule_slot: str | None = None,
-    check_pbr_albedo: bool = False,
-    check_pot: bool = False,
-    check_contrast: bool = False,
-    check_alpha_coverage: bool = False,
-    min_alpha_coverage: float = 0.25,
+    path: Path, *, capsule_slot: str | None = None, check_pbr_albedo: bool = False, check_pot: bool = False,
+    check_contrast: bool = False, check_alpha_coverage: bool = False, min_alpha_coverage: float = 0.25,
+    ssim_reference: Path | None = None, min_integral_ssim: float = 0.92, min_window_ssim: float | None = None,
 ) -> dict[str, Any]:
     if path.suffix.lower() == ".svg":
-        return audit_svg(path)
+        result = audit_svg(path)
+        if capsule_slot or check_pbr_albedo or check_pot or check_contrast or check_alpha_coverage or ssim_reference:
+            result["errors"].append("Raster checks require PNG input and cannot be evaluated on SVG")
+            result["valid"] = False
+        return result
 
     errors: list[str] = []
     warnings: list[str] = []
@@ -421,9 +429,9 @@ def audit_image(
         clipped = sum(1 for (r, g, b) in opaque_pixels if min(r, g, b) > 240)
         crushed_pct = round(100.0 * crushed / len(opaque_pixels), 2)
         clipped_pct = round(100.0 * clipped / len(opaque_pixels), 2)
-        if crushed_pct > 2.0:
+        if crushed * 100 > 2 * len(opaque_pixels):
             errors.append(f"PBR albedo black-crush violation: {crushed_pct}% of pixels < 30 sRGB")
-        if clipped_pct > 2.0:
+        if clipped * 100 > 2 * len(opaque_pixels):
             errors.append(f"PBR albedo white-clip violation: {clipped_pct}% of pixels > 240 sRGB")
 
     contrast_ratio: float | None = None
@@ -439,29 +447,30 @@ def audit_image(
             )
 
     if check_alpha_coverage:
-        if not has_alpha:
+        if type(min_alpha_coverage) not in (int, float) or not 0 <= min_alpha_coverage <= 1:
+            errors.append("min_alpha_coverage must be finite and in [0, 1]")
+        elif not has_alpha:
             warnings.append("Image has no alpha channel; alpha coverage check skipped")
         elif opaque_ratio < min_alpha_coverage:
             errors.append(
                 f"Excessive transparent quad overdraw: opaque coverage {opaque_ratio:.2%} < {min_alpha_coverage:.0%} minimum (tight-trim sprite/foliage card)"
             )
 
-    return {
-        "path": str(path),
-        "format": "png",
-        "valid": len(errors) == 0,
-        "errors": errors,
-        "warnings": warnings,
-        "metrics": {
-            "width": w,
-            "height": h,
-            "has_alpha": has_alpha,
-            "opaque_coverage": round(opaque_ratio, 4),
-            "pbr_crushed_pct": crushed_pct,
-            "pbr_clipped_pct": clipped_pct,
-            "p90_p10_luminance_contrast": contrast_ratio,
-        },
+    integral_ssim_metrics: dict[str, Any] | None = None
+    if ssim_reference is not None:
+        ssim_rep = audit_integral_ssim(
+            path, ssim_reference, decode_png, min_ssim=min_integral_ssim, min_window_ssim=min_window_ssim,
+        )
+        errors.extend(ssim_rep["errors"])
+        integral_ssim_metrics = ssim_rep["metrics"]
+
+    metrics_out: dict[str, Any] = {
+        "width": w, "height": h, "has_alpha": has_alpha, "opaque_coverage": round(opaque_ratio, 4),
+        "pbr_crushed_pct": crushed_pct, "pbr_clipped_pct": clipped_pct, "p90_p10_luminance_contrast": contrast_ratio,
     }
+    if integral_ssim_metrics is not None:
+        metrics_out["integral_ssim"] = integral_ssim_metrics
+    return {"path": str(path), "format": "png", "valid": len(errors) == 0, "errors": errors, "warnings": warnings, "metrics": metrics_out}
 
 
 def _canon_pixel(px: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
@@ -480,6 +489,9 @@ def _norm_edge_key(raw: str) -> str | None:
 
 def _resolve_tile_coords(spec: Any, cols: int, rows: int) -> tuple[int, int] | None:
     if isinstance(spec, dict):
+        for key in ("col", "row", "x", "y"):
+            if key in spec and (type(spec[key]) not in (int, str) or not re.fullmatch(r"-?[0-9]{1,20}", str(spec[key]).strip())):
+                return None
         if "col" in spec and "row" in spec:
             c, r = int(spec["col"]), int(spec["row"])
             return (c, r) if (0 <= c < cols and 0 <= r < rows) else None
@@ -491,7 +503,7 @@ def _resolve_tile_coords(spec: Any, cols: int, rows: int) -> tuple[int, int] | N
             spec = idx_raw
         else:
             return None
-    if isinstance(spec, int):
+    if type(spec) is int:
         if 0 <= spec < cols * rows:
             return (spec % cols, spec // cols)
         return None
@@ -499,10 +511,10 @@ def _resolve_tile_coords(spec: Any, cols: int, rows: int) -> tuple[int, int] | N
         s = spec.strip()
         if "," in s:
             parts = [p.strip() for p in s.split(",", 1)]
-            if len(parts) == 2 and parts[0].lstrip("-").isdigit() and parts[1].lstrip("-").isdigit():
+            if all(re.fullmatch(r"-?[0-9]{1,20}", part) for part in parts):
                 c, r = int(parts[0]), int(parts[1])
                 return (c, r) if (0 <= c < cols and 0 <= r < rows) else None
-        if s.isdigit():
+        if re.fullmatch(r"[0-9]{1,20}", s):
             idx = int(s)
             if 0 <= idx < cols * rows:
                 return (idx % cols, idx // cols)
@@ -626,7 +638,12 @@ def audit_sprite(
                 errors.append("Wang edge border-parity check requires --tile-size or 'tile_size' in wang_edges JSON")
         else:
             ts = eff_tile_size
-            max_delta = int(wang_doc.get("max_channel_delta", 0))
+            max_delta = wang_doc.get("max_channel_delta", 0)
+            if isinstance(max_delta, str) and re.fullmatch(r"[0-9]{1,3}", max_delta):
+                max_delta = int(max_delta)
+            if type(max_delta) is not int or not 0 <= max_delta <= 255:
+                errors.append("Wang max_channel_delta must be an integer in [0, 255]")
+                max_delta = 0
 
             def edge_strip(col: int, row: int, side: str) -> list[tuple[int, int, int, int]]:
                 x0, y0 = col * ts, row * ts
@@ -681,25 +698,23 @@ def audit_sprite(
 
             for label_a, coords_a, edges_a in tile_entries:
                 for label_b, coords_b, edges_b in tile_entries:
-                    if "E" in edges_a and "W" in edges_b and edges_a["E"] == edges_b["W"]:
-                        wang_seams_checked += 1
-                        bad_px = strips_match(edge_strip(coords_a[0], coords_a[1], "E"), edge_strip(coords_b[0], coords_b[1], "W"))
-                        if bad_px > 0:
-                            wang_seam_mismatches += 1
-                            errors.append(
-                                f"Wang border-parity mismatch: tile '{label_a}' E (label={edges_a['E']}) vs tile '{label_b}' W ({bad_px}/{ts} border pixels differ)"
-                            )
-                    if "S" in edges_a and "N" in edges_b and edges_a["S"] == edges_b["N"]:
-                        wang_seams_checked += 1
-                        bad_px = strips_match(edge_strip(coords_a[0], coords_a[1], "S"), edge_strip(coords_b[0], coords_b[1], "N"))
-                        if bad_px > 0:
-                            wang_seam_mismatches += 1
-                            errors.append(
-                                f"Wang border-parity mismatch: tile '{label_a}' S (label={edges_a['S']}) vs tile '{label_b}' N ({bad_px}/{ts} border pixels differ)"
-                            )
+                    for side, opposite in (("E", "W"), ("S", "N")):
+                        if side in edges_a and opposite in edges_b and edges_a[side] == edges_b[opposite]:
+                            wang_seams_checked += 1
+                            bad_px = strips_match(edge_strip(*coords_a, side), edge_strip(*coords_b, opposite))
+                            if bad_px > 0:
+                                wang_seam_mismatches += 1
+                                errors.append(
+                                    f"Wang border-parity mismatch: tile '{label_a}' {side} (label={edges_a[side]}) vs tile '{label_b}' {opposite} ({bad_px}/{ts} border pixels differ)"
+                                )
 
-            for pair in wang_doc.get("pairs", wang_doc.get("adjacencies", [])):
+            pairs = wang_doc.get("pairs", wang_doc.get("adjacencies", []))
+            if not isinstance(pairs, list):
+                errors.append("Wang adjacency pairs must be an array")
+                pairs = []
+            for pair in pairs:
                 if not isinstance(pair, dict):
+                    errors.append("Wang adjacency pair must be an object")
                     continue
                 ca = _resolve_tile_coords(pair.get("tile_a", pair.get("a")), grid_cols, grid_rows)
                 cb = _resolve_tile_coords(pair.get("tile_b", pair.get("b")), grid_cols, grid_rows)
@@ -1126,138 +1141,9 @@ def audit_silhouette(
 
 
 def audit_cube_lut(path: Path) -> dict[str, Any]:
-    errors: list[str] = []
-    warnings: list[str] = []
-    if not path.is_file():
-        return {"path": str(path), "format": "cube_lut", "valid": False, "errors": [f"LUT file not found: {path}"], "warnings": [], "metrics": {}}
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except (OSError, UnicodeDecodeError) as exc:
-        return {"path": str(path), "format": "cube_lut", "valid": False, "errors": [f"Failed to read LUT file: {exc}"], "warnings": [], "metrics": {}}
+    from scripts.pipeline_cube_lut import audit_cube_lut as audit
 
-    title: str | None = None
-    lut_size: int | None = None
-    domain_min: list[float] = [0.0, 0.0, 0.0]
-    domain_max: list[float] = [1.0, 1.0, 1.0]
-    triplets: list[tuple[float, float, float]] = []
-    bad_value_lines = 0
-    out_of_domain_count = 0
-
-    for line_no, raw_line in enumerate(lines, start=1):
-        line = raw_line.strip()
-        if not line or line.startswith("#"):
-            continue
-        upper = line.upper()
-        if upper.startswith("TITLE"):
-            title = line[5:].strip().strip('"')
-            continue
-        if upper.startswith("LUT_1D_SIZE"):
-            errors.append(f"Line {line_no}: LUT_1D_SIZE is unsupported; require 3D LUT (LUT_3D_SIZE 2..65)")
-            continue
-        if upper.startswith("LUT_3D_SIZE"):
-            if lut_size is not None:
-                errors.append(f"Line {line_no}: duplicate LUT_3D_SIZE directive")
-                continue
-            parts = line.split()
-            if len(parts) != 2:
-                errors.append(f"Line {line_no}: malformed LUT_3D_SIZE directive '{line}'")
-                continue
-            try:
-                lut_size = int(parts[1])
-            except ValueError:
-                errors.append(f"Line {line_no}: non-integer LUT_3D_SIZE '{parts[1]}'")
-                continue
-            if not (2 <= lut_size <= 65):
-                errors.append(f"Line {line_no}: LUT_3D_SIZE={lut_size} outside valid range [2..65]")
-            continue
-        if upper.startswith(("DOMAIN_MIN", "DOMAIN_MAX")):
-            keyword = "DOMAIN_MIN" if upper.startswith("DOMAIN_MIN") else "DOMAIN_MAX"
-            parts = line.split()
-            if len(parts) != 4:
-                errors.append(f"Line {line_no}: {keyword} requires exactly 3 floats (got '{line}')")
-                continue
-            try:
-                vals = [float(p) for p in parts[1:4]]
-            except ValueError:
-                errors.append(f"Line {line_no}: non-numeric {keyword} values in '{line}'")
-                continue
-            if not all(math.isfinite(v) for v in vals):
-                errors.append(f"Line {line_no}: non-finite {keyword} value in '{line}'")
-                continue
-            if keyword == "DOMAIN_MIN":
-                domain_min = vals
-            else:
-                domain_max = vals
-            continue
-
-        parts = line.split()
-        if len(parts) != 3:
-            bad_value_lines += 1
-            if bad_value_lines <= 5:
-                errors.append(f"Line {line_no}: expected 3 RGB floats, got '{line}'")
-            continue
-        try:
-            r, g, b = float(parts[0]), float(parts[1]), float(parts[2])
-        except ValueError:
-            bad_value_lines += 1
-            if bad_value_lines <= 5:
-                errors.append(f"Line {line_no}: invalid float token in '{line}'")
-            continue
-        if not (math.isfinite(r) and math.isfinite(g) and math.isfinite(b)):
-            bad_value_lines += 1
-            if bad_value_lines <= 5:
-                errors.append(f"Line {line_no}: non-finite NaN/Inf RGB triplet '{line}'")
-            continue
-        triplets.append((r, g, b))
-
-    if bad_value_lines > 5:
-        errors.append(f"... plus {bad_value_lines - 5} additional malformed/non-finite LUT data lines")
-
-    for ch_idx, ch_name in enumerate(("R", "G", "B")):
-        if domain_min[ch_idx] >= domain_max[ch_idx]:
-            errors.append(
-                f"Invalid LUT domain on {ch_name}: DOMAIN_MIN ({domain_min[ch_idx]}) >= DOMAIN_MAX ({domain_max[ch_idx]})"
-            )
-
-    if not any("Invalid LUT domain" in e for e in errors):
-        for r, g, b in triplets:
-            if (
-                r < domain_min[0] or r > domain_max[0]
-                or g < domain_min[1] or g > domain_max[1]
-                or b < domain_min[2] or b > domain_max[2]
-            ):
-                out_of_domain_count += 1
-        if out_of_domain_count > 0:
-            errors.append(
-                f"{out_of_domain_count} LUT RGB triplets fall outside DOMAIN_MIN {domain_min} .. DOMAIN_MAX {domain_max}"
-            )
-
-    expected_entries: int | None = None
-    if lut_size is None:
-        errors.append("Missing required LUT_3D_SIZE directive")
-    elif 2 <= lut_size <= 65:
-        expected_entries = lut_size ** 3
-        if len(triplets) != expected_entries:
-            errors.append(
-                f"LUT entry count mismatch: expected {expected_entries} ({lut_size}^3) triplets, got {len(triplets)}"
-            )
-
-    return {
-        "path": str(path),
-        "format": "cube_lut",
-        "valid": len(errors) == 0,
-        "errors": errors,
-        "warnings": warnings,
-        "metrics": {
-            "title": title,
-            "lut_3d_size": lut_size,
-            "expected_entries": expected_entries,
-            "actual_entries": len(triplets),
-            "out_of_domain_entries": out_of_domain_count,
-            "domain_min": domain_min,
-            "domain_max": domain_max,
-        },
-    }
+    return audit(path)
 
 
 def _parse_hex_rgb(hex_str: str) -> tuple[int, int, int]:
@@ -1296,7 +1182,18 @@ def audit_palette(palette_doc: dict[str, Any]) -> dict[str, Any]:
                 f"Dielectric swatch '{sw_name}' ({hex_val}) violates PBR [30-240 sRGB] energy conservation"
             )
 
-    return {"valid": len(errors) == 0, "errors": errors, "pairs": pair_results}
+    complexion_parity = None
+    if "complexion_parity_pairs" in palette_doc:
+        complexion_parity = audit_complexion_contrast_parity(
+            palette_doc.get("complexion_parity_pairs") or [],
+            mode=str(palette_doc.get("complexion_parity_mode", "closeup")),
+        )
+        errors.extend(complexion_parity["errors"])
+
+    out: dict[str, Any] = {"valid": len(errors) == 0, "errors": errors, "pairs": pair_results}
+    if complexion_parity is not None:
+        out["complexion_parity"] = complexion_parity
+    return out
 
 
 def audit_reference(path: Path, **kwargs: Any) -> dict[str, Any]:
@@ -1383,7 +1280,7 @@ def record_visual_provenance(
     file_sha = sha256_file(asset_path)
     prompt_sha = hashlib.sha256(prompt_text.encode("utf-8")).hexdigest() if prompt_text else ""
     now_iso = datetime.now(UTC).isoformat()
-    actions = human_authorship_actions or []
+    actions = [action.strip() for action in human_authorship_actions or [] if isinstance(action, str) and action.strip()]
     record = {
         "asset_id": asset_id,
         "path": rel_path,
@@ -1394,7 +1291,7 @@ def record_visual_provenance(
         "weight_file": weight_file,
         "prompt_sha256": prompt_sha,
         "seed": seed,
-        "c2pa_signed": bool(c2pa_signed),
+        "c2pa_signed": c2pa_signed is True,
         "recorded_at_utc": now_iso,
     }
     ledger_entry = {
@@ -1414,6 +1311,15 @@ def record_visual_provenance(
         safe_id = _safe_shard_token(asset_id, fallback=hashlib.sha256(asset_id.encode("utf-8")).hexdigest()[:12])
         prov_root = project_root / "game/assets/provenance"
         shard_file = prov_root / safe_role / f"{safe_id}.provenance.json"
+        if shard_file.is_file():
+            records, errors = _load_provenance_records(shard_file, allow_single=True)
+            if errors or len(records) != 1 or records[0].get("asset_id") != asset_id:
+                suffix = hashlib.sha256(asset_id.encode("utf-8")).hexdigest()
+                shard_file = prov_root / safe_role / f"{safe_id}_{suffix}.provenance.json"
+                if shard_file.is_file():
+                    records, errors = _load_provenance_records(shard_file, allow_single=True)
+                    if errors or len(records) != 1 or records[0].get("asset_id") != asset_id:
+                        raise ValueError(f"Conflicting shard for {asset_id}")
         shard_file.parent.mkdir(parents=True, exist_ok=True)
         shard_doc = {
             "schema_version": SCHEMA_VERSION,
@@ -1427,14 +1333,35 @@ def record_visual_provenance(
     prov_file = project_root / "game/assets/visual_provenance.json"
     prov_file.parent.mkdir(parents=True, exist_ok=True)
     prov = json.loads(prov_file.read_text(encoding="utf-8")) if prov_file.is_file() else {"schema_version": SCHEMA_VERSION, "records": []}
+    if not isinstance(prov, dict) or not isinstance(prov.get("records"), list):
+        raise ValueError("Invalid provenance records")
+    if not all(isinstance(row, dict) for row in prov["records"]):
+        raise ValueError("Invalid provenance record")
     prov["records"] = [r for r in prov["records"] if r.get("asset_id") != asset_id] + [record]
-    prov_file.write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
 
     ledger_file = project_root / "game/compliance/human_authorship_ledger.json"
     ledger_file.parent.mkdir(parents=True, exist_ok=True)
     ledger = json.loads(ledger_file.read_text(encoding="utf-8")) if ledger_file.is_file() else {"schema_version": SCHEMA_VERSION, "entries": []}
+    if not isinstance(ledger, dict) or not isinstance(ledger.get("entries"), list) or not all(isinstance(row, dict) for row in ledger["entries"]):
+        raise ValueError("Invalid ledger entries")
     ledger["entries"] = [e for e in ledger["entries"] if e.get("asset_id") != asset_id] + [ledger_entry]
-    ledger_file.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
+    with TemporaryDirectory(dir=prov_file.parent) as staging, TemporaryDirectory(dir=ledger_file.parent) as ledger_staging:
+        next_prov = Path(staging) / prov_file.name
+        next_ledger = Path(ledger_staging) / ledger_file.name
+        previous = Path(staging) / "previous"
+        next_prov.write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
+        next_ledger.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
+        if prov_file.exists():
+            previous.write_bytes(prov_file.read_bytes())
+        next_prov.replace(prov_file)
+        try:
+            next_ledger.replace(ledger_file)
+        except OSError:
+            if previous.exists():
+                previous.replace(prov_file)
+            else:
+                prov_file.replace(next_prov)
+            raise
     return record
 
 
@@ -1488,7 +1415,7 @@ def verify_visual_provenance(
         sha = str(rec.get("sha256", ""))
         model = str(rec.get("generator_model", ""))
         weight = str(rec.get("weight_file", ""))
-        c2pa = bool(rec.get("c2pa_signed"))
+        c2pa = rec.get("c2pa_signed") is True
         dedupe_key = (aid, rel, sha, model, weight, c2pa)
         if dedupe_key in seen:
             continue
@@ -1529,9 +1456,6 @@ def extract_grading_defect_flags(audit_result: dict[str, Any]) -> list[str]:
         iou = metrics.get("iou")
         if isinstance(iou, (int, float)) and float(iou) < 0.70:
             flags.add("silhouette_mismatch")
-        elif not audit_result.get("valid", True) and "silhouette iou" in error_text:
-            if isinstance(iou, (int, float)) and float(iou) < 0.70:
-                flags.add("silhouette_mismatch")
     return sorted(flags)
 
 
@@ -1552,6 +1476,9 @@ def build_parser() -> argparse.ArgumentParser:
     ai.add_argument("--check-contrast", action="store_true")
     ai.add_argument("--check-alpha-coverage", action="store_true")
     ai.add_argument("--min-alpha-coverage", type=float, default=0.25)
+    ai.add_argument("--ssim-reference", type=Path, default=None)
+    ai.add_argument("--min-integral-ssim", type=float, default=0.92)
+    ai.add_argument("--min-window-ssim", type=float, default=None)
     ai.add_argument("--emit-grading-flags", action="store_true")
 
     asp = sub.add_parser("audit-sprite", help="Audit 2D PNG sprite/tileset for alpha fringe, palette cap, mixels, and Wang edges.")
@@ -1562,10 +1489,7 @@ def build_parser() -> argparse.ArgumentParser:
     asp.add_argument("--tile-size", type=int, default=None)
     asp.add_argument("--wang-edges", type=Path, default=None)
 
-    asil = sub.add_parser(
-        "audit-silhouette",
-        help="Compare a 3D orthographic render mask PNG against a reference concept view PNG via silhouette IoU.",
-    )
+    asil = sub.add_parser("audit-silhouette", help="Compare a 3D orthographic render mask PNG against a reference concept view PNG via silhouette IoU.")
     asil.add_argument("candidate", type=Path)
     asil.add_argument("reference", type=Path)
     asil.add_argument("--min-iou", type=float, default=0.85)
@@ -1580,16 +1504,9 @@ def build_parser() -> argparse.ArgumentParser:
     asil.add_argument("--contour-chamfer-mm", nargs="?", const=1.0, type=float, default=None)
     asil.add_argument("--emit-grading-flags", action="store_true")
 
-    ar = sub.add_parser(
-        "audit-reference",
-        help="Audit a Stage 0 3D reference PNG (foreground-masked [30-240 sRGB], uniform BG/alpha, margins, framing, holes).",
-    )
+    ar = sub.add_parser("audit-reference", help="Audit a Stage 0 3D reference PNG (foreground-masked [30-240 sRGB], uniform BG/alpha, margins, framing, holes).")
     ar.add_argument("path", type=Path)
-    ar.add_argument(
-        "--generator",
-        choices=("pixal3d-sv", "pixal3d-mv", "trellis2", "hi3d", "meshy", "hy3d36", "generic"),
-        default="pixal3d-sv",
-    )
+    ar.add_argument("--generator", choices=("pixal3d-sv", "pixal3d-mv", "trellis2", "hi3d", "meshy", "hy3d36", "generic"), default="pixal3d-sv")
     ar.add_argument("--require-alpha", action="store_true")
     ar.add_argument("--min-res", type=int, default=1024)
     ar.add_argument("--min-margin-pct", type=float, default=6.0)
@@ -1631,6 +1548,7 @@ def build_parser() -> argparse.ArgumentParser:
     vf.add_argument("--project-root", type=Path, default=Path("."))
     vf.add_argument("--require-c2pa", action="store_true")
     vf.add_argument("--mode", choices=("ai_first_autonomous", "hybrid_ai", "human_only"), default="ai_first_autonomous")
+    register_color_metrics_subparsers(sub)
     register_oracle_subparsers(sub)
     return p
 
@@ -1646,6 +1564,7 @@ def main(argv: list[str] | None = None) -> int:
             args.path, capsule_slot=args.capsule_slot, check_pbr_albedo=args.check_pbr_albedo,
             check_pot=args.check_pot, check_contrast=args.check_contrast,
             check_alpha_coverage=args.check_alpha_coverage, min_alpha_coverage=args.min_alpha_coverage,
+            ssim_reference=args.ssim_reference, min_integral_ssim=args.min_integral_ssim, min_window_ssim=args.min_window_ssim,
         )
         if args.emit_grading_flags:
             res["grading_defect_flags"] = extract_grading_defect_flags(res)
@@ -1666,8 +1585,7 @@ def main(argv: list[str] | None = None) -> int:
             args.path, generator=args.generator, require_alpha=args.require_alpha, min_res=args.min_res,
             min_margin_pct=args.min_margin_pct, max_bg_stddev=args.max_bg_stddev,
             max_fg_crushed_pct=args.max_fg_crushed_pct, max_fg_clipped_pct=args.max_fg_clipped_pct,
-            min_fg_coverage=args.min_fg_coverage, max_fg_coverage=args.max_fg_coverage,
-            max_interior_hole_pct=args.max_interior_hole_pct,
+            min_fg_coverage=args.min_fg_coverage, max_fg_coverage=args.max_fg_coverage, max_interior_hole_pct=args.max_interior_hole_pct,
         )
         if args.emit_grading_flags:
             res["grading_defect_flags"] = extract_grading_defect_flags(res)
@@ -1682,16 +1600,10 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(res, indent=2))
         return 0 if res["valid"] else 1
     if args.command == "emit-comfy-workflow":
-        wf = emit_comfy_workflow(args.preset, prompt=args.prompt, seed=args.seed, width=args.width, height=args.height)
-        print(json.dumps(wf, indent=2))
+        print(json.dumps(emit_comfy_workflow(args.preset, prompt=args.prompt, seed=args.seed, width=args.width, height=args.height), indent=2))
         return 0
     if args.command == "record-provenance":
-        rec = record_visual_provenance(
-            args.project_root, asset_id=args.asset_id, asset_path=args.asset_path,
-            generator_model=args.generator_model, prompt_text=args.prompt, seed=args.seed,
-            c2pa_signed=args.c2pa_signed, human_authorship_actions=args.human_action,
-            weight_file=args.weight_file, studio_mode=args.mode, shard_role=args.shard_role,
-        )
+        rec = record_visual_provenance(args.project_root, asset_id=args.asset_id, asset_path=args.asset_path, generator_model=args.generator_model, prompt_text=args.prompt, seed=args.seed, c2pa_signed=args.c2pa_signed, human_authorship_actions=args.human_action, weight_file=args.weight_file, studio_mode=args.mode, shard_role=args.shard_role)
         print(json.dumps(rec, indent=2))
         return 0
     if args.command == "verify":
@@ -1702,6 +1614,9 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print("OK: visual_provenance.json verified.")
         return 0
+    color_rc = run_color_metrics_command(args, decode_png)
+    if color_rc is not None:
+        return color_rc
     oracle_rc = run_oracle_command(args)
     return 2 if oracle_rc is None else oracle_rc
 

@@ -1,0 +1,19 @@
+{
+  "root_cause": "The head and torso branches preempted valid hand bands.",
+  "prevention": "Apply hand eligibility after protected eyes and before height-only branches.",
+  "scope": "Checked scripts/character_mesh_segment.py and adjacent callers and tests for profile hands. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/character_mesh_segment.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_mesh_prior.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_mesh_prior.py -v",
+    "failure": "Original failed test_profile_hands. AssertionError: 'hair' != 'hands'",
+    "success": "Regression.test_profile_hands and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous profile hands behavior in an isolated copy. test_profile_hands failed with AssertionError: 'hair' != 'hands'",
+    "sha256": "570a9a680372e9581fc9369b4269cb61c1b4c7027065b363ae7663db45e34b4a"
+  }
+}

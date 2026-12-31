@@ -1,0 +1,20 @@
+{
+  "root_cause": "Any failing rig process counted as a correct validation failure.",
+  "prevention": "Require a structured invalid report, expected exit code and the corresponding rule message for each fixture.",
+  "scope": "Checked scripts/studio_benchmark.py and adjacent callers and tests for rig reasons. Count covers this implementation in ai-game-production.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "scripts/studio_benchmark.py",
+    "scripts/studio_benchmark_fixtures.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_benchmark.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_benchmark.py -v",
+    "failure": "Original failed test_rig_reasons. AssertionError: True != False",
+    "success": "Regression.test_rig_reasons and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous rig reasons behavior in an isolated copy. test_rig_reasons failed with AssertionError: True != False",
+    "sha256": "679096a51a757d8f3e22176da270610fb7979ebb91f679c52988140b231dc22d"
+  }
+}

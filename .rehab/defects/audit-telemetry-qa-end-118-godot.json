@@ -1,0 +1,19 @@
+{
+  "root_cause": "Godot cleared the full queue and evicted earlier segments before size and persistence checks.",
+  "prevention": "Split at 1 MiB record boundaries, verify flushed bytes and rename before queue removal or rotation. Simulated failed and short writes left all 400 rows and eight prior segments intact.",
+  "scope": "Inspected both studio-owned installers, their templates, collector limits, sibling queue, replay and retry paths. Counts refer to this distribution. Pinned copies and unrelated collectors are outside this unit.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/skills/telemetry-analyst/resources/godot_telemetry_client.gd"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_telemetry_godot.py",
+    "command": "python -IB scripts/test_telemetry_godot.py -v",
+    "failure": "Moving the clear or eviction ahead of publication failed queue and prior-segment assertions.",
+    "success": "Split at 1 MiB record boundaries, verify flushed bytes and rename before queue removal or rotation. Simulated failed and short writes left all 400 rows and eight prior segments intact.",
+    "mutation": "Moving the clear or eviction ahead of publication failed queue and prior-segment assertions. Reversing only the fault restored a passing run.",
+    "sha256": "906089204832f2fdc31588e5d65c37e3b6d7cd03178c1e009971525f0f1104ed"
+  }
+}

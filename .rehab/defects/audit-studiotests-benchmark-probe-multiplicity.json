@@ -1,0 +1,19 @@
+{
+ "root_cause": "The positive D3 loop verified only emitted probes, so absent and repeated successful probes went unnoticed.",
+ "prevention": "Require the multiset of all seven expected probe IDs exactly once before checking each status and score.",
+ "scope": "Inspected D3 evaluation, D4 and D5 consumers, and script tests filtering full-credit results. One positive loop lacked an independent ID count.",
+ "found": 1,
+ "fixed": 1,
+ "paths": [
+  "scripts/test_studio_benchmark.py"
+ ],
+ "exceptions": [],
+ "proof": {
+  "test": "scripts/test_studio_benchmark.py",
+  "command": "python -B -X utf8 -m unittest scripts.test_studio_benchmark.AntiVanityDiscriminationTests.test_real_discriminating_v2_pipelines_score_full_credit",
+  "failure": "Removing the visual probe still passed the previous full-credit test.",
+  "success": "The isolated synthetic full-credit benchmark test passed with all seven expected probes.",
+  "mutation": "With the current subprocess implementation, removing the visual probe failed the count comparison as zero instead of one. Duplicating it failed as two instead of one. Restoring it passed.",
+  "sha256": "b8047d2ce3bb70d6f8baeac28a16dbd36061e72fed4160f87b81901ff7ad7ae7"
+ }
+}

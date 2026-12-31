@@ -1,0 +1,19 @@
+{
+  "root_cause": "JSON frame arrays skipped the initial offset check used for JSONL.",
+  "prevention": "Apply the same first-frame timing check for both serialized forms.",
+  "scope": "Checked voice_audio_pipeline.py and corresponding studio script variants and test callers for offset. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/voice_audio_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_voice_audio.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_voice_audio.py -v",
+    "failure": "test_offset failed before repair. JSON frame arrays skipped the initial offset check used for JSONL.",
+    "success": "test_offset passed with synthetic controls. Apply the same first-frame timing check for both serialized forms.",
+    "mutation": "Reinstating 'n_frames, n_weights = _audit_viseme_frames(doc, errors)' in an isolated copy failed test_offset. Restoring the fix passed.",
+    "sha256": "5bcd05e17bfe055e2a315f38a9b6b079897f3cb9a044c7177e4e6ac2b95636e8"
+  }
+}

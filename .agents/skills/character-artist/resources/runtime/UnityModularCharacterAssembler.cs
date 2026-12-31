@@ -5,7 +5,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace Studio.ModularCharacter.Runtime
 {
@@ -61,12 +60,10 @@ namespace Studio.ModularCharacter.Runtime
         public const int MaxDynamicJointsLod0 = 64;
         public const float FixedSpringSubstepSec = 1.0f / 60.0f;
         public const string ForbiddenOutlineChannel = "COLOR_0";
-
         public static readonly float[] LodClearanceMm = { 0.0f, 0.5f, 1.2f, 2.5f };
         public static readonly int[] LodSpringBudget = { 16, 6, 0, 0 };
         public static readonly string[] CutVariants = { "full", "crown_cut", "low_cap" };
         public static readonly string[] ScalpZones = { "zone_crown_L", "zone_crown_R", "zone_top", "zone_occiput_back", "zone_temples" };
-
         public static readonly string[] Canonical56Bones =
         {
             "Root", "Hips", "Spine", "Chest", "UpperChest", "Neck", "Head", "Jaw", "LeftEye", "RightEye",
@@ -85,13 +82,11 @@ namespace Studio.ModularCharacter.Runtime
             "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "LeftToes",
             "RightUpperLeg", "RightLowerLeg", "RightFoot", "RightToes"
         };
-
         public static readonly string[] SiblingTwist8Bones =
         {
             "LeftUpperArmTwist", "LeftLowerArmTwist", "RightUpperArmTwist", "RightLowerArmTwist",
             "LeftUpperLegTwist", "LeftLowerLegTwist", "RightUpperLegTwist", "RightLowerLegTwist"
         };
-
         public static readonly Dictionary<string, RectInt> UvQuadrants4K = new Dictionary<string, RectInt>
         {
             { "Q0_head_face", new RectInt(0, 2048, 2048, 2048) },
@@ -99,7 +94,6 @@ namespace Studio.ModularCharacter.Runtime
             { "Q2_limbs_hands", new RectInt(0, 0, 2048, 2048) },
             { "Q3_garment_acc", new RectInt(2048, 0, 2048, 2048) }
         };
-
         public static readonly Dictionary<string, string[]> InteractionZoneStates = new Dictionary<string, string[]>
         {
             { "waist_hem", new[] { "untucked", "tucked", "half_tuck" } },
@@ -109,7 +103,6 @@ namespace Studio.ModularCharacter.Runtime
             { "front_placket", new[] { "open", "closed" } },
             { "thigh_pocket", new[] { "flush", "cargo_expanded", "under_skirt" } }
         };
-
         public static readonly StencilPassConfig[] BangStencilPasses4 =
         {
             new StencilPassConfig { PassIndex = 1, Name = "Face", StencilRef = 1, CompareRef = 0, EyeRevealAlpha = 1.0f },
@@ -141,8 +134,7 @@ namespace Studio.ModularCharacter.Runtime
         private readonly Dictionary<string, Transform> _canonicalBoneMap = new Dictionary<string, Transform>(64);
         private readonly Dictionary<string, ModularPartDescriptor> _equippedParts = new Dictionary<string, ModularPartDescriptor>();
         private readonly List<SpringChainSpec> _springPool = new List<SpringChainSpec>(MaxSpringChainsLod0);
-        private readonly Dictionary<string, Vector3> _springPrevPos = new Dictionary<string, Vector3>();
-        private readonly Dictionary<string, Vector3> _springCurrPos = new Dictionary<string, Vector3>();
+        private readonly Dictionary<Transform, (Vector3 prev, Vector3 curr, Vector3 anchor, Vector3 applied)> _springs = new();
         private MaterialPropertyBlock _mpb;
         private Mesh _stagedMesh;
         private Transform[] _stagedBones;
@@ -163,6 +155,7 @@ namespace Studio.ModularCharacter.Runtime
 
         public bool RebuildCanonicalBoneMap()
         {
+            ResetDynamics();
             _canonicalBoneMap.Clear();
             if (skeletonRoot == null) return false;
             foreach (Transform bone in skeletonRoot.GetComponentsInChildren<Transform>(true))
@@ -291,15 +284,19 @@ namespace Studio.ModularCharacter.Runtime
         private void ApplyZoneBlendShapes(string zone, string state)
         {
             if (frontBuffer == null || frontBuffer.sharedMesh == null) return;
-            string morphName = zone == "waist_hem" && state == "tucked" ? "waist_hem_tuck_shrink"
-                : zone == "ankle_cuff" && state == "over_pants" ? "ankle_cuff_under_boot_shrink"
-                : zone == "wrist_cuff" && state == "under_gloves" ? "sleeve_cuff_under_glove_shrink"
-                : zone == "front_placket" && state == "closed" ? "chest_under_jacket_shrink"
-                : zone == "collar_neck" && state == "closed" ? "collar_closed"
-                : zone == "thigh_pocket" && state == "under_skirt" ? "thigh_pocket_flatten" : string.Empty;
-            if (morphName.Length == 0) return;
+            var (active, morphName) = zone switch
+            {
+                "waist_hem" => ("tucked", "waist_hem_tuck_shrink"),
+                "ankle_cuff" => ("over_pants", "ankle_cuff_under_boot_shrink"),
+                "wrist_cuff" => ("under_gloves", "sleeve_cuff_under_glove_shrink"),
+                "front_placket" => ("closed", "chest_under_jacket_shrink"),
+                "collar_neck" => ("closed", "collar_closed"),
+                "thigh_pocket" => ("under_skirt", "thigh_pocket_flatten"),
+                _ => (null, null)
+            };
+            if (morphName == null) return;
             int idx = frontBuffer.sharedMesh.GetBlendShapeIndex(morphName);
-            if (idx >= 0) frontBuffer.SetBlendShapeWeight(idx, 100.0f);
+            if (idx >= 0) frontBuffer.SetBlendShapeWeight(idx, state == active ? 100.0f : 0.0f);
         }
 
         public void ApplyHatSuppression(string cutVariant, Matrix4x4 cavityInv, Vector3 radiiM, float falloffMm = 12.0f, float insetMm = 2.5f)
@@ -317,7 +314,9 @@ namespace Studio.ModularCharacter.Runtime
 
         public void SetMasterLod(int lodLevel)
         {
-            _activeLod = Mathf.Clamp(lodLevel, 0, LodClearanceMm.Length - 1);
+            int nextLod = Mathf.Clamp(lodLevel, 0, LodClearanceMm.Length - 1);
+            if (_activeLod != nextLod) ResetDynamics();
+            _activeLod = nextLod;
             if (frontBuffer == null) return;
             frontBuffer.GetPropertyBlock(_mpb);
             _mpb.SetFloat(PropLodClearanceMm, LodClearanceMm[_activeLod]);
@@ -327,7 +326,7 @@ namespace Studio.ModularCharacter.Runtime
         public bool RegisterSpringChain(SpringChainSpec spec)
         {
             if (string.IsNullOrEmpty(spec.LeafBone) || !spec.LeafBone.EndsWith("_Tip", StringComparison.Ordinal)) return false;
-            if (spec.RootBone.EndsWith("_end", StringComparison.OrdinalIgnoreCase) || spec.LeafBone.EndsWith("_end", StringComparison.OrdinalIgnoreCase)) return false;
+            if (string.IsNullOrEmpty(spec.RootBone) || spec.RootBone.EndsWith("_end", StringComparison.OrdinalIgnoreCase) || spec.LeafBone.EndsWith("_end", StringComparison.OrdinalIgnoreCase)) return false;
             if (_springPool.Count >= MaxSpringChainsLod0) return false;
             _springPool.Add(spec);
             return true;
@@ -352,19 +351,25 @@ namespace Studio.ModularCharacter.Runtime
             foreach (string boneName in chain.Bones)
             {
                 if (!_canonicalBoneMap.TryGetValue(boneName, out Transform tr)) continue;
-                Vector3 curr = _springCurrPos.TryGetValue(boneName, out Vector3 c) ? c : tr.position;
-                Vector3 prev = _springPrevPos.TryGetValue(boneName, out Vector3 p) ? p : curr;
-                Vector3 next = curr + (curr - prev) * (1.0f - chain.Drag) + Vector3.down * (chain.GravityPower * dt * dt);
-                _springPrevPos[boneName] = curr;
-                _springCurrPos[boneName] = Vector3.Lerp(next, tr.position, Mathf.Clamp01(chain.Stiffness * dt));
+                if (!_springs.TryGetValue(tr, out var last) || tr.localPosition != last.applied)
+                    last.anchor = tr.localPosition;
+                tr.localPosition = last.anchor;
+                Vector3 next = last.curr + (last.curr - last.prev) * (1.0f - chain.Drag) + Vector3.down * (chain.GravityPower * dt * dt);
+                Vector3 offset = Vector3.Lerp(next, Vector3.zero, Mathf.Clamp01(chain.Stiffness * dt));
+                float span = tr.parent != null ? Vector3.Distance(tr.position, tr.parent.position) : 0f;
+                float travel = Mathf.Max(span, Mathf.Max(chain.HitRadiusM, chain.GravityPower * dt * dt));
+                offset = Vector3.ClampMagnitude(offset, travel);
+                tr.position += offset;
+                _springs[tr] = (last.curr, offset, last.anchor, tr.localPosition);
             }
         }
-
+        private void OnDisable() => ResetDynamics();
         public void ResetDynamics()
         {
             _springAccumSec = 0.0f;
-            _springPrevPos.Clear();
-            _springCurrPos.Clear();
+            foreach (var pair in _springs)
+                if (pair.Key != null && pair.Key.localPosition == pair.Value.applied) pair.Key.localPosition = pair.Value.anchor;
+            _springs.Clear();
         }
 
         private CombineInstance[] BuildCombineInstances(int lodLevel)

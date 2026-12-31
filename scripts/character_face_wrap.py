@@ -6,6 +6,11 @@ from pathlib import Path
 import struct
 from typing import Any
 
+if __package__:
+    from .character_studio.face_tps import _solve_linear_system, _tps_kernel, fit_tps
+else:
+    from character_studio.face_tps import _solve_linear_system, _tps_kernel, fit_tps
+
 GLB_MAGIC = 0x46546C67
 GLB_VERSION = 2
 CHUNK_JSON = 0x4E4F534A
@@ -94,7 +99,9 @@ def estimate_geometric_face_landmarks(
     positions: list[tuple[float, float, float]],
     face_vertex_mask: list[bool] | None = None,
 ) -> dict[str, tuple[float, float, float]]:
-    pts = [p for p, m in zip(positions, face_vertex_mask)] if face_vertex_mask else positions
+    if face_vertex_mask is not None and len(face_vertex_mask) != len(positions):
+        raise ValueError("Expected one mask flag per vertex")
+    pts = positions if face_vertex_mask is None else [p for p, selected in zip(positions, face_vertex_mask) if selected]
     if not pts:
         pts = positions
     if not pts:
@@ -159,60 +166,6 @@ def build_facial_socket_anchors(landmarks_3d: dict[str, tuple[float, float, floa
     }
 
 
-def _tps_kernel(d2: float, dim: int) -> float:
-    if dim == 2:
-        return d2 * math.log(d2) if d2 > 1e-24 else 0.0
-    return math.sqrt(max(d2, 0.0))
-
-
-def _solve_linear_system(mat_a: list[list[float]], rhs: list[list[float]]) -> list[list[float]]:
-    n = len(mat_a)
-    cols = len(rhs[0])
-    aug = [list(mat_a[r]) + list(rhs[r]) for r in range(n)]
-    for col in range(n):
-        piv = max(range(col, n), key=lambda r: abs(aug[r][col]))
-        if abs(aug[piv][col]) < 1e-14:
-            aug[piv][col] = 1e-12
-        aug[col], aug[piv] = aug[piv], aug[col]
-        inv = 1.0 / aug[col][col]
-        for j in range(col, n + cols):
-            aug[col][j] *= inv
-        for r in range(n):
-            if r == col or abs(aug[r][col]) < 1e-16:
-                continue
-            factor = aug[r][col]
-            for j in range(col, n + cols):
-                aug[r][j] -= factor * aug[col][j]
-    return [aug[r][n:] for r in range(n)]
-
-
-def fit_tps(src_pts: list[tuple[float, ...]], dst_uv: list[tuple[float, float]], reg: float = 1e-7) -> dict[str, Any]:
-    n = len(src_pts)
-    dim = len(src_pts[0])
-    if n < dim + 1:
-        raise ValueError(f"Need at least {dim + 1} landmarks for {dim}D TPS, got {n}")
-    center = [sum(p[d] for p in src_pts) / n for d in range(dim)]
-    centered = [[p[d] - center[d] for d in range(dim)] for p in src_pts]
-    mean_r2 = sum(sum(v * v for v in row) for row in centered) / n
-    scale = max(math.sqrt(mean_r2), 1e-6)
-    ctrl = [[row[d] / scale for d in range(dim)] for row in centered]
-
-    size = n + dim + 1
-    sys_mat = [[0.0] * size for _ in range(size)]
-    for i in range(n):
-        for j in range(n):
-            d2 = sum((ctrl[i][d] - ctrl[j][d]) ** 2 for d in range(dim))
-            sys_mat[i][j] = _tps_kernel(d2, dim) + (reg if i == j else 0.0)
-        sys_mat[i][n] = 1.0
-        sys_mat[n][i] = 1.0
-        for d in range(dim):
-            sys_mat[i][n + 1 + d] = ctrl[i][d]
-            sys_mat[n + 1 + d][i] = ctrl[i][d]
-    rhs = [[dst_uv[i][0], dst_uv[i][1]] for i in range(n)] + [[0.0, 0.0] for _ in range(dim + 1)]
-    sol = _solve_linear_system(sys_mat, rhs)
-    return {"ctrl": ctrl, "center": center, "scale": scale, "dim": dim, "weights": sol[:n], "affine": sol[n:]}
-
-
 def remap_uv1_coords(
     query_points: list[tuple[float, ...]],
     src_landmarks: dict[str, list[float] | tuple[float, ...]],
@@ -224,6 +177,11 @@ def remap_uv1_coords(
     if not query_points:
         return []
     shared = [k for k in src_landmarks if k in contract_landmarks]
+    dim = len(query_points[0])
+    if not shared or any(len(src_landmarks[key]) != dim for key in shared) or any(len(p) != dim for p in query_points):
+        raise ValueError(f"Expected matching {dim}D source landmarks for the selected coordinate space")
+    if face_vertex_mask is not None and len(face_vertex_mask) != len(query_points):
+        raise ValueError("Expected one mask flag per query point")
     src_pts = [tuple(float(v) for v in src_landmarks[k]) for k in shared]
     dst_pts = [contract_landmarks[k] for k in shared]
     warp = fit_tps(src_pts, dst_pts, reg=reg)
@@ -323,7 +281,13 @@ def _read_accessor_vec(gltf_obj: dict[str, Any], bin_bytes: bytes, acc_idx: int)
     for i in range(count):
         off = base + i * stride
         vals = struct.unpack_from("<" + comp_fmt * t_count, bin_bytes, off)
-        rows.append(tuple(float(v) for v in vals))
+        if acc.get("normalized"):
+            if comp_fmt not in ("b", "B", "h", "H"):
+                raise ValueError("Invalid normalized accessor component type")
+            maximum = (1 << (8 * comp_size - int(comp_fmt.islower()))) - 1
+            rows.append(tuple(max(-1.0, v / maximum) for v in vals))
+        else:
+            rows.append(tuple(float(v) for v in vals))
     return rows
 
 
@@ -352,7 +316,12 @@ def remap_glb_uv1(
     src_landmarks_raw: dict[str, Any] = {}
     if landmarks_json is not None and landmarks_json.is_file():
         lm_doc = json.loads(landmarks_json.read_text(encoding="utf-8"))
-        src_landmarks_raw = lm_doc.get("landmarks_3d") or lm_doc.get("landmarks") or lm_doc
+        field = "landmarks_3d" if landmark_space == "position" else "landmarks_2d"
+        src_landmarks_raw = lm_doc.get(field) or lm_doc.get("landmarks") or lm_doc
+    if landmark_space not in {"position", "uv0"}:
+        raise ValueError(f"Unsupported landmark space: {landmark_space}")
+    if landmark_space == "uv0" and not src_landmarks_raw:
+        raise ValueError("UV0 remapping requires explicit 2D source landmarks")
 
     buf_data = bytearray(bin_bytes)
     updated_primitives = 0

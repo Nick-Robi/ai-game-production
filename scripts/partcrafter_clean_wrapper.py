@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 import hashlib
 import importlib
 import json
+import math
 from pathlib import Path
 import re
 import struct
@@ -225,7 +226,7 @@ def download_weights(
 def _prepare_rgb_image(image_path: Path) -> Any:
     pil_image = importlib.import_module("PIL.Image")
     img = pil_image.open(image_path)
-    if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+    if img.mode in ("RGBA", "LA") or "transparency" in img.info:
         rgba = img.convert("RGBA")
         bg = pil_image.new("RGBA", rgba.size, (255, 255, 255, 255))
         return pil_image.alpha_composite(bg, rgba).convert("RGB")
@@ -260,7 +261,7 @@ def run_partcrafter(
         sys.path.insert(0, repo_str)
     try:
         torch = importlib.import_module("torch")
-        trimesh = importlib.import_module("trimesh")
+        importlib.import_module("trimesh")
         pipe_mod = importlib.import_module("src.pipelines.pipeline_partcrafter")
         data_utils = importlib.import_module("src.utils.data_utils")
         assert_no_forbidden_modules()
@@ -282,12 +283,19 @@ def run_partcrafter(
             )
         assert_no_forbidden_modules()
 
+        if len(outputs) != num_parts:
+            raise ValueError(f"Expected {num_parts} mesh parts, received {len(outputs)}")
+        for idx, mesh in enumerate(outputs):
+            if not callable(getattr(mesh, "export", None)):
+                raise ValueError(f"Missing mesh for part {idx}")
+            if hasattr(mesh, "faces") or hasattr(mesh, "vertices") or hasattr(mesh, "area"):
+                area = getattr(mesh, "area", None)
+                if area is None or not math.isfinite(area) or area <= 0:
+                    raise ValueError(f"Empty or degenerate mesh for part {idx}")
+
         output_dir.mkdir(parents=True, exist_ok=True)
         part_entries: list[dict[str, Any]] = []
         for idx, mesh in enumerate(outputs):
-            if mesh is None:
-                mesh = trimesh.Trimesh(vertices=[[0, 0, 0]], faces=[[0, 0, 0]])
-                outputs[idx] = mesh
             part_name = f"part_{idx:02d}.glb"
             mesh.export(str(output_dir / part_name))
             part_entries.append({"index": idx, "file": part_name})

@@ -3,6 +3,11 @@ from __future__ import annotations
 import ast
 from collections import Counter
 import math
+
+if __package__:
+    from .character_studio.primitive_uv import box_charts, export_mesh_to_bpy
+else:
+    from character_studio.primitive_uv import box_charts, export_mesh_to_bpy
 from typing import Any, Mapping, Sequence
 
 FORBIDDEN_RAW_NAMES = frozenset({"vertices", "verts", "faces", "triangles", "indices", "raw_mesh"})
@@ -84,7 +89,7 @@ def _validate_primitive_spec(spec: Any, path: str, errors: list[str]) -> None:
         errors.append(f"{path}: primitive entry must be an object")
         return
     ptype = spec.get("primitive")
-    if ptype not in ALLOWED_PRIMITIVES:
+    if not isinstance(ptype, str) or ptype not in ALLOWED_PRIMITIVES:
         errors.append(f"{path}: unknown primitive type {ptype!r}; expected one of {sorted(ALLOWED_PRIMITIVES)}")
         return
     for field in REQUIRED_PRIMITIVE_FIELDS[ptype]:
@@ -105,6 +110,8 @@ def validate_recipe_dict(recipe: Mapping[str, Any]) -> dict[str, Any]:
         return {"valid": False, "errors": ["Recipe must be a JSON object"], "primitive_count": 0}
     errors: list[str] = []
     _scan_raw_json(recipe, "$", errors)
+    if "primitive" in recipe and "primitives" in recipe:
+        errors.append("Ambiguous recipe with both primitive and primitives")
     if "primitives" in recipe:
         prims = recipe["primitives"]
         if not isinstance(prims, list) or not prims:
@@ -361,11 +368,15 @@ def build_accessory_box(center_xyz: Sequence[float], half_extents_xyz: Sequence[
         ordered = poly if _v_dot(nrm, (cent[0], cent[1], cent[2])) > 0.0 else list(reversed(poly))
         faces.extend((ordered[0], ordered[k], ordered[k + 1]) for k in range(1, len(ordered) - 1))
     vertices = [_v_add(_rot_xyz(v, rot), (cx, cy, cz)) for v in local_verts]
-    uvs = [((v[0] / (2.0 * hx)) + 0.5, (v[1] / (2.0 * hy)) + 0.5) for v in local_verts]
-    return _pack_mesh(vertices, faces, uvs, part_id)
+    uvs = [(0.5 + .35 * x / hx + .10 * z / hz, 0.5 + .35 * y / hy + .07 * z / hz) for x, y, z in local_verts]
+    mesh = _pack_mesh(vertices, faces, uvs, part_id)
+    mesh["corner_uvs"] = box_charts(local_verts, polys, faces)
+    return mesh
 
 
 def build_primitive(spec: Mapping[str, Any]) -> dict[str, Any]:
+    if isinstance(spec, Mapping) and "primitives" in spec:
+        raise ValueError("build_primitive requires a single typed primitive, not a batch")
     check = validate_recipe_dict(spec)
     if not check["valid"]:
         raise ValueError("; ".join(check["errors"]))
@@ -379,13 +390,3 @@ def build_primitive(spec: Mapping[str, Any]) -> dict[str, Any]:
     if ptype == "accessory_box":
         return build_accessory_box(spec["center_xyz"], spec["half_extents_xyz"], spec["rot_deg_xyz"], float(spec["chamfer_mm"]), part_id=pid)
     return build_strap_ribbon(spec["ctrl_pts_4"], float(spec["width_mm"]), float(spec["thickness_mm"]), spans=int(spec.get("spans", 10)), part_id=pid)
-
-
-def export_mesh_to_bpy(mesh: Mapping[str, Any], name: str | None = None) -> Any:
-    import bpy
-    bmesh_data = bpy.data.meshes.new(name or str(mesh.get("part_id", "parametric_part")))
-    bmesh_data.from_pydata(list(mesh["vertices"]), [], list(mesh["faces"]))
-    bmesh_data.update()
-    obj = bpy.data.objects.new(bmesh_data.name, bmesh_data)
-    bpy.context.collection.objects.link(obj)
-    return obj

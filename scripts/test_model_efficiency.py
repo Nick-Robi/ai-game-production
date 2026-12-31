@@ -22,7 +22,6 @@ class ModelEfficiencyTests(TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         copytree(source / ".gemini/agents", self.root / ".gemini/agents")
-        (self.root / ".gemini").mkdir(exist_ok=True)
         copy2(source / ".gemini/settings.json", self.root / ".gemini/settings.json")
         (self.root / "studio").mkdir()
         copy2(source / "studio/model_catalog.json", self.root / "studio/model_catalog.json")

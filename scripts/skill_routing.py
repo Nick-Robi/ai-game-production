@@ -124,6 +124,10 @@ def load_skill_index(root: Path, agents: dict[str, Any], toolkit_catalog: dict[s
         if not key:
             return
         if key in index:
+            if engine.lower() not in {"", "all", "multi"}:
+                index[key]["engine"] = engine.lower()
+            if api_gate and api_gate != "none":
+                index[key]["api_gate"] = api_gate
             if not index[key]["bound_roles"] and cat_roles:
                 owners, primary = _resolve_owners(agents, key, cat_roles)
                 index[key]["bound_roles"], index[key]["primary_owner"] = owners, primary
@@ -191,9 +195,13 @@ def match_skills_for_prompt(
 ) -> dict[str, Any]:
     index = load_skill_index(root, agents, toolkit_catalog)
     doc_freq: dict[str, int] = {}
+    local_df: dict[str, int] = {}
     for entry in index.values():
+        is_local = entry["source"] in ("local_skill", "mounted_skill")
         for tok in entry["tokens"]:
             doc_freq[tok] = doc_freq.get(tok, 0) + 1
+            if is_local:
+                local_df[tok] = local_df.get(tok, 0) + 1
 
     prompt_clean = (prompt or "").strip()
     prompt_lower, prompt_tokens = prompt_clean.lower(), _tokenize(prompt_clean)
@@ -215,10 +223,16 @@ def match_skills_for_prompt(
             if slug_hit or phrase_hit:
                 score, reason = 14, "explicit_mention"
             elif entry["source"] in ("local_skill", "mounted_skill"):
-                rare_hits = sorted(t for t in (prompt_tokens & entry["tokens"]) if doc_freq.get(t, 99) <= 4)
+                hits = prompt_tokens & entry["tokens"]
+                rare_hits = sorted(t for t in hits if doc_freq.get(t, 99) <= 4)
                 tok_score = sum(4 if doc_freq.get(t, 99) == 1 and len(t) >= 5 else (3 if doc_freq.get(t, 99) == 1 else 2) for t in rare_hits)
                 if len(rare_hits) >= 2 or (any(doc_freq.get(t, 99) == 1 and len(t) >= 9 for t in rare_hits) and tok_score >= 4):
                     score, reason = min(10, tok_score), "description_trigger:" + ",".join(rare_hits[:3])
+                elif rare_hits:
+                    local_hits = sorted(t for t in hits if local_df.get(t, 99) <= 3)
+                    if len(local_hits) >= 3:
+                        score = min(10, sum(3 if local_df.get(t, 99) == 1 else 2 for t in local_hits))
+                        reason = "description_trigger:" + ",".join(local_hits[:3])
         if score <= 0:
             continue
         matched.append({

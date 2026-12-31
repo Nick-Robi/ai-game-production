@@ -1,0 +1,20 @@
+{
+  "root_cause": "Batch validation was followed by dispatch on an unchecked top-level primitive.",
+  "prevention": "Separate batch validation from single-primitive construction and reject mixed forms.",
+  "scope": "Checked scripts/parametric_3d_dsl.py and adjacent callers and tests for single dispatch. Count covers this implementation in ai-game-production.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/parametric_3d_dsl.py",
+    "scripts/character_studio/primitive_uv.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_audit_studio_primitive_contracts.py",
+    "command": "python -IB -X utf8 scripts/test_audit_studio_primitive_contracts.py -v",
+    "failure": "Original failed test_single_dispatch. AssertionError: Builder dispatched on an unvalidated key",
+    "success": "Regression.test_single_dispatch and all neighboring cases passed after restoration.",
+    "mutation": "Restored previous single dispatch behavior in an isolated copy. test_single_dispatch failed with AssertionError: Builder dispatched on an unvalidated key",
+    "sha256": "23e6e2028febec6ca3e79318871a5108c77447d78f0ca5a645ae4211e880b7dd"
+  }
+}

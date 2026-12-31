@@ -22,6 +22,10 @@ def _write(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8")
 
 
+def _write_cli(path: Path, content: str) -> None:
+    _write(path, content + '\nif __name__ == "__main__":\n    raise SystemExit(main())\n')
+
+
 class FixtureBuilderTests(unittest.TestCase):
     def test_binary_fixture_builders_are_spec_compliant(self) -> None:
         png_rgb = sb.build_solid_png(920, 430, (60, 120, 180))
@@ -160,8 +164,7 @@ def parse_frontmatter(text):
     return fields, m[2]
 if __name__ == "__main__":
     print("OK")
-""",
-            )
+""")
             _write(root / "studio/ROSTER.md", "| Role ID | Owns |\n|---|---|\n| [qa_lead](../.agents/skills/qa-lead/SKILL.md) | QA |\n")
             _write(root / ".gemini/agents/qa_lead.md", "---\nname: qa_lead\ndescription: QA\nkind: local\nmodel: inherit\n---\n.agents/skills/qa-lead/SKILL.md\n")
             _write(root / ".agents/skills/qa-lead/SKILL.md", "---\nname: qa-lead\ndescription: QA\n---\nInvoke image-generator (never generate_image).\n")
@@ -172,9 +175,7 @@ if __name__ == "__main__":
             _write(root / "PRODUCTION.md", "# Plan\n")
             _write(root / ".gitlab-ci.yml", "test:\n  script:\n    - python scripts/check_repository.py\n")
 
-            _write(
-                root / "scripts/telemetry_pipeline.py",
-                """
+            _write_cli(root / "scripts/telemetry_pipeline.py", """
 import argparse, json
 from pathlib import Path
 ALLOWED = {"schema_version","event_id","event_name","session_id","player_hash","event_seq","session_mono_ms","batch_sent_mono_ms","client_ts_ms","build_sha","platform","engine","ruleset_rev","consent_tier","source_trust","priority","client_dropped_events_total","payload"}
@@ -194,8 +195,7 @@ def main(argv=None):
         print(f"SELECT * FROM read_json_auto('{a.target}');")  # v0 bug on .parquet!
         return 0
     return 1
-""",
-            )
+""")
             res = root / ".agents/skills/telemetry-analyst/resources"
             _write(res / "unreal_telemetry_subsystem.h", 'class UStudioTelemetrySubsystem : public UGameInstanceSubsystem { void EmitEvent() { FString::Printf(TEXT("{\\"schema_version\\":\\"1.0.0\\",\\"pso_pending_hint\\":%u}"), 0); } };\n')
             _write(res / "unity_telemetry_client.cs", 'class TelemetryClient { string _bearerToken = ""; void EmitJsonPayload() { string line = $"{{\\"batch_sent_mono_ms\\":{monoMs}}}"; _pendingLines.Add(line); } }\n')
@@ -242,9 +242,7 @@ class AntiVanityDiscriminationTests(unittest.TestCase):
     def test_shallow_cheating_stubs_are_caught_and_penalized(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            _write(
-                root / "scripts/voice_audio_pipeline.py",
-                """
+            _write_cli(root / "scripts/voice_audio_pipeline.py", """
 import argparse, struct, wave
 from pathlib import Path
 def build_parser():
@@ -257,11 +255,8 @@ def main(argv=None):
     with wave.open(str(a.target), "rb") as wf:
         vals = struct.unpack(f"<{wf.getnframes()*wf.getnchannels()}h", wf.readframes(wf.getnframes()))
     return 0 if (max(abs(v) for v in vals) / 32767.0) <= 0.89 else 1
-""",
-            )
-            _write(
-                root / "scripts/shader_vfx_pipeline.py",
-                """
+""")
+            _write_cli(root / "scripts/shader_vfx_pipeline.py", """
 import argparse, json
 from pathlib import Path
 def build_parser():
@@ -278,11 +273,8 @@ def main(argv=None):
     ys = [_y(f) for f in frames]
     flashes = sum(1 for i in range(1, len(ys)) if abs(ys[i] - ys[i-1]) >= 0.10) / 2.0
     return 0 if flashes <= 3.0 else 1
-""",
-            )
-            _write(
-                root / "scripts/engine_qa_pipeline.py",
-                """
+""")
+            _write_cli(root / "scripts/engine_qa_pipeline.py", """
 # default-fail comment should NEVER earn anti-MAST credit!
 import argparse, json
 from pathlib import Path
@@ -300,11 +292,8 @@ def main(argv=None):
     doc = json.loads(a.target.read_text(encoding="utf-8"))
     checks = doc.get("checks") or []
     return 0 if (checks and all(c.get("passed") for c in checks)) else 1
-""",
-            )
-            _write(
-                root / "scripts/economy_systems_harness.py",
-                """
+""")
+            _write_cli(root / "scripts/economy_systems_harness.py", """
 import argparse, json
 from pathlib import Path
 def build_parser():
@@ -319,8 +308,7 @@ def main(argv=None):
     if a.cmd == "audit-economy":
         return 0 if abs(sum(doc["drop_weights"].values()) - 1.0) < 1e-6 and all(i["salvage_value"] < i["buy_cost"] for i in doc["items"]) else 1
     return 0 if doc.get("fixed_timestep") else 1
-""",
-            )
+""")
 
             d1 = sb.evaluate_d1(root)
             d3 = sb.evaluate_d3(root, root / "_tmp")
@@ -342,8 +330,10 @@ def main(argv=None):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _write(
-                root / "scripts/visual_pipeline.py",
-                """
+                root / "scripts/grading_rubric.py",
+                (REPO_ROOT / "scripts/grading_rubric.py").read_text(encoding="utf-8"),
+            )
+            _write_cli(root / "scripts/visual_pipeline.py", """
 import argparse, struct, zlib
 from pathlib import Path
 
@@ -402,11 +392,8 @@ def main(argv=None):
         _, _, ctype, top, bot = _decode_png_rows(a.target.read_bytes())
         return 0 if ctype == 6 and top[3] in (0, 255) and bot[3] in (0, 255) else 1
     return 1
-""",
-            )
-            _write(
-                root / "scripts/voice_audio_pipeline.py",
-                """
+""")
+            _write_cli(root / "scripts/voice_audio_pipeline.py", """
 import argparse, json, math, struct, wave
 from pathlib import Path
 
@@ -449,11 +436,8 @@ def main(argv=None):
         bar_s = 4.0 * (60.0 / a.bpm)
         return 0 if abs(dur - round(dur / bar_s) * bar_s) <= 0.01 else 1
     return 1
-""",
-            )
-            _write(
-                root / "scripts/shader_vfx_pipeline.py",
-                """
+""")
+            _write_cli(root / "scripts/shader_vfx_pipeline.py", """
 import argparse, json
 from pathlib import Path
 
@@ -481,11 +465,8 @@ def main(argv=None):
         txt = a.target.read_text(encoding="utf-8")
         return 0 if ("discard" not in txt and "FRAME_COUNT" not in txt) else 1
     return 1
-""",
-            )
-            _write(
-                root / "scripts/engine_qa_pipeline.py",
-                """
+""")
+            _write_cli(root / "scripts/engine_qa_pipeline.py", """
 import argparse, hashlib, json
 from pathlib import Path
 
@@ -542,11 +523,8 @@ def main(argv=None):
         doc = json.loads(a.target.read_text(encoding="utf-8"))
         return 0 if (doc["input_to_ack_ms"] <= 50.0 and doc["sv_maxunlag_ms"] <= 200 and len(set(doc["replay_hashes"])) == 1) else 1
     return 1
-""",
-            )
-            _write(
-                root / "scripts/narrative_l10n_pipeline.py",
-                """
+""")
+            _write_cli(root / "scripts/narrative_l10n_pipeline.py", """
 import argparse, json, re
 from pathlib import Path
 
@@ -581,18 +559,15 @@ def main(argv=None):
     if a.cmd == "pseudo-l10n":
         doc = json.loads(a.target.read_text(encoding="utf-8"))
         out = {k: (re.sub(r"(\\{\\$?[a-zA-Z0-9_]+\\})", "\\u2068\\\\1\\u2069", v) if a.locale == "ar-XB" else "[" + v + " ~~~~~~~~~~~~]") for k, v in doc.items()}
-        print(json.dumps(out, ensure_ascii=False))
+        print(json.dumps(out))
         return 0
     if a.cmd == "audit-font-rfn":
         return 1 if (a.reserved_name and a.reserved_name.encode("utf-16-be") in a.target.read_bytes()) else 0
     if a.cmd == "audit-kinsoku":
         return 1 if any(ln and (ln[0] in "。、」ーッ" or ln[-1] in "「（") for ln in a.target.read_text(encoding="utf-8").splitlines()) else 0
     return 1
-""",
-            )
-            _write(
-                root / "scripts/release_compliance_pipeline.py",
-                """
+""")
+            _write_cli(root / "scripts/release_compliance_pipeline.py", """
 import argparse, json, struct
 from pathlib import Path
 
@@ -634,11 +609,8 @@ def main(argv=None):
                 return 1
         return 0
     return 1
-""",
-            )
-            _write(
-                root / "scripts/economy_systems_harness.py",
-                """
+""")
+            _write_cli(root / "scripts/economy_systems_harness.py", """
 import argparse, json
 from pathlib import Path
 
@@ -669,8 +641,7 @@ def main(argv=None):
         print(json.dumps({"jump_apex_m": round((v * v) / (2.0 * g), 4), "max_apex_drift_pct": 0.0}))
         return 0
     return 1
-""",
-            )
+""")
 
             d1 = sb.evaluate_d1(root)
             d3 = sb.evaluate_d3(root, root / "_tmp")
@@ -685,10 +656,11 @@ def main(argv=None):
                 "d3.release_compliance_pipeline",
                 "d3.economy_systems_harness",
             }
-            for probe in d3.probes:
-                if probe.id in new_ids:
-                    self.assertEqual(probe.status, "pass", f"{probe.id} failed: {probe.details} {probe.evidence}")
-                    self.assertAlmostEqual(probe.score, probe.max_score, places=2)
+            new_probes = [probe for probe in d3.probes if probe.id in new_ids]
+            self.assertCountEqual([probe.id for probe in new_probes], new_ids)
+            for probe in new_probes:
+                self.assertEqual(probe.status, "pass", f"{probe.id} failed: {probe.details} {probe.evidence}")
+                self.assertAlmostEqual(probe.score, probe.max_score, places=2)
 
             s8 = next(p for p in d4.probes if p.id == "d4.s8_qa_default_fail_gate")
             self.assertEqual(s8.status, "pass", s8.evidence)

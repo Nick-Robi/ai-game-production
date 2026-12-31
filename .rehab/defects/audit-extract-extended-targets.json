@@ -1,0 +1,21 @@
+{
+  "root_cause": "Lexical containment after Windows path resolution missed extended-length aliases of the same directory.",
+  "prevention": "Check containment by existing ancestor identity as well as spelling. Require an allowed name and the actual root as parent for internal SPDX publication.",
+  "scope": "Compared the authored clean-room extractor, catalog loading, CLI, tests and publication helpers in both SGMaka and ai-game-production. This record covers scripts/extract_humanoit_cleanroom.py and scripts/humanoit_cleanroom_paths.py. Three boundaries use the identity check for source and destination separation, the trusted catalog and the SPDX output.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "scripts/extract_humanoit_cleanroom.py",
+    "scripts/humanoit_cleanroom_paths.py",
+    "scripts/test_extract_humanoit_publication.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_extract_humanoit_publication.py",
+    "command": "python -IB -m unittest discover -s scripts -p \"test_extract_humanoit*.py\" -v",
+    "failure": "An extended drive path accepted a nested destination in the source. The same lexical check permitted a catalog under an aliased root or another internal SPDX filename.",
+    "success": "All 25 tests passed. All three aliases were refused without changing files and the extended spelling of the permitted SPDX file succeeded.",
+    "mutation": "Separately restoring lexical containment for the nested destination, local catalog or SPDX path made test_windows_aliases_do_not_bypass_output_boundaries fail with ValueError not raised. Each isolated reversal passed.",
+    "sha256": "34e274fbda808e72dba974354dda6d63029d6fa9a2823cc5b04df447055b100d"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root_cause": "Flattened ZIP members and renamed primary models could overwrite each other.",
+  "prevention": "Reserve confined relative destinations for the entire batch before writes and disambiguate collisions.",
+  "scope": "Checked asset_pipeline.py and corresponding studio script variants and test callers for destinations. Counted the affected workflow in this repository.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/asset_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_pipeline_audit_asset.py",
+    "command": "python -IB -m unittest discover -s scripts -t . -p test_pipeline_audit_asset.py -v",
+    "failure": "test_destinations failed before repair. Flattened ZIP members and renamed primary models could overwrite each other.",
+    "success": "test_destinations passed with synthetic controls. Reserve confined relative destinations for the entire batch before writes and disambiguate collisions.",
+    "mutation": "Reinstating 'for src in quarantined_files:\\n        if src.suffix.lower() == \".zip\":\\n            with zipfile.ZipFile(src, \"r\") as zf:\\n         ' in an isolated copy failed test_destinations. Restoring the fix passed.",
+    "sha256": "4b10c89bafa36f4157c07f2ecaf2f518a35cd4ef74c88f8af2b1d406f3684d9d"
+  }
+}

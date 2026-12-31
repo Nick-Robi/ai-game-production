@@ -17,7 +17,10 @@ FEATURES = {
     "procedural": "gameplay_ai_pcg_engineer",
     "multiplayer": "netcode_backend_engineer",
     "narrative": "narrative_designer",
+    "persistent_world": ("netcode_backend_engineer", "account_engineer"),
 }
+PERSISTENT_WORLD_SHIM = "scripts/persistent_world_chaos.py"
+PERSISTENT_WORLD_SCRIPTS = ("scripts/persistent_world_sim.py", PERSISTENT_WORLD_SHIM)
 MODES = {"ai_first_autonomous", "hybrid_ai", "human_only"}
 MANIFEST = "studio/inheritance.json"
 NON_CODER_RULE = ".agents/rules/non-coder-translation.md"
@@ -49,7 +52,12 @@ def selection(brief: dict) -> tuple[set[str], set[str]]:
         raise ValueError("Invalid launch features")
     roles = {"production_orchestrator", "game_director", "game_programmer", "engine_harness_engineer", "qa_lead", "art_director"}
     roles.update(("systems_designer", "ui_designer", "ux_researcher", "audio_director"))
-    roles.update(FEATURES[key] for key in FEATURES if key in brief["features"])
+    for key in brief["features"]:
+        mapped = FEATURES[key]
+        if isinstance(mapped, str):
+            roles.add(mapped)
+        else:
+            roles.update(mapped)
     skills = {"planner", "gc-sweeper", "gamedev-toolkit-router", "deep-research", "game-data-architecture", "skill-scout", "mm-terminology"}
     skills.update(ENGINES[brief["engine"]][1])
     if is_mobile(brief):
@@ -64,6 +72,8 @@ def selection(brief: dict) -> tuple[set[str], set[str]]:
         roles.add("2d_art_animation_specialist")
     if "multiplayer" in brief["features"] and brief["engine"] == "godot":
         skills.add("godot-multiplayer")
+    if "persistent_world" in brief["features"]:
+        skills.add("persistent-world-engineer")
     return roles, skills | {role.replace("_", "-") for role in roles}
 
 
@@ -133,6 +143,10 @@ def check_install(root: Path, setup: bool = False) -> None:
     roles, skills = selection(brief)
     if is_mobile(brief):
         check_mobile_files(root, manifest["files"])
+    if "persistent_world" not in brief["features"]:
+        for rel in (".agents/skills/persistent-world-engineer/SKILL.md", *PERSISTENT_WORLD_SCRIPTS):
+            if (root / rel).exists():
+                raise ValueError(f"Persistent-world overhead {rel} requires features: ['persistent_world']")
     if setup:
         check_brief(root, brief)
         for req in (NON_CODER_RULE, VOCAB_HOOK, VOCAB_GUARDS, VOCAB_RETRIEVAL, VOCAB_MATCHER):

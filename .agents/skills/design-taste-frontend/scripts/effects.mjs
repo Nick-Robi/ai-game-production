@@ -33,13 +33,15 @@
   a beam, peaks), for slots that carry a big UI window, a screenshot or text.
 */
 import fs from 'node:fs';
+import { createProfile, removeProfile } from './studio-profile.mjs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
 import http from 'node:http';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { pick as dealEffects, filterEffects, SLOTS, KINDS } from '../assets/effects/pick.js';
-import { pageKind } from './moments.mjs';
+import { pageKind, readHistory } from './moments.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FX = path.join(ROOT, 'assets', 'effects');
@@ -182,17 +184,7 @@ async function list(a) {
 
 /* ------------------------------------------------------------------ pick */
 
-function readHistory(file) {
-  if (!file || !fs.existsSync(file)) return { picks: [] };
-  try {
-    const h = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (Array.isArray(h)) return { picks: h.map(x => (typeof x === 'string' ? { id: x } : x)) };
-    return { picks: Array.isArray(h.picks) ? h.picks : [] };
-  } catch (_) { return { picks: [] }; }
-}
-
 async function pick(a) {
-  const idx = await readIndex();
   // --palette is required: only effects made for the page's ground (meta.palettes) are dealt. The
   // dealing itself is assets/effects/pick.js, which the gallery runs in the browser too.
   if (!a.palette || a.palette === true) die('pick: pass --palette light, dark or colour (the kind of the page\'s ground)');
@@ -206,9 +198,11 @@ async function pick(a) {
     if (a.json) console.log(JSON.stringify({ seed: null, page: String(pgWord), picks: [], reason: why })); else console.log('no effect: ' + why);
     return;
   }
+  const { data: hist, save } = readHistory(a.history, ['picks'], true);
+  hist.picks = hist.picks.map(p => typeof p === 'string' ? { id: p } : p);
+  const idx = await readIndex();
   checkFilters(a, idx.effects);
   const slots = a.slots && a.slots !== true ? String(a.slots).split(',').map(s => s.trim()).filter(Boolean) : null;
-  const hist = readHistory(a.history);
   let dealt;
   try {
     dealt = dealEffects(idx.effects, {
@@ -225,8 +219,7 @@ async function pick(a) {
     const at = new Date().toISOString();
     hist.picks.push(...out.map(id => ({ id, at, seed })));
     hist.picks = hist.picks.slice(-500);
-    fs.mkdirSync(path.dirname(path.resolve(a.history)), { recursive: true });
-    fs.writeFileSync(a.history, JSON.stringify(hist, null, 1) + '\n');
+    save();
   }
   if (a.json) console.log(JSON.stringify({ seed, picks: slots ? dealt.picks : out }));
   else if (slots) out.forEach((id, i) => console.log(`${String(i + 1).padStart(2)}. ${slots[i].padEnd(6)} ${id}${dealt.picks[i].named ? '  (named)' : ''}`));
@@ -275,7 +268,7 @@ async function gallery(a) {
     objects/                        the print core, the scene kit, the photo kit with its photographs
                                     and every object folder
   Demo, lab and readme pages of the parts are left out. files.json lists every file except index.html
-  and shots/. Run it again after the assets change: it starts from a clean copy each time (shots/ stays).
+  and shots/. Studio builds replace only previously published files and preserve unrelated content.
   It writes nothing into assets/.
 */
 const PUBLISH_PARTS = ['system.css', 'effects', 'ui', 'components', 'objects'];
@@ -292,18 +285,132 @@ function walk(dir, base = dir) {
   for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
     const f = path.join(dir, d.name);
     if (d.isDirectory()) out.push(...walk(f, base));
-    else out.push(path.relative(base, f).split(path.sep).join('/'));
+    else if (d.isFile()) out.push(path.relative(base, f).split(path.sep).join('/'));
+    else throw new Error(`publish: unexpected asset link or special file ${f}`);
   }
   return out;
 }
 
+const entry = file => fs.lstatSync(file, { throwIfNoEntry: false });
+const digest = data => createHash('sha256').update(data).digest('hex');
+const fileDigest = file => digest(fs.readFileSync(file));
+
+function publishRoot(out) {
+  let base = out;
+  while (!entry(base) && base !== path.dirname(base)) base = path.dirname(base);
+  if (!entry(base)?.isDirectory()) throw new Error(`publish: invalid output directory ${base}`);
+  const resolved = path.resolve(fs.realpathSync(base), path.relative(base, out));
+  const contains = (dir, file) => {
+    const rel = path.relative(dir, file);
+    return !path.isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + path.sep);
+  };
+  if (resolved === path.parse(resolved).root || contains(resolved, ROOT)
+    || ['assets', 'scripts', 'library'].some(dir => contains(path.join(ROOT, dir), resolved))) {
+    throw new Error(`publish: refusing to write into ${out}`);
+  }
+  return resolved;
+}
+
+function publishFiles(out, output) {
+  const manifest = path.join(out, 'files.json');
+  const owned = new Map();
+  const previous = entry(manifest);
+  if (previous) {
+    if (!previous.isFile()) throw new Error('publish: expected a regular files.json');
+    const raw = fs.readFileSync(manifest);
+    const prior = JSON.parse(raw.toString('utf8'));
+    if (prior?.page !== 'index.html' || !Number.isSafeInteger(prior.bytes) || !Array.isArray(prior.files)
+      || prior.count !== prior.files.length || !prior.files.includes('effects/index.json')
+      || prior.files.some(f => typeof f !== 'string')) throw new Error('publish: invalid previous files.json');
+    for (const f of [prior.page, ...prior.files]) {
+      const expected = prior.sha256?.[f];
+      if (prior.sha256 !== undefined && (typeof expected !== 'string' || !/^[a-f0-9]{64}$/.test(expected))) {
+        throw new Error(`publish: invalid previous digest for ${f}`);
+      }
+      owned.set(f, expected);
+    }
+    owned.set('files.json', digest(raw));
+  }
+  const dirs = new Set();
+  const changes = [];
+  for (const [rel, contents] of output) {
+    let dir = out;
+    for (const part of rel.split('/').slice(0, -1)) {
+      dir = path.join(dir, part);
+      const current = entry(dir);
+      if (current && !current.isDirectory()) throw new Error(`publish: unsafe directory ${dir}`);
+      if (!current) dirs.add(dir);
+    }
+    const dest = path.join(out, rel);
+    const prior = entry(dest);
+    if (prior && (!prior.isFile() || !owned.has(rel))) throw new Error(`publish: refusing to replace ${dest}`);
+    const published = digest(contents);
+    const original = prior && fileDigest(dest);
+    if (original === published) continue;
+    if (prior && original !== owned.get(rel)) throw new Error(`publish: refusing to replace unverified content at ${dest}`);
+    changes.push({ rel, dest, contents, prior, original, published });
+  }
+  if (!changes.length) return;
+  const parent = path.dirname(out);
+  fs.mkdirSync(parent, { recursive: true });
+  const stage = fs.mkdtempSync(path.join(parent, '.taste-publish-'));
+  const rollback = [];
+  let keepStage = false;
+  try {
+    for (const [i, item] of changes.entries()) {
+      item.next = path.join(stage, 'next-' + i);
+      fs.writeFileSync(item.next, item.contents, { flag: 'wx' });
+      if (item.prior) {
+        item.backup = path.join(stage, 'previous', item.rel);
+        fs.mkdirSync(path.dirname(item.backup), { recursive: true });
+        fs.copyFileSync(item.dest, item.backup, fs.constants.COPYFILE_EXCL);
+        if (fileDigest(item.backup) !== item.original) throw new Error(`publish: ${item.dest} changed during backup`);
+      }
+    }
+    for (const dir of [out, ...dirs]) {
+      if (entry(dir)) continue;
+      fs.mkdirSync(dir);
+      rollback.push(() => fs.rmdirSync(dir));
+    }
+    for (const { dest, next, backup, prior, original, published } of changes) {
+      const current = entry(dest);
+      if (current?.ino !== prior?.ino || current?.mtimeMs !== prior?.mtimeMs || (current && fileDigest(dest) !== original)) {
+        throw new Error(`publish: ${dest} changed during staging`);
+      }
+      const staged = entry(next);
+      if (!staged?.isFile() || fileDigest(next) !== published) throw new Error(`publish: invalid staged file for ${dest}`);
+      fs.renameSync(next, dest);
+      rollback.push(() => {
+        const installed = entry(dest);
+        if (!installed?.isFile() || installed.ino !== staged.ino || fileDigest(dest) !== published) {
+          throw new Error(`publish: refusing rollback over changed file ${dest}`);
+        }
+        if (backup) fs.renameSync(backup, dest);
+        else fs.renameSync(dest, next);
+      });
+    }
+  } catch (error) {
+    const failures = [];
+    for (const undo of rollback.reverse()) {
+      try { undo(); } catch (failure) { failures.push(failure); }
+    }
+    if (failures.length) {
+      keepStage = true;
+      throw new AggregateError([error, ...failures], `publish: incomplete rollback, backups preserved in ${stage}`);
+    }
+    throw error;
+  } finally {
+    if (!keepStage) fs.rmSync(stage, { recursive: true, force: true });
+  }
+}
+
 async function publish(a) {
-  const out = path.resolve(a.out && a.out !== true ? a.out : path.join(ROOT, 'publish'));
-  if (out === ROOT || out === path.parse(out).root || out.startsWith(path.join(ROOT, 'assets'))) die(`publish: refusing to write into ${out}`);
+  const out = publishRoot(path.resolve(a.out && a.out !== true ? a.out : path.join(ROOT, 'publish')));
   const ASSETS = path.join(ROOT, 'assets');
   const idx = JSON.parse(fs.readFileSync(INDEX, 'utf8'));
-  for (const e of idx.effects) if (!fs.existsSync(path.join(FX, e.id, 'effect.js'))) die(`publish: index.json lists ${e.id} but ${e.id}/effect.js is missing (run: node scripts/effects.mjs index)`);
-  if (!fs.existsSync(path.join(ASSETS, 'ui', 'cards.html'))) die('publish: assets/ui/cards.html is missing (the gallery shows its card layouts)');
+  if (!Array.isArray(idx.effects) || idx.effects.some(e => typeof e?.id !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(e.id))) {
+    die('publish: invalid effects index');
+  }
 
   // the page: the template with its asset root moved from assets/effects/ (../) to the folder itself (./)
   const ROOT_DEV = '<script id="paths" type="application/json">{"root": "../"}</script>';
@@ -317,38 +424,35 @@ async function publish(a) {
     .replace('/*PRESETS*/', JSON.stringify(PRESETS));
   if (/(href|src)="\.\.\//.test(page)) die('publish: the page still points at ../ outside the assets block');
 
-  fs.mkdirSync(out, { recursive: true });
-  // a fresh copy each time; screenshots in shots/ stay
-  for (const n of ['index.html', 'files.json', ...PUBLISH_PARTS]) fs.rmSync(path.join(out, n), { recursive: true, force: true });
-  const files = [];
-  const put = (rel, data) => {
-    const f = path.join(out, rel);
-    fs.mkdirSync(path.dirname(f), { recursive: true });
-    fs.writeFileSync(f, data);
-    if (rel !== 'index.html') files.push(rel);
-  };
-  put('index.html', page);
+  const output = new Map();
   for (const part of PUBLISH_PARTS) {
     const src = path.join(ASSETS, part);
-    if (!fs.existsSync(src)) die(`publish: assets/${part} is missing`);
-    const list = fs.statSync(src).isDirectory() ? walk(src).map(f => `${part}/${f}`) : [part];
+    const source = entry(src);
+    if (part === 'system.css' ? !source?.isFile() : !source?.isDirectory()) die(`publish: assets/${part} is missing or invalid`);
+    const list = source.isDirectory() ? walk(src).map(f => `${part}/${f}`) : [part];
     for (const rel of list) {
       if (!PUBLISH_EXT.has(path.extname(rel).toLowerCase())) continue;
       if (PUBLISH_SKIP.some(re => re.test(rel))) continue;
       // effects: only the runtime, the index and the effects it lists
       if (part === 'effects' && !/^effects\/(fx\.js|pick\.js|index\.json|[a-z0-9-]+\/effect\.js)$/.test(rel)) continue;
       if (part === 'effects' && /\/effect\.js$/.test(rel) && !idx.effects.some(e => rel === `effects/${e.id}/effect.js`)) continue;
-      put(rel, fs.readFileSync(path.join(ASSETS, rel)));
+      output.set(rel, fs.readFileSync(path.join(ASSETS, rel)));
     }
   }
+  const required = ['effects/fx.js', 'effects/pick.js', 'effects/index.json', 'ui/cards.html',
+    ...idx.effects.map(e => `effects/${e.id}/effect.js`)];
+  for (const rel of required) if (!output.has(rel)) die(`publish: missing assets/${rel}`);
   // the parameter workbench, linked from the gallery's footer (rendered here, not into assets/)
-  put('effects/lab.html', fs.readFileSync(LAB_TEMPLATE, 'utf8')
+  output.set('effects/lab.html', fs.readFileSync(LAB_TEMPLATE, 'utf8')
     .replace('/*PALETTES*/', JSON.stringify(readPalettes(a.palettes)).replace(/</g, '\\u003c'))
     .replace('/*PRESETS*/', JSON.stringify(PRESETS)));
 
-  files.sort();
-  const bytes = files.reduce((s, f) => s + fs.statSync(path.join(out, f)).size, fs.statSync(path.join(out, 'index.html')).size);
-  fs.writeFileSync(path.join(out, 'files.json'), JSON.stringify({ page: 'index.html', count: files.length, bytes, files }, null, 1) + '\n');
+  const files = [...output.keys()].sort();
+  output.set('index.html', page);
+  const bytes = [...output.values()].reduce((n, data) => n + Buffer.byteLength(data), 0);
+  const sha256 = Object.fromEntries([...output].map(([name, data]) => [name, digest(data)]));
+  output.set('files.json', JSON.stringify({ page: 'index.html', count: files.length, bytes, files, sha256 }, null, 1) + '\n');
+  publishFiles(out, output);
   const per = PUBLISH_PARTS.map(p => `${p} ${files.filter(f => f === p || f.startsWith(p + '/')).length}`).join(', ');
   console.log(`publish: ${out}${path.sep}index.html and ${files.length} files (${(bytes / 1024).toFixed(0)} KB): ${per}; list in files.json`);
   if (files.length > 255) console.log('publish: more than 255 files: publish the artifact in two calls to the same url (255 files per call)');
@@ -435,10 +539,8 @@ const inProject = (p, name) => {
 async function launch(a) {
   // default Chrome profile folder: --profile, else $TASTE_SKILL_TMP/chrome/<tool>-<pid>, else a fresh folder under the system temp dir
   const defaultProfile = () => process.env.TASTE_SKILL_TMP ? path.join(process.env.TASTE_SKILL_TMP, 'chrome', 'fx-' + process.pid) : path.join(os.tmpdir(), 'taste-skill-fx-' + process.pid);
-  const profile = a.profile && a.profile !== true ? inProject(a.profile, 'fx') : path.resolve(defaultProfile());
-  fs.mkdirSync(profile, { recursive: true });
+  const profile = createProfile(a.profile && a.profile !== true ? inProject(a.profile, 'fx') : path.resolve(defaultProfile()));
   const portFile = path.join(profile, 'DevToolsActivePort');
-  try { fs.rmSync(portFile); } catch (_) { /* none */ }
   const w = +(a.w || 1440), h = +(a.h || 900);
   const args = [
     '--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-port=0', '--no-first-run', '--no-default-browser-check',
@@ -449,6 +551,7 @@ async function launch(a) {
   else args.push('--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'); // WebGL on the CPU: several GPU Chromes at once crashed an integrated GPU
   args.push('about:blank');
   const child = spawn(findChrome(), args, { stdio: 'ignore', windowsHide: true });
+  child.once('exit', () => removeProfile(profile, child));
   let port = null;
   for (let i = 0; i < 150 && !port; i++) {
     await sleep(100);

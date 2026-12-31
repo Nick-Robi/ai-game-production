@@ -5,6 +5,7 @@ import datetime as dt
 import json
 import os
 import py_compile
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -211,7 +212,7 @@ class Phase1Round2FixesTests(unittest.TestCase):
     def test_all_846_entries_self_reachable_first_and_embedded_siblings_exact(self) -> None:
         idx = lookup_term.load_index(ROOT / ".agents/skills/mm-terminology/references/vocab_index.json")
         entries = idx["entries"]
-        self.assertEqual(len(entries), 846)
+        self.assertEqual(len(entries), 868)
         failures: list[str] = []
         embed_failures: list[str] = []
         for entry in entries:
@@ -310,15 +311,21 @@ class Phase1Round2FixesTests(unittest.TestCase):
         env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONUTF8", "PYTHONIOENCODING")}
         with tempfile.TemporaryDirectory() as td:
             bdir = Path(td) / "bundle"
-            py_compile.compile(str(ROOT / ".agents/skills/mm-terminology/scripts/lookup_term.py"), doraise=True)
-            try:
-                sync_terminology.export_bundle(ROOT, bdir)
-            finally:
-                cache_dir = ROOT / ".agents/skills/mm-terminology/scripts/__pycache__"
-                if cache_dir.is_dir():
-                    for p in cache_dir.glob("*"):
-                        p.unlink(missing_ok=True)
-                    cache_dir.rmdir()
+            source = Path(td) / "source"
+            for rel in ("studio/vocabulary", ".agents/skills/mm-terminology"):
+                shutil.copytree(ROOT / rel, source / rel, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"))
+            for rel in (
+                ".agents/rules/non-coder-translation.md",
+                "scripts/vocab_guards.py", "scripts/vocab_retrieval.py", "scripts/vocab_matcher.py", "scripts/vocab_hook.py",
+            ):
+                (source / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(ROOT / rel, source / rel)
+            lookup = source / ".agents/skills/mm-terminology/scripts/lookup_term.py"
+            cache = lookup.parent / "__pycache__/lookup_term.pyc"
+            py_compile.compile(str(lookup), cfile=str(cache), doraise=True)
+            self.assertTrue(cache.is_file())
+            sync_terminology.export_bundle(source, bdir)
+            self.assertTrue(cache.is_file())
             self.assertEqual(list(bdir.rglob("__pycache__")) + list(bdir.rglob("*.pyc")), [])
             self.assertFalse((bdir / "scripts/vocab_translator.py").exists())
             for py_file in sorted(bdir.rglob("*.py")):

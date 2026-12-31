@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import copy
-import json
 import math
 import struct
 import tempfile
@@ -9,45 +8,11 @@ import unittest
 from pathlib import Path
 
 from scripts import rig_pipeline as rp
+from scripts.test_rig_pipeline import _pack_glb
+from scripts.test_modular_hair_and_outline import _build_split_mirrored_cube as _split_mirrored_cube
 from scripts import vrm1_rig_guards as vg
 from scripts.outline_and_material_baker import bake_vrm_smooth_normals, encode_texcoord2_octahedral_outlines
 from scripts.skeleton_canonical_56 import BONE_PARENT_MAP, VRM1_ANIME_54_BONES
-
-
-def _pack_glb(doc: dict, bin_payload: bytes) -> bytes:
-    jraw = json.dumps(doc, separators=(",", ":")).encode("utf-8")
-    jraw += b" " * ((-len(jraw)) % 4)
-    bin_payload += b"\x00" * ((-len(bin_payload)) % 4)
-    total = 12 + 8 + len(jraw) + 8 + len(bin_payload)
-    return (
-        struct.pack("<III", rp.GLB_MAGIC, 2, total)
-        + struct.pack("<II", len(jraw), rp.CHUNK_JSON) + jraw
-        + struct.pack("<II", len(bin_payload), rp.CHUNK_BIN) + bin_payload
-    )
-
-
-def _split_mirrored_cube() -> tuple[list[tuple[float, float, float]], list[tuple[int, int, int]], list[tuple[float, float, float]], list[tuple[float, float, float, float]]]:
-    specs = (
-        ((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), ((-1, -1, 1), (0, -1, 1), (0, 1, 1), (-1, 1, 1)), -1.0),
-        ((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), ((0, -1, 1), (1, -1, 1), (1, 1, 1), (0, 1, 1)), 1.0),
-        ((0.0, 0.0, -1.0), (-1.0, 0.0, 0.0), ((1, -1, -1), (0, -1, -1), (0, 1, -1), (1, 1, -1)), 1.0),
-        ((0.0, 0.0, -1.0), (-1.0, 0.0, 0.0), ((0, -1, -1), (-1, -1, -1), (-1, 1, -1), (0, 1, -1)), -1.0),
-        ((1.0, 0.0, 0.0), (0.0, 0.0, -1.0), ((1, -1, 1), (1, -1, -1), (1, 1, -1), (1, 1, 1)), 1.0),
-        ((-1.0, 0.0, 0.0), (0.0, 0.0, 1.0), ((-1, -1, -1), (-1, -1, 1), (-1, 1, 1), (-1, 1, -1)), -1.0),
-        ((0.0, 1.0, 0.0), (1.0, 0.0, 0.0), ((-1, 1, 1), (0, 1, 1), (0, 1, -1), (-1, 1, -1)), -1.0),
-        ((0.0, 1.0, 0.0), (1.0, 0.0, 0.0), ((0, 1, 1), (1, 1, 1), (1, 1, -1), (0, 1, -1)), 1.0),
-        ((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), ((-1, -1, -1), (0, -1, -1), (0, -1, 1), (-1, -1, 1)), -1.0),
-        ((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), ((0, -1, -1), (1, -1, -1), (1, -1, 1), (0, -1, 1)), 1.0),
-    )
-    verts, faces, normals, tangents = [], [], [], []
-    for n, t, quad, tw in specs:
-        base = len(verts)
-        for p in quad:
-            verts.append((float(p[0]), float(p[1]), float(p[2])))
-            normals.append(n)
-            tangents.append((t[0], t[1], t[2], tw))
-        faces.extend(((base, base + 1, base + 2), (base, base + 2, base + 3)))
-    return verts, faces, normals, tangents
 
 
 class _BinBuilder:

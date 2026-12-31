@@ -1,0 +1,6 @@
+{
+  "name": "open-capture",
+  "version": "0.1.0",
+  "disabled": true,
+  "description": "Opt-in MIT open-capture PR demo video and screenshot MCP recorder (PR walkthroughs only; use scripts/ffmpeg_capture.py lossless-rgb for perceptual QA)"
+}

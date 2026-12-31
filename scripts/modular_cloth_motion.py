@@ -326,7 +326,8 @@ def _collect_strings(obj, out):
     if isinstance(obj, str):
         out.append(obj)
     elif isinstance(obj, dict):
-        for val in obj.values():
+        for key, val in obj.items():
+            _collect_strings(key, out)
             _collect_strings(val, out)
     elif isinstance(obj, (list, tuple, set)):
         for item in obj:
@@ -361,10 +362,9 @@ def validate_cleanroom_cuda_graph_config(config):
         for token in FORBIDDEN_MODULE_TOKENS:
             if token in low:
                 errors.append(f"Forbidden GPL-3.0 dependency token detected: {token}")
-        if "gpl-free" not in low:
-            for token in FORBIDDEN_LICENSE_TOKENS:
-                if token in low:
-                    errors.append(f"Forbidden copyleft license token detected: {token}")
+        for token in FORBIDDEN_LICENSE_TOKENS:
+            if token in low:
+                errors.append(f"Forbidden copyleft license token detected: {token}")
 
     return {
         "valid": len(errors) == 0,
