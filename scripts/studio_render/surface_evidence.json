@@ -1,0 +1,2101 @@
+{
+  "schema": 1,
+  "profiles": {
+    "cpu": {
+      "binary": "b355b300881aa8e8e7b96eb4c50e60a1aba91388fe119ce47db78503702adf72",
+      "server": {
+        "name": "studio-render",
+        "version": "0.2.0"
+      },
+      "protocol": "2025-06-18",
+      "signatures": {
+        "load": "70c242282f8a9652b6ffe55e6161960cf27e719ed9884b55d823826fd5d83421",
+        "inspect": "77882ecec708f12af73500f3c6ef9357f5df48689bc9584c94e2eeee2823a1ce",
+        "render": "1d952e36c7c8d20db550745013b33002890f62d7ce25e2651fba45370035009d",
+        "batch": "245fde29573d5039cdc3410d569f0f95eebabf39a9cfec6ea9f73edf5d517f87",
+        "turntable": "3725068e328c225d67bff09a830c439ec3dd77a97904c385a39208981d4d5abc"
+      }
+    },
+    "gpu": {
+      "binary": "2112c9d08ea7797a57436b7d7b1fd4bc593052749fba3ace4ea57c4476a4484a",
+      "server": {
+        "name": "studio-render",
+        "version": "0.2.0"
+      },
+      "protocol": "2025-06-18",
+      "signatures": {
+        "load": "70c242282f8a9652b6ffe55e6161960cf27e719ed9884b55d823826fd5d83421",
+        "inspect": "77882ecec708f12af73500f3c6ef9357f5df48689bc9584c94e2eeee2823a1ce",
+        "render": "70720b9ef6c98566294498ebb2339c44446fb6d849785e78556737c93045efdf",
+        "batch": "39775ccd7abdf3dcf70724752046fe399b8322042610f1138d1dfe24112e67ec",
+        "turntable": "2a46311c971ecfbf15bfc9a88d0bf44e1a4ed18d05d7cdbb0dd8bdc48766c62c"
+      }
+    }
+  },
+  "cpu": "AMD Ryzen 9 7900X3D 12-Core Processor",
+  "system": "Windows 10.0.26300",
+  "jobs": {
+    "chart": {
+      "engine": "rust",
+      "settings": {
+        "scene": "",
+        "engine": "rust",
+        "frames": [],
+        "cameras": [],
+        "width": 720,
+        "height": 480,
+        "materials": true,
+        "gpu": false,
+        "passes": [
+          "flat",
+          "lit",
+          "shadowed"
+        ]
+      },
+      "blender": "5.3.1",
+      "command_ms": 5348.8512,
+      "blender_ms": 4181.4637,
+      "source": "59c8b29fd3160248e89fb4e9963fc45bfaa9cced98e965f37563aabaa3b3584e",
+      "warnings": [
+        "Direct metallic-roughness lighting and constant ambient. No indirect bounces",
+        "Opaque or alpha-tested, two-sided surfaces. No depth of field or motion blur"
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "cameras": [
+            "Target"
+          ],
+          "evaluation": "RENDER",
+          "capture_ms": 671.794,
+          "render_ms": 648.8233,
+          "export_ms": 9.1571,
+          "triangles": 2,
+          "mesh_nodes": 1,
+          "instances": 0,
+          "lights": 0,
+          "image_count": 1,
+          "texture_count": 1,
+          "sha256": "a22c817a72c56788fc7e0dc51baade074742b29201628e94673913032243a64b",
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 12654,
+              "camera": 0,
+              "encode_ms": 0.8809,
+              "height": 480,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 26.493,
+              "width": 720,
+              "write_ms": 0.496,
+              "pass": "flat",
+              "sha256": "71c732d9ade68559a260603c371be04e416845beab7b4c875ae49bd685152053"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 12654,
+              "camera": 0,
+              "encode_ms": 0.8733000000000001,
+              "height": 480,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-lit.png",
+              "readback_ms": 0.0,
+              "render_ms": 42.8812,
+              "width": 720,
+              "write_ms": 0.2841,
+              "pass": "lit",
+              "sha256": "71c732d9ade68559a260603c371be04e416845beab7b4c875ae49bd685152053"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 12654,
+              "camera": 0,
+              "encode_ms": 1.0123,
+              "height": 480,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 55.0388,
+              "width": 720,
+              "write_ms": 0.4011,
+              "pass": "shadowed",
+              "sha256": "71c732d9ade68559a260603c371be04e416845beab7b4c875ae49bd685152053"
+            }
+          ],
+          "batch_ms": 132.8148,
+          "import_ms": 1.1424
+        }
+      ],
+      "report_sha256": "3c57b5425eb0aa9af139ecbac66e9f8099fad551e9dcc9cd9b50a1337da1cf71"
+    },
+    "chart_ref": {
+      "engine": "cycles",
+      "settings": {
+        "scene": "",
+        "engine": "cycles",
+        "frames": [],
+        "cameras": [],
+        "width": 720,
+        "height": 480,
+        "gpu": false,
+        "passes": []
+      },
+      "blender": "5.3.1",
+      "command_ms": 6164.2285,
+      "blender_ms": 5619.6916,
+      "source": "59c8b29fd3160248e89fb4e9963fc45bfaa9cced98e965f37563aabaa3b3584e",
+      "warnings": [
+        "Cycles CPU uses 8 samples and 3 bounces"
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "cameras": [
+            "Target"
+          ],
+          "evaluation": "CYCLES",
+          "capture_ms": 1360.8904,
+          "render_ms": 1340.2908,
+          "export_ms": 19.8303,
+          "images": [
+            {
+              "output": "f0-c0.png",
+              "pass": "cycles",
+              "sha256": "a5c76733a5fb3bae41368f48d61c3d811e22cbe782ed1f866ca8d0baa830c83e",
+              "bytes": 44499
+            }
+          ]
+        }
+      ],
+      "report_sha256": "92bf41843d3a4471fa3cbddedb5b1ae45b92521a8179c4d5ce4dc1d648fda6eb"
+    },
+    "meter": {
+      "engine": "rust",
+      "settings": {
+        "scene": "",
+        "engine": "rust",
+        "frames": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "cameras": [],
+        "width": 513,
+        "height": 385,
+        "materials": true,
+        "gpu": false,
+        "passes": [
+          "flat",
+          "lit",
+          "shadowed"
+        ]
+      },
+      "blender": "5.3.1",
+      "command_ms": 6085.3051,
+      "blender_ms": 4787.038,
+      "source": "e8e4873f2518342417c2be8633ac9be59306731bfc22cc14475a185b84cbab97",
+      "warnings": [
+        "Direct metallic-roughness lighting and constant ambient. No indirect bounces",
+        "Opaque or alpha-tested, two-sided surfaces. No depth of field or motion blur",
+        "Punctual lights use hard shadows. Light linking and per-light visibility are omitted",
+        "Rectangular area lights use four direct samples each"
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "cameras": [
+            "Sensor"
+          ],
+          "evaluation": "RENDER",
+          "capture_ms": 443.1776,
+          "render_ms": 429.6996,
+          "export_ms": 0.761,
+          "triangles": 2,
+          "mesh_nodes": 1,
+          "instances": 0,
+          "lights": 4,
+          "image_count": 0,
+          "texture_count": 0,
+          "sha256": "8b6e5bc2cbfebe1e4c9c1b29cda1281a4379ef0ddad7110812dbcd2891c06631",
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 5148,
+              "camera": 0,
+              "encode_ms": 0.2185,
+              "height": 385,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 11.8703,
+              "width": 513,
+              "write_ms": 0.33530000000000004,
+              "pass": "flat",
+              "sha256": "16ccfd0c4cf7437feba2f45fa01b3cdde1dddbb2a8e739f5aad6ed78e56d2ef2"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 5147,
+              "camera": 0,
+              "encode_ms": 0.229,
+              "height": 385,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-lit.png",
+              "readback_ms": 0.0,
+              "render_ms": 60.543600000000005,
+              "width": 513,
+              "write_ms": 0.2557,
+              "pass": "lit",
+              "sha256": "0831b498ebd15424bba7162e47fcbd8289f4e54f33d158961bc2886886608792"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 5147,
+              "camera": 0,
+              "encode_ms": 0.2386,
+              "height": 385,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 57.0581,
+              "width": 513,
+              "write_ms": 0.5751000000000001,
+              "pass": "shadowed",
+              "sha256": "0831b498ebd15424bba7162e47fcbd8289f4e54f33d158961bc2886886608792"
+            }
+          ],
+          "batch_ms": 132.4855,
+          "import_ms": 0.5577
+        },
+        {
+          "frame": 2,
+          "cameras": [
+            "Sensor"
+          ],
+          "evaluation": "RENDER",
+          "capture_ms": 3.6502,
+          "render_ms": 2.3227,
+          "export_ms": 0.5362,
+          "triangles": 2,
+          "mesh_nodes": 1,
+          "instances": 0,
+          "lights": 4,
+          "image_count": 0,
+          "texture_count": 0,
+          "sha256": "96890ca68c5ef6588cb0b935858601f3a884cd85beb63076a9f22e0069cf0021",
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 5148,
+              "camera": 0,
+              "encode_ms": 0.18780000000000002,
+              "height": 385,
+              "orbit_deg": 0.0,
+              "output": "f1-c0-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 11.682599999999999,
+              "width": 513,
+              "write_ms": 0.3246,
+              "pass": "flat",
+              "sha256": "16ccfd0c4cf7437feba2f45fa01b3cdde1dddbb2a8e739f5aad6ed78e56d2ef2"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 14522,
+              "camera": 0,
+              "encode_ms": 0.705,
+              "height": 385,
+              "orbit_deg": 0.0,
+              "output": "f1-c0-lit.png",
+              "readback_ms": 0.0,
+              "render_ms": 60.3277,
+              "width": 513,
+              "write_ms": 0.40190000000000003,
+              "pass": "lit",
+              "sha256": "8302d2b34d82f6cb5bc1bb6e4770ec44a8328bf9ec0fd9b936e2b99d71dd0cdf"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 14522,
+              "camera": 0,
+              "encode_ms": 0.6915,
+              "height": 385,
+              "orbit_deg": 0.0,
+              "output": "f1-c0-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 58.6504,
+              "width": 513,
+              "write_ms": 0.25129999999999997,
+              "pass": "shadowed",
+              "sha256": "8302d2b34d82f6cb5bc1bb6e4770ec44a8328bf9ec0fd9b936e2b99d71dd0cdf"
+            }
+          ],
+          "batch_ms": 136.9697,
+          "import_ms": 0.3539
+        },
+        {
+          "frame": 3,
+          "cameras": [
+            "Sensor"
+          ],
+          "evaluation": "RENDER",
+          "capture_ms": 2.5812,
+          "render_ms": 1.7808,
+          "export_ms": 0.4599,
+          "triangles": 2,
+          "mesh_nodes": 1,
+          "instances": 0,
+          "lights": 4,
+          "image_count": 0,
+          "texture_count": 0,
+          "sha256": "ceddae6fce4f0b300c3ec41d5211ec8a0dcca2e2cb56e336674920b1c9fe38ef",
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 5148,
+              "camera": 0,
+              "encode_ms": 0.20980000000000001,
+              "height": 385,
+              "orbit_deg": 0.0,
+              "output": "f2-c0-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 11.4541,
+              "width": 513,
+              "write_ms": 0.3071,
+              "pass": "flat",
+              "sha256": "16ccfd0c4cf7437feba2f45fa01b3cdde1dddbb2a8e739f5aad6ed78e56d2ef2"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 33690,
+              "camera": 0,
+              "encode_ms": 0.7411,
+              "height": 385,
+              "orbit_deg": 0.0,
+              "output": "f2-c0-lit.png",
+              "readback_ms": 0.0,
+              "render_ms": 69.4715,
+              "width": 513,
+              "write_ms": 0.2453,
+              "pass": "lit",
+              "sha256": "99087b5d998749b53f0d89da615eb3c3d26de4bf60c2cb90f2b4339919e06ac1"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 33690,
+              "camera": 0,
+              "encode_ms": 0.8611,
+              "height": 385,
+              "orbit_deg": 0.0,
+              "output": "f2-c0-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 93.93310000000001,
+              "width": 513,
+              "write_ms": 0.2327,
+              "pass": "shadowed",
+              "sha256": "99087b5d998749b53f0d89da615eb3c3d26de4bf60c2cb90f2b4339919e06ac1"
+            }
+          ],
+          "batch_ms": 180.662,
+          "import_ms": 0.3502
+        },
+        {
+          "frame": 4,
+          "cameras": [
+            "Sensor"
+          ],
+          "evaluation": "RENDER",
+          "capture_ms": 2.2594,
+          "render_ms": 1.3844,
+          "export_ms": 0.6127,
+          "triangles": 2,
+          "mesh_nodes": 1,
+          "instances": 0,
+          "lights": 4,
+          "image_count": 0,
+          "texture_count": 0,
+          "sha256": "58f90b8110083bfd25400b8913a415c0923b7334edfd36c21448f97f06e1e419",
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 5148,
+              "camera": 0,
+              "encode_ms": 0.1864,
+              "height": 385,
+              "orbit_deg": 0.0,
+              "output": "f3-c0-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 11.1998,
+              "width": 513,
+              "write_ms": 0.33809999999999996,
+              "pass": "flat",
+              "sha256": "16ccfd0c4cf7437feba2f45fa01b3cdde1dddbb2a8e739f5aad6ed78e56d2ef2"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 35744,
+              "camera": 0,
+              "encode_ms": 0.8758,
+              "height": 385,
+              "orbit_deg": 0.0,
+              "output": "f3-c0-lit.png",
+              "readback_ms": 0.0,
+              "render_ms": 55.4679,
+              "width": 513,
+              "write_ms": 0.223,
+              "pass": "lit",
+              "sha256": "211469802c4ada7706a1a616ace78d7e6fc7fa6451630f60aa87b7cd387587b7"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 35744,
+              "camera": 0,
+              "encode_ms": 0.966,
+              "height": 385,
+              "orbit_deg": 0.0,
+              "output": "f3-c0-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 74.4661,
+              "width": 513,
+              "write_ms": 0.7339,
+              "pass": "shadowed",
+              "sha256": "211469802c4ada7706a1a616ace78d7e6fc7fa6451630f60aa87b7cd387587b7"
+            }
+          ],
+          "batch_ms": 145.1657,
+          "import_ms": 0.3486
+        },
+        {
+          "frame": 5,
+          "cameras": [
+            "Sensor"
+          ],
+          "evaluation": "RENDER",
+          "capture_ms": 2.1948,
+          "render_ms": 1.323,
+          "export_ms": 0.5626,
+          "triangles": 2,
+          "mesh_nodes": 1,
+          "instances": 0,
+          "lights": 4,
+          "image_count": 0,
+          "texture_count": 0,
+          "sha256": "1df8595d246faa34bc01ea9fd72095981b7c1055348325b0fa38d3f5af7e38ed",
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 5148,
+              "camera": 0,
+              "encode_ms": 0.19440000000000002,
+              "height": 385,
+              "orbit_deg": 0.0,
+              "output": "f4-c0-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 11.6332,
+              "width": 513,
+              "write_ms": 0.3836,
+              "pass": "flat",
+              "sha256": "16ccfd0c4cf7437feba2f45fa01b3cdde1dddbb2a8e739f5aad6ed78e56d2ef2"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 63187,
+              "camera": 0,
+              "encode_ms": 1.2129,
+              "height": 385,
+              "orbit_deg": 0.0,
+              "output": "f4-c0-lit.png",
+              "readback_ms": 0.0,
+              "render_ms": 65.2833,
+              "width": 513,
+              "write_ms": 0.28640000000000004,
+              "pass": "lit",
+              "sha256": "ecf299ba51a1c231f061f2f77b62c87a311c99332d2d5bed441902ceabe9d2da"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 63187,
+              "camera": 0,
+              "encode_ms": 1.4996,
+              "height": 385,
+              "orbit_deg": 0.0,
+              "output": "f4-c0-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 69.7961,
+              "width": 513,
+              "write_ms": 0.4206,
+              "pass": "shadowed",
+              "sha256": "ecf299ba51a1c231f061f2f77b62c87a311c99332d2d5bed441902ceabe9d2da"
+            }
+          ],
+          "batch_ms": 151.2792,
+          "import_ms": 0.3495
+        }
+      ],
+      "report_sha256": "0467aedaf8db97cd812217cadb49a91048c87548a2ddaebf4a27b9c39ea2f401"
+    },
+    "meter_ref": {
+      "engine": "cycles",
+      "settings": {
+        "scene": "",
+        "engine": "cycles",
+        "frames": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "cameras": [],
+        "width": 513,
+        "height": 385,
+        "gpu": false,
+        "passes": []
+      },
+      "blender": "5.3.1",
+      "command_ms": 9778.1828,
+      "blender_ms": 9475.1093,
+      "source": "e8e4873f2518342417c2be8633ac9be59306731bfc22cc14475a185b84cbab97",
+      "warnings": [
+        "Cycles CPU uses 8 samples and 3 bounces"
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "cameras": [
+            "Sensor"
+          ],
+          "evaluation": "CYCLES",
+          "capture_ms": 708.7276,
+          "render_ms": 566.7092,
+          "export_ms": 141.444,
+          "images": [
+            {
+              "output": "f0-c0.png",
+              "pass": "cycles",
+              "sha256": "652a4b5feb29d994888ad8b614129bab5aa85333cc7728a7bddcd45f59f7ea9e",
+              "bytes": 173518
+            }
+          ]
+        },
+        {
+          "frame": 2,
+          "cameras": [
+            "Sensor"
+          ],
+          "evaluation": "CYCLES",
+          "capture_ms": 795.5671,
+          "render_ms": 772.0807,
+          "export_ms": 22.3598,
+          "images": [
+            {
+              "output": "f1-c0.png",
+              "pass": "cycles",
+              "sha256": "8b3cc8b85e74eccfe0651c134fd67c87b39518f0790f308966477df0a8dcd4bd",
+              "bytes": 125866
+            }
+          ]
+        },
+        {
+          "frame": 3,
+          "cameras": [
+            "Sensor"
+          ],
+          "evaluation": "CYCLES",
+          "capture_ms": 1003.0245,
+          "render_ms": 909.2373,
+          "export_ms": 21.2918,
+          "images": [
+            {
+              "output": "f2-c0.png",
+              "pass": "cycles",
+              "sha256": "f5ae6b9dfcdb2d0986bcec0e342c1de63d36c7b5623dbcee56a04ca281446748",
+              "bytes": 208645
+            }
+          ]
+        },
+        {
+          "frame": 4,
+          "cameras": [
+            "Sensor"
+          ],
+          "evaluation": "CYCLES",
+          "capture_ms": 1734.1757,
+          "render_ms": 1677.2045,
+          "export_ms": 56.2359,
+          "images": [
+            {
+              "output": "f3-c0.png",
+              "pass": "cycles",
+              "sha256": "90db2520ae8f4b95ed2ee8f4266fc232adccea4993162cfc9f161a5986046cc6",
+              "bytes": 143768
+            }
+          ]
+        },
+        {
+          "frame": 5,
+          "cameras": [
+            "Sensor"
+          ],
+          "evaluation": "CYCLES",
+          "capture_ms": 1345.0787,
+          "render_ms": 1234.9533,
+          "export_ms": 101.789,
+          "images": [
+            {
+              "output": "f4-c0.png",
+              "pass": "cycles",
+              "sha256": "e9c687cc98dbdb1769f3dfb307126ae14cd68e38e7aff03d8918d7c49449a08d",
+              "bytes": 140985
+            }
+          ]
+        }
+      ],
+      "report_sha256": "ad18f6b4bfc1975832c8231ef05c8d156519639cbd2486334e06c9851524fefa"
+    },
+    "screen": {
+      "engine": "rust",
+      "settings": {
+        "scene": "",
+        "engine": "rust",
+        "frames": [],
+        "cameras": [],
+        "width": 640,
+        "height": 320,
+        "materials": true,
+        "gpu": false,
+        "passes": [
+          "flat",
+          "lit",
+          "shadowed",
+          "ids",
+          "depth",
+          "normals"
+        ]
+      },
+      "blender": "5.3.1",
+      "command_ms": 4349.8935,
+      "blender_ms": 3885.3424,
+      "source": "4f2ce4defda965b9a2622678b64f65f773f8e42a49e55c39a8c852be82823b8f",
+      "warnings": [
+        "Alpha uses a 0.5 cutoff. Blending is unsupported",
+        "Direct metallic-roughness lighting and constant ambient. No indirect bounces",
+        "Opaque or alpha-tested, two-sided surfaces. No depth of field or motion blur",
+        "Punctual lights use hard shadows. Light linking and per-light visibility are omitted"
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "cameras": [
+            "Shadow"
+          ],
+          "evaluation": "RENDER",
+          "capture_ms": 561.7527,
+          "render_ms": 514.2316,
+          "export_ms": 0.6432,
+          "triangles": 4,
+          "mesh_nodes": 2,
+          "instances": 0,
+          "lights": 1,
+          "image_count": 1,
+          "texture_count": 1,
+          "sha256": "a878434aa91b381d6cb00e91ea249c9e00465ea5cd18e6dceb236048eb96e66c",
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 4880,
+              "camera": 0,
+              "encode_ms": 0.1985,
+              "height": 320,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 16.5202,
+              "width": 640,
+              "write_ms": 0.3255,
+              "pass": "flat",
+              "sha256": "538610e478edb5068949c01e1027c890d728bce2cb3e86b9074d7101b090bf25"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 4878,
+              "camera": 0,
+              "encode_ms": 0.2182,
+              "height": 320,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-lit.png",
+              "readback_ms": 0.0,
+              "render_ms": 35.877199999999995,
+              "width": 640,
+              "write_ms": 0.21469999999999997,
+              "pass": "lit",
+              "sha256": "2106dc73a7df468b956e326294e8630bd0a710b89e7ff3896a4e76f94aba5027"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 4973,
+              "camera": 0,
+              "encode_ms": 0.23729999999999998,
+              "height": 320,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 42.8798,
+              "width": 640,
+              "write_ms": 0.20650000000000002,
+              "pass": "shadowed",
+              "sha256": "823bdddcba12c67618c002d3cf3ba04e4d0575dd7f90e3281f85ac8273a109fc"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 4798,
+              "camera": 0,
+              "encode_ms": 0.2108,
+              "height": 320,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-ids.png",
+              "readback_ms": 0.0,
+              "render_ms": 6.5246,
+              "width": 640,
+              "write_ms": 0.467,
+              "pass": "ids",
+              "sha256": "5891bd310ca3d6c7ab45a226480465e5f24f0b88793258198935e1f78173c3f8"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 4826,
+              "camera": 0,
+              "encode_ms": 0.188,
+              "height": 320,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-depth.png",
+              "readback_ms": 0.0,
+              "render_ms": 20.9757,
+              "width": 640,
+              "write_ms": 0.2635,
+              "pass": "depth",
+              "sha256": "d4e0faff87acf73ab2ef707839148e9c78f5f784949647e70aea175a646ee081"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 4768,
+              "camera": 0,
+              "encode_ms": 0.46440000000000003,
+              "height": 320,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-normals.png",
+              "readback_ms": 0.0,
+              "render_ms": 12.3608,
+              "width": 640,
+              "write_ms": 0.24000000000000002,
+              "pass": "normals",
+              "sha256": "7872002c7cc46387d68a37e625c91fc578f58bf309d437da661a026ca51602d1"
+            }
+          ],
+          "batch_ms": 139.314,
+          "import_ms": 1.7244000000000002
+        }
+      ],
+      "report_sha256": "a1762d1671ef42c80692cdb669fcff9918d1c24ed6300143447cb613f3ccf0bc"
+    },
+    "slope": {
+      "engine": "rust",
+      "settings": {
+        "scene": "",
+        "engine": "rust",
+        "frames": [],
+        "cameras": [],
+        "width": 400,
+        "height": 400,
+        "materials": true,
+        "gpu": false,
+        "passes": [
+          "flat",
+          "lit",
+          "shadowed",
+          "normals"
+        ]
+      },
+      "blender": "5.3.1",
+      "command_ms": 3056.8893,
+      "blender_ms": 2743.8035,
+      "source": "0da3e49b00c34c8a1c42016cfe81ca72cd8278ed960fda60d65dc4cb590c608f",
+      "warnings": [
+        "Direct metallic-roughness lighting and constant ambient. No indirect bounces",
+        "Opaque or alpha-tested, two-sided surfaces. No depth of field or motion blur",
+        "Punctual lights use hard shadows. Light linking and per-light visibility are omitted"
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "cameras": [
+            "Eye"
+          ],
+          "evaluation": "RENDER",
+          "capture_ms": 328.0384,
+          "render_ms": 315.8575,
+          "export_ms": 0.5528,
+          "triangles": 2,
+          "mesh_nodes": 1,
+          "instances": 0,
+          "lights": 1,
+          "image_count": 1,
+          "texture_count": 1,
+          "sha256": "f36226af29f0e4c5f8e885f1c68a6ff87d23fd17bcde86a5c0117954ed45d585",
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 4342,
+              "camera": 0,
+              "encode_ms": 0.1598,
+              "height": 400,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 13.1317,
+              "width": 400,
+              "write_ms": 0.34959999999999997,
+              "pass": "flat",
+              "sha256": "0d4648f363416e539826f9d9a670d025c17d346101d81e467e43ebf10bbe9123"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 4376,
+              "camera": 0,
+              "encode_ms": 0.1093,
+              "height": 400,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-lit.png",
+              "readback_ms": 0.0,
+              "render_ms": 21.953,
+              "width": 400,
+              "write_ms": 0.4341,
+              "pass": "lit",
+              "sha256": "e3ad89a2f5ac3ed6df115ff7a14521764d1bc4db1040c6a6b2adf51c60d7da99"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 4376,
+              "camera": 0,
+              "encode_ms": 0.12669999999999998,
+              "height": 400,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 24.0215,
+              "width": 400,
+              "write_ms": 0.2758,
+              "pass": "shadowed",
+              "sha256": "e3ad89a2f5ac3ed6df115ff7a14521764d1bc4db1040c6a6b2adf51c60d7da99"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 4353,
+              "camera": 0,
+              "encode_ms": 0.1881,
+              "height": 400,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-normals.png",
+              "readback_ms": 0.0,
+              "render_ms": 15.725900000000001,
+              "width": 400,
+              "write_ms": 0.5823999999999999,
+              "pass": "normals",
+              "sha256": "cd1a25b94215cfc839f03baad622cc62bf5dff4929d7a5900eb9b8b657cfa4c3"
+            }
+          ],
+          "batch_ms": 77.8515,
+          "import_ms": 0.5618
+        }
+      ],
+      "report_sha256": "d4de4ad0d978ed2f9f3846d8f9237b0749df75e0344f7f5534b78585b022a4b7"
+    },
+    "slope_ref": {
+      "engine": "cycles",
+      "settings": {
+        "scene": "",
+        "engine": "cycles",
+        "frames": [],
+        "cameras": [],
+        "width": 400,
+        "height": 400,
+        "gpu": false,
+        "passes": []
+      },
+      "blender": "5.3.1",
+      "command_ms": 2967.766,
+      "blender_ms": 2820.4029,
+      "source": "0da3e49b00c34c8a1c42016cfe81ca72cd8278ed960fda60d65dc4cb590c608f",
+      "warnings": [
+        "Cycles CPU uses 8 samples and 3 bounces"
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "cameras": [
+            "Eye"
+          ],
+          "evaluation": "CYCLES",
+          "capture_ms": 446.7846,
+          "render_ms": 437.926,
+          "export_ms": 8.121,
+          "images": [
+            {
+              "output": "f0-c0.png",
+              "pass": "cycles",
+              "sha256": "3fa96da058deaa8c7a9fe17e273f912251068e21fe844c8466afab52367ac86a",
+              "bytes": 15181
+            }
+          ]
+        }
+      ],
+      "report_sha256": "af2bddacd4a0165fcd9901a22f3a29f18e8543ccabcea712705f3f771e95bc84"
+    },
+    "receiver": {
+      "engine": "rust",
+      "settings": {
+        "scene": "",
+        "engine": "rust",
+        "frames": [
+          1,
+          24
+        ],
+        "cameras": [
+          "Receiver",
+          "Tuner"
+        ],
+        "width": 960,
+        "height": 600,
+        "materials": true,
+        "gpu": false,
+        "passes": [
+          "flat",
+          "lit",
+          "shadowed"
+        ]
+      },
+      "blender": "5.3.1",
+      "command_ms": 13647.9242,
+      "blender_ms": 3412.1025,
+      "source": "ecb8ce50598d4c1e57cfb22e5ce7db8a0f033c9be6c0c43115885e3a0b55bf01",
+      "warnings": [
+        "Direct metallic-roughness lighting and constant ambient. No indirect bounces",
+        "Meshes with n-gons derive normal-map tangents from evaluated triangles",
+        "Opaque or alpha-tested, two-sided surfaces. No depth of field or motion blur",
+        "Punctual lights use hard shadows. Light linking and per-light visibility are omitted",
+        "Rectangular area lights use four direct samples each"
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "cameras": [
+            "Receiver",
+            "Tuner"
+          ],
+          "evaluation": "RENDER",
+          "capture_ms": 817.4682,
+          "render_ms": 804.3132,
+          "export_ms": 4.856,
+          "triangles": 89916,
+          "mesh_nodes": 121,
+          "instances": 0,
+          "lights": 3,
+          "image_count": 12,
+          "texture_count": 12,
+          "sha256": "298ec23f11d6229b94a26056d00517e3d4c6ed57b404cb21a911b857cdc36404",
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 703213,
+              "camera": 0,
+              "encode_ms": 4.9592,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 279.54089999999997,
+              "width": 960,
+              "write_ms": 0.5037,
+              "pass": "flat",
+              "sha256": "23c90c6b849ac09db4207ce6fa40dfb094f0632e365e0d8329659c5c221cf441"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 756705,
+              "camera": 0,
+              "encode_ms": 5.8642,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-lit.png",
+              "readback_ms": 0.0,
+              "render_ms": 728.1277,
+              "width": 960,
+              "write_ms": 0.5597,
+              "pass": "lit",
+              "sha256": "e439d47f32f5d0631f6ab5c186d1792f0f2a028f5033fac1d05ac757f50dab08"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 739545,
+              "camera": 0,
+              "encode_ms": 5.8184,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 1425.4044999999999,
+              "width": 960,
+              "write_ms": 0.5272,
+              "pass": "shadowed",
+              "sha256": "3134e67aae22ace1f2cc048ad99f36f4f3fb07825f79a360c11b06e1ad4503f6"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 671777,
+              "camera": 1,
+              "encode_ms": 4.3633,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f0-c1-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 506.6916,
+              "width": 960,
+              "write_ms": 0.4994,
+              "pass": "flat",
+              "sha256": "32a531c969f2a7219f81db3ee06022a7a4d37fadf719d3c9be01c733601abc1c"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 757841,
+              "camera": 1,
+              "encode_ms": 8.8055,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f0-c1-lit.png",
+              "readback_ms": 0.0,
+              "render_ms": 655.0726999999999,
+              "width": 960,
+              "write_ms": 0.4278,
+              "pass": "lit",
+              "sha256": "ffcf9d5aa1a207df01b5adb42ba66f3114a5a9501eaa0727993ab33fefde85c0"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 716067,
+              "camera": 1,
+              "encode_ms": 4.1969,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f0-c1-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 1580.25,
+              "width": 960,
+              "write_ms": 0.562,
+              "pass": "shadowed",
+              "sha256": "ab694760c6f77586a3599c8d8885861d666ed21d48e576ef360746c9aea371c0"
+            }
+          ],
+          "batch_ms": 5214.523,
+          "import_ms": 45.053200000000004
+        },
+        {
+          "frame": 24,
+          "cameras": [
+            "Receiver",
+            "Tuner"
+          ],
+          "evaluation": "RENDER",
+          "capture_ms": 340.1982,
+          "render_ms": 329.9403,
+          "export_ms": 9.0384,
+          "triangles": 89916,
+          "mesh_nodes": 121,
+          "instances": 0,
+          "lights": 3,
+          "image_count": 12,
+          "texture_count": 12,
+          "sha256": "73effa6b683b9849de0e24398bd9954f67c1a528c031f40887edae183c581b33",
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 703243,
+              "camera": 0,
+              "encode_ms": 4.8316,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f1-c0-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 232.6598,
+              "width": 960,
+              "write_ms": 0.7622,
+              "pass": "flat",
+              "sha256": "d61dfd5f1033f4f874dae66ee260633f1d53fb3c17d648a542c9c5068b0d0204"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 764828,
+              "camera": 0,
+              "encode_ms": 6.1686,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f1-c0-lit.png",
+              "readback_ms": 0.0,
+              "render_ms": 435.9075,
+              "width": 960,
+              "write_ms": 0.6135999999999999,
+              "pass": "lit",
+              "sha256": "60180d149e447d44172087112e25aa60ed596bd50f1f36136a38ea952be62207"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 747490,
+              "camera": 0,
+              "encode_ms": 9.216000000000001,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f1-c0-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 1099.8087,
+              "width": 960,
+              "write_ms": 0.7291,
+              "pass": "shadowed",
+              "sha256": "684ec05d9dd4725d85e701e7c5797b77de1cf4e132a075f49b815e5b441d0711"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 671757,
+              "camera": 1,
+              "encode_ms": 4.9128,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f1-c1-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 640.0272,
+              "width": 960,
+              "write_ms": 0.6775,
+              "pass": "flat",
+              "sha256": "e078d25ebbf6c8b8968f993e51d2c7d49d29dc1913471cc26b33150ee71b2fcb"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 788466,
+              "camera": 1,
+              "encode_ms": 5.1625000000000005,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f1-c1-lit.png",
+              "readback_ms": 0.0,
+              "render_ms": 607.2341,
+              "width": 960,
+              "write_ms": 0.446,
+              "pass": "lit",
+              "sha256": "7ec7d1667e260a636bb3347f7d8eb0edfbc0a918757a815b981d0e513d6c8826"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 753760,
+              "camera": 1,
+              "encode_ms": 5.6016,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f1-c1-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 1546.717,
+              "width": 960,
+              "write_ms": 0.441,
+              "pass": "shadowed",
+              "sha256": "f10b9e452aa1f9b7c77eedf5376f76d6e83280db31e0f5e2b6fdc318d01cb80d"
+            }
+          ],
+          "batch_ms": 4604.4829,
+          "import_ms": 44.8891
+        }
+      ],
+      "report_sha256": "c46e5380c4f30b4a3898d5d0c91a47c46cb9e5de534e24e6f22bd046356072db"
+    },
+    "cycles": {
+      "engine": "cycles",
+      "settings": {
+        "scene": "",
+        "engine": "cycles",
+        "frames": [
+          1,
+          24
+        ],
+        "cameras": [
+          "Receiver",
+          "Tuner"
+        ],
+        "width": 960,
+        "height": 600,
+        "gpu": false,
+        "passes": []
+      },
+      "blender": "5.3.1",
+      "command_ms": 22923.6661,
+      "blender_ms": 22705.3074,
+      "source": "ecb8ce50598d4c1e57cfb22e5ce7db8a0f033c9be6c0c43115885e3a0b55bf01",
+      "warnings": [
+        "Cycles CPU uses 8 samples and 3 bounces"
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "cameras": [
+            "Receiver",
+            "Tuner"
+          ],
+          "evaluation": "CYCLES",
+          "capture_ms": 10477.5183,
+          "render_ms": 10297.6842,
+          "export_ms": 178.3506,
+          "images": [
+            {
+              "output": "f0-c0.png",
+              "pass": "cycles",
+              "sha256": "c9ca7566ffcabab593429e4c4863d4398b0ab45c197900212fc7055ebeb0c8b7",
+              "bytes": 1296781
+            },
+            {
+              "output": "f0-c1.png",
+              "pass": "cycles",
+              "sha256": "e855060805371279e5744bbbf381c44d62d767ec046dce62b5ff434325863b30",
+              "bytes": 1370056
+            }
+          ]
+        },
+        {
+          "frame": 24,
+          "cameras": [
+            "Receiver",
+            "Tuner"
+          ],
+          "evaluation": "CYCLES",
+          "capture_ms": 9825.0238,
+          "render_ms": 9645.343499999999,
+          "export_ms": 175.1882,
+          "images": [
+            {
+              "output": "f1-c0.png",
+              "pass": "cycles",
+              "sha256": "80878f2a9b37de073c355a6664ef0ba15b0dd74c76fe613f6d83f06cbdb195dd",
+              "bytes": 1297917
+            },
+            {
+              "output": "f1-c1.png",
+              "pass": "cycles",
+              "sha256": "45723b6b952f92b7f5e255a1819c3a39c0b9041badbcd91f5a62fa9255cf32eb",
+              "bytes": 1394691
+            }
+          ]
+        }
+      ],
+      "report_sha256": "724939bc23000a64563e839b07e7d70833aaec64501d5b2220ae70a962819753"
+    },
+    "legacy": {
+      "engine": "rust",
+      "settings": {
+        "scene": "",
+        "engine": "rust",
+        "frames": [
+          1,
+          24
+        ],
+        "cameras": [
+          "Receiver",
+          "Tuner"
+        ],
+        "width": 960,
+        "height": 600,
+        "gpu": false,
+        "passes": [
+          "shadowed",
+          "flat"
+        ]
+      },
+      "blender": "5.3.1",
+      "command_ms": 21565.0237,
+      "blender_ms": 3069.4945,
+      "source": "ecb8ce50598d4c1e57cfb22e5ce7db8a0f033c9be6c0c43115885e3a0b55bf01",
+      "warnings": [
+        "Area lights approximated as points",
+        "Opaque or alpha-tested, two-sided surfaces. No depth of field or motion blur",
+        "RAW punctual lighting. No light nodes, temperature, soft shadows or light linking",
+        "Viewport material colors only. Shader nodes, textures and world lighting are omitted"
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "cameras": [
+            "Receiver",
+            "Tuner"
+          ],
+          "evaluation": "RENDER",
+          "capture_ms": 485.3752,
+          "render_ms": 468.9271,
+          "export_ms": 4.8968,
+          "triangles": 89916,
+          "mesh_nodes": 121,
+          "instances": 0,
+          "lights": 3,
+          "sha256": "4362cd5769f9b037f4cf8d4b4716aeddaebbb80563cb85720f0d48981494ce02",
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 181829,
+              "camera": 0,
+              "encode_ms": 2.6687999999999996,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 2833.569,
+              "width": 960,
+              "write_ms": 0.6627,
+              "pass": "shadowed",
+              "sha256": "8abb531da459fc4ecf9eee0b8c6356845ac2521433a36775b6b9703c347c8c7d"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 43417,
+              "camera": 0,
+              "encode_ms": 1.643,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f0-c0-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 47.0939,
+              "width": 960,
+              "write_ms": 0.26699999999999996,
+              "pass": "flat",
+              "sha256": "12ea1c224f763a125abbb7b6395aaafea675b615c17b42fb3d13a1b7e743b45d"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 219408,
+              "camera": 1,
+              "encode_ms": 3.2304999999999997,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f0-c1-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 5664.4112,
+              "width": 960,
+              "write_ms": 0.4774,
+              "pass": "shadowed",
+              "sha256": "84626a8fa9e31263fe0d92597d9e9dbe3129fd550db0906a616728ff50091957"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 46711,
+              "camera": 1,
+              "encode_ms": 2.2463,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f0-c1-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 126.1185,
+              "width": 960,
+              "write_ms": 0.3391,
+              "pass": "flat",
+              "sha256": "b08380bc36bc4c8176bdcfbfeacabf9d0431866019bd362d8a9c113df64b089b"
+            }
+          ],
+          "batch_ms": 8684.6072,
+          "import_ms": 16.3934
+        },
+        {
+          "frame": 24,
+          "cameras": [
+            "Receiver",
+            "Tuner"
+          ],
+          "evaluation": "RENDER",
+          "capture_ms": 136.3643,
+          "render_ms": 131.7981,
+          "export_ms": 3.0923,
+          "triangles": 89916,
+          "mesh_nodes": 121,
+          "instances": 0,
+          "lights": 3,
+          "sha256": "d18808dbbed7fae37d9ccafeefbb75f4fb42bd02b5dc42b5340928fd41126450",
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 152610,
+              "camera": 0,
+              "encode_ms": 2.4494,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f1-c0-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 3316.1379,
+              "width": 960,
+              "write_ms": 0.37879999999999997,
+              "pass": "shadowed",
+              "sha256": "e5f58b264c3dc6bc42becf9e0707d0feb037bc4b833d99815b529f42ae69b95c"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 43452,
+              "camera": 0,
+              "encode_ms": 1.8201,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f1-c0-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 121.8059,
+              "width": 960,
+              "write_ms": 0.254,
+              "pass": "flat",
+              "sha256": "978de24e534e5c92aa32c2f300d6ffdcb68cd06a78c252f485026f9d69472d5b"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 141907,
+              "camera": 1,
+              "encode_ms": 2.6869,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f1-c1-shadowed.png",
+              "readback_ms": 0.0,
+              "render_ms": 5888.8913,
+              "width": 960,
+              "write_ms": 0.2773,
+              "pass": "shadowed",
+              "sha256": "1ae05cd3d9c2c97a52dbf0005a65fbdf481f61b580b74774874c74258353e42e"
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 46738,
+              "camera": 1,
+              "encode_ms": 2.9369,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "f1-c1-flat.png",
+              "readback_ms": 0.0,
+              "render_ms": 111.4429,
+              "width": 960,
+              "write_ms": 0.2549,
+              "pass": "flat",
+              "sha256": "e614fbfd1e27d1732c56167238e36680d9c1d6b0c4754701b2ccfe757b63af7d"
+            }
+          ],
+          "batch_ms": 9450.8646,
+          "import_ms": 15.7551
+        }
+      ],
+      "report_sha256": "fbe64dc8328f12b233df3521b4154b57d044deba28a06120104a2cc949e6c1cd"
+    }
+  },
+  "checks": {
+    "chart": {
+      "samples": 134408,
+      "cells": 96,
+      "iou": 0.9999102432018981,
+      "flat": {
+        "match": 1.0,
+        "mae": 0.0,
+        "max": 0
+      },
+      "emission": {
+        "match": 1.0,
+        "mae": 0.0,
+        "max": 0
+      },
+      "cycles": {
+        "match": 1.0,
+        "mae": 0.0,
+        "max": 0
+      }
+    },
+    "meter": {
+      "ambient": {
+        "expected": [
+          60,
+          42,
+          26
+        ],
+        "cycles_25x25_median": [
+          63,
+          46,
+          30
+        ],
+        "lit": [
+          60,
+          42,
+          26
+        ],
+        "shadowed": [
+          60,
+          42,
+          26
+        ]
+      },
+      "sun": {
+        "expected": [
+          139,
+          104,
+          73
+        ],
+        "cycles_25x25_median": [
+          140,
+          105,
+          75
+        ],
+        "lit": [
+          139,
+          104,
+          73
+        ],
+        "shadowed": [
+          139,
+          104,
+          73
+        ]
+      },
+      "area": {
+        "expected": [
+          125,
+          95,
+          69
+        ],
+        "cycles_25x25_median": [
+          125,
+          96,
+          70
+        ],
+        "lit": [
+          125,
+          95,
+          69
+        ],
+        "shadowed": [
+          125,
+          95,
+          69
+        ]
+      },
+      "point": {
+        "expected": [
+          110,
+          84,
+          61
+        ],
+        "cycles_25x25_median": [
+          111,
+          86,
+          63
+        ],
+        "lit": [
+          110,
+          84,
+          61
+        ],
+        "shadowed": [
+          110,
+          84,
+          61
+        ]
+      },
+      "spot": {
+        "expected": [
+          133,
+          103,
+          76
+        ],
+        "cycles_25x25_median": [
+          134,
+          104,
+          78
+        ],
+        "lit": [
+          133,
+          103,
+          76
+        ],
+        "shadowed": [
+          133,
+          103,
+          76
+        ]
+      }
+    },
+    "cutout": {
+      "opaque": 16,
+      "holes": 20,
+      "min_drop": 84,
+      "unblocked_max": 0
+    },
+    "slope": {
+      "lit": [
+        183,
+        100
+      ],
+      "cycles": [
+        182,
+        99
+      ]
+    },
+    "receiver": [
+      {
+        "frame": 1,
+        "camera": 0,
+        "fraction_shadowed": 0.11354166666666667,
+        "iou": 1.0,
+        "materials": {
+          "frame_rgb_mae": 7.486161231994629,
+          "frame_psnr_db": 26.259315890041314,
+          "visible_rgb_mae": 7.486161231994629
+        },
+        "viewport": {
+          "frame_rgb_mae": 109.67427825927734,
+          "frame_psnr_db": 5.943212140050074,
+          "visible_rgb_mae": 109.67427825927734
+        }
+      },
+      {
+        "frame": 1,
+        "camera": 1,
+        "fraction_shadowed": 0.22501215277777778,
+        "iou": 1.0,
+        "materials": {
+          "frame_rgb_mae": 10.32442569732666,
+          "frame_psnr_db": 24.15578790984913,
+          "visible_rgb_mae": 10.32442569732666
+        },
+        "viewport": {
+          "frame_rgb_mae": 107.16304016113281,
+          "frame_psnr_db": 5.9958465326002575,
+          "visible_rgb_mae": 107.16304016113281
+        }
+      },
+      {
+        "frame": 24,
+        "camera": 0,
+        "fraction_shadowed": 0.11670486111111111,
+        "iou": 1.0,
+        "materials": {
+          "frame_rgb_mae": 7.4171037673950195,
+          "frame_psnr_db": 26.29028346084189,
+          "visible_rgb_mae": 7.4171037673950195
+        },
+        "viewport": {
+          "frame_rgb_mae": 105.00405883789062,
+          "frame_psnr_db": 6.084595478902289,
+          "visible_rgb_mae": 105.00405883789062
+        }
+      },
+      {
+        "frame": 24,
+        "camera": 1,
+        "fraction_shadowed": 0.22464409722222223,
+        "iou": 1.0,
+        "materials": {
+          "frame_rgb_mae": 10.101018905639648,
+          "frame_psnr_db": 24.183197615764207,
+          "visible_rgb_mae": 10.101018905639648
+        },
+        "viewport": {
+          "frame_rgb_mae": 112.66064453125,
+          "frame_psnr_db": 5.5426664070630345,
+          "visible_rgb_mae": 112.66064453125
+        }
+      }
+    ],
+    "embedded": {
+      "textures": 12,
+      "images": 12,
+      "max_byte_error": {
+        "weave/base": 0,
+        "weave-orm/rough-metal": 0,
+        "weave-normal/normal": 0,
+        "wood/base": 0,
+        "wood-orm/rough-metal": 0,
+        "wood-normal/normal": 0,
+        "enamel/base": 0,
+        "enamel-orm/rough-metal": 0,
+        "enamel-normal/normal": 0,
+        "cover/base": 0,
+        "brand/base": 0,
+        "scale/base": 0,
+        "scale/emission": 0
+      }
+    },
+    "mesh_check": "gltfpack 1.3",
+    "controls": {
+      "responses": {
+        "roughness": {
+          "pixels": 10697,
+          "maximum": 184,
+          "digest": "e3b4a3aba4a2a00a531a6d48371ddaaa560f0b5c43d5538feb5cb5ea21258b8e"
+        },
+        "metal": {
+          "pixels": 10906,
+          "maximum": 132,
+          "digest": "32e6cade471d1e3fbaaa898dc05d1c7bade1867a014d841c8cfccb07b47d27ac"
+        },
+        "normal": {
+          "pixels": 31422,
+          "maximum": 113,
+          "digest": "1f869d46a23675f62ae85926fe55567151b8810a9d0cce1be07932617e623564"
+        },
+        "emission": {
+          "pixels": 10297,
+          "maximum": 99,
+          "digest": "95535d4b85e36d4b7f3cecee0ffcf401833e37585f1e2e52f77e1febb3a8311b"
+        },
+        "green": {
+          "pixels": 35077,
+          "maximum": 135,
+          "digest": "dccc622959287c62fa0cd81af4fb421b193ece1dd1054e16053265049afd64fb"
+        },
+        "blue": {
+          "pixels": 43002,
+          "maximum": 112,
+          "digest": "eafa8c57a73efae476d0547c5784ffc99a684446cf734e3e8fbdf147a0209984"
+        },
+        "area": {
+          "pixels": 442324,
+          "maximum": 114,
+          "digest": "db502525636bcc6503c1d04126f5935c3b872cc269581b20d74dbd95c2866dea"
+        }
+      },
+      "identical_replay": [
+        "23c90c6b849ac09db4207ce6fa40dfb094f0632e365e0d8329659c5c221cf441",
+        "e439d47f32f5d0631f6ab5c186d1792f0f2a028f5033fac1d05ac757f50dab08",
+        "3134e67aae22ace1f2cc048ad99f36f4f3fb07825f79a360c11b06e1ad4503f6"
+      ],
+      "changed": [
+        "f0-c0-lit.png",
+        "f0-c0-shadowed.png"
+      ]
+    },
+    "alpine": {
+      "source": "683ba01a8b5df8eb8e8d7ea0d76776decb191d02b2a753d2788367933792f6ca",
+      "triangles": 467237,
+      "changed": 4233,
+      "default_error": "Use --materials for embedded PNG textures on CPU.",
+      "flat": "c766a21bf77de1c6b934f6929e25276b34659431ad6d162c14cde8f36375e9ea"
+    },
+    "motion": {
+      "source": "b6880fad4d6d10280ffbb5be62756bb115c6177f061da06ba50d3f5fa1216a72",
+      "images": [
+        "ab694760c6f77586a3599c8d8885861d666ed21d48e576ef360746c9aea371c0",
+        "2f619ab210284734d9f4bab8c804dc7569e620212996d551630b4a291541f189",
+        "f10b9e452aa1f9b7c77eedf5376f76d6e83280db31e0f5e2b6fdc318d01cb80d"
+      ],
+      "channels": 2
+    },
+    "timing": {
+      "import_ms": 53.4544,
+      "first": {
+        "wall_ms": 1029.408,
+        "images": [
+          {
+            "adapter": null,
+            "backend": "cpu",
+            "bytes": 756705,
+            "camera": 0,
+            "encode_ms": 5.0283999999999995,
+            "height": 600,
+            "orbit_deg": 0.0,
+            "output": "shot0-0.png",
+            "readback_ms": 0.0,
+            "render_ms": 451.7275,
+            "width": 960,
+            "write_ms": 0.515
+          },
+          {
+            "adapter": null,
+            "backend": "cpu",
+            "bytes": 757841,
+            "camera": 1,
+            "encode_ms": 5.4634,
+            "height": 600,
+            "orbit_deg": 0.0,
+            "output": "shot0-1.png",
+            "readback_ms": 0.0,
+            "render_ms": 565.4065,
+            "width": 960,
+            "write_ms": 0.4158
+          }
+        ]
+      },
+      "warm": [
+        {
+          "wall_ms": 1051.532,
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 756705,
+              "camera": 0,
+              "encode_ms": 4.9898,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "shot1-0.png",
+              "readback_ms": 0.0,
+              "render_ms": 455.2366,
+              "width": 960,
+              "write_ms": 0.6282
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 757841,
+              "camera": 1,
+              "encode_ms": 4.857,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "shot1-1.png",
+              "readback_ms": 0.0,
+              "render_ms": 584.2673000000001,
+              "width": 960,
+              "write_ms": 0.6898
+            }
+          ]
+        },
+        {
+          "wall_ms": 1112.5432,
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 756705,
+              "camera": 0,
+              "encode_ms": 4.9428,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "shot2-0.png",
+              "readback_ms": 0.0,
+              "render_ms": 483.6148,
+              "width": 960,
+              "write_ms": 0.5737
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 757841,
+              "camera": 1,
+              "encode_ms": 5.8639,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "shot2-1.png",
+              "readback_ms": 0.0,
+              "render_ms": 616.1245,
+              "width": 960,
+              "write_ms": 0.601
+            }
+          ]
+        },
+        {
+          "wall_ms": 1018.8732,
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 756705,
+              "camera": 0,
+              "encode_ms": 5.230099999999999,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "shot3-0.png",
+              "readback_ms": 0.0,
+              "render_ms": 420.59180000000003,
+              "width": 960,
+              "write_ms": 1.368
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 757841,
+              "camera": 1,
+              "encode_ms": 7.0422,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "shot3-1.png",
+              "readback_ms": 0.0,
+              "render_ms": 583.2792999999999,
+              "width": 960,
+              "write_ms": 0.6284
+            }
+          ]
+        },
+        {
+          "wall_ms": 1043.1413,
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 756705,
+              "camera": 0,
+              "encode_ms": 6.9538,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "shot4-0.png",
+              "readback_ms": 0.0,
+              "render_ms": 438.0982,
+              "width": 960,
+              "write_ms": 0.5247
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 757841,
+              "camera": 1,
+              "encode_ms": 5.3984000000000005,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "shot4-1.png",
+              "readback_ms": 0.0,
+              "render_ms": 590.7525999999999,
+              "width": 960,
+              "write_ms": 0.6279
+            }
+          ]
+        },
+        {
+          "wall_ms": 1099.7091,
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 756705,
+              "camera": 0,
+              "encode_ms": 4.7065,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "shot5-0.png",
+              "readback_ms": 0.0,
+              "render_ms": 425.8667,
+              "width": 960,
+              "write_ms": 0.6335
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 757841,
+              "camera": 1,
+              "encode_ms": 5.858099999999999,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "shot5-1.png",
+              "readback_ms": 0.0,
+              "render_ms": 661.177,
+              "width": 960,
+              "write_ms": 0.6857
+            }
+          ]
+        },
+        {
+          "wall_ms": 1086.4308,
+          "images": [
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 756705,
+              "camera": 0,
+              "encode_ms": 4.7593000000000005,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "shot6-0.png",
+              "readback_ms": 0.0,
+              "render_ms": 451.22069999999997,
+              "width": 960,
+              "write_ms": 0.5777
+            },
+            {
+              "adapter": null,
+              "backend": "cpu",
+              "bytes": 757841,
+              "camera": 1,
+              "encode_ms": 5.447900000000001,
+              "height": 600,
+              "orbit_deg": 0.0,
+              "output": "shot6-1.png",
+              "readback_ms": 0.0,
+              "render_ms": 623.1491,
+              "width": 960,
+              "write_ms": 0.4756
+            }
+          ]
+        }
+      ],
+      "two_views": {
+        "median_ms": 1068.9814000000001,
+        "p95_ms": 1112.5432
+      }
+    }
+  },
+  "scripts": {
+    "atelier_maps.py": "34acb95654c257963033b111a05992b3b7bbe2b6bf3be31dc3f86fa109deaaf6",
+    "atelier.py": "44e157cc15c2aa2dececdd087d1a75c2721b559c3ee190140e73b1fb6fefa1d3",
+    "preview.py": "5e50b1462d8ea66349d45336dbddb44302da268095150d3359a48ca1b99a7a73",
+    "blend_capture.py": "45738f2f6d8150baee769a9b7946a7b9736e3dbe0f8e27698f498013d54a60cf",
+    "blend_geometry.py": "de87275610de8dbc5bfddf13dd44dc83e2df29d4150dac01b31b0046a9682a7c",
+    "blend_materials.py": "81c59516b5bd63c174effeb7faa1acf20b2919d88e28b02d4877ab42899e8009",
+    "blend_images.py": "b3cee0bc540c51f5a75f769ffc39e20d0a70afa35682776fdc67a7093341fe62",
+    "surface_check.py": "22aca58726696f9a2c8d808b49221c393af320ec2ff4bb66c981dde1874a7ada",
+    "surface_metrics.py": "23417f04e0d63b66857caa3a3ac15065a1be1ce3140b26bfb0cb2a07808b4482"
+  },
+  "method": [
+    "Trusted packed Blender inputs. Evaluated render meshes and lights. No Blender image render in Rust.",
+    "The synthetic GLB motion test joins the two translating objects at the saved poses linearly.",
+    "sRGB encoded visible RGB mean absolute error on 0 to 255. Cycles CPU at eight samples is diagnostic.",
+    "Fresh outputs in one CPU session. Exclude first pair for warm median and p95. No speedup claim."
+  ],
+  "status": "PASS"
+}

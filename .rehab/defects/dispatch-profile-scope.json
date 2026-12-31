@@ -1,0 +1,21 @@
+{
+  "root_cause": "Profile metadata reached write scheduling without a common authority check. The parser allowed duplicate keys and type changes, lint and runtime applied different checks, and the conflict check stripped leading dots and guessed witness paths.",
+  "prevention": "Reject ambiguous metadata while parsing. Validate list shapes, read-only tools and repository-relative globs at lint and runtime. Empty scopes grant no edits. Check wildcard intersections by following pairs of path and segment positions, including zero-length wildcard matches.",
+  "scope": "Searched all parse_frontmatter, load_studio_agents and globs_overlap call sites, including generated exports and grade setup checks. Counted four shared boundaries once each, covering the metadata parser, profile lint, profile loader and conflict detection.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    "scripts/repository_frontmatter.py",
+    "scripts/check_repository.py",
+    "scripts/studio_orchestrator.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_dispatch_contract.py",
+    "command": "python -m unittest scripts.test_dispatch_contract scripts.test_skill_routing scripts.test_studio_orchestrator -v",
+    "failure": "A second read_only key replaced true with false. An inline list accepted extra indented tools. Hidden .gitlab-ci.yml collided with gitlab-ci.yml while game/e*/foo missed game/end/*.",
+    "success": "All 29 tests passed. Duplicate quoted and plain keys, malformed lists, unsafe scopes and writer tools on a reader fail. Valid legacy readers, quoted lists and the overlapping wildcard witness pass.",
+    "mutation": "Removing duplicate-key detection failed all three duplicate_permission cases. Removing write_file from the permission guard failed the ValueError check. Restoring lstrip on normalized paths produced a false hidden-path collision in test_write_overlap.",
+    "sha256": "ba6ec92941b090947c5dcacee6754cbcc5220b6c6a3816f401c5628ca430d249"
+  }
+}

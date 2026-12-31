@@ -1,0 +1,21 @@
+{
+  "root_cause": "The new skin evaluator initially checked vertex joint indices against the palette only when drawing the active scene. A mesh instance in a second scene could reference a joint beyond its skin.",
+  "prevention": "Validate every mesh and skin binding after decoding, even when its node is outside the active scene. Keep runtime palette lookups fallible. The regression changes a valid joint index to one past the end in an inactive scene.",
+  "scope": "Searched workspace Rust sources for JOINTS_0, read_joints, node.skin, accepts_skin and palette lookups, excluding generated targets and quarantined tools. All operations share one mesh binding path. Index validation at that path covers every node using a mesh.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/src/geometry.rs",
+    "scripts/studio_render/src/deform.rs",
+    "scripts/studio_render/src/skin.rs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/src/skin.rs",
+    "command": "cargo test --locked --offline --manifest-path scripts/studio_render/Cargo.toml",
+    "failure": "The intermediate CLI loaded a second scene whose only joint had index zero while JOINTS_0 referenced index one. The valid index-zero control also loaded.",
+    "success": "The regression passed. The CLI rejected the invalid second scene with joint index out of range and kept the neighboring valid second scene loadable.",
+    "mutation": "Bypassing the per-instance accepts_skin check in an isolated copy made validates_indices_in_inactive_skin_instances exit 101. The out-of-range joint no longer raised an error. Restoring the exact original bytes returned that test to exit 0.",
+    "sha256": "bb589366594659d767d29c10cd170f513dd5df174b1db8b03607f875fdba53ba"
+  }
+}

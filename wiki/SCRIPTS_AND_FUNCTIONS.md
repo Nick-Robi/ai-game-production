@@ -35,24 +35,31 @@ Preparation returns HOLD and the submission digest. The assigned reviewer inspec
 
 [`scripts/game_knowledge.py`](../scripts/game_knowledge.py) reads `studio/game_knowledge.tsv` from the same studio revision. Its `normalize`, `catalogue`, `recommendations` and `markdown` functions supply up to five contextual recommendations to routing and delegation briefs. For example, try `python scripts/studio_orchestrator.py route --prompt "My character gets stuck on the corners of platforms" --format markdown`. Review the suggested trade-offs and test them in the target game. [`scripts/test_game_knowledge.py`](../scripts/test_game_knowledge.py) checks coverage and [`scripts/test_player_language.py`](../scripts/test_player_language.py) covers paraphrases and unrelated meanings.
 
+## Headless Rust renderer (`scripts/studio_render/`)
+
+`scripts/studio_render/` provides a self-contained Rust headless renderer crate (`scripts/studio_render/Cargo.toml`, `scripts/studio_render/Cargo.lock`, `scripts/studio_render/src/*.rs`, and Rust integration tests under `scripts/studio_render/tests/*.rs`) paired with Python parity, benchmarking, preview, surface, world, and motion harnesses (`alpine.py`, `atelier.py`, `atelier_maps.py`, `bench.py`, `blend_capture.py`, `blend_geometry.py`, `blend_images.py`, `blend_materials.py`, `blender_reference.py`, `fixture.py`, `inventory.py`, `motion_bake.py`, `motion_check.py`, `motion_fixture.py`, `observatory.py`, `parity.py`, `preview.py`, `preview_check.py`, `preview_metrics.py`, `probe.py`, `surface_check.py`, `surface_metrics.py`, `world_check.py`, `world_metrics.py`, `world_reference.py`, `world_scene.py`) and recorded evidence manifests (`capabilities.json`, `measurements.json`, `preview_evidence.json`, `surface_evidence.json`, `world_evidence.json`, `motion_evidence.json`). Verify its Python harnesses, capability matrix, parity guards, recorded samples, and native stdio protocol via [`scripts/test_studio_render.py`](../scripts/test_studio_render.py) and package-local `scripts/studio_render/test_*.py` suites.
+
 ## Executive Summary
+
+Python counts include top-level classes and functions whose names do not start with an underscore. Run `python -B -m unittest scripts.test_wiki_inventory -v` to verify them.
 
 | Script | Language | CLI Subcommands | Public Classes | Public Functions | Companion Test Suite |
 |---|---|---:|---:|---:|---|
 | [`scripts/agent_memory.py`](../scripts/agent_memory.py) | Python 3.12+ | 4 | 0 | 9 | [`scripts/test_agent_memory.py`](../scripts/test_agent_memory.py) |
+| [`scripts/agent_scope.py`](../scripts/agent_scope.py) | Python 3.12+ | 0 | 0 | 10 | [`scripts/test_agent_scope.py`](../scripts/test_agent_scope.py) |
 | [`scripts/ai_asset_benchmark.py`](../scripts/ai_asset_benchmark.py) | Python 3.12+ | 3 | 0 | 6 | [`scripts/test_ai_asset_benchmark.py`](../scripts/test_ai_asset_benchmark.py) |
 | [`scripts/ai_asset_metrics.py`](../scripts/ai_asset_metrics.py) | Python 3.12+ *(library)* | 0 | 0 | 11 | [`scripts/test_ai_asset_benchmark.py`](../scripts/test_ai_asset_benchmark.py) |
 | [`scripts/asset_kit_retarget.py`](../scripts/asset_kit_retarget.py) | Python 3.12+ *(library)* | 0 | 0 | 8 | [`scripts/test_asset_pipeline.py`](../scripts/test_asset_pipeline.py) |
 | [`scripts/asset_pipeline.py`](../scripts/asset_pipeline.py) | Python 3.12+ | 13 | 2 | 48 | [`scripts/test_asset_pipeline.py`](../scripts/test_asset_pipeline.py) |
 | [`scripts/asset_staging.py`](../scripts/asset_staging.py) | Python 3.12+ | 3 | 0 | 8 | [`scripts/test_asset_staging.py`](../scripts/test_asset_staging.py) |
-| [`scripts/blender_character_worker.py`](../scripts/blender_character_worker.py) | Python 3.12+ *(library / bpy)* | 0 | 0 | 6 | [`scripts/test_character_retopo_pipeline.py`](../scripts/test_character_retopo_pipeline.py) |
+| [`scripts/blender_character_worker.py`](../scripts/blender_character_worker.py) | Python 3.12+ *(library / bpy)* | 0 | 0 | 5 | [`scripts/test_character_retopo_pipeline.py`](../scripts/test_character_retopo_pipeline.py) |
 | [`scripts/blender_cv_hillclimb.py`](../scripts/blender_cv_hillclimb.py) | Python 3.12+ | 2 | 2 | 11 | [`scripts/test_blender_cv_hillclimb.py`](../scripts/test_blender_cv_hillclimb.py) |
 | [`scripts/calibration_diff_oracle.py`](../scripts/calibration_diff_oracle.py) | Python 3.12+ *(library)* | 0 | 0 | 10 | [`scripts/test_calibration_diff_oracle.py`](../scripts/test_calibration_diff_oracle.py) |
 | [`scripts/character_face_wrap.py`](../scripts/character_face_wrap.py) | Python 3.12+ *(library)* | 0 | 0 | 10 | [`scripts/test_character_face_wrap.py`](../scripts/test_character_face_wrap.py) |
 | [`scripts/character_mesh_segment.py`](../scripts/character_mesh_segment.py) | Python 3.12+ *(library)* | 0 | 0 | 5 | [`scripts/test_character_retopo_pipeline.py`](../scripts/test_character_retopo_pipeline.py) |
 | [`scripts/character_retopo_guards.py`](../scripts/character_retopo_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 3 | [`scripts/test_character_retopo_pipeline.py`](../scripts/test_character_retopo_pipeline.py) |
-| [`scripts/character_retopo_pipeline.py`](../scripts/character_retopo_pipeline.py) | Python 3.12+ | 7 | 0 | 5 | [`scripts/test_character_retopo_pipeline.py`](../scripts/test_character_retopo_pipeline.py) |
-| [`scripts/check_repository.py`](../scripts/check_repository.py) | Python 3.12+ | 0 | 0 | 14 | [`scripts/test_check_repository.py`](../scripts/test_check_repository.py) |
+| [`scripts/character_retopo_pipeline.py`](../scripts/character_retopo_pipeline.py) | Python 3.12+ | 7 | 0 | 7 | [`scripts/test_character_retopo_pipeline.py`](../scripts/test_character_retopo_pipeline.py) |
+| [`scripts/check_repository.py`](../scripts/check_repository.py) | Python 3.12+ | 0 | 0 | 14 | [`scripts/test_check_repository.py`](../scripts/test_check_repository.py) · [`scripts/test_dispatch_contract.py`](../scripts/test_dispatch_contract.py) |
 | [`scripts/check_test_independence.py`](../scripts/check_test_independence.py) | Python 3.12+ | 1 | 0 | 6 | [`scripts/test_assertion_independence.py`](../scripts/test_assertion_independence.py) |
 | [`scripts/closed_loop_3d_driver.py`](../scripts/closed_loop_3d_driver.py) | Python 3.12+ | 2 | 1 | 4 | [`scripts/test_closed_loop_3d_driver.py`](../scripts/test_closed_loop_3d_driver.py) |
 | [`scripts/closed_loop_playtester.py`](../scripts/closed_loop_playtester.py) | Python 3.12+ | 3 | 0 | 3 | [`scripts/test_closed_loop_playtester.py`](../scripts/test_closed_loop_playtester.py) |
@@ -62,76 +69,77 @@ Preparation returns HOLD and the submission digest. The assigned reviewer inspec
 | [`scripts/desktop_computer_use_guards.py`](../scripts/desktop_computer_use_guards.py) | Python 3.12+ *(library)* | 0 | 1 | 11 | [`scripts/test_desktop_computer_use_mcp.py`](../scripts/test_desktop_computer_use_mcp.py) |
 | [`scripts/desktop_computer_use_mcp.py`](../scripts/desktop_computer_use_mcp.py) | Python 3.12+ | 0 (flags) | 1 | 2 | [`scripts/test_desktop_computer_use_mcp.py`](../scripts/test_desktop_computer_use_mcp.py) |
 | [`scripts/desktop_computer_use_win32.py`](../scripts/desktop_computer_use_win32.py) | Python 3.12+ *(library)* | 0 | 11 | 1 | [`scripts/test_desktop_computer_use_mcp.py`](../scripts/test_desktop_computer_use_mcp.py) |
-| [`scripts/done_contract.py`](../scripts/done_contract.py) | Python 3.12+ | 9 | 0 | 28 | [`scripts/test_done_contract.py`](../scripts/test_done_contract.py) |
+| [`scripts/done_contract.py`](../scripts/done_contract.py) | Python 3.12+ | 9 | 0 | 22 | [`scripts/test_done_contract.py`](../scripts/test_done_contract.py) |
 | [`scripts/economy_systems_harness.py`](../scripts/economy_systems_harness.py) | Python 3.12+ | 4 | 0 | 7 | [`scripts/test_economy_systems_harness.py`](../scripts/test_economy_systems_harness.py) |
-| [`scripts/engine_ci_helpers.py`](../scripts/engine_ci_helpers.py) | Python 3.12+ | 4 | 0 | 9 | [`scripts/test_engine_ci_helpers.py`](../scripts/test_engine_ci_helpers.py) |
+| [`scripts/engine_ci_helpers.py`](../scripts/engine_ci_helpers.py) | Python 3.12+ | 4 | 0 | 10 | [`scripts/test_engine_ci_helpers.py`](../scripts/test_engine_ci_helpers.py) |
 | [`scripts/engine_qa_pipeline.py`](../scripts/engine_qa_pipeline.py) | Python 3.12+ | 14 | 0 | 18 | [`scripts/test_engine_qa_pipeline.py`](../scripts/test_engine_qa_pipeline.py) |
 | [`scripts/engine_smoke_runner.py`](../scripts/engine_smoke_runner.py) | Python 3.12+ | 3 | 0 | 7 | [`scripts/test_engine_smoke_runner.py`](../scripts/test_engine_smoke_runner.py) |
 | [`scripts/extended_3d_guards.py`](../scripts/extended_3d_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 1 | [`scripts/test_option1_3d_guards.py`](../scripts/test_option1_3d_guards.py) |
-| [`scripts/extract_humanoit_cleanroom.py`](../scripts/extract_humanoit_cleanroom.py) | Python 3.12+ | 3 | 0 | 6 | [`scripts/test_modular_character_guards.py`](../scripts/test_modular_character_guards.py) |
+| [`scripts/extract_humanoit_cleanroom.py`](../scripts/extract_humanoit_cleanroom.py) | Python 3.12+ | 3 | 0 | 7 | [`scripts/test_modular_character_guards.py`](../scripts/test_modular_character_guards.py) |
 | [`scripts/ffmpeg_capture.py`](../scripts/ffmpeg_capture.py) | Python 3.12+ | 2 | 0 | 9 | [`scripts/test_ffmpeg_capture.py`](../scripts/test_ffmpeg_capture.py) |
-| [`scripts/game_bootstrap.py`](../scripts/game_bootstrap.py) | Python 3.12+ | 3 | 0 | 5 | [`scripts/test_game_bootstrap.py`](../scripts/test_game_bootstrap.py) · [`scripts/test_game_bootstrap_env.py`](../scripts/test_game_bootstrap_env.py) |
+| [`scripts/game_bootstrap.py`](../scripts/game_bootstrap.py) | Python 3.12+ | 3 | 0 | 7 | [`scripts/test_game_bootstrap.py`](../scripts/test_game_bootstrap.py) · [`scripts/test_game_bootstrap_env.py`](../scripts/test_game_bootstrap_env.py) |
 | [`scripts/gameplay_benchmark_ext.py`](../scripts/gameplay_benchmark_ext.py) | Python 3.12+ *(library)* | 0 | 0 | 9 | [`scripts/test_closed_loop_playtester.py`](../scripts/test_closed_loop_playtester.py) |
 | [`scripts/gameplay_perception.py`](../scripts/gameplay_perception.py) | Python 3.12+ | 3 | 0 | 5 | [`scripts/test_gameplay_perception.py`](../scripts/test_gameplay_perception.py) |
-| [`scripts/grading_rubric.py`](../scripts/grading_rubric.py) | Python 3.12+ | 4 | 0 | 9 | [`scripts/test_grading_rubric.py`](../scripts/test_grading_rubric.py) |
+| [`scripts/grading_rubric.py`](../scripts/grading_rubric.py) | Python 3.12+ | 4 | 0 | 14 | [`scripts/test_grading_rubric.py`](../scripts/test_grading_rubric.py) |
 | [`scripts/harness_adapter.py`](../scripts/harness_adapter.py) | Python 3.12+ | 2 | 0 | 8 | [`scripts/test_harness_adapter.py`](../scripts/test_harness_adapter.py) |
 | [`scripts/hunyuan3d_pipeline.py`](../scripts/hunyuan3d_pipeline.py) | Python 3.12+ | 8 | 0 | 10 | [`scripts/test_hunyuan3d_pipeline.py`](../scripts/test_hunyuan3d_pipeline.py) |
 | [`scripts/locomotion_oracle.py`](../scripts/locomotion_oracle.py) | Python 3.12+ | 2 | 0 | 6 | [`scripts/test_locomotion_oracle.py`](../scripts/test_locomotion_oracle.py) |
-| [`scripts/mcp_fixtures.py`](../scripts/mcp_fixtures.py) | Python 3.12+ *(library)* | 0 | 0 | 5 | [`scripts/test_mcp_reliability.py`](../scripts/test_mcp_reliability.py) |
-| [`scripts/mcp_reliability.py`](../scripts/mcp_reliability.py) | Python 3.12+ | 6 | 0 | 9 | [`scripts/test_mcp_reliability.py`](../scripts/test_mcp_reliability.py) |
+| [`scripts/mcp_fixtures.py`](../scripts/mcp_fixtures.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_mcp_reliability.py`](../scripts/test_mcp_reliability.py) |
+| [`scripts/mcp_reliability.py`](../scripts/mcp_reliability.py) | Python 3.12+ | 6 | 0 | 8 | [`scripts/test_mcp_reliability.py`](../scripts/test_mcp_reliability.py) |
 | [`scripts/memory_store_io.py`](../scripts/memory_store_io.py) | Python 3.12+ *(library)* | 0 | 0 | 14 | [`scripts/test_agent_memory.py`](../scripts/test_agent_memory.py) |
 | [`scripts/memory_tx_io.py`](../scripts/memory_tx_io.py) | Python 3.12+ *(library)* | 0 | 0 | 0 | [`scripts/test_agent_memory.py`](../scripts/test_agent_memory.py) |
 | [`scripts/migrate_garments_to_base.py`](../scripts/migrate_garments_to_base.py) | Python 3.12+ | 1 | 0 | 5 | [`scripts/test_modular_garment_and_migration.py`](../scripts/test_modular_garment_and_migration.py) |
 | [`scripts/mobile_audit_helpers.py`](../scripts/mobile_audit_helpers.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_mobile_release_pipeline.py`](../scripts/test_mobile_release_pipeline.py) |
 | [`scripts/mobile_release_pipeline.py`](../scripts/mobile_release_pipeline.py) | Python 3.12+ | 8 | 0 | 5 | [`scripts/test_mobile_release_pipeline.py`](../scripts/test_mobile_release_pipeline.py) |
-| [`scripts/model_efficiency.py`](../scripts/model_efficiency.py) | Python 3.12+ | 5 | 0 | 22 | [`scripts/test_model_efficiency.py`](../scripts/test_model_efficiency.py) |
+| [`scripts/model_efficiency.py`](../scripts/model_efficiency.py) | Python 3.12+ | 5 | 0 | 23 | [`scripts/test_model_efficiency.py`](../scripts/test_model_efficiency.py) |
 | [`scripts/modular_character_guards.py`](../scripts/modular_character_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 1 | [`scripts/test_modular_character_guards.py`](../scripts/test_modular_character_guards.py) |
 | [`scripts/modular_cloth_motion.py`](../scripts/modular_cloth_motion.py) | Python 3.12+ *(library)* | 0 | 0 | 7 | [`scripts/test_modular_cloth_motion.py`](../scripts/test_modular_cloth_motion.py) |
-| [`scripts/modular_garment_worker.py`](../scripts/modular_garment_worker.py) | Python 3.12+ *(library / bpy)* | 0 | 0 | 17 | [`scripts/test_modular_garment_and_migration.py`](../scripts/test_modular_garment_and_migration.py) |
+| [`scripts/modular_garment_worker.py`](../scripts/modular_garment_worker.py) | Python 3.12+ *(library / bpy)* | 0 | 0 | 21 | [`scripts/test_modular_garment_and_migration.py`](../scripts/test_modular_garment_and_migration.py) |
 | [`scripts/modular_hair_worker.py`](../scripts/modular_hair_worker.py) | Python 3.12+ *(library / bpy)* | 0 | 0 | 12 | [`scripts/test_modular_hair_and_outline.py`](../scripts/test_modular_hair_and_outline.py) |
 | [`scripts/narrative_l10n_pipeline.py`](../scripts/narrative_l10n_pipeline.py) | Python 3.12+ | 8 | 0 | 7 | [`scripts/test_narrative_l10n_pipeline.py`](../scripts/test_narrative_l10n_pipeline.py) |
-| [`scripts/option1_3d_guards.py`](../scripts/option1_3d_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_option1_3d_guards.py`](../scripts/test_option1_3d_guards.py) |
+| [`scripts/option1_3d_guards.py`](../scripts/option1_3d_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 5 | [`scripts/test_option1_3d_guards.py`](../scripts/test_option1_3d_guards.py) |
 | [`scripts/outline_and_material_baker.py`](../scripts/outline_and_material_baker.py) | Python 3.12+ *(library / bpy)* | 0 | 0 | 12 | [`scripts/test_modular_hair_and_outline.py`](../scripts/test_modular_hair_and_outline.py) |
-| [`scripts/parametric_3d_dsl.py`](../scripts/parametric_3d_dsl.py) | Python 3.12+ *(library)* | 0 | 0 | 10 | [`scripts/test_closed_loop_3d_driver.py`](../scripts/test_closed_loop_3d_driver.py) |
-| [`scripts/partcrafter_clean_wrapper.py`](../scripts/partcrafter_clean_wrapper.py) | Python 3.12+ | 3 | 0 | 10 | [`scripts/test_partcrafter_clean_wrapper.py`](../scripts/test_partcrafter_clean_wrapper.py) |
+| [`scripts/parametric_3d_dsl.py`](../scripts/parametric_3d_dsl.py) | Python 3.12+ *(library)* | 0 | 0 | 9 | [`scripts/test_closed_loop_3d_driver.py`](../scripts/test_closed_loop_3d_driver.py) |
+| [`scripts/partcrafter_clean_wrapper.py`](../scripts/partcrafter_clean_wrapper.py) | Python 3.12+ | 3 | 0 | 14 | [`scripts/test_partcrafter_clean_wrapper.py`](../scripts/test_partcrafter_clean_wrapper.py) |
 | [`scripts/perception_io.py`](../scripts/perception_io.py) | Python 3.12+ *(library)* | 0 | 0 | 22 | [`scripts/test_gameplay_perception.py`](../scripts/test_gameplay_perception.py) |
 | [`scripts/persistent_world_chaos.py`](../scripts/persistent_world_chaos.py) | Python 3.12+ | 2 | 0 | 4 | [`scripts/test_persistent_world.py`](../scripts/test_persistent_world.py) |
 | [`scripts/persistent_world_sim.py`](../scripts/persistent_world_sim.py) | Python 3.12+ *(library)* | 1 | 1 | 3 | [`scripts/test_persistent_world.py`](../scripts/test_persistent_world.py) |
-| [`scripts/pipeline_dag_cache.py`](../scripts/pipeline_dag_cache.py) | Python 3.12+ | 2 | 1 | 9 | [`scripts/test_canonical_base_and_cache.py`](../scripts/test_canonical_base_and_cache.py) |
+| [`scripts/pipeline_dag_cache.py`](../scripts/pipeline_dag_cache.py) | Python 3.12+ | 2 | 1 | 8 | [`scripts/test_canonical_base_and_cache.py`](../scripts/test_canonical_base_and_cache.py) |
 | [`scripts/playtest_oracles.py`](../scripts/playtest_oracles.py) | Python 3.12+ *(library)* | 0 | 0 | 29 | [`scripts/test_closed_loop_playtester.py`](../scripts/test_closed_loop_playtester.py) |
 | [`scripts/playtest_sim.py`](../scripts/playtest_sim.py) | Python 3.12+ *(library)* | 0 | 1 | 13 | [`scripts/test_closed_loop_playtester.py`](../scripts/test_closed_loop_playtester.py) |
 | [`scripts/postmortem_registry.py`](../scripts/postmortem_registry.py) | Python 3.12+ | 3 | 1 | 8 | [`scripts/test_postmortem_registry.py`](../scripts/test_postmortem_registry.py) |
 | [`scripts/reference_image_audit.py`](../scripts/reference_image_audit.py) | Python 3.12+ *(library)* | 0 | 0 | 2 | [`scripts/test_option1_3d_guards.py`](../scripts/test_option1_3d_guards.py) |
-| [`scripts/release_compliance_pipeline.py`](../scripts/release_compliance_pipeline.py) | Python 3.12+ | 7 | 0 | 9 | [`scripts/test_release_compliance_pipeline.py`](../scripts/test_release_compliance_pipeline.py) |
-| [`scripts/repository_discovery.py`](../scripts/repository_discovery.py) | Python 3.12+ *(library)* | 0 | 0 | 0 | [`scripts/test_check_repository.py`](../scripts/test_check_repository.py) |
-| [`scripts/repository_frontmatter.py`](../scripts/repository_frontmatter.py) | Python 3.12+ *(library)* | 0 | 0 | 1 | [`scripts/test_check_repository.py`](../scripts/test_check_repository.py) |
+| [`scripts/release_compliance_pipeline.py`](../scripts/release_compliance_pipeline.py) | Python 3.12+ | 7 | 0 | 8 | [`scripts/test_release_compliance_pipeline.py`](../scripts/test_release_compliance_pipeline.py) |
+| [`scripts/repository_discovery.py`](../scripts/repository_discovery.py) | Python 3.12+ *(library)* | 0 | 0 | 0 | [`scripts/test_check_repository.py`](../scripts/test_check_repository.py) · [`scripts/test_discovery_performance.py`](../scripts/test_discovery_performance.py) |
+| [`scripts/repository_frontmatter.py`](../scripts/repository_frontmatter.py) | Python 3.12+ *(library)* | 0 | 0 | 3 | [`scripts/test_check_repository.py`](../scripts/test_check_repository.py) · [`scripts/test_dispatch_contract.py`](../scripts/test_dispatch_contract.py) |
 | [`scripts/research_tracker.py`](../scripts/research_tracker.py) | Python 3.12+ | 3 | 0 | 6 | [`scripts/test_ue59_and_research.py`](../scripts/test_ue59_and_research.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) |
-| [`scripts/rig_pipeline.py`](../scripts/rig_pipeline.py) | Python 3.12+ | 2 | 0 | 5 | [`scripts/test_rig_pipeline.py`](../scripts/test_rig_pipeline.py) |
-| [`scripts/routing_guards.py`](../scripts/routing_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 8 | [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) · [`scripts/test_phase1_r3_fixes.py`](../scripts/test_phase1_r3_fixes.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) · [`scripts/test_phase1_r7_review_hardening.py`](../scripts/test_phase1_r7_review_hardening.py) · [`scripts/test_phase1_r8_closure.py`](../scripts/test_phase1_r8_closure.py) |
+| [`scripts/rig_pipeline.py`](../scripts/rig_pipeline.py) | Python 3.12+ | 2 | 0 | 4 | [`scripts/test_rig_pipeline.py`](../scripts/test_rig_pipeline.py) |
+| [`scripts/routing_guards.py`](../scripts/routing_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 14 | [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) · [`scripts/test_phase1_r3_fixes.py`](../scripts/test_phase1_r3_fixes.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) · [`scripts/test_phase1_r7_review_hardening.py`](../scripts/test_phase1_r7_review_hardening.py) · [`scripts/test_phase1_r8_closure.py`](../scripts/test_phase1_r8_closure.py) · [`scripts/test_dispatch_contract.py`](../scripts/test_dispatch_contract.py) |
 | [`scripts/shader_vfx_pipeline.py`](../scripts/shader_vfx_pipeline.py) | Python 3.12+ | 6 | 0 | 10 | [`scripts/test_shader_vfx_pipeline.py`](../scripts/test_shader_vfx_pipeline.py) |
 | [`scripts/skeleton_canonical_56.py`](../scripts/skeleton_canonical_56.py) | Python 3.12+ *(library)* | 0 | 0 | 5 | [`scripts/test_skeleton_canonical_56.py`](../scripts/test_skeleton_canonical_56.py) |
-| [`scripts/skill_routing.py`](../scripts/skill_routing.py) | Python 3.12+ *(library)* | 0 | 0 | 7 | [`scripts/test_skill_routing.py`](../scripts/test_skill_routing.py) |
-| [`scripts/skill_scout.py`](../scripts/skill_scout.py) | Python 3.12+ | 4 | 0 | 25 | [`scripts/test_skill_scout.py`](../scripts/test_skill_scout.py) |
-| [`scripts/studio_benchmark.py`](../scripts/studio_benchmark.py) | Python 3.12+ | 0 | 2 | 17 | [`scripts/test_studio_benchmark.py`](../scripts/test_studio_benchmark.py) |
+| [`scripts/skill_routing.py`](../scripts/skill_routing.py) | Python 3.12+ *(library)* | 0 | 0 | 8 | [`scripts/test_skill_routing.py`](../scripts/test_skill_routing.py) · [`scripts/test_dispatch_contract.py`](../scripts/test_dispatch_contract.py) |
+| [`scripts/skill_scout.py`](../scripts/skill_scout.py) | Python 3.12+ | 4 | 0 | 20 | [`scripts/test_skill_scout.py`](../scripts/test_skill_scout.py) |
+| [`scripts/studio_benchmark.py`](../scripts/studio_benchmark.py) | Python 3.12+ | 0 | 2 | 11 | [`scripts/test_studio_benchmark.py`](../scripts/test_studio_benchmark.py) |
 | [`scripts/studio_curator.py`](../scripts/studio_curator.py) | Python 3.12+ | 5 | 0 | 21 | [`scripts/test_studio_curator.py`](../scripts/test_studio_curator.py) |
-| [`scripts/studio_orchestrator.py`](../scripts/studio_orchestrator.py) | Python 3.12+ | 10 | 1 | 24 | [`scripts/test_studio_orchestrator.py`](../scripts/test_studio_orchestrator.py) · [`scripts/test_skill_routing.py`](../scripts/test_skill_routing.py) |
+| [`scripts/studio_orchestrator.py`](../scripts/studio_orchestrator.py) | Python 3.12+ | 10 | 1 | 24 | [`scripts/test_studio_orchestrator.py`](../scripts/test_studio_orchestrator.py) · [`scripts/test_skill_routing.py`](../scripts/test_skill_routing.py) · [`scripts/test_dispatch_contract.py`](../scripts/test_dispatch_contract.py) · [`scripts/test_gameplay_language.py`](../scripts/test_gameplay_language.py) |
 | [`scripts/sync_terminology.py`](../scripts/sync_terminology.py) | Python 3.12+ | 0 | 0 | 5 | [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) · [`scripts/test_phase1_r3_fixes.py`](../scripts/test_phase1_r3_fixes.py) · [`scripts/test_phase1_r4_precision.py`](../scripts/test_phase1_r4_precision.py) · [`scripts/test_phase1_r5_closure.py`](../scripts/test_phase1_r5_closure.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) |
-| [`scripts/telemetry_pipeline.py`](../scripts/telemetry_pipeline.py) | Python 3.12+ | 8 | 2 | 28 | [`scripts/test_telemetry_pipeline.py`](../scripts/test_telemetry_pipeline.py) |
+| [`scripts/telemetry_pipeline.py`](../scripts/telemetry_pipeline.py) | Python 3.12+ | 8 | 2 | 26 | [`scripts/test_telemetry_pipeline.py`](../scripts/test_telemetry_pipeline.py) |
+| [`scripts/tool_references.py`](../scripts/tool_references.py) | Python 3.12+ *(library)* | 0 | 0 | 2 | [`scripts/test_tool_references.py`](../scripts/test_tool_references.py) |
 | [`scripts/transitive_license_audit.py`](../scripts/transitive_license_audit.py) | Python 3.12+ | 2 | 0 | 4 | [`scripts/test_transitive_license_audit.py`](../scripts/test_transitive_license_audit.py) |
 | [`scripts/ue58_guards.py`](../scripts/ue58_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_ue58_guards.py`](../scripts/test_ue58_guards.py) |
 | [`scripts/ue_version_guards.py`](../scripts/ue_version_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 3 | [`scripts/test_ue59_and_research.py`](../scripts/test_ue59_and_research.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) |
 | [`scripts/ui_unslop_audit.py`](../scripts/ui_unslop_audit.py) | Python 3.12+ | 1 | 0 | 4 | [`scripts/test_ui_unslop_audit.py`](../scripts/test_ui_unslop_audit.py) |
 | [`scripts/visual_pipeline.py`](../scripts/visual_pipeline.py) | Python 3.12+ | 14 | 1 | 20 | [`scripts/test_visual_pipeline.py`](../scripts/test_visual_pipeline.py) |
-| [`scripts/vocab_guards.py`](../scripts/vocab_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 9 | [`scripts/test_phase1_r8_closure.py`](../scripts/test_phase1_r8_closure.py) · [`scripts/test_phase1_r8_adversarial.py`](../scripts/test_phase1_r8_adversarial.py) · [`scripts/test_phase1_r7_review_hardening.py`](../scripts/test_phase1_r7_review_hardening.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) |
-| [`scripts/vocab_hook.py`](../scripts/vocab_hook.py) | Python 3.12+ *(library)* | 0 | 0 | 4 | [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py) · [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py) · [`scripts/test_vocab_hook_preinvocation.py`](../scripts/test_vocab_hook_preinvocation.py) · [`scripts/test_hook_reuse.py`](../scripts/test_hook_reuse.py) · [`scripts/test_hook_startup.py`](../scripts/test_hook_startup.py) · [`scripts/test_phase1_r12_polish.py`](../scripts/test_phase1_r12_polish.py) |
-| [`scripts/vocab_matcher.py`](../scripts/vocab_matcher.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py) · [`scripts/test_vocabulary_performance.py`](../scripts/test_vocabulary_performance.py) · [`scripts/test_phase1_r12_polish.py`](../scripts/test_phase1_r12_polish.py) |
+| [`scripts/vocab_guards.py`](../scripts/vocab_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 12 | [`scripts/test_phase1_r8_closure.py`](../scripts/test_phase1_r8_closure.py) · [`scripts/test_phase1_r8_adversarial.py`](../scripts/test_phase1_r8_adversarial.py) · [`scripts/test_phase1_r7_review_hardening.py`](../scripts/test_phase1_r7_review_hardening.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) |
+| [`scripts/vocab_hook.py`](../scripts/vocab_hook.py) | Python 3.12+ *(library)* | 0 | 0 | 4 | [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py) · [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py) · [`scripts/test_vocab_hook_preinvocation.py`](../scripts/test_vocab_hook_preinvocation.py) · [`scripts/test_hook_reuse.py`](../scripts/test_hook_reuse.py) · [`scripts/test_hook_startup.py`](../scripts/test_hook_startup.py) · [`scripts/test_phase1_r12_polish.py`](../scripts/test_phase1_r12_polish.py) · [`scripts/test_gameplay_language.py`](../scripts/test_gameplay_language.py) |
+| [`scripts/vocab_matcher.py`](../scripts/vocab_matcher.py) | Python 3.12+ *(library)* | 0 | 0 | 3 | [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py) · [`scripts/test_vocabulary_performance.py`](../scripts/test_vocabulary_performance.py) · [`scripts/test_phase1_r12_polish.py`](../scripts/test_phase1_r12_polish.py) |
 | [`scripts/vocab_retrieval.py`](../scripts/vocab_retrieval.py) | Python 3.12+ *(library)* | 0 | 0 | 9 | [`scripts/test_phase1_r9_closure.py`](../scripts/test_phase1_r9_closure.py) · [`scripts/test_phase1_r11_high_precision.py`](../scripts/test_phase1_r11_high_precision.py) · [`scripts/test_vocabulary_prefilters.py`](../scripts/test_vocabulary_prefilters.py) |
-| [`scripts/vocab_translator.py`](../scripts/vocab_translator.py) | Python 3.12+ *(library)* | 0 | 0 | 5 | [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py) · [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) · [`scripts/test_phase1_r3_fixes.py`](../scripts/test_phase1_r3_fixes.py) · [`scripts/test_phase1_r4_precision.py`](../scripts/test_phase1_r4_precision.py) · [`scripts/test_phase1_r5_closure.py`](../scripts/test_phase1_r5_closure.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) · [`scripts/test_phase1_r7_review_hardening.py`](../scripts/test_phase1_r7_review_hardening.py) |
-| [`scripts/voice_audio_pipeline.py`](../scripts/voice_audio_pipeline.py) | Python 3.12+ | 11 | 1 | 13 | [`scripts/test_voice_audio_pipeline.py`](../scripts/test_voice_audio_pipeline.py) |
-| [`scripts/vork_pipeline.py`](../scripts/vork_pipeline.py) | Python 3.12+ | 9 | 0 | 15 | [`scripts/test_vork_pipeline.py`](../scripts/test_vork_pipeline.py) |
+| [`scripts/vocab_translator.py`](../scripts/vocab_translator.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py) · [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) · [`scripts/test_phase1_r3_fixes.py`](../scripts/test_phase1_r3_fixes.py) · [`scripts/test_phase1_r4_precision.py`](../scripts/test_phase1_r4_precision.py) · [`scripts/test_phase1_r5_closure.py`](../scripts/test_phase1_r5_closure.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) · [`scripts/test_phase1_r7_review_hardening.py`](../scripts/test_phase1_r7_review_hardening.py) |
+| [`scripts/voice_audio_pipeline.py`](../scripts/voice_audio_pipeline.py) | Python 3.12+ | 11 | 1 | 11 | [`scripts/test_voice_audio_pipeline.py`](../scripts/test_voice_audio_pipeline.py) |
+| [`scripts/vork_pipeline.py`](../scripts/vork_pipeline.py) | Python 3.12+ | 9 | 0 | 14 | [`scripts/test_vork_pipeline.py`](../scripts/test_vork_pipeline.py) |
 | [`scripts/vrm1_rig_guards.py`](../scripts/vrm1_rig_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 4 | [`scripts/test_vrm1_rig_guards.py`](../scripts/test_vrm1_rig_guards.py) |
 | [`scripts/wiki_sync.py`](../scripts/wiki_sync.py) | Python 3.12+ | 5 | 0 | 25 | [`scripts/test_wiki_sync.py`](../scripts/test_wiki_sync.py) |
-| [`scripts/yarn_manuscript_gate.py`](../scripts/yarn_manuscript_gate.py) | Python 3.12+ | 3 | 1 | 12 | [`scripts/test_yarn_manuscript_gate.py`](../scripts/test_yarn_manuscript_gate.py) |
+| [`scripts/yarn_manuscript_gate.py`](../scripts/yarn_manuscript_gate.py) | Python 3.12+ | 3 | 1 | 13 | [`scripts/test_yarn_manuscript_gate.py`](../scripts/test_yarn_manuscript_gate.py) |
 | [`scripts/comment_rules.ts`](../scripts/comment_rules.ts) | Node 24 TypeScript | 0 (flags) | 0 | 4 exports | [`scripts/test_comment_rules.mjs`](../scripts/test_comment_rules.mjs) |
 | [`scripts/humanoit_cleanroom_bridge.mjs`](../scripts/humanoit_cleanroom_bridge.mjs) | Node 24 ESM | 6 | 0 | 10 exports | [`scripts/test_humanoit_cleanroom_bridge.mjs`](../scripts/test_humanoit_cleanroom_bridge.mjs) |
 | [`scripts/humanoit_rig_physics_bridge.mjs`](../scripts/humanoit_rig_physics_bridge.mjs) | Node 24 ESM | 8 | 0 | 7 exports | [`scripts/test_humanoit_rig_physics_bridge.mjs`](../scripts/test_humanoit_rig_physics_bridge.mjs) |
@@ -198,6 +206,12 @@ Use these links to trace a calculation, inspect file handling or find the inputs
 | `invalidate` | `--entry-id`, `--format`, `--keep-commit-sha`, `--now`, `--old-commit-sha`, `--reason`, `--scope`, `--store` |
 | `query` | `--commit-sha`, `--format`, `--include-invalidated`, `--kind`, `--now`, `--scope`, `--store` |
 | `record` | `--authoritative-receipt`, `--build-id`, `--commit-sha`, `--entry`, `--evidence-path`, `--evidence-sha256`, `--expires-at`, `--format`, `--id`, `--kind`, `--now`, `--scope`, `--source-role`, `--store`, `--subject-key`, `--summary`, `--tags`, `--verified-outcome` |
+
+## `scripts/agent_scope.py`
+
+Run `python -IB scripts/agent_scope.py --role game_programmer --base HEAD` to audit staged, unstaged and nonignored untracked paths against the role's write globs and protected paths from the base commit. Use `--staged` instead of `--base HEAD` to check only staged changes against HEAD. Hooks use `--if-assigned` in place of `--role` and skip the audit when `STUDIO_ROLE` is unset.
+
+Public functions include `git()`, `unique_keys()`, `authority()`, `diff_paths()`, `changed_paths()`, `matches()`, `violation()`, `audit()`, `build_parser()` and `main()`.
 
 ## `scripts/ai_asset_benchmark.py`
 
@@ -878,6 +892,10 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 | `validate` | `--allow-c2s-economy` |
 | `verify-privacy` | `--manifest` |
 
+## `scripts/tool_references.py`
+
+`parse_mcp_server_package()` identifies the package and version in a launch command. `audit_mcp_launches()` compares MCP launch settings across `.gemini/settings.json`, plugin configurations and `studio/mcp_registry.json`.
+
 ## `scripts/transitive_license_audit.py`
 
 - **File**: [`scripts/transitive_license_audit.py`](../scripts/transitive_license_audit.py) · **Tests**: [`scripts/test_transitive_license_audit.py`](../scripts/test_transitive_license_audit.py)
@@ -1176,20 +1194,28 @@ Find the behavior you want to reproduce, then follow the link to its inputs and 
 ### Python Unit Test Suites (`python -m unittest discover -s scripts -p "test_*.py" -v`)
 
 - [`scripts/test_agent_memory.py`](../scripts/test_agent_memory.py)
+- [`scripts/test_agent_scope.py`](../scripts/test_agent_scope.py)
 - [`scripts/test_ai_asset_benchmark.py`](../scripts/test_ai_asset_benchmark.py)
 - [`scripts/test_assertion_independence.py`](../scripts/test_assertion_independence.py)
 - [`scripts/test_asset_pipeline.py`](../scripts/test_asset_pipeline.py)
 - [`scripts/test_asset_staging.py`](../scripts/test_asset_staging.py)
+- [`scripts/test_benchmark_integrity.py`](../scripts/test_benchmark_integrity.py)
+- [`scripts/test_benchmark_schedule.py`](../scripts/test_benchmark_schedule.py)
 - [`scripts/test_blender_cv_hillclimb.py`](../scripts/test_blender_cv_hillclimb.py)
+- [`scripts/test_brief_context.py`](../scripts/test_brief_context.py)
 - [`scripts/test_calibration_diff_oracle.py`](../scripts/test_calibration_diff_oracle.py)
 - [`scripts/test_canonical_base_and_cache.py`](../scripts/test_canonical_base_and_cache.py)
+- [`scripts/test_catalog_owners.py`](../scripts/test_catalog_owners.py)
 - [`scripts/test_character_face_wrap.py`](../scripts/test_character_face_wrap.py)
 - [`scripts/test_character_retopo_pipeline.py`](../scripts/test_character_retopo_pipeline.py)
 - [`scripts/test_check_repository.py`](../scripts/test_check_repository.py)
 - [`scripts/test_closed_loop_3d_driver.py`](../scripts/test_closed_loop_3d_driver.py)
 - [`scripts/test_closed_loop_playtester.py`](../scripts/test_closed_loop_playtester.py)
+- [`scripts/test_current_models.py`](../scripts/test_current_models.py)
 - [`scripts/test_cv_depth_oracle.py`](../scripts/test_cv_depth_oracle.py)
 - [`scripts/test_desktop_computer_use_mcp.py`](../scripts/test_desktop_computer_use_mcp.py)
+- [`scripts/test_discovery_performance.py`](../scripts/test_discovery_performance.py)
+- [`scripts/test_dispatch_contract.py`](../scripts/test_dispatch_contract.py)
 - [`scripts/test_done_contract.py`](../scripts/test_done_contract.py)
 - [`scripts/test_economy_systems_harness.py`](../scripts/test_economy_systems_harness.py)
 - [`scripts/test_engine_ci_helpers.py`](../scripts/test_engine_ci_helpers.py)
@@ -1198,6 +1224,7 @@ Find the behavior you want to reproduce, then follow the link to its inputs and 
 - [`scripts/test_ffmpeg_capture.py`](../scripts/test_ffmpeg_capture.py)
 - [`scripts/test_game_bootstrap.py`](../scripts/test_game_bootstrap.py)
 - [`scripts/test_game_bootstrap_env.py`](../scripts/test_game_bootstrap_env.py)
+- [`scripts/test_gameplay_language.py`](../scripts/test_gameplay_language.py)
 - [`scripts/test_gameplay_perception.py`](../scripts/test_gameplay_perception.py)
 - [`scripts/test_grading_rubric.py`](../scripts/test_grading_rubric.py)
 - [`scripts/test_harness_adapter.py`](../scripts/test_harness_adapter.py)
@@ -1205,6 +1232,8 @@ Find the behavior you want to reproduce, then follow the link to its inputs and 
 - [`scripts/test_hook_startup.py`](../scripts/test_hook_startup.py)
 - [`scripts/test_hunyuan3d_pipeline.py`](../scripts/test_hunyuan3d_pipeline.py)
 - [`scripts/test_locomotion_oracle.py`](../scripts/test_locomotion_oracle.py)
+- [`scripts/test_mcp_evidence_scope.py`](../scripts/test_mcp_evidence_scope.py)
+- [`scripts/test_mcp_pins.py`](../scripts/test_mcp_pins.py)
 - [`scripts/test_model_efficiency.py`](../scripts/test_model_efficiency.py)
 - [`scripts/test_modular_character_guards.py`](../scripts/test_modular_character_guards.py)
 - [`scripts/test_modular_character_schemas.py`](../scripts/test_modular_character_schemas.py)
@@ -1231,18 +1260,27 @@ Find the behavior you want to reproduce, then follow the link to its inputs and 
 - [`scripts/test_phase1_r11_high_precision.py`](../scripts/test_phase1_r11_high_precision.py)
 - [`scripts/test_phase1_r12_polish.py`](../scripts/test_phase1_r12_polish.py)
 - [`scripts/test_postmortem_registry.py`](../scripts/test_postmortem_registry.py)
+- [`scripts/test_prompt_owners.py`](../scripts/test_prompt_owners.py)
 - [`scripts/test_release_compliance_pipeline.py`](../scripts/test_release_compliance_pipeline.py)
+- [`scripts/test_release_tags.py`](../scripts/test_release_tags.py)
 - [`scripts/test_rig_pipeline.py`](../scripts/test_rig_pipeline.py)
 - [`scripts/test_rig_solvers.py`](../scripts/test_rig_solvers.py)
 - [`scripts/test_runtime_templates.py`](../scripts/test_runtime_templates.py)
+- [`scripts/test_scoped_objectives.py`](../scripts/test_scoped_objectives.py)
+- [`scripts/test_sculta_reference.py`](../scripts/test_sculta_reference.py)
 - [`scripts/test_shader_vfx_pipeline.py`](../scripts/test_shader_vfx_pipeline.py)
 - [`scripts/test_skeleton_canonical_56.py`](../scripts/test_skeleton_canonical_56.py)
+- [`scripts/test_skill_descriptors.py`](../scripts/test_skill_descriptors.py)
 - [`scripts/test_skill_routing.py`](../scripts/test_skill_routing.py)
 - [`scripts/test_skill_scout.py`](../scripts/test_skill_scout.py)
 - [`scripts/test_studio_benchmark.py`](../scripts/test_studio_benchmark.py)
+- [`scripts/test_studio_ci_contract.py`](../scripts/test_studio_ci_contract.py)
 - [`scripts/test_studio_curator.py`](../scripts/test_studio_curator.py)
+- [`scripts/test_studio_inventory.py`](../scripts/test_studio_inventory.py)
 - [`scripts/test_studio_orchestrator.py`](../scripts/test_studio_orchestrator.py)
+- [`scripts/test_studio_render.py`](../scripts/test_studio_render.py)
 - [`scripts/test_telemetry_pipeline.py`](../scripts/test_telemetry_pipeline.py)
+- [`scripts/test_tool_references.py`](../scripts/test_tool_references.py)
 - [`scripts/test_transitive_license_audit.py`](../scripts/test_transitive_license_audit.py)
 - [`scripts/test_ue58_guards.py`](../scripts/test_ue58_guards.py)
 - [`scripts/test_ue59_and_research.py`](../scripts/test_ue59_and_research.py)
@@ -1256,6 +1294,7 @@ Find the behavior you want to reproduce, then follow the link to its inputs and 
 - [`scripts/test_voice_audio_pipeline.py`](../scripts/test_voice_audio_pipeline.py)
 - [`scripts/test_vork_pipeline.py`](../scripts/test_vork_pipeline.py)
 - [`scripts/test_vrm1_rig_guards.py`](../scripts/test_vrm1_rig_guards.py)
+- [`scripts/test_wiki_inventory.py`](../scripts/test_wiki_inventory.py)
 - [`scripts/test_wiki_sync.py`](../scripts/test_wiki_sync.py)
 - [`scripts/test_yarn_manuscript_gate.py`](../scripts/test_yarn_manuscript_gate.py)
 

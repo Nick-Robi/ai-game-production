@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.mcp_fixtures import (
-    DEFAULT_COLD_START_TIMEOUT, SCORECARD_STAGES, SUPPORTED_ENGINES, create_disposable_fixture,
+    DEFAULT_COLD_START_TIMEOUT, SCORECARD_STAGES, SUPPORTED_ENGINES, SUPPORTED_MODES, create_disposable_fixture,
     probe_stdio_server, rpc_call, start_mock_server_process, stop_mock_server_process, verify_fixture_disk_state,
 )
 
@@ -34,6 +34,7 @@ REQUIRED_METRIC_SPEC: tuple[tuple[str, bool], ...] = (
     ("p50_ms", False), ("p95_ms", False), ("error_count", True), ("approx_schema_tokens", True), ("recovery_ms", False),
 )
 
+def _evidence(scope: str) -> dict[str, Any]: return {"evidence_scope": scope, "live_verified": False}
 def load_registry(path: Path) -> dict[str, Any]:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, dict):
@@ -103,7 +104,8 @@ def audit_registry(registry: dict[str, Any], repo_root: Path | None = None, *, t
             errors.append(f"non_loopback_endpoint:{sid}:{host}")
         if any(t in f"{sid} {srv.get('upstream', '')} {srv.get('package', '')}".lower() for t in ("gamefactory-3a", "gamefactory_3a")) and (srv.get("status") != "HOLD_PRE_REDESIGN" or srv.get("production_enabled") is not False):
             errors.append(f"gamefactory_hold_violation:{sid}")
-        if srv.get("target_version") and srv["target_version"] != srv.get("pinned_version") and isinstance(srv.get("cooldown_until"), str) and srv["cooldown_until"] > today_str:
+        published, until = srv.get("target_published_at"), srv.get("cooldown_until")
+        if srv.get("target_version") and (not isinstance(published, str) or published[:len(today_str)] <= today_str) and isinstance(until, str) and today_str < until:
             warnings.append(f"cooldown_active:{sid}")
     if "unity" not in by_id or "unity_rql" not in by_id:
         errors.append("unity_split_missing_server")
@@ -129,7 +131,7 @@ def audit_registry(registry: dict[str, Any], repo_root: Path | None = None, *, t
         live_entries, live_errors = _scan_live_configs(Path(repo_root))
         errors.extend(live_errors)
         errors.extend(f"unregistered_live_server:{rel}:{key}" for rel, key in live_entries if key not in by_id)
-    return {"schema_version": SCHEMA_VERSION, "valid": not errors, "server_count": len(servers), "errors": errors, "warnings": warnings}
+    return {**_evidence("configuration_only"), "schema_version": SCHEMA_VERSION, "valid": not errors, "server_count": len(servers), "errors": errors, "warnings": warnings}
 
 def _is_timeout_error(exc: BaseException) -> bool:
     return isinstance(exc, (TimeoutError, socket.timeout)) or (isinstance(exc, urllib.error.URLError) and isinstance(exc.reason, (TimeoutError, socket.timeout))) or "timed out" in str(exc).lower()
@@ -181,13 +183,11 @@ def run_scorecard(
     server_id: str, registry: dict[str, Any], *, mock_mode: str = "healthy", timeout: float = DEFAULT_COLD_START_TIMEOUT,
     history_dir: Path | None = None, today: str | None = None, protocol_version: str = "2025-11-25",
 ) -> dict[str, Any]:
-    server = _find_server(registry, server_id)
-    if server is None: raise KeyError(f"Unknown server_id: {server_id}")
+    if (server := _find_server(registry, server_id)) is None: raise KeyError(f"Unknown server_id: {server_id}")
     engine = str(server.get("engine")) if server.get("engine") in SUPPORTED_ENGINES else "web"
     req_tools = [str(t) for t in (server.get("required_tools") or [])]
     exp_params = {str(k): [str(p) for p in v] for k, v in (server.get("expected_params") or {}).items()}
-    mock_tools = {t: list(exp_params.get(t, [])) for t in req_tools}
-    for k, v in exp_params.items(): mock_tools.setdefault(k, list(v))
+    mock_tools = {name: [] for name in req_tools} | exp_params
     init_p = {"protocolVersion": protocol_version, "capabilities": {}, "clientInfo": {"name": "mcp-reliability", "version": SCHEMA_VERSION}}
     stages: dict[str, dict[str, Any]] = {}
     latencies: list[float] = []
@@ -289,7 +289,7 @@ def run_scorecard(
     stages["metrics_cost"] = _stage(not m_errs, 0.0, **metrics, **({"errors": m_errs} if m_errs else {}))
     verdict = "HOLD" if any(stages[s].get("status") == "HOLD" for s in FUNCTIONAL_STAGES) else ("PASS" if all(stages[s].get("passed") is True for s in SCORECARD_STAGES) else "FAIL")
     timestamp = f"{today}T00:00:00Z" if today else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    payload: dict[str, Any] = {"schema_version": SCHEMA_VERSION, "server_id": server_id, "vendor": server.get("vendor", ""), "engine": engine, "mock_mode": mock_mode, "timestamp": timestamp, "verdict": verdict, "stages": {n: stages[n] for n in SCORECARD_STAGES}, "metrics": metrics, "archive_path": None, "evidence_kind": "mock", "registry_pin": server.get("pinned_version"), "server_version": observed_version}
+    payload: dict[str, Any] = {**_evidence("mock_fixture"), "schema_version": SCHEMA_VERSION, "server_id": server_id, "vendor": server.get("vendor", ""), "engine": engine, "mock_mode": mock_mode, "timestamp": timestamp, "verdict": verdict, "stages": {n: stages[n] for n in SCORECARD_STAGES}, "metrics": metrics, "archive_path": None, "evidence_kind": "mock", "registry_pin": server.get("pinned_version"), "server_version": observed_version}
     if history_dir is not None:
         target = Path(history_dir) / f"{SAFE_ID_RE.sub('_', server_id)}-{timestamp.replace(':', '').replace('-', '')}-{secrets.token_hex(4)}.json"
         payload["archive_path"] = str(target); _write_json_atomic(target, payload)
@@ -305,29 +305,31 @@ def evaluate_scorecard(card: dict[str, Any], registry: dict[str, Any] | None = N
     mc = stage_map.get("metrics_cost") if isinstance(stage_map.get("metrics_cost"), dict) else {}
     srv = _find_server(registry, sid) if (registry and sid) else None
     errors.extend(_check_metrics_cost(mc, srv.get("budgets") if srv else None))
-    return {"schema_version": SCHEMA_VERSION, "server_id": sid, "valid": not errors, "verdict": "PASS" if not errors else "FAIL", "errors": errors}
+    return {**_evidence("unverified_archive"), "schema_version": SCHEMA_VERSION, "server_id": sid, "valid": not errors, "verdict": "PASS" if not errors else "FAIL", "errors": errors}
 
 def _read_history_entries(history_dir: Path, server_id: str | None) -> list[tuple[Path, dict[str, Any]]]:
     root, out = Path(history_dir), []
     for path in (sorted(root.glob("*.json")) if root.is_dir() else ()):
         try: data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError): continue
-        if isinstance(data, dict) and (server_id is None or data.get("server_id") == server_id): out.append((path, data))
+        if isinstance(data, dict) and (server_id is None or data.get("server_id") == server_id):
+            mode = data.get("mock_mode")
+            fixture = isinstance(mode, str) and mode in SUPPORTED_MODES and data.get("live_verified", False) is False and data.get("evidence_scope", "mock_fixture") == "mock_fixture"
+            out.append((path, data | _evidence("mock_fixture" if fixture else "unverified_archive")))
     return out
 def list_history(server_id: str | None, *, history_dir: Path) -> dict[str, Any]:
     cards = [d for _, d in _read_history_entries(history_dir, server_id)]
-    return {"count": len(cards), "scorecards": cards}
+    fixtures = bool(cards) and all(c["evidence_scope"] == "mock_fixture" for c in cards)
+    return {**_evidence("mock_fixture" if fixtures else "unverified_archive"), "count": len(cards), "scorecards": cards}
 
 def verify_claim(server_id: str, claim: str, *, history_dir: Path, registry: dict[str, Any], max_age_days: int = 30, today: str | None = None) -> dict[str, Any]:
     reasons: list[str] = []
     scorecard_path: str | None = None
-    server = _find_server(registry, server_id)
-    if server is None: reasons.append(f"unknown_server:{server_id}")
+    if (server := _find_server(registry, server_id)) is None: reasons.append(f"unknown_server:{server_id}")
     else:
         if str(server.get("status") or "") in HOLD_STATUSES: reasons.append(f"registry_status:{server['status']}")
         if server.get("production_enabled") is not True: reasons.append("production_disabled")
-    candidates = _read_history_entries(history_dir, server_id)
-    if not candidates: reasons.append("no_archived_scorecard")
+    if not (candidates := _read_history_entries(history_dir, server_id)): reasons.append("no_archived_scorecard")
     else:
         newest_path, newest = max(candidates, key=lambda item: (str(item[1].get("timestamp", "")), item[0].name))
         scorecard_path = str(newest_path)
@@ -354,31 +356,32 @@ def verify_claim(server_id: str, claim: str, *, history_dir: Path, registry: dic
         mc = stage_map.get("metrics_cost") if isinstance(stage_map.get("metrics_cost"), dict) else {}
         if ({k for k, _ in REQUIRED_METRIC_SPEC} & mc.keys()) or (server and isinstance(server.get("budgets"), dict)):
             reasons.extend(_check_metrics_cost(mc, server.get("budgets") if server else None))
-    allowed = not reasons
-    return {"allowed": allowed, "server_id": server_id, "claim": claim, "verdict": "PASS" if allowed else "FAIL", "reasons": reasons, "scorecard_path": scorecard_path}
+    scope = newest["evidence_scope"] if candidates else "unverified_archive"
+    return {**_evidence(scope), "allowed": not reasons, "server_id": server_id, "claim": claim, "verdict": "FAIL" if reasons else "PASS", "reasons": reasons, "scorecard_path": scorecard_path}
 
 def _format_markdown(command: str, payload: dict[str, Any]) -> str:
-    if command == "audit-registry": return "\n".join([f"# MCP Registry Audit: {'PASS' if payload['valid'] else 'FAIL'}", f"- Servers: {payload['server_count']}", *[f"- ERROR: {e}" for e in payload["errors"]], *[f"- WARN: {w}" for w in payload["warnings"]]])
-    if command == "run-scorecard": return "\n".join([f"# MCP Scorecard `{payload['server_id']}`: {payload['verdict']}", f"- Mode: `{payload['mock_mode']}` | Timestamp: `{payload['timestamp']}`", *[f"- `{n}`: **{i['status']}** ({i['latency_ms']} ms)" for n, i in payload["stages"].items()]])
-    if command == "verify-claim": return "\n".join([f"# Claim Verification `{payload['server_id']}`: {payload['verdict']}", f"- Claim: {payload['claim']}", *[f"- Reason: `{r}`" for r in payload["reasons"]]])
-    if command == "evaluate-scorecard": return "\n".join([f"# Scorecard Gate `{payload['server_id']}`: {payload['verdict']}", *[f"- Error: `{e}`" for e in payload["errors"]]])
+    scope = f"Evidence limited to `{payload.get('evidence_scope', 'unverified_archive')}`. No live bridge tested (`live_verified=false`)."
+    if command == "audit-registry": return "\n".join([f"# MCP Registry Audit: {'PASS' if payload['valid'] else 'FAIL'}", scope, f"- Servers: {payload['server_count']}", *[f"- ERROR: {e}" for e in payload["errors"]], *[f"- WARN: {w}" for w in payload["warnings"]]])
+    if command == "run-scorecard": return "\n".join([f"# MCP Scorecard `{payload['server_id']}`: {payload['verdict']}", scope, f"- Mode: `{payload['mock_mode']}` | Timestamp: `{payload['timestamp']}`", *[f"- `{n}`: **{i['status']}** ({i['latency_ms']} ms)" for n, i in payload["stages"].items()]])
+    if command == "verify-claim": return "\n".join([f"# Claim Verification `{payload['server_id']}`: {payload['verdict']}", scope, f"- Claim: {payload['claim']}", *[f"- Reason: `{r}`" for r in payload["reasons"]]])
+    if command == "evaluate-scorecard": return "\n".join([f"# Scorecard Gate `{payload['server_id']}`: {payload['verdict']}", scope, *[f"- Error: `{e}`" for e in payload["errors"]]])
     if command == "probe-stdio": return "\n".join([f"# Stdio MCP Probe: {payload['status']}", f"- Framing: `{payload['framing']}` | Tools: `{payload['tools_count']}`", *[f"- Error: `{e}`" for e in payload["errors"]]])
-    return "\n".join([f"# MCP Scorecard History ({payload['count']})", *[f"- `{c.get('timestamp')}` `{c.get('server_id')}` **{c.get('verdict')}** (`{c.get('mock_mode')}`)" for c in payload["scorecards"]]])
+    return "\n".join([f"# MCP Scorecard History ({payload['count']})", scope, *[f"- `{c.get('timestamp')}` `{c.get('server_id')}` **{c.get('verdict')}** (`{c.get('mock_mode')}`, `{c['evidence_scope']}`)" for c in payload["scorecards"]]])
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="mcp_reliability", description="MCP registry auditor, stdio prober, and 8-stage reliability scorecard.")
+    parser = argparse.ArgumentParser(prog="mcp_reliability", description="MCP registry audit, stdio prober, and eight-stage mock fixture scorecard. No live bridge verification.")
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("audit-registry", help="Validate MCP registry invariants, @latest ban, and live config parity.")
+    p = sub.add_parser("audit-registry", help="Check the registry, @latest ban, and optional local configuration files offline.")
     p.add_argument("--registry", default=str(DEFAULT_REGISTRY)); p.add_argument("--repo-root", default=None); p.add_argument("--today", default=None); p.add_argument("--format", choices=("json", "markdown"), default="json")
-    p = sub.add_parser("run-scorecard", help="Run the 8-stage mock scorecard for harness diagnostics.")
+    p = sub.add_parser("run-scorecard", help="Run eight stages on a mock MCP server with disposable project fixtures.")
     p.add_argument("--registry", default=str(DEFAULT_REGISTRY)); p.add_argument("--server", required=True); p.add_argument("--mode", default="healthy"); p.add_argument("--timeout", type=float, default=DEFAULT_COLD_START_TIMEOUT); p.add_argument("--history-dir", default=str(DEFAULT_HISTORY_DIR)); p.add_argument("--today", default=None); p.add_argument("--format", choices=("json", "markdown"), default="json")
-    p = sub.add_parser("verify-claim", help="Require live evidence for this capability and the pinned server version.")
+    p = sub.add_parser("verify-claim", help="Require live evidence for this capability and pinned server version without launching a live bridge.")
     p.add_argument("--registry", default=str(DEFAULT_REGISTRY)); p.add_argument("--server", required=True); p.add_argument("--claim", required=True); p.add_argument("--history-dir", default=str(DEFAULT_HISTORY_DIR)); p.add_argument("--max-age-days", type=int, default=30); p.add_argument("--today", default=None); p.add_argument("--format", choices=("json", "markdown"), default="json")
     p = sub.add_parser("evaluate-scorecard", help="Fail-closed evaluation of an 8-stage scorecard JSON.")
     p.add_argument("--scorecard", required=True); p.add_argument("--registry", default=str(DEFAULT_REGISTRY)); p.add_argument("--format", choices=("json", "markdown"), default="json")
     p = sub.add_parser("probe-stdio", help="Probe a stdio MCP command over binary pipes with Content-Length or NDJSON framing.")
     p.add_argument("--command", dest="server_argv", nargs="+", required=True); p.add_argument("--timeout", type=float, default=DEFAULT_COLD_START_TIMEOUT); p.add_argument("--framing", choices=("ndjson", "content-length"), default="ndjson"); p.add_argument("--format", choices=("json", "markdown"), default="json")
-    p = sub.add_parser("history", help="List archived MCP scorecards.")
+    p = sub.add_parser("history", help="List archived scorecards with their evidence scope. No live verification.")
     p.add_argument("--server", default=None); p.add_argument("--history-dir", default=str(DEFAULT_HISTORY_DIR)); p.add_argument("--format", choices=("json", "markdown"), default="json")
     return parser
 

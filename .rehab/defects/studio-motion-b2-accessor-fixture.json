@@ -1,0 +1,19 @@
+{
+  "root_cause": "The animation rejection test tried to replace /accessors/3/normalized through a JSON pointer. Its fixture omitted that optional field, so the pointer lookup failed before the malformed accessor reached validation.",
+  "prevention": "The fixture creates every animation accessor with normalized set to false. The test first loads the original fixture, then replaces each field independently, names any missing path and checks rejection. A separate normalized integer weight test checks a supported neighbor.",
+  "scope": "Searched tracked and new workspace Rust sources for pointer and pointer_mut, excluding generated targets and quarantined tools. Inspected the animation, skin and morph fixture constructors and each pointer mutation. Only the animation fixture omitted a referenced field.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/src/animation.rs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/src/animation.rs",
+    "command": "cargo test --locked --offline --manifest-path scripts/studio_render/Cargo.toml rejects_malformed_animation_before_channel_reader",
+    "failure": "The original targeted run exited 101 at the pointer lookup with Option::unwrap on a None value.",
+    "success": "The targeted test passed with exit 0, including rejection of the normalized floating-point output accessor. All 49 default renderer tests passed.",
+    "mutation": "Removed the normalized field from the generated accessor in an isolated copy. The test exited 101 with missing mutation field /accessors/3/normalized. Restoring the exact bytes returned the test to exit 0.",
+    "sha256": "de9b57c3a26b3f25cfa099cf6ed0b129f8d9e7f0568c76da9eb64cac625bf117"
+  }
+}

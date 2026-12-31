@@ -1,0 +1,25 @@
+{
+  "root_cause": "The disabled forma plugin still invoked its legacy ID as an executable after the upstream rename. A matching custom command in the registry let the offline audit accept that missing binary without any package pin.",
+  "prevention": "The offline test checks the Windows npm launch against the reviewed Sculta release, requires --root . and limits inherited roots and journaling. It verifies opt-in state, quarantine and the two user-facing launch examples.",
+  "scope": "Searched the repository for Forma, Sculta, both upstream names and MCP commands. Compared both settings launches and all nine plugin bundles with fourteen server records. One launcher used the retired executable. The folder and server key remain compatibility identifiers.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/plugins/forma-mcp/mcp_config.json",
+    ".agents/plugins/forma-mcp/plugin.json",
+    "studio/mcp_registry.json",
+    ".agents/skills/gamedev-toolkit-router/references/toolkit_catalog.json",
+    "wiki/TOOLS_AND_MCP.md",
+    ".agents/skills/level-designer/SKILL.md",
+    ".agents/skills/environment-artist/SKILL.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_sculta_reference.py",
+    "command": "python -m unittest scripts.test_sculta_reference -v",
+    "failure": "Strict agy validation exited 1 because forma-mcp was absent from PATH. The original offline audit reported local_ok, while test_scoped_launch expected cmd and received forma-mcp.",
+    "success": "Strict validation exited 0 for all nine bundles. In the isolated merged fixture all five tests passed and the offline curator reported zero findings for 14 launches across 12 servers. The disabled forma launcher resolved to sculta-3d@0.4.7.",
+    "mutation": "Separately changing the package to @latest, dropping --root ., using a parent root, widening the environment root and enabling the plugin all failed test_scoped_launch. Enabling production failed test_registry. Each exact reversal passed.",
+    "sha256": "75f986e3bfce5ebd0942b84d38139008ff410d48d0ea9c9f587282963f0982a8"
+  }
+}

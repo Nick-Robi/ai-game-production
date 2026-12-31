@@ -2,7 +2,7 @@
   "mcpServers": {
     "godot": {
       "command": "cmd",
-      "args": ["/c", "npx", "-y", "@coding-solo/godot-mcp"]
+      "args": ["/c", "npx", "-y", "@coding-solo/godot-mcp@0.1.1"]
     },
     "godot_ai": {
       "command": "uvx",

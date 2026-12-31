@@ -5,7 +5,7 @@ license: MIT
 metadata:
   author: Gökay Aydoğan (gokayfem)
   upstream: https://github.com/gokayfem/glsl-studies
-  commit: eedc89b
+  commit: eedc89ba80088e3037cd4b8c739bc658a9e850db
 ---
 
 > **Studio Adaptation & Security Note:** Vendored from `gokayfem/glsl-studies` (commit `eedc89b`, MIT License) with static security, license, and size hardening:

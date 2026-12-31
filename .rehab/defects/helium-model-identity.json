@@ -1,0 +1,19 @@
+{
+  "root_cause": "The shared Gemini identifier pattern required a numeric version. It discarded the published unnumbered gemini-helium ID before discovery, selection and pinning.",
+  "prevention": "Accept the exact Helium ID alongside the existing numeric model syntax. Exercise discovery, available-model resolution and pin generation with legitimate and invented unnumbered names.",
+  "scope": "Searched scripts, fixtures and catalog for PINNED_MODEL_RE, Gemini ID patterns, model listing, selection, availability checks and profile pins. Counted one shared numeric-only pattern used at three matching sites.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/repository_discovery.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_current_models.py",
+    "command": "python -m unittest scripts.test_current_models scripts.test_model_efficiency -v",
+    "failure": "A generateContent fixture with Helium, Hydrogen and invalid unversioned names returned only Hydrogen. With only Helium available the workhorse inherited.",
+    "success": "All 23 model tests passed. The same listing returns Hydrogen and Helium only. The workhorse selects and pins Helium with Hydrogen fallback and numeric future models remain selectable.",
+    "mutation": "Replacing the shared matcher in memory with the prior numeric-only expression dropped Helium from the list and failed test_helium_discovery_and_pinning. Restoring the original object made the test pass.",
+    "sha256": "04c653771a6e1a1652071472866f31576cce0ef23884445209e8edcb0ba796d2"
+  }
+}

@@ -12,6 +12,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from scripts import contract_reader as dc
 from scripts import repository_discovery as cr
+from scripts.repository_frontmatter import normalize_write_glob, profile_errors
 from scripts import grading_rubric as gr
 from scripts import game_knowledge
 from scripts import model_efficiency as me
@@ -173,7 +174,7 @@ ROLE_KEYWORDS: dict[str, tuple[str, ...]] = {
     "account_engineer": ("account", "cloud save", "login", "identity", "entitlement", "ledger", "uuidv7", "conflict ui", "receipt", "iap", "storekit", "play billing", "sign in with apple", "restore purchases"),
     "telemetry_analyst": ("telemetry", "analytics", "funnel", "ftue", "heatmap", "duckdb", "parquet", "a/b test", "cuped", "msprt", "cohort", "retention"),
     "systems_designer": ("core loop", "3cs", "game feel", "coyote", "hitstop", "combat tuning", "state machine", "progression", "balance", "mechanics"),
-    "level_designer": ("level", "metric gym", "greybox", "blockout", "sightline", "encounter", "map", "dungeon", "pacing", "ldtk", "trenchbroom", "forma", "manifold3d"),
+    "level_designer": ("level", "metric gym", "greybox", "blockout", "sightline", "encounter", "map", "dungeon", "pacing", "ldtk", "trenchbroom", "forma", "sculta", "manifold3d"),
     "economy_designer": ("economy", "currency", "faucet", "sink", "drop rate", "pity", "markov", "pricing", "loot", "monetization", "crafting cost"),
     "narrative_designer": ("story", "narrative", "dialogue", "quest", "lore", "storylet", "bark", "ink", "yarn", "worldbuilding", "script"),
     "art_director": ("art direction", "reference frame", "palette", "color script", "value hierarchy", "lut", "ocio", "capsule", "key art", "visual style"),
@@ -185,7 +186,7 @@ ROLE_KEYWORDS: dict[str, tuple[str, ...]] = {
     "character_artist": ("character", "model", "silhouette", "blendshape", "arkit", "facs", "hair", "groom", "armor", "modular gear"),
     "technical_animator": ("rig", "control rig", "skinning", "weight", "retarget", "ik", "ragdoll", "cloth", "acl", "unirig", "skeleton"),
     "gameplay_animator": ("animation", "locomotion", "animgraph", "motion matching", "inertialization", "root motion", "viseme", "combat clip", "cascadeur"),
-    "environment_artist": ("environment", "modular kit", "trim sheet", "decal", "lighting", "gi", "lumen", "foliage", "biome", "vista", "prop", "forma", "manifold3d"),
+    "environment_artist": ("environment", "modular kit", "trim sheet", "decal", "lighting", "gi", "lumen", "foliage", "biome", "vista", "prop", "forma", "sculta", "manifold3d"),
     "vfx_artist": ("vfx", "particle", "niagara", "embergen", "flipbook", "vat", "explosion", "hit flash", "pse", "photosensitivity"),
     "cinematics_trailer_director": ("cutscene", "cinematic", "trailer", "camera rail", "sequencer", "cinemachine", "ffmpeg", "store reel", "teaser"),
     "asset_scraper": ("scrape", "cc0", "poly haven", "ambientcg", "kenney", "open license", "third-party asset", "quarantine", "spdx"),
@@ -287,6 +288,7 @@ class AgentRecord:
     write_globs: tuple[str, ...]
     mcp: tuple[str, ...]
     independent_reviewers: tuple[str, ...]
+    tools_declared: bool = True
 
 
 def pod_for_role(role_id: str) -> tuple[str, str]:
@@ -332,23 +334,25 @@ def _parse_frontmatter_cached(text: str) -> tuple[dict[str, Any], str] | None:
     return None if cached is None else (json.loads(cached[0]), cached[1])
 
 
-def load_studio_agents(root: Path) -> dict[str, AgentRecord]:
+def load_studio_agents(root: Path, *, catalog: dict[str, Any] | None = None) -> dict[str, AgentRecord]:
     agents_dir = root / ".gemini/agents"
     profiles = sorted(agents_dir.glob("*.md")) if agents_dir.is_dir() else []
     valid_roles = {p.stem for p in profiles}
     reviewer_map = parse_roster_reviewers(root, valid_roles)
     role_routing: dict[str, dict[str, Any]] = {}
     try:
-        role_routing = me.build_role_routing_map(me.load_catalog(root))
+        role_routing = me.build_role_routing_map(catalog if catalog is not None else me.load_catalog(root))
     except (OSError, ValueError, json.JSONDecodeError):
         role_routing = {}
     records: dict[str, AgentRecord] = {}
     for prof in profiles:
         parsed = _parse_frontmatter_cached(prof.read_text(encoding="utf-8"))
         if parsed is None:
-            continue
+            raise ValueError(f"{prof.name}: invalid or missing frontmatter")
         data, _ = parsed
-        role_id = str(data.get("name") or prof.stem).strip()
+        role_id = prof.stem
+        if errors := profile_errors(data, role_id, audit_globs=True):
+            raise ValueError(f"{prof.name}: {', '.join(errors)}")
         pod_id, pod_label = pod_for_role(role_id)
         raw_alts = data.get("swarm_alternatives")
         alts = {str(k): str(v) for k, v in raw_alts.items()} if isinstance(raw_alts, dict) else {}
@@ -372,66 +376,52 @@ def load_studio_agents(root: Path) -> dict[str, AgentRecord]:
             fallback_model=str(data.get("fallback_model", "")).strip(),
             thinking_level=str(data.get("thinking_level", "medium")).strip(),
             swarm_alternatives=alts,
-            read_only=str(data.get("read_only", "false")).strip().lower() == "true",
+            read_only=not data.get("write_globs"),
             skills=tuple(str(s).strip() for s in (data.get("skills") or []) if str(s).strip()),
             tools=tuple(str(t).strip() for t in (data.get("tools") or []) if str(t).strip()),
-            write_globs=tuple(str(g).strip() for g in (data.get("write_globs") or []) if str(g).strip()),
+            write_globs=tuple(normalize_write_glob(g) for g in data.get("write_globs", ())),
             mcp=tuple(str(m).strip() for m in (data.get("mcp") or []) if str(m).strip()),
             independent_reviewers=reviewers,
+            tools_declared="tools" in data,
         )
     return records
 
 
-def _glob_tokens(pattern: str) -> list[str]:
-    path = re.sub(r"^(?:\./)+", "", pattern.strip().replace("\\", "/"))
-    tokens: list[str] = []
-    for token in re.findall(r"\*\*/|\*\*|.", path):
-        if token == "**/":
-            tokens.extend(("**/", "**", "/"))
-        else:
-            tokens.append(token)
-    return tokens
+def _overlap(left: list[str] | str, right: list[str] | str, many: str) -> bool:
+    pending = [(0, 0)]
+    seen = set()
+    while pending:
+        i, j = pending.pop()
+        if (i, j) in seen:
+            continue
+        seen.add((i, j))
+        if i == len(left) and j == len(right):
+            return True
+        a = left[i] if i < len(left) else None
+        b = right[j] if j < len(right) else None
+        if a == many:
+            pending.append((i + 1, j))
+        if b == many:
+            pending.append((i, j + 1))
+        if a is None or b is None:
+            continue
+        if a == many or b == many:
+            pending.append((i + (a != many), j + (b != many)))
+        elif a == b or (many == "*" and "?" in (a, b)) or (many == "**" and _overlap(a, b, "*")):
+            pending.append((i + 1, j + 1))
+    return False
+
+
+def _glob_parts(pattern: str) -> list[str]:
+    norm = pattern.strip().replace("\\", "/")
+    while norm.startswith("./"):
+        norm = norm[2:]
+    return norm.casefold().split("/") if norm else []
 
 
 def globs_overlap(glob_a: str, glob_b: str) -> bool:
-    a, b = _glob_tokens(glob_a), _glob_tokens(glob_b)
-    if not a or not b:
-        return False
-    pending = [(0, 0, False)]
-    visited: set[tuple[int, int, bool]] = set()
-    while pending:
-        state = pending.pop()
-        if state in visited:
-            continue
-        visited.add(state)
-        i, j, in_segment = state
-        if i == len(a) and j == len(b):
-            if in_segment:
-                return True
-            continue
-        left = a[i] if i < len(a) else None
-        right = b[j] if j < len(b) else None
-        if left == "**/":
-            pending.extend(((i + 1, j, in_segment), (i + 3, j, in_segment)))
-            continue
-        if right == "**/":
-            pending.extend(((i, j + 1, in_segment), (i, j + 3, in_segment)))
-            continue
-        if left in ("*", "**"):
-            pending.append((i + 1, j, in_segment))
-        if right in ("*", "**"):
-            pending.append((i, j + 1, in_segment))
-        if left is None or right is None:
-            continue
-        ni = i if left in ("*", "**") else i + 1
-        nj = j if right in ("*", "**") else j + 1
-        if in_segment and left in ("/", "**") and right in ("/", "**"):
-            pending.append((ni, nj, False))
-        if left != "/" and right != "/" and (
-            left == right or left in ("*", "**", "?") or right in ("*", "**", "?")
-        ):
-            pending.append((ni, nj, True))
-    return False
+    left, right = _glob_parts(glob_a), _glob_parts(glob_b)
+    return bool(left and right) and _overlap(left, right, "**")
 
 
 def find_write_conflicts(agents: dict[str, AgentRecord], roles: list[str]) -> list[dict[str, Any]]:
@@ -455,8 +445,14 @@ def find_write_conflicts(agents: dict[str, AgentRecord], roles: list[str]) -> li
     return conflicts
 
 
-def schedule_wave(root: Path, roles: list[str]) -> dict[str, Any]:
-    agents = load_studio_agents(root)
+def _require_dispatch_scope(record: AgentRecord) -> None:
+    if record.write_globs and not record.tools and not record.tools_declared:
+        raise ValueError(f"{record.role_id}.md: write_globs require a write tool")
+
+
+def schedule_wave(root: Path, roles: list[str], *, agents: dict[str, AgentRecord] | None = None) -> dict[str, Any]:
+    if agents is None:
+        agents = load_studio_agents(root)
     unique_roles: list[str] = []
     for r in roles:
         cleaned = r.strip()
@@ -464,6 +460,8 @@ def schedule_wave(root: Path, roles: list[str]) -> dict[str, Any]:
             unique_roles.append(cleaned)
     unknown = [r for r in unique_roles if r not in agents]
     valid_roles = [r for r in unique_roles if r in agents]
+    for role in valid_roles:
+        _require_dispatch_scope(agents[role])
     conflicts = find_write_conflicts(agents, valid_roles)
     adjacency: dict[str, set[str]] = {r: set() for r in valid_roles}
     for c in conflicts:
@@ -505,13 +503,8 @@ def schedule_wave(root: Path, roles: list[str]) -> dict[str, Any]:
             }
         )
 
-    recommended_reviewers: list[str] = []
     writer_set = set(writers)
-    for w in writers:
-        for rev in agents[w].independent_reviewers:
-            if rev not in writer_set and rev not in recommended_reviewers:
-                recommended_reviewers.append(rev)
-                break
+    reviewers = {role: rg.independent_reviewer(role, agents, writer_set) for role in valid_roles}
 
     return {
         "schema_version": SCHEMA_VERSION,
@@ -521,7 +514,8 @@ def schedule_wave(root: Path, roles: list[str]) -> dict[str, Any]:
         "has_writer_conflicts": len(conflicts) > 0,
         "conflicts": conflicts,
         "scheduled_waves": scheduled_waves,
-        "recommended_independent_reviewers": recommended_reviewers,
+        "reviewer_by_role": reviewers,
+        "recommended_independent_reviewers": list(dict.fromkeys(reviewers[r] for r in writers)),
     }
 
 
@@ -749,22 +743,25 @@ def route_prompt(
     max_roles: int = 6,
     skills: list[str] | None = None,
 ) -> dict[str, Any]:
-    agents = load_studio_agents(root)
+    catalog = me.load_catalog(root)
+    agents = load_studio_agents(root, catalog=catalog)
     toolkit_catalog = load_toolkit_catalog(root)
     prompt_clean = prompt.strip()
     prompt_lower = prompt_clean.lower()
-
     is_studio_meta = any(tok in prompt_lower for tok in STUDIO_META_TRIGGERS)
     wants_full_playtest = any(tok in prompt_lower for tok in PLAYTEST_PANEL_TRIGGERS)
     is_m0_discovery = milestone == "M0" and not is_studio_meta and not wants_full_playtest
-    skill_match = sr.match_skills_for_prompt(root, prompt_clean, agents, toolkit_catalog=toolkit_catalog, engine=engine, explicit_skills=skills)
-
+    translation = vt.translate(prompt_clean, root=root)
+    skill_match = sr.match_skills_for_prompt(root, prompt_clean, agents, toolkit_catalog=toolkit_catalog, engine=engine,
+                                              explicit_skills=skills, translation=translation)
     scores: list[tuple[int, str, list[str]]] = []
     knowledge = game_knowledge.recommendations(prompt_clean)
-    translation = vt.translate(prompt_clean, root=root)
     eff_keywords = rg.effective_role_keywords(ROLE_KEYWORDS, prompt_lower)
     for role_id in sorted(agents):
-        if role_id == "production_orchestrator":
+        if role_id == "production_orchestrator" and not any(
+            m["source"] == "local_skill" and m["match_reason"] == "explicit_mention"
+            for m in skill_match["matched_skills"] if m["skill"] in skill_match["role_matched_skills"].get(role_id, ())
+        ):
             continue
         kw_hits = _keyword_hits(prompt_lower, eff_keywords.get(role_id, ()))
         score = len(kw_hits) * 4
@@ -772,13 +769,11 @@ def route_prompt(
             score += 12
             kw_hits.append(f"explicit:{role_id}")
         if skills or (not is_studio_meta and not is_m0_discovery and not wants_full_playtest):
-            sk_boost = skill_match["role_boosts"].get(role_id, 0)
-            if sk_boost:
+            if sk_boost := skill_match["role_boosts"].get(role_id, 0):
                 score += sk_boost
-                kw_hits.extend(f"skill:{s}" for s in skill_match["role_matched_skills"].get(role_id, ()))
+                kw_hits.extend(f"skill:{s}" for s in skill_match["role_signals"][role_id])
         if not is_studio_meta and not is_m0_discovery:
-            relevant = [item for item in knowledge if role_id in item["roles"]]
-            if relevant:
+            if relevant := [item for item in knowledge if role_id in item["roles"]]:
                 score += max(10 - item["roles"].index(role_id) * 2 for item in relevant)
                 kw_hits.extend(item["term"] for item in relevant)
             v_boost, v_hits = rg.vocabulary_role_boost(role_id, translation, is_studio_meta=is_studio_meta, is_m0_discovery=is_m0_discovery, role_skill_boosts=skill_match["role_boosts"], known_roles=ROLE_KEYWORDS.keys())
@@ -828,6 +823,11 @@ def route_prompt(
         if not rg.apply_non_game_role_fallback(selected_roles, rationale_by_role, agents, prompt_lower=prompt_lower, is_studio_meta=is_studio_meta, translation=translation, prompt_raw=prompt_clean):
             rg.reserve_policy_analyst_slot(selected_roles, rationale_by_role, scores, agents, prompt_lower=prompt_lower, is_studio_meta=is_studio_meta, max_roles=max_roles, prompt_raw=prompt_clean)
 
+    matches = skill_match["matched_skills"]
+    if skills or (matches and all(m["api_gate"] != "none" for m in matches)):
+        selected_roles = list(skill_match["role_matched_skills"])
+        rationale_by_role = {r: [f"skill:{s}" for s in names] for r, names in skill_match["role_matched_skills"].items()}
+
     tripwires: list[dict[str, str]] = []
     if rg.has_trigger_hit(prompt_lower, rg.all_asset_legal_triggers(ASSET_LEGAL_TRIGGERS)) and not is_studio_meta:
         tripwires.append(
@@ -856,7 +856,7 @@ def route_prompt(
 
     recommend_deep_research = any(tok in prompt_lower for tok in DEEP_RESEARCH_TRIGGERS) or len(selected_roles) >= 4
 
-    wave_plan = schedule_wave(root, selected_roles)
+    wave_plan = schedule_wave(root, selected_roles, agents=agents)
     writers = [r for r in selected_roles if r in agents and not agents[r].read_only]
     if len(selected_roles) == 1 and agents[selected_roles[0]].read_only:
         effort_tier = "Tier 0"
@@ -871,7 +871,6 @@ def route_prompt(
         effort_tier = "Tier 3"
         topology = "pod_batched_dag"
 
-    catalog = me.load_catalog(root)
     base_policy = str(catalog.get("default_provider_policy", "gemini_first_adaptive")).strip()
     if base_policy not in cr.VALID_PROVIDER_POLICIES:
         base_policy = "gemini_first_adaptive"
@@ -918,9 +917,12 @@ def route_prompt(
                 "skills": list(rec.skills),
                 "mcp": list(rec.mcp),
                 "write_globs": list(rec.write_globs),
+                "independent_reviewer": wave_plan["reviewer_by_role"][role_id],
                 "independent_reviewers": list(rec.independent_reviewers),
                 "matched_signals": rationale_by_role.get(role_id, []),
                 "activated_skills": skill_match["role_matched_skills"].get(role_id, []),
+                "read_first": sr.read_first(role_id, [m for m in skill_match["matched_skills"]
+                    if m["skill"] in skill_match["role_matched_skills"].get(role_id, ())]),
                 "toolkit_on_demand": role_toolkit,
             }
         )
@@ -973,19 +975,20 @@ def build_delegation_brief(
     done_node: str | None = None,
     skills: list[str] | None = None,
 ) -> dict[str, Any]:
-    agents = load_studio_agents(root)
+    catalog = me.load_catalog(root)
+    agents = load_studio_agents(root, catalog=catalog)
     if role_id not in agents:
         raise ValueError(f"Unknown studio role '{role_id}'")
     rec = agents[role_id]
+    _require_dispatch_scope(rec)
     chosen_reviewer = (reviewer or "").strip()
     if not chosen_reviewer:
-        chosen_reviewer = rec.independent_reviewers[0] if rec.independent_reviewers else ("game_director" if role_id == "qa_lead" else "qa_lead")
+        chosen_reviewer = rg.independent_reviewer(role_id, agents, {role_id})
     if chosen_reviewer == role_id:
         raise ValueError(f"Self-certification blocked: reviewer cannot equal writer role '{role_id}'")
     if chosen_reviewer != "owner" and chosen_reviewer not in agents:
         raise ValueError(f"Unknown reviewer role '{chosen_reviewer}'")
 
-    catalog = me.load_catalog(root)
     toolkit_catalog = load_toolkit_catalog(root)
     resolved = _resolve_role_summary(
         role_id,
@@ -1000,7 +1003,10 @@ def build_delegation_brief(
     grading_domain = _grading_domain_for_role(role_id)
     cross_family_rec = (role_id in CROSS_FAMILY_REVIEW_ROLES) or (effort_tier in {"Tier 2", "Tier 3"})
     role_toolkit = select_toolkit_on_demand(toolkit_catalog, role_id, engine=engine, context_text=objective)
-    activated_skills = sr.resolve_brief_skills(root, role_id, objective, agents, requested_skills=skills, toolkit_catalog=toolkit_catalog, engine=engine)
+    vocabulary = rg.build_brief_vocabulary_fields(root, objective)
+    activated_skills = sr.resolve_brief_skills(root, role_id, objective, agents, requested_skills=skills,
+                                               toolkit_catalog=toolkit_catalog, engine=engine,
+                                               translation=vocabulary.get("vocabulary_translation"))
 
     base_negative = [
         "Do NOT edit files outside your declared write_globs (or modify any file if read_only=true).",
@@ -1051,7 +1057,7 @@ def build_delegation_brief(
         )
     if cb_dir := get_colab_blackwell_directive(role_id):
         part_4["colab_blackwell_compute"] = cb_dir
-    part_4.update(rg.build_brief_vocabulary_fields(root, objective))
+    part_4.update(vocabulary)
 
     return {
         "schema_version": SCHEMA_VERSION,
@@ -1064,6 +1070,7 @@ def build_delegation_brief(
             "primary_skill": primary_skill,
             "secondary_skills": [s for s in rec.skills if s != role_id.replace("_", "-")],
             "activated_skills": activated_skills,
+            "read_first": sr.read_first(role_id, activated_skills),
             "cross_harness_tools": sr.cross_harness_tool_map(rec.tools),
             "capability_tier": resolved["capability_tier"],
             "model": resolved["selected_model"],
@@ -2299,14 +2306,17 @@ def format_route_markdown(result: dict[str, Any]) -> str:
     ]
     for item in result["assignments"]:
         mode = "read-only" if item["read_only"] else "writer"
-        revs = ", ".join(f"`{r}`" for r in item["independent_reviewers"][:3]) or "—"
+        revs = f"`{item['independent_reviewer']}`"
         sigs = ", ".join(f"`{s}`" for s in item["matched_signals"][:4]) or "—"
         lines.append(
             f"| `{item['role_id']}` | {item['pod_label']} | {mode} | `{item['model']}` (`{item['thinking_level']}`) | {revs} | {sigs} |"
         )
     if result.get("matched_skills"):
-        ms = ", ".join(f"`{m['skill']}` -> `{m['primary_owner'] or 'multi'}`" for m in result["matched_skills"][:6])
-        lines.extend(["", f"- **Skill-Driven Dispatch**: {ms}"])
+        for match in result["matched_skills"]:
+            choice = match["primary_owner"] or "unassigned"
+            if match["api_gate"] != "none":
+                choice = f"advisory only ({match['api_gate']})"
+            lines.append(f"- `{match['skill']}` -> {choice}")
     lines.extend(game_knowledge.markdown(result.get("game_knowledge", [])))
     lines.extend(["", "## Scheduled Execution Waves", ""])
     for wave in result["wave_plan"]["scheduled_waves"]:
@@ -2380,11 +2390,11 @@ def format_brief_markdown(brief: dict[str, Any]) -> str:
     p6 = brief["part_6_effort_budget_and_stop_rule"]
     p7 = brief["part_7_review_and_escalation"]
     write_scope = "READ-ONLY (no file edits)" if p3["read_only"] else ", ".join(f"`{g}`" for g in p3["allowed_write_globs"])
-    act = ", ".join(f"`{a['relative_path'] or a['skill']}`" for a in (p1.get("activated_skills") or [])) or "none"
+    load = ", ".join(f"`{path}`" for path in p1["read_first"])
     lines = [
         f"# Delegation Brief — `{p1['role_id']}` ({brief['effort_tier']})",
         "",
-        f"1. **Role & Progressive Disclosure Load**: Load `{p1['agent_profile']}` and `{p1['primary_skill']}` (activated: {act}; secondary on demand: {', '.join(f'`{s}`' for s in p1['secondary_skills']) or 'none'}). Model: `{p1['model']}` (fallback `{p1['fallback_model']}`, thinking `{p1['thinking_level']}`, policy `{p1['provider_policy']}`). MCPs: {', '.join(f'`{m}`' for m in p1['mcp_servers']) or 'none'}.",
+        f"1. **Role & Progressive Disclosure Load** Read first {load}. Model: `{p1['model']}` (fallback `{p1['fallback_model']}`, thinking `{p1['thinking_level']}`, policy `{p1['provider_policy']}`). MCPs: {', '.join(f'`{m}`' for m in p1['mcp_servers']) or 'none'}.",
         f"2. **Bounded Objective & Input Revision**: {p2['objective']} (pinned revision: `{p2['input_commit_sha']}`).",
         f"3. **Write Scope & Negative Boundaries**: Allowed scope: {write_scope}.",
     ]
@@ -2565,7 +2575,14 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    root = args.project_root.resolve()
+    try:
+        return _run_command(args, args.project_root.resolve())
+    except (ValueError, OSError) as exc:
+        print(json.dumps({"valid": False, "error": str(exc)}, indent=2), file=sys.stderr)
+        return 1
+
+
+def _run_command(args: argparse.Namespace, root: Path) -> int:
 
     if args.command == "route":
         prompt_text = args.prompt

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import contextlib
 from dataclasses import asdict, dataclass, field
+from functools import partial
 import hashlib
 import importlib.util
 import inspect
@@ -18,12 +20,13 @@ import subprocess
 import sys
 import tempfile
 import time
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.option1_3d_guards import load_all_mcp_servers
+from scripts.repository_frontmatter import parse_frontmatter, profile_errors
 from scripts.studio_benchmark_fixtures import (
     _compliance_bundle, _png_chunk, _voice_manifest_doc, build_cube_lut, build_elf64_so,
     build_ppm, build_sfnt_name_font, build_solid_png, build_wav_sine,
@@ -44,6 +47,13 @@ LEAK_SCAN_EXCLUDED_RELPATHS = frozenset({
     "scripts/test_studio_benchmark.py",
     ".agents/skills/telemetry-analyst/resources/cloudflare_worker.mjs",
 })
+
+_TRAILER_RE = re.compile(r"Duo-Workflow-Definition|\bduo_workflow\b|Co-authored-by:.*Duo", re.IGNORECASE)
+_PERSONAL_PATH_RE = re.compile(
+    r"(?:[A-Za-z]:[\\/](?:Users|Unreal|Work|Projects|Dev|Home)[\\/][^\s`\"'<>)]+|"
+    r"(?<![A-Za-z0-9_])/(?:Users|home)/[A-Za-z0-9._-]+(?:/[^\s`\"'<>)]*)?)"
+)
+_REGEX_DEF_RE = re.compile(r"re\.compile\s*\(|^\s*[A-Z0-9_]+_(?:RE|PAT|PATTERN|PATTERNS)\s*=")
 
 _MODULE_CACHE: dict[tuple[str, int, int], Any] = {}
 
@@ -117,61 +127,14 @@ def _grade_for(score: float) -> str:
 
 
 def parse_structured_frontmatter(text: str) -> tuple[dict[str, Any], str] | None:
-    normalized = text.replace("\r\n", "\n")
-    match = re.match(r"^---\n(.*?)\n---\n(.*)$", normalized, re.DOTALL)
-    if not match:
+    parsed = parse_frontmatter(text)
+    if parsed is None:
         return None
-    fields: dict[str, Any] = {}
-    current_key: str | None = None
-    for raw_line in match.group(1).splitlines():
-        stripped = raw_line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        if raw_line[0].isspace():
-            if current_key is None:
-                return None
-            if stripped.startswith("- "):
-                item = stripped[2:].strip().strip('"').strip("'")
-                if not isinstance(fields.get(current_key), list):
-                    fields[current_key] = []
-                fields[current_key].append(item)
-            elif ":" in stripped:
-                sub_k, sub_v = stripped.split(":", 1)
-                if not isinstance(fields.get(current_key), dict):
-                    fields[current_key] = {}
-                fields[current_key][sub_k.strip()] = _coerce_yaml_scalar(sub_v.strip())
-            continue
-        if ":" not in raw_line:
-            return None
-        key, val = raw_line.split(":", 1)
-        key = key.strip()
-        val = val.strip()
-        current_key = key
-        if not val:
-            fields[key] = []
-        elif val.startswith("[") and val.endswith("]"):
-            inner = val[1:-1].strip()
-            fields[key] = (
-                [v.strip().strip('"').strip("'") for v in inner.split(",") if v.strip()]
-                if inner
-                else []
-            )
-        else:
-            fields[key] = _coerce_yaml_scalar(val)
-    return fields, match.group(2)
-
-
-def _coerce_yaml_scalar(val: str) -> Any:
-    if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
-        return val[1:-1]
-    low = val.lower()
-    if low == "true":
-        return True
-    if low == "false":
-        return False
-    if re.fullmatch(r"-?\d+", val):
-        return int(val)
-    return val
+    fields, body = parsed
+    permission = fields.get("read_only")
+    if isinstance(permission, str) and permission.lower() in ("true", "false"):
+        fields["read_only"] = permission.lower() == "true"
+    return fields, body
 
 
 def _load_module(path: Path, unique_tag: str) -> Any | None:
@@ -246,33 +209,39 @@ def _sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _collect_text_corpus(root: Path, paths: list[str]) -> str:
-    chunks: list[str] = []
+def _corpus_files(root: Path, paths: list[str]) -> Iterable[Path]:
+    refs = root / ".agents/skills/mm-terminology/references"
+    generated = {refs / "vocab_index.json", refs / "vocab_hook.json", root / "studio/vocabulary/vocab_index.json"}
     for rel in paths:
-        p = root / rel
-        if p.is_file():
-            chunks.append(_read_text(p))
+        if (p := root / rel).is_file():
+            yield p
         elif p.is_dir():
             for child in sorted(p.rglob("*")):
-                if child.is_file() and child.suffix in {".md", ".py", ".json", ".yml", ".yaml"}:
-                    chunks.append(_read_text(child))
-    return "\n".join(chunks)
+                if child in generated or (child.parent == refs and child.match("group-[0-9][0-9]-*.md")):
+                    continue
+                if child.suffix in {".md", ".py", ".json", ".yml", ".yaml"} and child.is_file():
+                    yield child
+
+
+def _collect_text_corpus(root: Path, paths: list[str]) -> str:
+    return "\n".join(map(_read_text, _corpus_files(root, paths)))
+
+
+def _policy_corpus(files: Iterable[Path], first: list[Path]) -> tuple[str, tuple[str, ...]]:
+    chunks = {path: _read_text(path) for path in files}
+    return "\n".join(chunks.values()), tuple(chunks[path] for path in first if path in chunks)
 
 
 def _pattern_coverage(
-    text: str, patterns: list[tuple[str, str | list[str]]]
+    text: str, patterns: list[tuple[str, str | list[str]]], candidates: tuple[str, ...] = ()
 ) -> tuple[float, list[str], list[str]]:
     matched: list[str] = []
     missing: list[str] = []
+    sources = (*candidates, text)
     for label, rule in patterns:
-        if isinstance(rule, list):
-            ok = all(re.search(pat, text, re.IGNORECASE | re.MULTILINE) for pat in rule)
-        else:
-            ok = bool(re.search(rule, text, re.IGNORECASE | re.MULTILINE))
-        if ok:
-            matched.append(label)
-        else:
-            missing.append(label)
+        parts = rule if isinstance(rule, list) else [rule]
+        ok = all(any(re.search(pat, source, re.IGNORECASE | re.MULTILINE) for source in sources) for pat in parts)
+        (matched if ok else missing).append(label)
     frac = len(matched) / len(patterns) if patterns else 1.0
     return frac, matched, missing
 
@@ -616,9 +585,18 @@ def _run_discriminating_probe(
     return False, diag
 
 
-def _isolated_reviewer(meta: dict[str, Any]) -> bool:
+def _isolated_reviewer(meta: dict[str, Any], role: str) -> bool:
+    check_meta = meta if "name" in meta else {**meta, "name": role}
     if meta.get("read_only") is True:
+        if profile_errors(check_meta, role):
+            return False
+        if meta.get("allowed_write_paths", []) != [] or meta.get("write_paths", []) != []:
+            return False
+        if "allowed_tools" in meta:
+            return not profile_errors({**check_meta, "tools": meta["allowed_tools"]}, role)
         return True
+    if meta.get("read_only") not in (None, False) or profile_errors(check_meta, role, audit_globs=True):
+        return False
     paths = []
     for key in ("write_globs", "allowed_write_paths", "write_paths"):
         value = meta.get(key, [])
@@ -691,13 +669,14 @@ def evaluate_d1(root: Path) -> DimensionResult:
         )
     )
 
-    profiles = sorted((root / ".gemini/agents").glob("*.md"))
+    profiles = {p: _read_text(p) for p in sorted((root / ".gemini/agents").glob("*.md"))}
+    referenced_skills: set[str] = set()
     structured_count = 0
     parse_errors: list[str] = []
     reviewer_roles = ("qa_lead", "policy_analyst", "security_engineer")
     isolated_reviewers: list[str] = []
-    for prof in profiles:
-        parsed = parse_structured_frontmatter(_read_text(prof))
+    for prof, body in profiles.items():
+        parsed = parse_structured_frontmatter(body)
         if parsed is None:
             parse_errors.append(prof.name)
             continue
@@ -707,9 +686,10 @@ def evaluate_d1(root: Path) -> DimensionResult:
         has_mcp_or_role = any(k in meta for k in ("mcp", "mcp_servers", "mcps", "skills", "read_only", "role_type"))
         if has_tools and has_writes and has_mcp_or_role:
             structured_count += 1
-        if prof.stem in reviewer_roles:
-            if _isolated_reviewer(meta):
-                isolated_reviewers.append(prof.stem)
+        if prof.stem in reviewer_roles and _isolated_reviewer(meta, prof.stem):
+            isolated_reviewers.append(prof.stem)
+        if isinstance(skills := meta.get("skills"), list):
+            referenced_skills.update(sk.strip() for sk in skills if isinstance(sk, str) and sk.strip())
 
     score_2 = 0.0
     if profiles and not parse_errors:
@@ -786,24 +766,17 @@ def evaluate_d1(root: Path) -> DimensionResult:
         link_issues.append(f"roster missing profile: {missing}")
     for extra in sorted(profile_ids - roster_ids):
         link_issues.append(f"profile missing from roster: {extra}")
-    referenced_skills: set[str] = set()
     for role, link in roster_pairs:
         expected = f"../.agents/skills/{role.replace('_', '-')}/SKILL.md"
         if link.strip() != expected:
             link_issues.append(f"bad roster link for {role}: {link}")
-    for prof in profiles:
-        body = _read_text(prof)
+    for prof, body in profiles.items():
         expected_skill = f".agents/skills/{prof.stem.replace('_', '-')}/SKILL.md"
         if expected_skill not in body:
             link_issues.append(f"{prof.name} missing skill route {expected_skill}")
         if not (root / expected_skill).is_file():
             link_issues.append(f"missing skill file {expected_skill}")
         referenced_skills.update(re.findall(r"\.agents/skills/([a-z0-9-]+)/SKILL\.md", body))
-        parsed_prof = parse_structured_frontmatter(body)
-        if parsed_prof is not None and isinstance(parsed_prof[0].get("skills"), list):
-            for sk in parsed_prof[0]["skills"]:
-                if isinstance(sk, str) and sk.strip():
-                    referenced_skills.add(sk.strip())
     valid_skills = {r.replace("_", "-") for r in profile_ids} | referenced_skills
     for orphan in sorted(skill_dirs - valid_skills):
         link_issues.append(f"orphan skill dir: {orphan}")
@@ -828,21 +801,12 @@ def evaluate_d1(root: Path) -> DimensionResult:
 
     trailer_hits: list[str] = []
     path_hits: list[str] = []
-    trailer_re = re.compile(r"Duo-Workflow-Definition|\bduo_workflow\b|Co-authored-by:.*Duo", re.IGNORECASE)
-    personal_path_re = re.compile(
-        r"(?:[A-Za-z]:[\\/](?:Users|Unreal|Work|Projects|Dev|Home)[\\/][^\s`\"'<>)]+|"
-        r"(?<![A-Za-z0-9_])/(?:Users|home)/[A-Za-z0-9._-]+(?:/[^\s`\"'<>)]*)?)"
-    )
     placeholder_tokens = ("<user>", "<name>", "<your", "example", "placeholder", "alice", "bob")
-    regex_def_re = re.compile(r"re\.compile\s*\(|^\s*[A-Z0-9_]+_(?:RE|PAT|PATTERN|PATTERNS)\s*=")
     ignored_dirs = {".git", ".taste-skill", "node_modules", ".ruff_cache", "__pycache__", ".rehab-tmp", ".archive"}
-    scan_files: list[Path] = []
+    scan_files: list[tuple[Path, str]] = []
     for dirpath, dirnames, filenames in os.walk(root):
         rel_dir = Path(dirpath).relative_to(root).as_posix()
-        if rel_dir.startswith("tools/"):
-            dirnames[:] = []
-        else:
-            dirnames[:] = sorted(d for d in dirnames if d not in ignored_dirs)
+        dirnames[:] = [] if rel_dir.startswith("tools/") else sorted(set(dirnames) - ignored_dirs)
         for fn in sorted(filenames):
             p = Path(dirpath) / fn
             rel = p.relative_to(root).as_posix()
@@ -852,20 +816,27 @@ def evaluate_d1(root: Path) -> DimensionResult:
                 continue
             if p.suffix not in {".md", ".py", ".yml", ".yaml", ".json", ".gd", ".cs", ".h", ".ts", ".mjs"}:
                 continue
-            scan_files.append(p)
-    for p in scan_files:
-        rel = p.relative_to(root).as_posix()
+            scan_files.append((p, rel))
+    path_markers = (":/", ":\\", "/Users/", "/home/")
+    for p, rel in scan_files:
+        text = profiles[p] if p in profiles else _read_text(p)
+        if not any(marker in text for marker in path_markers) and "duo" not in text.lower():
+            continue
         is_script = rel.startswith("scripts/") and p.suffix == ".py"
-        for ln_no, line in enumerate(_read_text(p).splitlines(), start=1):
-            if is_script and (regex_def_re.search(line) or re.search(r"r['\"].*?(?:Users|Duo-Workflow)", line)):
+        for ln_no, line in enumerate(text.splitlines(), start=1):
+            has_path = any(marker in line for marker in path_markers)
+            has_trailer = "duo" in line.lower()
+            if not (has_path or has_trailer):
                 continue
-            for m in trailer_re.finditer(line):
-                trailer_hits.append(f"{rel}:{ln_no} ({m.group(0)})")
-            for m in personal_path_re.finditer(line):
-                hit = m.group(0)
-                if any(tok in hit.lower() for tok in placeholder_tokens):
-                    continue
-                path_hits.append(f"{rel}:{ln_no} ({hit})")
+            if is_script and (_REGEX_DEF_RE.search(line) or re.search(r"r['\"].*?(?:Users|Duo-Workflow)", line)):
+                continue
+            if has_trailer:
+                trailer_hits.extend(f"{rel}:{ln_no} ({m.group(0)})" for m in _TRAILER_RE.finditer(line))
+            if has_path:
+                for match in _PERSONAL_PATH_RE.finditer(line):
+                    hit = match.group(0)
+                    if not any(tok in hit.lower() for tok in placeholder_tokens):
+                        path_hits.append(f"{rel}:{ln_no} ({hit})")
 
     score_5 = (1.0 if not trailer_hits else 0.0) + (1.0 if not path_hits else 0.0)
     dim.probes.append(
@@ -3070,14 +3041,15 @@ def evaluate_d4(root: Path, tmp: Path, d3: DimensionResult) -> DimensionResult:
 
 def evaluate_d5(root: Path, d1: DimensionResult, d3: DimensionResult, d4: DimensionResult) -> DimensionResult:
     dim = DimensionResult(id="D5", name="2026 Compliance, License-Trap & Anti-MAST Rigor", max_score=15.0)
-    docs_corpus = _collect_text_corpus(root, [".agents/skills", "studio", "GEMINI.md", "PRODUCTION.md"])
-    script_chunks: list[str] = []
-    if (root / "scripts").is_dir():
-        for sp in sorted((root / "scripts").glob("*.py")):
-            if sp.name in {"studio_benchmark.py", "test_studio_benchmark.py"} or sp.name.startswith("test_"):
-                continue
-            script_chunks.append(_read_text(sp))
-    scripts_corpus = "\n".join(script_chunks)
+    docs_corpus, docs_first = _policy_corpus(
+        _corpus_files(root, [".agents/skills", "studio", "GEMINI.md", "PRODUCTION.md"]),
+        [root / ".agents/skills/policy-analyst/SKILL.md", root / "GEMINI.md"],
+    )
+    scripts = root / "scripts"
+    scripts_corpus, scripts_first = _policy_corpus(
+        (p for p in sorted(scripts.glob("*.py")) if p.name != "studio_benchmark.py" and not p.name.startswith("test_")),
+        [scripts / "release_compliance_pipeline.py", scripts / "asset_pipeline.py"],
+    )
 
     trap_patterns: list[tuple[str, str | list[str]]] = [
         ("flux_kontext_nc", r"FLUX\.1[\s_-]*Kontext"),
@@ -3092,42 +3064,30 @@ def evaluate_d5(root: Path, d1: DimensionResult, d3: DimensionResult, d4: Dimens
         ("pickle_vs_safetensors", [r"safetensors", r"\.pkl|\.ckpt|pickle"]),
         ("clean_indemnified_vendors", r"(?:Adobe\s*)?Firefly|\bEdify\b|\bBria\b.{0,30}commercial"),
     ]
-    doc_frac, doc_hit, doc_miss = _pattern_coverage(docs_corpus, trap_patterns)
+    doc_frac, doc_hit, doc_miss = _pattern_coverage(docs_corpus, trap_patterns, docs_first)
     script_trap_count = len(trap_patterns) - 1
-    scr_frac, scr_hit, scr_miss = _pattern_coverage(scripts_corpus, trap_patterns[:script_trap_count])
+    scr_frac, scr_hit, scr_miss = _pattern_coverage(scripts_corpus, trap_patterns[:script_trap_count], scripts_first)
     score_1 = round(2.0 * doc_frac + 2.0 * scr_frac, 2)
-    dim.probes.append(
-        ProbeResult(
-            id="d5.nc_and_deprecated_traps",
-            name="2026 NC Weights, Deprecated TTS, Litigated Music & Pickle Guardrails",
-            dimension="D5",
-            score=score_1,
-            max_score=4.0,
-            status=_status_for(score_1, 4.0),
-            details=f"docs={len(doc_hit)}/{len(trap_patterns)}, machine_checked={len(scr_hit)}/{script_trap_count}",
-            evidence={"doc_missing": doc_miss, "script_missing": scr_miss},
-        )
-    )
+    dim.probes.append(ProbeResult(
+        "d5.nc_and_deprecated_traps", "2026 NC Weights, Deprecated TTS, Litigated Music & Pickle Guardrails",
+        "D5", score_1, 4.0, _status_for(score_1, 4.0),
+        f"docs={len(doc_hit)}/{len(trap_patterns)}, machine_checked={len(scr_hit)}/{script_trap_count}",
+        {"doc_missing": doc_miss, "script_missing": scr_miss},
+    ))
 
     hw_pats: list[tuple[str, str | list[str]]] = [
         ("rtx5080_sm120_cuda128", [r"sm_120|RTX\s*5080", r"CUDA\s*12\.8"]),
         ("hymotion_24gb_vram", [r"HY-Motion", r"24\s*GB"]),
     ]
-    hw_doc_frac, hw_hit, hw_miss = _pattern_coverage(docs_corpus, hw_pats)
-    hw_scr_frac, _, hw_scr_miss = _pattern_coverage(scripts_corpus, hw_pats)
+    hw_doc_frac, hw_hit, hw_miss = _pattern_coverage(docs_corpus, hw_pats, docs_first)
+    hw_scr_frac, _, hw_scr_miss = _pattern_coverage(scripts_corpus, hw_pats, scripts_first)
     score_2 = round(1.4 * hw_doc_frac + 0.6 * hw_scr_frac, 2)
-    dim.probes.append(
-        ProbeResult(
-            id="d5.hardware_2026_guardrails",
-            name="2026 Hardware Guardrails (RTX 5080 sm_120/CUDA 12.8+, HY-Motion 24GB)",
-            dimension="D5",
-            score=score_2,
-            max_score=2.0,
-            status=_status_for(score_2, 2.0),
-            details=f"docs_matched={hw_hit}, doc_missing={hw_miss}, script_missing={hw_scr_miss}",
-            evidence={"doc_missing": hw_miss, "script_missing": hw_scr_miss},
-        )
-    )
+    dim.probes.append(ProbeResult(
+        "d5.hardware_2026_guardrails", "2026 Hardware Guardrails (RTX 5080 sm_120/CUDA 12.8+, HY-Motion 24GB)",
+        "D5", score_2, 2.0, _status_for(score_2, 2.0),
+        f"docs_matched={hw_hit}, doc_missing={hw_miss}, script_missing={hw_scr_miss}",
+        {"doc_missing": hw_miss, "script_missing": hw_scr_miss},
+    ))
 
     statutes: list[tuple[str, str | list[str]]] = [
         ("eu_ai_act_art50_2026", [r"Art(?:icle)?\.?\s*50", r"Aug(?:ust)?\s*2,?\s*2026|50\(4\)|15M"]),
@@ -3138,8 +3098,8 @@ def evaluate_d5(root: Path, d1: DimensionResult, d3: DimensionResult, d4: Dimens
     score_3 = 0.0
     ev_3: dict[str, Any] = {}
     for sname, pat in statutes:
-        in_doc = _pattern_coverage(docs_corpus, [(sname, pat)])[0] >= 1.0
-        in_scr = _pattern_coverage(scripts_corpus, [(sname, pat)])[0] >= 1.0
+        in_doc = _pattern_coverage(docs_corpus, [(sname, pat)], docs_first)[0] >= 1.0
+        in_scr = _pattern_coverage(scripts_corpus, [(sname, pat)], scripts_first)[0] >= 1.0
         score_3 += (0.5 if in_doc else 0.0) + (0.5 if in_scr else 0.0)
         ev_3[sname] = {"doc": in_doc, "script": in_scr}
 
@@ -3148,33 +3108,23 @@ def evaluate_d5(root: Path, d1: DimensionResult, d3: DimensionResult, d4: Dimens
         ("apple_2_5_19", r"(?:§\s*2\.5\.19|2\.5\.19|section_2_5_19)"),
         ("itch_anti_slop", r"itch\.io.{0,60}(?:anti-slop|\bAI\b\s+disclosure|generative\s+\bAI\b)|itch_io_ai_disclosure"),
     ]
-    mob_doc_frac, _, mob_doc_miss = _pattern_coverage(docs_corpus, mobile_parts)
-    mob_scr_frac, _, mob_scr_miss = _pattern_coverage(scripts_corpus, mobile_parts)
+    mob_doc_frac, _, mob_doc_miss = _pattern_coverage(docs_corpus, mobile_parts, docs_first)
+    mob_scr_frac, _, mob_scr_miss = _pattern_coverage(scripts_corpus, mobile_parts, scripts_first)
     score_3 += round(0.5 * mob_doc_frac + 0.5 * mob_scr_frac, 2)
     ev_3["mobile_itch_2026"] = {"doc_pct": round(mob_doc_frac * 100, 1), "script_pct": round(mob_scr_frac * 100, 1), "doc_missing": mob_doc_miss, "script_missing": mob_scr_miss}
 
-    dim.probes.append(
-        ProbeResult(
-            id="d5.legal_2026_statutes",
-            name="2026 Statutes (EU AI Act Art.50, USCO/Thaler, Steam Jan'26, ELVIS, Mobile/itch)",
-            dimension="D5",
-            score=round(score_3, 2),
-            max_score=5.0,
-            status=_status_for(score_3, 5.0),
-            details="; ".join(
-                f"{k}({int(v['doc'])}/{int(v['script'])})" if "doc" in v else f"{k}({v['doc_pct']}%/{v['script_pct']}%)"
-                for k, v in ev_3.items()
-            ),
-            evidence=ev_3,
-        )
-    )
+    dim.probes.append(ProbeResult(
+        "d5.legal_2026_statutes", "2026 Statutes (EU AI Act Art.50, USCO/Thaler, Steam Jan'26, ELVIS, Mobile/itch)",
+        "D5", round(score_3, 2), 5.0, _status_for(score_3, 5.0),
+        "; ".join(
+            f"{k}({int(v['doc'])}/{int(v['script'])})" if "doc" in v else f"{k}({v['doc_pct']}%/{v['script_pct']}%)"
+            for k, v in ev_3.items()
+        ), ev_3,
+    ))
 
-    d1_map = {p.id: p for p in d1.probes}
-    d3_map = {p.id: p for p in d3.probes}
-    d4_map = {p.id: p for p in d4.probes}
-    frontmatter_p = d1_map.get("d1.structured_agent_frontmatter")
-    qa_d3 = d3_map.get("d3.engine_qa_pipeline")
-    qa_d4 = d4_map.get("d4.s8_qa_default_fail_gate")
+    frontmatter_p = {p.id: p for p in d1.probes}.get("d1.structured_agent_frontmatter")
+    qa_d3 = {p.id: p for p in d3.probes}.get("d3.engine_qa_pipeline")
+    qa_d4 = {p.id: p for p in d4.probes}.get("d4.s8_qa_default_fail_gate")
 
     typed_contracts = bool(
         re.search(r"schema_version", scripts_corpus)
@@ -3258,30 +3208,66 @@ def evaluate_d5(root: Path, d1: DimensionResult, d3: DimensionResult, d4: Dimens
         + (1.0 if default_fail_gate_executed else 0.0)
         + (1.0 if readonly_eval_guard else 0.0)
     )
-    dim.probes.append(
-        ProbeResult(
-            id="d5.anti_mast_rigor",
-            name="Anti-MAST Rigor (Typed Contracts, Single-Writer, Executed Default-FAIL & Grading Caps, Read-Only QA)",
-            dimension="D5",
-            score=score_4,
-            max_score=4.0,
-            status=_status_for(score_4, 4.0),
-            details=(
-                f"typed_contracts={typed_contracts}, single_writer_globs={single_writer_distinct_reviewer}, "
-                f"default_fail_executed={default_fail_gate_executed}, grading_anti_inflation={grading_anti_inflation_verified}, "
-                f"readonly_reviewers={readonly_eval_guard}"
-            ),
-            evidence={
-                "typed_contracts": typed_contracts,
-                "single_writer_globs": single_writer_distinct_reviewer,
-                "default_fail_executed": default_fail_gate_executed,
-                "grading_anti_inflation_verified": grading_anti_inflation_verified,
-                "readonly_reviewers": readonly_eval_guard,
-            },
-        )
-    )
+    dim.probes.append(ProbeResult(
+        "d5.anti_mast_rigor",
+        "Anti-MAST Rigor (Typed Contracts, Single-Writer, Executed Default-FAIL & Grading Caps, Read-Only QA)",
+        "D5", score_4, 4.0, _status_for(score_4, 4.0),
+        f"typed_contracts={typed_contracts}, single_writer_globs={single_writer_distinct_reviewer}, "
+        f"default_fail_executed={default_fail_gate_executed}, grading_anti_inflation={grading_anti_inflation_verified}, "
+        f"readonly_reviewers={readonly_eval_guard}",
+        {
+            "typed_contracts": typed_contracts,
+            "single_writer_globs": single_writer_distinct_reviewer,
+            "default_fail_executed": default_fail_gate_executed,
+            "grading_anti_inflation_verified": grading_anti_inflation_verified,
+            "readonly_reviewers": readonly_eval_guard,
+        },
+    ))
 
     return dim
+
+
+def _send_d1(probe: Callable, root: Path, reader: Any, writer: Any) -> None:
+    reader.close()
+    with writer:
+        try:
+            result = probe(root)
+        except BaseException as exc:
+            result = exc
+        writer.send(result)
+
+
+def _join_d1(worker: Any, error_type: Any, *_: Any) -> None:
+    if worker.pid is None:
+        return
+    if error_type is not None and worker.is_alive():
+        worker.terminate()
+    worker.join()
+    if error_type is None and worker.exitcode:
+        raise ChildProcessError(f"D1 exited with status {worker.exitcode}")
+
+
+def _submit_d1(root: Path, stack: contextlib.ExitStack) -> Any:
+    main_file = getattr(sys.modules.get("__main__"), "__file__", None)
+    if root != Path(__file__).resolve().parents[1] or not main_file or not Path(main_file).is_file():
+        return None
+    worker = None
+    try:
+        from multiprocessing import Pipe, Process, current_process
+        if current_process().daemon:
+            return None
+        reader, writer = Pipe(duplex=False)
+        stack.callback(reader.close)
+        with writer:
+            worker = Process(target=_send_d1, args=(evaluate_d1, root, reader, writer))
+            stack.callback(worker.close)
+            stack.push(partial(_join_d1, worker))
+            worker.start()
+        return reader
+    except (ImportError, OSError, RuntimeError):
+        if worker is not None and worker.pid is not None:
+            raise
+        return None
 
 
 def run_benchmark(root: Path) -> dict[str, Any]:
@@ -3289,12 +3275,17 @@ def run_benchmark(root: Path) -> dict[str, Any]:
     root = root.resolve()
     with tempfile.TemporaryDirectory(prefix="studio_bench_") as tmp_name:
         tmp = Path(tmp_name)
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            pipelines = pool.submit(evaluate_d3, root, tmp)
-            d1 = evaluate_d1(root)
+        with contextlib.ExitStack() as stack:
+            pending = _submit_d1(root, stack)
+            if pending is None:
+                d1 = evaluate_d1(root)
             d2 = evaluate_d2(root)
-            d3 = pipelines.result()
-        d4 = evaluate_d4(root, tmp, d3)
+            d3 = evaluate_d3(root, tmp)
+            d4 = evaluate_d4(root, tmp, d3)
+            if pending is not None:
+                d1 = pending.recv()
+        if isinstance(d1, BaseException):
+            raise d1
         d5 = evaluate_d5(root, d1, d3, d4)
 
     dims = [d1, d2, d3, d4, d5]
@@ -3303,16 +3294,11 @@ def run_benchmark(root: Path) -> dict[str, Any]:
     all_probes = [p for d in dims for p in d.probes]
     failing = [
         {
-            "id": p.id,
-            "dimension": p.dimension,
-            "name": p.name,
-            "score": round(p.score, 2),
-            "max_score": round(p.max_score, 2),
-            "status": p.status,
-            "details": p.details,
+            "id": p.id, "dimension": p.dimension, "name": p.name,
+            "score": round(p.score, 2), "max_score": round(p.max_score, 2),
+            "status": p.status, "details": p.details,
         }
-        for p in all_probes
-        if not p.passed
+        for p in all_probes if not p.passed
     ]
     elapsed_ms = round((time.perf_counter() - start) * 1000.0, 1)
 
@@ -3356,8 +3342,7 @@ def format_human_scorecard(report: dict[str, Any]) -> str:
         f"{s['failed_probes']} fail, {s['missing_scripts']} missing_script (total {s['total_probes']})"
     )
     if report["failing_probes"]:
-        lines.append("")
-        lines.append("NON-PASSING PROBES:")
+        lines.extend(["", "NON-PASSING PROBES:"])
         for fp in report["failing_probes"]:
             lines.append(
                 f"  [{fp['status'].upper():<14}] {fp['id']:<34} "
@@ -3371,25 +3356,14 @@ def build_parser() -> argparse.ArgumentParser:
         prog="studio_benchmark.py",
         description="Deterministic, stdlib-only 0-100 benchmark for the AI Game Production Studio.",
     )
-    parser.add_argument(
-        "--root",
-        type=Path,
-        default=Path(__file__).resolve().parents[1],
-        help="Repository root directory to benchmark (default: parent of scripts/)",
-    )
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1],
+                        help="Repository root directory to benchmark (default: parent of scripts/)")
     parser.add_argument("--json", dest="as_json", action="store_true", help="Emit JSON scorecard to stdout")
     parser.add_argument("--output", type=Path, default=None, help="Write JSON scorecard to file path")
-    parser.add_argument(
-        "--strict",
-        action="store_true",
-        help="Exit non-zero if any probe is non-passing or total_score < --min-score",
-    )
-    parser.add_argument(
-        "--min-score",
-        type=float,
-        default=85.0,
-        help="Minimum passing score under --strict (default: 85.0)",
-    )
+    parser.add_argument("--strict", action="store_true",
+                        help="Exit non-zero if any probe is non-passing or total_score < --min-score")
+    parser.add_argument("--min-score", type=float, default=85.0,
+                        help="Minimum passing score under --strict (default: 85.0)")
     return parser
 
 
@@ -3399,10 +3373,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    if args.as_json:
-        print(json.dumps(report, indent=2))
-    else:
-        print(format_human_scorecard(report))
+    print(json.dumps(report, indent=2) if args.as_json else format_human_scorecard(report))
     if args.strict and (report["failing_probes"] or report["total_score"] < args.min_score):
         return 1
     return 0

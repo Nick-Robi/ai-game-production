@@ -1,0 +1,19 @@
+{
+  "root_cause": "The shared asset loader checked float values only when constructing geometry from positions and normals. It accepted files containing non-finite tangents, texture coordinates and unreferenced float accessors.",
+  "prevention": "Validate all declared F32 components once at the Asset boundary after checking view alignment, offsets and strides. A component budget limits repeated decoding. The strided accessor regression checks NaN, both infinities and a finite neighbor in all three cases.",
+  "scope": "Searched workspace Rust sources for gltf imports, Document::from_json, Asset::parse, accessors, read_tangents and read_tex_coords, excluding generated targets and quarantined tools. CPU, GPU, CLI and MCP share one load boundary for GLB and glTF.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/src/source.rs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/src/source.rs",
+    "command": "cargo test --locked --offline --manifest-path scripts/studio_render/Cargo.toml",
+    "failure": "The 0.1.0 CLI loaded three single-triangle glTF controls with NaN in TEXCOORD_0, TANGENT and an unreferenced scalar accessor. It also loaded the three finite controls.",
+    "success": "The regression passed and the 0.2.0 CLI rejected all three NaN files with a non-finite float accessor error. All three finite controls loaded.",
+    "mutation": "Removing the check_floats call in an isolated copy made rejects_nonfinite_unused_floats exit 101. The VEC2 NaN entry was accepted. Restoring the exact original bytes returned that test to exit 0.",
+    "sha256": "af86899fab208e90a8c6616d5ea40851f628829f35dfbc7ae732d228c1711e8b"
+  }
+}

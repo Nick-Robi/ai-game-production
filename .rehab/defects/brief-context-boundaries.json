@@ -1,0 +1,19 @@
+{
+  "root_cause": "The brief context filter inferred a single task from one scored skill match. It compared literal skill slugs only, allowing another sentence or a role or skill written with different separators to reach that worker.",
+  "prevention": "Check for one bounded sentence and reject clause markers before copying a query into a command. Compare whole words against normalized skill and role labels after removing the assigned skill. Ambiguous requests retain the assigned skill objective and the coordinator keeps the original query.",
+  "scope": "Searched the repository for brief_command, build-brief, dispatch_plans, resolve_skill_owners and _single_query_context. JSON and Markdown share one worker context filter. Checked sentence breaks, punctuation, case, repeated spaces, short words, roles without a corresponding skill, paid cues, shell syntax and plain tasks.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/skill_routing.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_brief_context.py",
+    "command": "python -B -m unittest scripts.test_brief_context -v",
+    "failure": "The four tests reported 13 failures before repair. Use game-programmer. QA lead must verify the build. reached the programmer verbatim. Unassigned names including QA/lead and Deep   Research also survived.",
+    "success": "All four tests passed across 22 cases. The CLI reproducer returned Execute game-programmer as the objective. Four plain tasks retained their details, including a trailing period and a numeric engine version.",
+    "mutation": "Removed the registered agent keys from the label check in memory. The role-only test failed with Use game-programmer with Build-Checker in the objective. Restoring the original function passed that test and the full module.",
+    "sha256": "7b6cbf5bbb495b36b9bb30de71579fbb27bb11879061596878ca1cb6a838fd12"
+  }
+}

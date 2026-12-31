@@ -1,0 +1,19 @@
+{
+  "root_cause": "Two Windows steps each invoked three native Python commands. A later success could overwrite the failure status of an earlier validation in the same PowerShell step.",
+  "prevention": "Keep Windows checks in separate run steps. Test both the command inventory and the number of native commands per Windows step so removing a check or joining checks fails locally and in CI.",
+  "scope": "Searched job runner labels and command blocks across all four GitHub workflows and repository templates. The only Windows job had two affected steps, one for model efficiency and one for orchestration and grading.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    ".github/workflows/studio-ci.yml"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_ci_contract.py",
+    "command": "python -m unittest scripts.test_studio_ci_contract -v",
+    "failure": "In Windows PowerShell 5.1 with ErrorActionPreference set to Stop, native statuses 2 then 0 left LASTEXITCODE at 0. The original workflow failed test_windows_commands_fail_independently with three commands in one step.",
+    "success": "All nine contract tests passed with each of the six original Windows commands preserved in its own step.",
+    "mutation": "Combining the audit and sync-agents commands in a disposable Windows step caused test_windows_commands_fail_independently to fail on two commands instead of at most one. Restoring separate steps passed.",
+    "sha256": "8f874ab10fabc72296db560edf2c7fbbe1a4dfdfaabc6537af7ae8308591f87a"
+  }
+}

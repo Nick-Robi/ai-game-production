@@ -27,7 +27,10 @@
       "precedence": 1,
       "status": "ACTIVE",
       "production_enabled": true,
-      "pinned_version": "0.5.0",
+      "pinned_version": "0.6.0",
+      "release_url": "https://www.npmjs.com/package/@el4cteo/rust-blender-mcp/v/0.6.0",
+      "pinned_commit": "5eea21104a68ec7e6d10d7f17fa48698a03ed24a",
+      "npm_git_head": "7c116152e713579f695f4a8e02b76b42de45e138",
       "spdx_license": "Apache-2.0",
       "loopback_only": true,
       "required_tools": [
@@ -44,7 +47,7 @@
         ]
       },
       "last_verified_scorecard": null,
-      "notes": "Mainlined Option 1 Blender MCP (21 typed tools + 200-op atomic batch, --exec guarded; commit ab9824e14a944b4db0b0cbb003fc7e310efe6ec8). Root crate is Apache-2.0; extension runs inside Blender GPL-3.0-or-later bpy runtime (authoring-only, never ship in game/). Wired in .gemini/settings.json and .agents/plugins/blender-studio/mcp_config.json."
+      "notes": "Installation target for rust-blender-mcp --exec guarded on PATH. The release tag and npm gitHead differ by the bridge checksum. Isolated discovery listed 21 tools. The Apache-2.0 extension runs in Blender's GPL-3.0-or-later bpy runtime for authoring only. Never ship the extension."
     },
     {
       "id": "blender_cli",
@@ -89,11 +92,13 @@
       "precedence": 1,
       "status": "ACTIVE",
       "production_enabled": true,
-      "pinned_version": "0.0.86",
+      "pinned_version": "0.0.88",
+      "release_url": "https://www.npmjs.com/package/@playwright/mcp/v/0.0.88",
+      "pinned_commit": "8725bb0ab6791d126c60561ba9c78b2782fe7779",
       "target_version": "0.0.88",
       "target_published_at": "2026-12-17T23:32:35Z",
       "cooldown_until": "2026-12-24T23:32:35Z",
-      "update_status": "COOLDOWN_HOLD",
+      "update_status": "PINNED",
       "spdx_license": "Apache-2.0",
       "loopback_only": true,
       "required_tools": [
@@ -110,7 +115,7 @@
         ]
       },
       "last_verified_scorecard": null,
-      "notes": "Pinned @playwright/mcp@0.0.86 --headless in .gemini/settings.json and .agents/plugins/web-playwright/mcp_config.json (submodule commit 5acc195d2e4ebb9283d3465e765082bbb7a6544c). Target 0.0.88 published 2026-12-17T23:32:35Z is held under the 7-day maturity cooldown until 2026-12-24T23:32:35Z. Bind local dev servers strictly to 127.0.0.1."
+      "notes": "Both headless launchers use the reviewed Microsoft release. Discovery listed 25 tools. Bind local development servers to 127.0.0.1."
     },
     {
       "id": "godot",
@@ -124,7 +129,8 @@
       "precedence": 2,
       "status": "OPT_IN",
       "production_enabled": true,
-      "pinned_version": "unpinned",
+      "pinned_version": "0.1.1",
+      "release_url": "https://www.npmjs.com/package/@coding-solo/godot-mcp/v/0.1.1",
       "spdx_license": "MIT",
       "loopback_only": true,
       "required_tools": [
@@ -141,7 +147,7 @@
         ]
       },
       "last_verified_scorecard": null,
-      "notes": "Headless/CLI Godot MCP fallback wired in .agents/plugins/godot-mcp/mcp_config.json complementing primary godot_ai. Pin explicit npm version before CI promotion; authoring/QA only, never ship in game/."
+      "notes": "Optional headless fallback to godot_ai. Package 0.1.1 reports server identity 0.1.0. Discovery listed 14 tools. Keep the bridge outside game builds."
     },
     {
       "id": "godot_ai",
@@ -189,7 +195,9 @@
       "precedence": 1,
       "status": "OPT_IN",
       "production_enabled": true,
-      "pinned_version": "unpinned",
+      "pinned_version": "10.3.0",
+      "release_url": "https://pypi.org/project/mcpforunityserver/10.3.0/",
+      "wheel_sha256": "89d8cc1227f7ed253e36e817880cf521799c27d4b83f61d159e1776a04a6f6c7",
       "spdx_license": "MIT",
       "loopback_only": true,
       "required_tools": [
@@ -206,7 +214,7 @@
         ]
       },
       "last_verified_scorecard": null,
-      "notes": "EXPLICIT UNITY SPLIT (Coplay, distinct from unity_rql / IvanMurzak). Wired in .agents/plugins/unity-mcp/mcp_config.json via uvx --from mcpforunityserver mcp-for-unity --transport stdio with UNITY_PROJECT_PATH=game. Pin explicit package version before promoting past OPT_IN; editor-only, never ship in release builds."
+      "notes": "Coplay editor bridge via uvx --from mcpforunityserver==10.3.0 mcp-for-unity --transport stdio with UNITY_PROJECT_PATH=game and DISABLE_TELEMETRY=true. Discovery listed 48 tools. Keep separate from IvanMurzak unity_rql and exclude from builds."
     },
     {
       "id": "unity_rql",
@@ -286,7 +294,9 @@
       "precedence": 2,
       "status": "OPT_IN",
       "production_enabled": true,
-      "pinned_version": "24fe078064e4944a6453b58164af91f3d42c2130",
+      "pinned_version": "0.6.0",
+      "release_url": "https://www.npmjs.com/package/unreal-engine-mcp-server/v/0.6.0",
+      "submodule_commit": "24fe078064e4944a6453b58164af91f3d42c2130",
       "spdx_license": "MIT",
       "loopback_only": true,
       "required_tools": [
@@ -303,7 +313,7 @@
         ]
       },
       "last_verified_scorecard": null,
-      "notes": "Tier-2 Unreal fallback behind unreal_official wired in .agents/plugins/unreal-mcp/mcp_config.json via stdio proxy (direct HTTP option http://127.0.0.1:3000/mcp with X-MCP-Capability-Token). Editor-only C++ plugin; never ship in packaged game."
+      "notes": "EngineWire fallback behind unreal_official. The npm stdio proxy exposed one unreal tool. Its version is independent of the pinned C++ editor plugin. Keep the editor plugin out of packaged builds."
     },
     {
       "id": "mcp_unreal",
@@ -339,8 +349,8 @@
     {
       "id": "forma",
       "vendor": "wrong-nebula",
-      "upstream": "https://github.com/wrong-nebula/forma",
-      "package": "forma-mcp",
+      "upstream": "https://github.com/wrong-nebula/sculta",
+      "package": "sculta-3d",
       "endpoint": null,
       "engine": "blender",
       "transport": "stdio",
@@ -348,24 +358,59 @@
       "precedence": 3,
       "status": "OPT_IN",
       "production_enabled": false,
-      "pinned_version": "unpinned",
+      "pinned_version": "0.4.7",
+      "release_url": "https://www.npmjs.com/package/sculta-3d/v/0.4.7",
+      "npm_integrity": "sha512-oeWFnEh7Hopje/6h5GTnkAQCjExSiFHFs/9YKz3mlsMg93T00QEtr/w9lucLIJvlmY+zWeDGt5iK+vtElJ0lOg==",
+      "target_version": "0.4.7",
+      "target_published_at": "2026-12-14T08:58:01.699Z",
+      "cooldown_until": "2026-12-21T08:58:01.699Z",
+      "update_status": "PINNED",
       "spdx_license": "GPL-3.0-or-later",
       "loopback_only": true,
       "required_tools": [
-        "inspect_scene",
-        "write_fixture_marker"
+        "eval",
+        "inspect",
+        "tx",
+        "export"
       ],
       "expected_params": {
-        "inspect_scene": [
-          "project_root"
+        "eval": [
+          "code"
         ],
-        "write_fixture_marker": [
-          "project_root",
-          "marker"
+        "inspect": [],
+        "tx": [
+          "action"
+        ],
+        "export": []
+      },
+      "optional_params": {
+        "eval": [
+          "strict",
+          "out",
+          "part",
+          "scene",
+          "size",
+          "view"
+        ],
+        "inspect": [
+          "topic",
+          "part",
+          "lint"
+        ],
+        "tx": [
+          "tag"
+        ],
+        "export": [
+          "path",
+          "paths",
+          "part",
+          "scene",
+          "size",
+          "view"
         ]
       },
       "last_verified_scorecard": null,
-      "notes": "Quarantined GPL-3.0-or-later zero-GPU hard-surface authoring bridge wired in .agents/plugins/forma-mcp/mcp_config.json. Authoring-only; never ship in game/."
+      "notes": "Sculta (formerly Forma) is quarantined for local authoring only. Never ship it in game/ or product/. Launch from a disposable working directory with --root . to limit file access. Isolated stdio discovery reported sculta-mcp 0.4.7 and protocol 2024-11-05. The export schema has no individually required field. Supply path or nonempty paths at runtime."
     },
     {
       "id": "meshy",
@@ -379,7 +424,8 @@
       "precedence": 99,
       "status": "HOLD_M0_OWNER_APPROVAL",
       "production_enabled": false,
-      "pinned_version": "unpinned",
+      "pinned_version": "0.7.0",
+      "release_url": "https://www.npmjs.com/package/@meshy-ai/meshy-mcp-server/v/0.7.0",
       "spdx_license": "MIT",
       "loopback_only": false,
       "required_tools": [
@@ -396,7 +442,7 @@
         ]
       },
       "last_verified_scorecard": null,
-      "notes": "ON-HOLD Option 3 paid commercial 3D API MCP (Meshy 7.5 Pro) wired in .agents/plugins/meshy-mcp/mcp_config.json. Requires explicit M0 owner budget sign-off, browser ToS check, and paid MESHY_API_KEY; free tier CC-BY-4.0 outputs are blocked for shipping."
+      "notes": "Disabled Option 3 paid bridge. Package metadata only. Requires M0 owner budget sign-off, browser ToS review and a paid MESHY_API_KEY. Free tier CC-BY-4.0 outputs remain blocked for shipping."
     },
     {
       "id": "hi3d",

@@ -1,0 +1,23 @@
+{
+  "root_cause": "Four plugin launchers allowed their package runner to resolve any current release. The registry carried three unpinned entries and a source commit in place of the Unreal npm version. Generic compatibility audits treated these legacy specifications as advisory.",
+  "prevention": "The new offline suite checks the reviewed package, release URL, exact Windows or uvx arguments, registry pin, opt-in state and launch parity. It checks the guarded Rust executable and its separate install target alongside the Playwright and Rust source releases.",
+  "scope": "Inspected both settings entries, all nine plugin bundles, all fourteen registry records, both tool manifests, the routing catalog and studio references. Counted each floating package launcher once across Godot, Meshy, Unity and Unreal. The two exact Playwright launches and the local Rust install target were refreshed separately as routine release maintenance.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    ".agents/plugins/godot-mcp/mcp_config.json",
+    ".agents/plugins/meshy-mcp/mcp_config.json",
+    ".agents/plugins/unity-mcp/mcp_config.json",
+    ".agents/plugins/unreal-mcp/mcp_config.json",
+    "studio/mcp_registry.json"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_mcp_pins.py",
+    "command": "python -m unittest scripts.test_mcp_pins scripts.test_tool_references -v",
+    "failure": "The original offline curator reported four floating_version findings. The new test_settings_and_plugins failed for those same four launch paths before the edits.",
+    "success": "All 20 targeted tests passed. The offline curator reported zero findings for 14 launches across 12 servers. Paid bridges stayed disabled.",
+    "mutation": "An in-memory replacement of the Windows Playwright package with @playwright/mcp@latest caused one failing test_reviewed_packages subtest. Restoring the reviewed package yielded zero failures.",
+    "sha256": "6760cc12967937075b276f005661a821562ea425ef0b89641342e51f3fb10073"
+  }
+}

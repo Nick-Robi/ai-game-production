@@ -22,7 +22,7 @@ SCHEMA_VERSION = "1.0.0"
 ENGINES = ("godot", "unity", "unreal", "web", "custom")
 DOCTOR_BINARIES = (
     "godot", "godot4", "blender", "rust-blender-mcp", "gltfpack", "vork",
-    "colab", "forma", "forma-mcp", "material_maker", "node", "npx", "python",
+    "colab", "sculta", "sculta-mcp", "forma", "forma-mcp", "material_maker", "node", "npx", "python",
 )
 GODOT_ERROR_RE = re.compile(r"(?:SCRIPT ERROR:|Parse Error:)")
 PERSONAL_PATH_RE = re.compile(
@@ -53,8 +53,9 @@ def _split_cmd(cmd: str) -> list[str]:
 
 def _probe_binary(bin_name: str, timeout: float) -> dict[str, Any]:
     resolved = shutil.which(bin_name)
-    if resolved is None:
-        return {"available": False, "version": None}
+    # WHY(compat): `sculta-mcp` ignores --version and starts reading stdio without a file root.
+    if resolved is None or bin_name in ("sculta-mcp", "forma-mcp"):
+        return {"available": resolved is not None, "version": None}
     flag_sets = [["--version"], ["-v"]] if bin_name == "gltfpack" else [["--version"]]
     last_rc: int | None = None
     last_line: str | None = None

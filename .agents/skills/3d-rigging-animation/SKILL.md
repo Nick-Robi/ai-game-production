@@ -1,6 +1,6 @@
 ---
 name: 3d-rigging-animation
-description: Optional MCP and headless bpy skeletal rigging, weight-hygiene, action-baking, retargeting, and glTF 2.0 / FBX engine integration workflow (Blender -> scripts/rig_pipeline.py -> Godot 4 / Unity 6 / UE5 CLEAR).
+description: Optional MCP and headless bpy skeletal rigging, weight-hygiene, action-baking, retargeting, and glTF 2.0 / FBX engine integration workflow (Blender → scripts/rig_pipeline.py → Godot 4 / Unity 6 / UE5 CLEAR).
 ---
 
 # Optional 3D Skeletal Rigging & Animation Workflow (Blender MCP / Headless `bpy` → `scripts/rig_pipeline.py` → Godot 4 / Unity 6 / UE 5 `CLEAR`)

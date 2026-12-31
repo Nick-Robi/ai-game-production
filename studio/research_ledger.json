@@ -1690,6 +1690,56 @@
         "qa_lead"
       ],
       "studio_action": "Reference clean-room dual-normal and Beer-Lambert shader equations in .agents/skills/3d-model-design/references/cleanroom-rea-and-dressmaker-math.md."
+    },
+    {
+      "id": "gamelogicbench-v3",
+      "title": "GameLogicBench v3 (Tick-Level State Assertions)",
+      "published_date": "2026-12-19",
+      "reviewed_date": "2026-12-26",
+      "category": "autonomous_testing",
+      "primary_url": "https://arxiv.org/abs/2609.21562v3",
+      "spdx_or_terms": "Research paper, methodology only",
+      "license_boundary": "paper_methodology_only",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "Across 72 Godot tasks, the evaluator varies seeded scenarios and checks gameplay rules every tick. A correct final state can hide a violation earlier in the run.",
+      "owning_roles": [
+        "engine_harness_engineer",
+        "autonomous_qa_engineer",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "qa_lead",
+        "policy_analyst",
+        "security_engineer"
+      ],
+      "studio_action": "Design a local replay check that accepts behavior-preserving variants and rejects a seeded fault at the first bad tick. Review art and game feel separately. Import no code, assets or weights."
+    },
+    {
+      "id": "gameanything",
+      "title": "GameAnything (Exploratory Playtesting)",
+      "published_date": "2026-11-22",
+      "reviewed_date": "2026-12-26",
+      "category": "autonomous_testing",
+      "primary_url": "https://arxiv.org/abs/2611.29238",
+      "spdx_or_terms": "Research paper, methodology only",
+      "license_boundary": "paper_methodology_only",
+      "commercial_weights_available": false,
+      "safe_weight_format_verified": false,
+      "adoption_status": "RESEARCH_ONLY",
+      "studio_relevance": "An independent critic explores the game while the development system retains state and earlier observations between revisions.",
+      "owning_roles": [
+        "autonomous_qa_engineer",
+        "qa_lead",
+        "studio_curator"
+      ],
+      "review_roles": [
+        "game_director",
+        "policy_analyst",
+        "security_engineer"
+      ],
+      "studio_action": "Compare independent exploratory playtests with scripted checks on a local fixture. Save the build ID, steps and observed state so reviewers can replay the failure. Import no code, assets or weights."
     }
   ]
 }

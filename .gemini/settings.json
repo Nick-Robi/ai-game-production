@@ -4,11 +4,11 @@
     "rust_blender": {
       "command": "rust-blender-mcp",
       "args": ["--exec", "guarded"],
-      "description": "Mainlined Option 1 local EL4CTEO/rust-blender-mcp bridge (Apache-2.0, v0.5.0; 21 typed tools + 200-op atomic batch, 30x faster than Python bridges, verified on Blender 5.2.3 LTS / 5.3; headless fallback blender_cli and engine/on-hold Option 3 MCPs live opt-in under .agents/plugins/*)."
+      "description": "Guarded local Blender authoring bridge (Apache-2.0). Use @el4cteo/rust-blender-mcp@0.6.0 on PATH. The blender_cli fallback lives in the opt-in blender-studio plugin."
     },
     "playwright": {
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@0.0.86", "--headless"],
+      "args": ["-y", "@playwright/mcp@0.0.88", "--headless"],
       "description": "Local Microsoft Playwright MCP bridge (Apache-2.0; pinned at tools/gamedev-ecosystem/playwright-mcp) for driving Three.js/WebGL2/WebGPU builds, web portals, and browser QA/playtest checks."
     }
   }

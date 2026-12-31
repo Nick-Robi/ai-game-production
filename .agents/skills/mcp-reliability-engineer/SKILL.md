@@ -1,6 +1,6 @@
 ---
 name: mcp-reliability-engineer
-description: Registry governance, 8-stage conformance scorecards, claim verification, and history tracking for studio MCP engine bridges (`studio/mcp_registry.json`, `scripts/mcp_reliability.py`). Use when auditing MCP server precedence, verifying live handshake/write/reconnect behavior, enforcing loopback and cooldown gates, or triaging upstream MCP upgrades. Not for authoring MCP servers (`mcp-builder`) or skill evals (`skill-creator`).
+description: Audit MCP bridge precedence, loopback restrictions and upgrade cooldowns. Run eight-stage mock scorecards and interpret archived results. Use for registry reviews and planning separate live checks of discovery, writes and reconnects. Fixture results cannot establish live readiness. For server authoring use mcp-builder and for skill evaluations use skill-creator.
 ---
 
 # MCP Reliability & Bridge Conformance Engineering
@@ -12,7 +12,7 @@ description: Registry governance, 8-stage conformance scorecards, claim verifica
 
 ## Raw Starting Material
 - Start from `.gemini/settings.json`, all `.agents/plugins/*/mcp_config.json` bundles, `studio/mcp_registry.json`, `studio/research_ledger.json`, `tools/gamedev-ecosystem/manifest.json`, and `tools/3d-pipeline/manifest.json` (recording exact upstream URL, SPDX license, pinned version or commit SHA, transport, endpoint, and required tool schemas).
-- Treat every live check against disposable temporary fixtures rather than production `game/` scenes, and keep `last_verified_scorecard` as `null` until an actual 8-stage run produces recorded evidence.
+- Keep `last_verified_scorecard` at `null` until a separately authorized live run against the pinned bridge records all eight stages. Use a disposable project outside `game/`. Never populate that field from a mock scorecard or a claim result.
 - Never promote an unpinned release, non-loopback endpoint, cloud-relay default, or upstream tag inside its maturity cooldown to `ACTIVE` production status.
 
 ## Unprompted Expert Practices
@@ -28,25 +28,26 @@ description: Registry governance, 8-stage conformance scorecards, claim verifica
 
 ## CLI Workflow (`scripts/mcp_reliability.py`)
 
-Use `scripts/mcp_reliability.py` to govern the registry, run disposable-fixture scorecards, verify capability claims, and inspect historical reliability trends:
+The CLI works offline. Every JSON report includes `evidence_scope` and `live_verified=false`. Markdown shows the same limits. In this example, `unity` selects the registry entry whose tool definitions the mock uses. The commands never launch Unity.
 
 ```bash
-python scripts/mcp_reliability.py audit-registry
-python scripts/mcp_reliability.py run-scorecard
-python scripts/mcp_reliability.py verify-claim
-python scripts/mcp_reliability.py evaluate-scorecard
-python scripts/mcp_reliability.py probe-stdio
-python scripts/mcp_reliability.py history
+python scripts/mcp_reliability.py audit-registry --repo-root .
+python scripts/mcp_reliability.py run-scorecard --server unity --mode healthy
+python scripts/mcp_reliability.py verify-claim --server unity --claim scene_rw
+python scripts/mcp_reliability.py evaluate-scorecard --scorecard <card.json>
+python scripts/mcp_reliability.py probe-stdio --command <argv...>
+python scripts/mcp_reliability.py history --server unity --format markdown
 ```
 
-- `audit-registry`: Checks `studio/mcp_registry.json` against `.gemini/settings.json` and `.agents/plugins/*/mcp_config.json`, verifying required schema keys, distinct Unity/Unreal identities, loopback binding, `@latest` npm tag bans, SPDX/quarantine boundaries, and 7-day cooldown holds.
-- `run-scorecard`: Executes the 8 conformance stages against a server using disposable temp fixtures (`60s` default cold-start timeout; `0.5s` reserved for synthetic hang probes) and records latency/cost metrics plus pass/fail receipts without trusting HTTP 200 alone.
-- `evaluate-scorecard`: Fails closed unless `independent_readback_verified` and `state_changed_as_expected` are literal booleans `true` and all `metrics_cost` observations are finite non-negative numbers.
-- `probe-stdio`: Probes a stdio MCP command over binary pipes with a daemon reader supporting both `ndjson` and `content-length` framing so Windows `readline()` cannot deadlock.
-- `verify-claim`: Confirms an advertised tool, parameter schema, or engine-integration claim against fresh independent readback rather than cached or self-reported status.
-- `history`: Reads recorded scorecard runs so regressions trigger Two-Strike rollback before production promotion.
+- `audit-registry` checks required fields, bridge identities, precedence, loopback, `@latest` npm tag bans, and hold rules. With `--repo-root .` it also reads the local configuration files. A `configuration_only` pass can include cooldown warnings. Review those warnings before changing pins.
+- `run-scorecard` starts only local mock servers (`60s` default cold-start timeout; `0.5s` reserved for synthetic hang probes). They expose synthetic `inspect_scene` and `write_fixture_marker` operations. The independent readback checks a temporary file. A `mock_fixture` pass covers the harness and simulated operations (`evidence_kind: "mock"`).
+- `evaluate-scorecard` fails closed unless `independent_readback_verified` and `state_changed_as_expected` are literal booleans `true` and all `metrics_cost` observations are finite non-negative numbers.
+- `probe-stdio` probes a stdio MCP command over binary pipes with a daemon reader supporting both `ndjson` and `content-length` framing so Windows `readline()` cannot deadlock.
+- `verify-claim` uses the newest matching archive and requires live production evidence (`evidence_kind: "live"`, matching pinned `server_version`, explicit `verified_capabilities`, and all eight stages passing) while still tagging offline responses with `evidence_scope` and `live_verified=false` because the command cannot cryptographically authenticate an archive offline.
+- `history` lists records without changing them. Recognized mock modes retain fixture scope. Missing, mixed or unrecognized evidence and records claiming live verification yield `unverified_archive`. Review consecutive failures before applying the rollback rule.
 - **Shared-Cache Launchers & Window-Jailed GUI Guards**: Read [Shared-Cache MCP Launchers, Windows Stdio Hygiene & Window-Jailed GUI Guards (G1-G6)](references/launcher-and-window-jail-guards.md) and reuse the drop-in [shared_cache_mcp_launcher.mjs](resources/shared_cache_mcp_launcher.mjs) template (`node --test scripts/test_shared_cache_launcher.mjs`). Opt-in GUI/demo plugins `.agents/plugins/desktop-computer-use/` (`scripts/desktop_computer_use_mcp.py`, `python scripts/desktop_computer_use_mcp.py --allow-process blender.exe,Unity.exe,godot.exe --allow-title-regex "^(Blender|Unity|Godot).*" --list-tools`) and `.agents/plugins/open-capture/` stay `"disabled": true` by default in `studio/mcp_registry.json`.
 
 ## Verify
-- **External Ground-Truth Oracles**: `scripts/mcp_reliability.py` (`audit-registry` and `verify-claim` exiting non-zero on missing plugin identities, non-loopback production endpoints, expired/violated cooldown gates, or failed scorecard stages), `scripts/test_mcp_reliability.py` (unit and fixture-contract suite covering all 8 stages, Unity/Unreal splits, and Two-Strike rollback), `scripts/test_desktop_computer_use_mcp.py` (G1-G6 window-jail, mixed-case OR sentinel regex, escape-chord, kill-switch, and audit-log regression suite), `scripts/test_shared_cache_launcher.mjs` (CRLF-invariant lockfile cache, AV retry, and self-heal tests), and `scripts/check_repository.py` (validating skill frontmatter, required headings, script references, and absence of templates or personal paths).
-- Independent acceptance review by `qa_lead` (8-stage evidence completeness and independent readback) and `security_engineer` (loopback isolation, telemetry opt-out, zero cloud relay, cooldown, and quarantine compliance).
+- **External Ground-Truth Oracles**. Run `python -B -m unittest scripts.test_mcp_evidence_scope scripts.test_mcp_reliability scripts.test_desktop_computer_use_mcp -v` and `node --test scripts/test_shared_cache_launcher.mjs` for fixture stages, registry gates, report scope, G1-G6 window-jail guards, and shared-cache launchers. Run `python scripts/check_repository.py` to check skill metadata, references and wiki coverage.
+- Before claiming readiness, obtain independent evidence from the authorized live bridge. Record its pinned version, the `initialize` exchange and the actual `tools/list` response. Compare tool names and parameter schemas with the registry. Use the advertised operations in a disposable project. Verify the saved change independently on disk or through the engine, then record reconnect, session isolation, latency and cost. Leave readiness open if any required check lacks evidence.
+- Ask `qa_lead` to review all eight stages and the independent readback. Ask `security_engineer` to review loopback isolation, telemetry opt-out, cloud relay restrictions, cooldowns and quarantine.

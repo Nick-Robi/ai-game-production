@@ -1,0 +1,20 @@
+{
+  "root_cause": "The benchmark parsed profile headers independently, overwriting duplicate keys and splitting quoted list items at commas without checking the repository grammar.",
+  "prevention": "Delegate syntax and duplicate rejection to repository_frontmatter.parse_frontmatter. Convert only the read_only true and false strings to booleans. Test plain and quoted duplicate keys, quoted commas, escaped quotes, comments and both permission values.",
+  "scope": "Searched non-game studio sources for frontmatter readers, scalar coercion and consumers of parse_structured_frontmatter. One local parser diverged from the shared profile reader used by repository checks, dispatch and scope enforcement.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_benchmark.py",
+    "scripts/test_benchmark_integrity.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_benchmark_integrity.py",
+    "command": "python -m unittest scripts.test_benchmark_integrity scripts.test_studio_benchmark -v",
+    "failure": "At c77fadb a second read_only changed false to true. The list ['tool, name'] became two items, and a comment after true left the permission as text.",
+    "success": "All 13 benchmark tests passed with the candidate overlay. All three duplicate key forms returned None, quoted list values stayed intact and both permission values were booleans.",
+    "mutation": "Using the former parser in memory accepted the duplicate and misread the quoted list. Skipping boolean conversion returned a string. Each affected test passed after reversing the change.",
+    "sha256": "9f1c46eddbe0b3bcbf932bbd27f5c473639697fa273493785f1b61d12178f35b"
+  }
+}

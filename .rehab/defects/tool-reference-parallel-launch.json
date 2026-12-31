@@ -1,0 +1,20 @@
+{
+  "root_cause": "The curator consumed the first launch per server name. That view discarded parallel plugin definitions before validating arguments or comparing them with the registry.",
+  "prevention": "Compare all launch commands, arguments and environment mappings before reporting one logical server. Record every source and its disabled state. Reject duplicate JSON fields, repeated registry ids and conflicting definitions.",
+  "scope": "Checked all callers of load_all_mcp_servers and inspected settings, plugin files and registry data. The two repeated server ids among fourteen launches were playwright and rust_blender. Other consumers retain their name or dispatch views.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/studio_curator.py",
+    "scripts/tool_references.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_tool_references.py",
+    "command": "python -m unittest scripts.test_tool_references -v",
+    "failure": "Changing only the plugin version to @latest or changing a guarded executable argument left the original audit at PASS.",
+    "success": "All 14 tests passed. Matching direct and wrapped definitions share one metadata lookup. Conflicting packages, versions or arguments produce a blocking finding on the second source.",
+    "mutation": "Replacing the Playwright plugin pin with @latest and separately with 0.0.87 failed test_live_launches with launch_drift. Disabling signature comparison broke four test_parallel_launches cases. Every exact reversal returned exit 0.",
+    "sha256": "983ac16c9abd56c826418254039568797e92446ad38c49efc1bafe50dd165b08"
+  }
+}

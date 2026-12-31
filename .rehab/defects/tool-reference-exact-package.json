@@ -1,0 +1,20 @@
+{
+  "root_cause": "The npm classifier reused Git tag syntax, while the Python classifier accepted a nonempty first equality and discarded remaining constraints. The runner parsers also stopped at the first explicit package option.",
+  "prevention": "Check the whole version against the package ecosystem syntax and reject ambiguous runner options. Compare explicit registry pins with the actual launch and keep legacy bare package warnings advisory.",
+  "scope": "Traced package resolution in scripts/studio_curator.py and its callers, the npm and PyPI metadata lookups, MCP registry checks and plugin examples. Counted the two package classifiers, npx and uvx.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/studio_curator.py",
+    "scripts/tool_references.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_tool_references.py",
+    "command": "python -m unittest scripts.test_tool_references -v",
+    "failure": "The original audit marked demo@branch-v1.2.3, demo==latest and demo==1.0.0,!=1.0.0 as exact. Repeated package options could mask another package.",
+    "success": "All 14 tests passed. Real prereleases and the registered package pass. Invalid tags, ranges, repeated options and runner substitutions cannot satisfy an exact registry pin.",
+    "mutation": "Replacing each whole-version check with a nonempty-string test broke test_exact_specs separately for npm and Python. Removing registry comparison let six incorrect launches pass test_registry_pin. All three reversals restored exit 0.",
+    "sha256": "983ac16c9abd56c826418254039568797e92446ad38c49efc1bafe50dd165b08"
+  }
+}

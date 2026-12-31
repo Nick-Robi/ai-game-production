@@ -1,0 +1,19 @@
+{
+  "root_cause": "The registry audit coupled the maturity window to the current pin. It discarded historical warnings after promotion and could warn before publication.",
+  "prevention": "Check the publication date when recorded and the exclusive cooldown deadline independently of the active pin. Exercise both sides of promotion on a second server.",
+  "scope": "Searched the studio Python audit entry points and registry metadata for target_version, cooldown_active and target_published_at. One shared predicate in audit_registry governed all servers.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/mcp_reliability.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_mcp_pins.py",
+    "command": "python -m unittest scripts.test_mcp_pins scripts.test_tool_references -v",
+    "failure": "Before repair the August 9 fixture warned before publication and August 11 omitted the warning after promotion. The release window begins August 10 and ends August 17.",
+    "success": "All 20 targeted tests passed. The 10 existing reliability tests also passed, including Playwright historical checks for December 22 and 25.",
+    "mutation": "Reinserting the target and pin inequality into an in-memory audit function lost the August 11 warning when both versions were 4.0.0. Removing it restored the six expected date and pin combinations.",
+    "sha256": "6760cc12967937075b276f005661a821562ea425ef0b89641342e51f3fb10073"
+  }
+}

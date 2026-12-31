@@ -1,0 +1,20 @@
+{
+  "root_cause": "The first report template named Vulkan and included a GPU build command even for a CPU-only measurement. The method and invocation were independent of the engines actually selected.",
+  "prevention": "Describe the selected profiles without assuming a driver. Emit the optional GPU command and flag only when the run contains a GPU profile. Check a CPU-only report independently of the two-profile integration run.",
+  "scope": "Searched all renderer Python report, command and device metadata builders for Vulkan text and GPU flags. The two unconditional claims were in the new world summary. Existing motion reports are keyed by the executed profiles and the old benchmark branches on its selected features.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/studio_render/world_check.py",
+    "scripts/studio_render/test_world.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/test_world.py",
+    "command": "python -B -m unittest scripts.studio_render.test_world.WorldTests.test_cpu_only",
+    "failure": "The CPU-only run recorded a Vulkan comparison and a GPU build command despite having only CPU frames. The new Vulkan absence assertion failed on this text.",
+    "mutation": "Reintroduced the Vulkan description and unconditional build command separately in an isolated copy. Both produced exit 1 on test_cpu_only. Exact reversal returned exit 0 each time.",
+    "success": "The CPU-only report now references just its own build. Actual two-profile output identifies the adapter reported by the GPU process and includes both build commands.",
+    "sha256": "ceb1173bb0fc3de77b52e53167c31e6e452ecbe665af47cd50380652b3d9ca2a"
+  }
+}

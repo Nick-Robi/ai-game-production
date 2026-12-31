@@ -1,0 +1,22 @@
+{
+  "root_cause": "The probe compared expected fragments by substring. Suffixes of larger values passed numeric checks, including 10 errors as 0, 112 faces as 12, 18 vertices as 8 and a different PID ending in the expected digits. Looking at stringified whole replies also allowed unrelated fields to satisfy an assertion.",
+  "prevention": "All five free-form response predicates now match escaped fields bounded by complete tokens inside MCP text blocks. Close requires the explicit Closed pid label. Structured booleans, geometry and revision checks stay separate. Nested unittest discovery exercises exact controls and corrupt neighbors.",
+  "scope": "Searched every scripts Python module for free-form response matching, count phrases and stringified replies. Counted five reader expressions in the renderer probe: generic authoring response, vertex count, dimensions, location and close PID. The shared authoring reader covers error/warning and triangle counts, coverage, keyed channels and undo. No other renderer module interpreted these free-form replies.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    "scripts/studio_render/probe.py",
+    "scripts/studio_render/inventory.py",
+    "scripts/studio_render/test_probe.py",
+    "scripts/studio_render/__init__.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/test_probe.py",
+    "command": "python -B -m unittest discover -s scripts -p test_probe.py -v",
+    "failure": "The initial assertion accepted 10, 20 and 100 as zero errors. Regression cases failed on 10 errors, 112 faces, 18 vertices, decimal and signed counts, resize and a longer PID.",
+    "mutation": "In a disposable package copy, replaced token matching with substring containment. The same suite exited 1 with seven red subtests. Reversing the single expression restored exit 0.",
+    "success": "The discovered tests pass the legitimate neighbors and reject the counterexamples. The count checks no longer inspect image data or metadata.",
+    "sha256": "b7355bce90b8e4fda48c468bd857269268c7b106f0574d3d32a66032b0fcc546"
+  }
+}

@@ -178,3 +178,61 @@ def build_brief_vocabulary_fields(root: Path, objective: str) -> dict[str, Any]:
             "Next Choice) with screenshots/replays and zero unsolicited code dumps unless requested."
         ),
     }
+
+
+def _matches_production_signal(query: str, concept: dict[str, Any]) -> bool:
+    if concept["group"] != "G13":
+        return False
+    return concept["matched"].startswith("symptom:") or any(
+        query == vg.normalize(label) for label in (*concept["aliases"], *concept["symptoms"])
+    )
+
+
+def _specialist_skill_for_signal(
+    query: str, concept: dict[str, Any], role: str, index: dict[str, dict[str, Any]],
+) -> str:
+    role_skill = role.replace("_", "-")
+    words = {w for w in query.split() if len(w) >= 3}
+    best: tuple[int, str] = (1, "")
+    for skill in concept.get("skills") or ():
+        if skill == role_skill:
+            continue
+        entry = index.get(skill)
+        if not entry or entry["source"] != "local_skill" or entry["primary_owner"] != role:
+            continue
+        hits = len(words & set(entry.get("tokens") or ()))
+        if hits > best[0]:
+            best = (hits, skill)
+    return best[1]
+
+
+def precise_production_skill(translation: dict[str, Any], index: dict[str, dict[str, Any]]) -> str:
+    if translation.get("non_game_filtered"):
+        return ""
+    query = vg.normalize(translation["prompt"])
+    for concept in translation["detected_concepts"]:
+        exact_term = query == vg.normalize(concept["term"])
+        if not exact_term and not _matches_production_signal(query, concept):
+            continue
+        for role in concept["roles"]:
+            if not exact_term:
+                specialist = _specialist_skill_for_signal(query, concept, role, index)
+                if specialist:
+                    return specialist
+            name = role.replace("_", "-")
+            entry = index.get(name)
+            if entry and entry["source"] == "local_skill" and entry["primary_owner"] == role:
+                return name
+    return ""
+
+
+def independent_reviewer(role: str, agents: dict[str, Any], writers: set[str]) -> str:
+    for reviewer in agents[role].independent_reviewers:
+        if reviewer in agents and reviewer != role and reviewer not in writers:
+            return reviewer
+    return "owner"
+
+
+def choose_owner(owners: list[str], primary: str, query: str) -> str:
+    requested = re.findall(r"(?<!\w)@([a-z0-9_]+)\b", query.lower())
+    return next((role for role in requested if role in owners), primary)

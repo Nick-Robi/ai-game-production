@@ -1,0 +1,21 @@
+{
+  "root_cause": "Skill queries matched only names and description tokens. They ignored the production vocabulary translator and its ordered role declarations.",
+  "prevention": "Resolve precise G13 labels, aliases and verified symptom matches through the existing translator. Require a matching live primary local skill and test all 224 labels against their first declared owner.",
+  "scope": "Compared every production engineering label with its declared owners via the shared skill index. Of 224 baseline labels, 187 returned no role and 18 returned unrelated owners, including misses across all 14 autonomous testing labels.",
+  "found": 205,
+  "fixed": 205,
+  "paths": [
+    "scripts/routing_guards.py",
+    "scripts/skill_routing.py",
+    "scripts/studio_orchestrator.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_dispatch_contract.py",
+    "command": "python -m unittest scripts.test_dispatch_contract scripts.test_skill_routing scripts.test_studio_orchestrator -v",
+    "failure": "Only 19 of the 224 labels reached any declared role before the change. Deterministic input tape replay returned no dispatch even though the translator found its production concept.",
+    "success": "All 29 tests passed. Each of 224 terms selected exactly its first declared role, including all 14 autonomous testing terms. Nearby enemy, trailer and ecommerce prompts stayed outside autonomous QA.",
+    "mutation": "Disabling G13 selection in precise_production_skill failed test_g13_routing with 209 first-owner mismatches. The baseline measured overlap with any declared role. Restoring the bridge returned zero first-owner mismatches.",
+    "sha256": "ba6ec92941b090947c5dcacee6754cbcc5220b6c6a3816f401c5628ca430d249"
+  }
+}

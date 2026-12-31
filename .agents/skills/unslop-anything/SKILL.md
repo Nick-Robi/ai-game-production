@@ -2,8 +2,8 @@
 name: unslop-anything
 description: Find and fix AI-generated, vibe-coded, or template-looking UI and UX across mobile apps (SwiftUI, UIKit, Jetpack Compose, Android XML, React Native, Expo, Flutter, Ionic, Capacitor, NativeScript) and web apps/sites (React, Next.js, Vue, Nuxt, Svelte, Astro, Angular, HTML/CSS, Tailwind) with a zero-dependency 33-rule static detector (vendored & security-hardened from erkamyaman/unslop-anything v3.3.1).
 license: MIT
-argument-hint: "[review | treat | style <name> | scan | chart | follow-up] [screens, pages, or path]"
 metadata:
+  argument-hint: "[review | treat | style <name> | scan | chart | follow-up] [screens, pages, or path]"
   author: Erkam Yaman (erkamyaman)
   upstream: https://github.com/erkamyaman/unslop-anything
   version: "3.3.1"
@@ -26,6 +26,8 @@ Users don't leave over a purple gradient. They leave over a slow list, a moved b
 `<skill-dir>` below means the folder that contains this file.
 
 ## Commands
+
+Use `/unslop-anything [review | treat | style <name> | scan | chart | follow-up] [screens, pages, or path]`.
 
 | Command | What it does | Stops after |
 |---|---|---|

@@ -1,0 +1,20 @@
+{
+  "root_cause": "The remote tag selector relied on a three-component SemVer parser for numeric releases. It discarded two- and four-component versions and versions with a dot after v before ranking their commits.",
+  "prevention": "Rank complete numeric repository tags as four integers with zero padding. Keep canonical triplets on ties and select standard tags for Actions and skills. Regression tests cover peeled SHAs, numeric order, exclusions, dates, prereleases, aliases and strict package comparison.",
+  "scope": "Searched tracked source at f0a8729 for ls-remote, refs/tags/, latest_tag and version parsers. One selector in studio_curator.py feeds repository, skill and CI audits. The other ls-remote invocation in new_game.py queries branches. Three recorded release mismatches share this cause.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_curator.py",
+    "scripts/test_release_tags.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_release_tags.py",
+    "command": "python -m unittest scripts.test_release_tags scripts.test_studio_curator scripts.test_tool_references -v",
+    "failure": "Against f0a8729 the new paired refs selected v0.12.1, v2.7.2 and v1.1.1 instead of v0.12.1.1, v.2.8.0 and v1.3.",
+    "success": "All 36 tests passed in the isolated import overlay. All three releases kept their peeled commits and the Actions fixture retained v1.1.1 in the presence of v1.3.",
+    "mutation": "Rejecting tags with a fourth numeric component in memory made the v0.12.1.1 subtest select v0.12.1. The other two subtests still passed. Reloading the candidate restored all 36 passes.",
+    "sha256": "ad04788a4bc0bb59d67b284e00ebcb2398ee1b7545170a38eff28eaf3c32c097"
+  }
+}

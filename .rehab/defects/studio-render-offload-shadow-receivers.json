@@ -1,0 +1,21 @@
+{
+  "root_cause": "The first implementation of CPU shadows traced lights whenever a sample won the current depth test. Later faces could cover that sample entirely. This spent the bounded traversal allowance on hidden geometry and rejected the Alpine view.",
+  "prevention": "Keep the latest winning triangle and interpolated vertex per covered pixel for shadowed color. Trace once visibility is final. A one-pixel regression places a costly cluster of offscreen triangles along the rear surface's light ray. It requires the exposed rear receiver to exhaust its budget and the same receiver behind a foreground triangle to incur no traversal.",
+  "scope": "Searched repository Rust sources, tests and renderer entry points for shadow traversal, blocker queries, shading dispatch, draw calls and fragment limits. All CPU views share one depth writer. The flat GPU renderer has no shadow path.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/src/raster.rs",
+    "scripts/studio_render/src/passes.rs",
+    "scripts/studio_render/src/shadow.rs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/src/shadow.rs",
+    "command": "cargo test --locked --manifest-path scripts/studio_render/Cargo.toml shadow_only_final_receivers_consume_the_budget",
+    "failure": "Before deferral, Cargo exited 101 when the covered receiver returned shadow traversal budget exceeded. The 467237-triangle Alpine view at 1280 by 720 also exhausted the guard.",
+    "success": "The one-pixel test passed with the visible overlap still rejected and the covered variant equal to the lit PNG. Alpine rendered with the same caps and produced a blocked to exposed water luminance ratio of 0.23250 across 104 blocked and 203 exposed samples. The Cycles reference measured 0.23946.",
+    "mutation": "In an isolated crate, keeping the first receiver with get_or_insert left the rear surface selected. The test failed with shadow traversal budget exceeded and exit 101. Restoring the exact source bytes gave exit 0.",
+    "sha256": "d772c54bb0f318040224235f26744de8ffa175d50faa4711265949d1d2351be2"
+  }
+}

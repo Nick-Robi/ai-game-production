@@ -206,7 +206,7 @@
         "commercial_use": "permitted",
         "shipping_boundary": "authoring_and_qa_only",
         "conditions": [
-          "Preserve Apache-2.0 license notice; run Playwright browser downloads locally via `npx playwright install chromium`."
+          "Preserve the Apache-2.0 notice. Install Chromium with the exact Playwright dependency of MCP 0.0.88 via `npx playwright@1.67.0-alpha-2026-12-17 install chromium`."
         ]
       },
       "skills": [
@@ -228,9 +228,9 @@
         "playtester_story_explorer"
       ],
       "purpose": "Official Microsoft Playwright MCP server (@playwright/mcp) wired into .gemini/settings.json so QA, harness, UI, and playtester agents can inspect and drive real WebGL2/WebGPU/Three.js game builds and web portals.",
-      "security_notes": "Runs local headless Chromium via npx -y @playwright/mcp@latest; bind local game dev servers strictly to 127.0.0.1 and never expose MCP ports externally.",
+      "security_notes": "Run npx -y @playwright/mcp@0.0.88 --headless. Bind local development servers to 127.0.0.1 and keep MCP ports private.",
       "index": 3,
-      "commit": "5acc195d2e4ebb9283d3465e765082bbb7a6544c"
+      "commit": "8725bb0ab6791d126c60561ba9c78b2782fe7779"
     },
     {
       "id": "godot-ci",
@@ -302,9 +302,10 @@
         "engine_harness_engineer"
       ],
       "purpose": "GameCI GitHub Action and container workflow for headless Unity 6 batchmode player builds across Windows, Linux, macOS, WebGL, Android, and iOS.",
-      "security_notes": "Pin action commit SHAs in .github/workflows/*.yml; store UNITY_LICENSE / UNITY_SERIAL exclusively as encrypted CI secrets.",
+      "security_notes": "Pin the action SHA in .github/workflows/*.yml. Pin containerRegistryImageVersion or customImage to avoid the CLI default. Store UNITY_LICENSE and UNITY_SERIAL only in encrypted CI secrets.",
       "index": 5,
-      "commit": "199699bd3746b96dc0490a5a39ab00618c4bd2b1",
+      "version": "v6.0.1",
+      "commit": "0f5bb589bc44895b88a5ce023182e4271420cf54",
       "embedded_subcomponent_guards": [
         {
           "id": "unity-builder-editor-license-proprietary",
@@ -495,7 +496,8 @@
       "purpose": "BVH spatial acceleration structure for fast raycasting, swept-sphere collisions, and spatial queries on Three.js BufferGeometry.",
       "security_notes": "Pure MIT TypeScript/JS library; zero external network calls.",
       "index": 11,
-      "commit": "92072f8e98ca9756c16530934c5b5391351611c2"
+      "version": "v0.10.1",
+      "commit": "3db180e5d24e44036b88a76fbdb6579278b80730"
     },
     {
       "id": "postprocessing",
@@ -600,10 +602,11 @@
         "localization_lead",
         "game_programmer"
       ],
-      "purpose": "Branching dialogue authoring, translation-key extraction, and runtime runner addon for Godot 4.",
+      "purpose": "Branching dialogue authoring, translation-key extraction, and dialogue playback for Godot 4.6+.",
       "security_notes": "MIT GDScript/C# addon; validate exported dialogue catalogs through scripts/narrative_l10n_pipeline.py audit-dialogue.",
       "index": 14,
-      "commit": "25ec764587e570150cc7d5909900c2c819a299ff"
+      "version": "v4.3.0",
+      "commit": "48d7f71bb4607bbba5a04ec5303ccc2713d8f9cf"
     },
     {
       "id": "messageformat",
@@ -662,7 +665,8 @@
       "purpose": "Cinemachine-style 2D/3D camera rail, tweening, framing, noise, and priority blending addon for Godot 4 cutscenes, trailers, and 3Cs.",
       "security_notes": "MIT GDScript addon; audit camera shake/FOV transitions against motion-comfort and XAG accessibility guidelines.",
       "index": 16,
-      "commit": "74d6cddec071d372646c38547f089c48664c428f"
+      "version": "v0.12.1.1",
+      "commit": "eca3b05b2124e6936b284b170eacd981b57da414"
     },
     {
       "id": "Pixelorama",
@@ -783,7 +787,7 @@
         "environment_artist"
       ],
       "purpose": "glTF 2.0 SDK & CLI for meshopt/Draco compression, KTX2 texture conversion, deduplication, pruning, and vertex-attribute auditing.",
-      "security_notes": "MIT TypeScript/Node CLI (`npx @gltf-transform/cli`); offline deterministic asset processing.",
+      "security_notes": "Use the CLI from the pinned glTF Transform source for offline asset processing.",
       "index": 20,
       "commit": "8e2a94a2616d293c4b503d0fb6a4b42e6ec7c62f"
     },
@@ -935,7 +939,8 @@
       "purpose": "Khronos reference GLSL/HLSL front-end and SPIR-V validator (`glslangValidator`) for compile-checking glsl-shader-toolkit and custom engine shaders in CI.",
       "security_notes": "Permissive multi-license (verify LICENSE.txt if redistributing binary); typically bundled with Vulkan SDK.",
       "index": 24,
-      "commit": "3a5c3e51261218bd139027f8d5872179765ec429"
+      "version": "16.7.0",
+      "commit": "d1af4663be4afac702c852479b233a93272165b9"
     },
     {
       "id": "slang",
@@ -995,7 +1000,8 @@
       "purpose": "Industry-standard OCIO v2 color management, ACES/AgX/PBR Neutral display transforms, and .cube LUT authoring/verification.",
       "security_notes": "BSD-3-Clause; pairs with scripts/visual_pipeline.py audit-lut.",
       "index": 26,
-      "commit": "22dd9c4faa0d1b7cfb3d64d1a6e9cb454acc6cfd"
+      "version": "v2.6.0",
+      "commit": "10a43ec1df03d072ca9a9e2fb3f26e454b0900d8"
     },
     {
       "id": "tracy",
@@ -1025,9 +1031,10 @@
         "qa_lead"
       ],
       "purpose": "Nanosecond-resolution frame, CPU/GPU zone, lock, and allocation profiler for C++, Rust, Godot, Unity, UE5, and custom engines.",
-      "security_notes": "BSD-3-Clause; strip TRACY_ENABLE from release builds to prevent unintended telemetry/profiling TCP ports.",
+      "security_notes": "BSD-3-Clause. Match client and collector versions. Strip TRACY_ENABLE from release builds to prevent exposed profiling ports.",
       "index": 27,
-      "commit": "36af339cd2a3099da226c3b22431afc92f2d7221"
+      "version": "v0.15.1",
+      "commit": "460c346d4ffae20469ce628e102ba13aace947e7"
     },
     {
       "id": "PresentMon",
@@ -1527,7 +1534,7 @@
         "vfx_artist",
         "level_designer"
       ],
-      "purpose": "Primary open-source MIT Unreal Engine 5.0-5.8 MCP server & C++ Editor plugin (EngineWire, 1k+ stars, 450+ capabilities across actors, Blueprints, UMG, Materials, Niagara, PCG, Sequencer, PIE, screenshots, and packaging). Wired as `unreal` in .gemini/settings.json.",
+      "purpose": "EngineWire C++ editor plugin and optional stdio proxy unreal-engine-mcp-server@0.6.0 in .agents/plugins/unreal-mcp. Prefer Epic's native loopback MCP on UE 5.8 and 5.9.",
       "security_notes": "Listens strictly on 127.0.0.1 with capability token authentication (`X-MCP-Capability-Token` / `UE_PROJECT_PATH`). Editor-only plugin.",
       "index": 42,
       "commit": "24fe078064e4944a6453b58164af91f3d42c2130"
@@ -1737,7 +1744,7 @@
         "commercial_use": "permitted",
         "shipping_boundary": "editor_authoring_and_local_qa_only_strip_UNITY_MCP_RUNTIME_from_shipping_builds",
         "conditions": [
-          "Apache-2.0 license (IvanMurzak / AI Game Developer); complements PyPI mcpforunityserver (`unity` in .gemini/settings.json) with RQL token-efficient queries, Roslyn C# compilation/eval, unity-mcp-cli, and EditMode/PlayMode test loops.",
+          "The Apache-2.0 IvanMurzak plugin complements PyPI mcpforunityserver==10.3.0 (unity in .agents/plugins/unity-mcp) with RQL token-efficient queries, Roslyn C# compilation/eval, unity-mcp-cli, and EditMode/PlayMode test loops.",
           "LOCAL-ONLY MODE POLICY: Plugin defaults to https://ai-game.dev/mcp cloud relay; for proprietary/unreleased game projects, enforce Local (`Custom`) mode running GameDev-MCP-Server on 127.0.0.1 without cloud relay.",
           "Never ship UNITY_MCP_RUNTIME or editor MCP assemblies in production release builds."
         ]
@@ -1810,8 +1817,8 @@
         "commercial_use": "permitted",
         "shipping_boundary": "editor_authoring_plugin_only_exclude_from_release_exports",
         "conditions": [
-          "MIT license (Godot AI contributors); built specifically for Godot 4.7+ with 46 tools / 120+ live editor operations complementing @coding-solo/godot-mcp (`godot` in .gemini/settings.json).",
-          "PRIVACY & SECURITY CONFIG: Wired as optional `godot_ai` in .gemini/settings.json with `--disable-telemetry` and `GODOT_AI_DISABLE_TELEMETRY=true`; keep vision routing off for unreleased art assets and exclude addons/godot_ai from production exports."
+          "The MIT Godot AI plugin for Godot 4.7+ complements @coding-solo/godot-mcp@0.1.1 (godot in .agents/plugins/godot-mcp).",
+          "Use optional `godot_ai` in .agents/plugins/godot-mcp with `--disable-telemetry` and `GODOT_AI_DISABLE_TELEMETRY=true`. Keep vision routing off for unreleased art assets and exclude addons/godot_ai from production exports."
         ]
       },
       "skills": [
@@ -2131,13 +2138,13 @@
       },
       {
         "tool_id": "option1-local-ultra-colab",
-        "when_required": "Default Option 1 ($0) 3D AI pipeline across all studio engines",
+        "when_required": "Default Option 1 3D AI pipeline across all studio engines",
         "action_type": "local_binary_and_ultra_credits_setup",
-        "license_or_terms": "Apache-2.0 (rust-blender-mcp) + MIT / Meta DINOv3 §1(b)(v) (pixal3d.cpp) + Commercial Google AI Ultra Cloud Billing",
+        "license_or_terms": "Apache-2.0 (rust-blender-mcp) + MIT / Meta DINOv3 §1(b)(v) (pixal3d.cpp) + Google AI Studio terms for approved API usage",
         "steps": [
-          "Install npm i -g @el4cteo/rust-blender-mcp && rust-blender-mcp install && rust-blender-mcp doctor (wired as always-on rust_blender MCP).",
+          "Use @el4cteo/rust-blender-mcp@0.6.0 in an isolated authoring environment. Put its executable on PATH for rust_blender. Run rust-blender-mcp install and rust-blender-mcp doctor during local Blender setup.",
           "Install pixal3d.cpp with separate SV (TRELLIS.2-4B) and MV (Pixal3D) model dirs, always pass --webp off, bake Normal/AO/Curvature/ID in Blender Stage 6, and obey Meta DINOv3 §1(b)(v) weapons/military bar.",
-          "Point GEMINI_API_KEY at the Google Cloud billing project carrying your Google AI Ultra monthly GenAI & Cloud credits (Always use this billing account), and verify colab CLI (colab-operator) for Linux CUDA bursts."
+          "Use only the restricted GEMINI_API_KEY for the dedicated AI Studio project. Stop if it is missing. Verify the colab CLI (colab-operator) separately for Linux CUDA bursts."
         ]
       },
       {
@@ -2175,7 +2182,7 @@
       },
       {
         "tool_id": "Unreal_mcp",
-        "when_required": "UE 5.0-5.8 projects using `.gemini/settings.json` `unreal` MCP (EngineWire)",
+        "when_required": "Projects using unreal-engine-mcp-server@0.6.0 via .agents/plugins/unreal-mcp (EngineWire)",
         "action_type": "local_plugin_setup",
         "license_or_terms": "MIT",
         "steps": [
@@ -2219,7 +2226,7 @@
         "action_type": "local_runtime_setup",
         "license_or_terms": "Apache-2.0",
         "steps": [
-          "Run `npx playwright install chromium` once per dev machine or CI runner image."
+          "Run `npx playwright@1.67.0-alpha-2026-12-17 install chromium` once per dev machine or CI runner image."
         ]
       },
       {
@@ -2233,21 +2240,21 @@
       },
       {
         "tool_id": "godot-ai",
-        "when_required": "Godot 4.7+ projects using optional `.gemini/settings.json` `godot_ai` live editor MCP",
+        "when_required": "Godot 4.7+ projects using optional `.agents/plugins/godot-mcp` `godot_ai` live editor MCP",
         "action_type": "local_plugin_and_privacy_setup",
         "license_or_terms": "MIT",
         "steps": [
           "Install `addons/godot_ai/` into the Godot 4.7+ project from Godot AssetLib or hi-godot/godot-ai GitHub Releases and enable the Godot AI plugin in Project Settings > Plugins.",
-          "Connect via `.gemini/settings.json` `godot_ai` (`uvx --from tools/gamedev-ecosystem/godot-ai godot-ai attach --disable-telemetry` with `GODOT_AI_DISABLE_TELEMETRY=true`); keep vision routing disabled for unreleased art and exclude `addons/godot_ai` from shipping exports."
+          "Connect via `.agents/plugins/godot-mcp` `godot_ai` (`uvx --from tools/gamedev-ecosystem/godot-ai godot-ai attach --disable-telemetry` with `GODOT_AI_DISABLE_TELEMETRY=true`). Keep vision routing disabled for unreleased art and exclude `addons/godot_ai` from shipping exports."
         ]
       },
       {
         "tool_id": "Unity-MCP",
-        "when_required": "Unity 2022.3 / Unity 6 projects opting into IvanMurzak/Unity-MCP RQL & Roslyn workflows alongside PyPI mcpforunityserver (`unity`)",
+        "when_required": "Unity 2022.3 / Unity 6 projects opting into IvanMurzak/Unity-MCP RQL & Roslyn workflows alongside PyPI mcpforunityserver==10.3.0 (unity)",
         "action_type": "local_plugin_and_loopback_setup",
         "license_or_terms": "Apache-2.0",
         "steps": [
-          "Install `com.ivanmurzak.unity.mcp` via OpenUPM/Package Manager or `npx -y unity-mcp-cli install-plugin ./game/unity`.",
+          "Install `com.ivanmurzak.unity.mcp` from the pinned Unity-MCP checkout via Package Manager.",
           "Switch the Unity MCP plugin from Cloud (`https://ai-game.dev/mcp`) to **Local (`Custom`)** mode on `127.0.0.1` so proprietary project data never transits external relays, and ensure `UNITY_MCP_RUNTIME` is stripped from shipping builds."
         ]
       },

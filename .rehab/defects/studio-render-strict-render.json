@@ -1,0 +1,20 @@
+{
+  "root_cause": "The outer Render type accepted extra keys after Serde flattened its view. The inner View contract alone left direct and batched renders open to unknown fields.",
+  "prevention": "Render now denies unknown fields at the shared boundary. The stdio suite submits a valid frame plus an unexpected code key through both protocols. It also covers batch items, turntable options and a valid render with explicit controls.",
+  "scope": "Searched all tracked Rust sources and the new studio_render crate for deserialize boundaries, flattened fields, Command::parse and request variants. Render was the only permissive container. The separate turntable variant already rejected extras.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/src/commands.rs",
+    "scripts/studio_render/tests/stdio.rs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/tests/stdio.rs",
+    "command": "cargo test --locked --manifest-path scripts/studio_render/Cargo.toml --test stdio",
+    "failure": "handshake_lists_and_calls_scoped_tools received a successful render in place of JSON-RPC error -32602. A separate process accepted the same field in a batch item.",
+    "success": "All five stdio tests passed on Windows with the CPU build and with the optional GPU feature. The extra field now fails before rendering.",
+    "mutation": "Removed deny_unknown_fields from Render in an isolated copy. rejects_unknown_render_fields_across_every_operation exited 101 after a.png was created with ok true. Restoring the attribute returned all five tests to green.",
+    "sha256": "0460e1686d198d794e96d09ba289c386762f6c77ebf383aa9ee2407662186a4d"
+  }
+}

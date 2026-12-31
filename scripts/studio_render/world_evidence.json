@@ -1,0 +1,361 @@
+{
+  "schema": 1,
+  "platform": "win32",
+  "size": [
+    1280,
+    720
+  ],
+  "scene": {
+    "triangles": 467237,
+    "objects": 1138,
+    "unique_meshes": 20,
+    "materials": 85,
+    "lights": 4,
+    "cameras": 5
+  },
+  "controls": {
+    "scene": {
+      "checker": "gltfpack 1.3",
+      "textures": 0,
+      "portable_sha256": "5f9e87fe0bab3a969591533100ee0da0f82cde187990f8eb8b77f37b28f917ff",
+      "triangles": 467237,
+      "sha256": "4fc063f1c60675db3cc5675fbbef478d14676c3ad8a9efa8f037b0e866d18404"
+    },
+    "heavy": {
+      "checker": "gltfpack 1.3",
+      "textures": 0,
+      "portable_sha256": "f842b7fc52210560eda0e7d2f42c710bbd64a53c230d29521682b95c185baea4",
+      "triangles": 541977,
+      "sha256": "9100b706c7b6e3d755b70b5cde4abfe73e3fc02aa7d2883111aada608466b6a7"
+    },
+    "texture": {
+      "checker": "gltfpack 1.3",
+      "textures": 1,
+      "portable_sha256": "a36aa12bd60d613ce7c9cb1cb4f6778add69058711a446eed2fade77356b98d8",
+      "triangles": 467237,
+      "sha256": "683ba01a8b5df8eb8e8d7ea0d76776decb191d02b2a753d2788367933792f6ca"
+    },
+    "relight": {
+      "checker": "gltfpack 1.3",
+      "textures": 0,
+      "portable_sha256": "9557a2fc89da69c21be2e71719fe4c97c343966fc8ef5437d8d46bd532536eeb",
+      "triangles": 467237,
+      "sha256": "707a62e88ea02c248c4f3422fdf55f966337f5a26111da533190d2232489cfa4"
+    }
+  },
+  "visibility": {
+    "extra_triangles": 108,
+    "side": 1024,
+    "cpu": [
+      "bc01f4cf6e5104665603dda054209af218bf0952fe5943be66a6c9962ba72af5",
+      "bc01f4cf6e5104665603dda054209af218bf0952fe5943be66a6c9962ba72af5"
+    ],
+    "gpu": [
+      "84e74919582f915e33c02ce95bf1f9df22e1091f05a3c43c66b1feae1b3288bf",
+      "84e74919582f915e33c02ce95bf1f9df22e1091f05a3c43c66b1feae1b3288bf"
+    ]
+  },
+  "reference": {
+    "blender": {
+      "version": "5.3.1",
+      "hash": "6dba84d904e6"
+    },
+    "cycles": {
+      "engine": "CYCLES",
+      "device": "CPU",
+      "samples": 8,
+      "threads": 4,
+      "light_mode": "RAW",
+      "render_ms": 6300.477699999647,
+      "max_bounces": 3,
+      "denoise": false,
+      "seed": 0,
+      "camera": "View0",
+      "view_transform": "Standard"
+    },
+    "workbench": {
+      "engine": "BLENDER_WORKBENCH",
+      "adapter": "NVIDIA GeForce RTX 5080",
+      "driver": "NVIDIA 621.47",
+      "api": "VULKAN",
+      "render_ms": [
+        1529.4052999997803,
+        107.10930000004737,
+        103.26700000041455,
+        103.16839999995864,
+        107.15560000062396
+      ],
+      "aa": "OFF",
+      "light": "FLAT",
+      "color": "MATERIAL",
+      "culling": true
+    },
+    "source_sha256": "4fc063f1c60675db3cc5675fbbef478d14676c3ad8a9efa8f037b0e866d18404"
+  },
+  "checks": {
+    "bounds_error": 0.0,
+    "rays": [
+      {
+        "samples": 2304,
+        "hits": 2006,
+        "occluded": 1455,
+        "max_layers": 3,
+        "id_rate": 1.0,
+        "depth_rate": 1.0,
+        "normal_rate": 1.0,
+        "lit_rate": 1.0,
+        "match_rate": 1.0,
+        "occluded_rate": 1.0,
+        "lit_vs_flat_mae": 18.34913628494455
+      },
+      {
+        "samples": 2304,
+        "hits": 1997,
+        "occluded": 1493,
+        "max_layers": 3,
+        "id_rate": 1.0,
+        "depth_rate": 0.99949924887331,
+        "normal_rate": 0.99949924887331,
+        "lit_rate": 0.99899849774662,
+        "match_rate": 0.9984977466199298,
+        "occluded_rate": 0.9986604152712659,
+        "lit_vs_flat_mae": 19.62210076510461
+      },
+      {
+        "samples": 2304,
+        "hits": 2093,
+        "occluded": 1651,
+        "max_layers": 3,
+        "id_rate": 1.0,
+        "depth_rate": 0.9995222169135213,
+        "normal_rate": 0.9995222169135213,
+        "lit_rate": 0.9995222169135213,
+        "match_rate": 0.9995222169135213,
+        "occluded_rate": 1.0,
+        "lit_vs_flat_mae": 17.94771928440733
+      },
+      {
+        "samples": 2304,
+        "hits": 2111,
+        "occluded": 1477,
+        "max_layers": 3,
+        "id_rate": 1.0,
+        "depth_rate": 1.0,
+        "normal_rate": 0.9995262908574135,
+        "lit_rate": 0.9995262908574135,
+        "match_rate": 0.9995262908574135,
+        "occluded_rate": 1.0,
+        "lit_vs_flat_mae": 31.781920929419737
+      },
+      {
+        "samples": 2304,
+        "hits": 2304,
+        "occluded": 1993,
+        "max_layers": 3,
+        "id_rate": 1.0,
+        "depth_rate": 1.0,
+        "normal_rate": 0.9995659722222222,
+        "lit_rate": 0.9995659722222222,
+        "match_rate": 0.9995659722222222,
+        "occluded_rate": 0.9994982438534872,
+        "lit_vs_flat_mae": 22.386088176241078
+      }
+    ],
+    "cpu": [
+      {
+        "iou": 1.0,
+        "rgb_mae": 0.0023001027293503284,
+        "alpha_mae": 0.0,
+        "psnr_db": 57.21876673952268
+      },
+      {
+        "iou": 1.0,
+        "rgb_mae": 0.003573497524484992,
+        "alpha_mae": 0.0,
+        "psnr_db": 55.12405108983825
+      },
+      {
+        "iou": 1.0,
+        "rgb_mae": 0.0016608245205134153,
+        "alpha_mae": 0.0,
+        "psnr_db": 58.11637217622228
+      },
+      {
+        "iou": 1.0,
+        "rgb_mae": 0.002067029010504484,
+        "alpha_mae": 0.0,
+        "psnr_db": 56.93259297103272
+      },
+      {
+        "iou": 1.0,
+        "rgb_mae": 0.005137965548783541,
+        "alpha_mae": 0.0,
+        "psnr_db": 52.42832624950448
+      }
+    ],
+    "gpu": [
+      {
+        "iou": 1.0,
+        "rgb_mae": 0.002418793737888336,
+        "alpha_mae": 0.0,
+        "psnr_db": 57.03289206688445
+      },
+      {
+        "iou": 1.0,
+        "rgb_mae": 0.002404901199042797,
+        "alpha_mae": 0.0,
+        "psnr_db": 57.2900429903781
+      },
+      {
+        "iou": 1.0,
+        "rgb_mae": 0.0008565058233216405,
+        "alpha_mae": 0.0,
+        "psnr_db": 62.70759429035052
+      },
+      {
+        "iou": 1.0,
+        "rgb_mae": 0.0016748154303058982,
+        "alpha_mae": 0.0,
+        "psnr_db": 58.33209252296113
+      },
+      {
+        "iou": 1.0,
+        "rgb_mae": 0.0039201173931360245,
+        "alpha_mae": 0.0,
+        "psnr_db": 53.52201097647513
+      }
+    ],
+    "cycles": {
+      "frame_rgb_mae": 48.489906311035156,
+      "frame_psnr_db": 12.712916079945337,
+      "visible_rgb_mae": 55.751251220703125
+    },
+    "river": {
+      "exposed": 203,
+      "blocked": 104,
+      "cpu_exposed": 0.2993596057434866,
+      "cpu_blocked": 0.3309828986006278,
+      "cpu_ratio": 1.1056364728253898,
+      "cycles_exposed": 0.08156209969940274,
+      "cycles_blocked": 0.019531152444240404,
+      "cycles_ratio": 0.23946358070994372
+    },
+    "parallax": {
+      "matches": 1600,
+      "near_px": 123.0,
+      "far_px": 28.0
+    }
+  },
+  "light_change": {
+    "flat_unchanged": true,
+    "fraction_darker_by_over_8": 0.9753560411744643,
+    "mean_visible_drop": 72.82357465880558
+  },
+  "method": [
+    "Alpine crossing. Original indexed GLB, no textures, five perspective cameras, two suns and two point lights.",
+    "Flat frames from the selected backends are compared to Blender Workbench. Camera and lighting checks use rays through Blender geometry.",
+    "The Cycles image uses the same scene and is a quality reference only. No lighting parity or speedup claim.",
+    "Timings describe a single diagnostic run. No warmup or statistical comparison. QA copies never enter the renders."
+  ],
+  "commands": [
+    "cargo build --locked --release --manifest-path scripts/studio_render/Cargo.toml",
+    "cargo build --locked --release --manifest-path scripts/studio_render/Cargo.toml --features gpu --target-dir scripts/studio_render/target/wgpu",
+    "uv run --offline --no-project --with numpy==2.5.5 --with pillow==13.0.0 python -B scripts/studio_render/world_check.py --gpu"
+  ],
+  "outputs": 38,
+  "models": {
+    "cpu": {
+      "binary_sha256": "6125f5a550c1d0cc0ab628d29843427c0352afcdee784ce76b96dbf06f96f0db",
+      "server": {
+        "name": "studio-render",
+        "version": "0.2.0"
+      },
+      "protocol": "2025-06-18",
+      "import_ms": 30.710500000000003,
+      "batches": {
+        "cpu": {
+          "wall_ms": 464.22899999924994,
+          "render_ms": [
+            97.5376,
+            86.1103,
+            101.4881,
+            86.661,
+            74.1261
+          ]
+        },
+        "lit": {
+          "wall_ms": 1575.8346000002348,
+          "render_ms": [
+            258.13399999999996,
+            382.6892,
+            412.26829999999995,
+            259.1008,
+            240.02290000000002
+          ]
+        },
+        "depth": {
+          "wall_ms": 586.2495000001218,
+          "render_ms": [
+            68.634,
+            112.9067,
+            110.4763,
+            144.6223,
+            112.12859999999999
+          ]
+        },
+        "ids": {
+          "wall_ms": 572.9051999996955,
+          "render_ms": [
+            126.41279999999999,
+            134.9786,
+            107.3909,
+            95.09960000000001,
+            89.29560000000001
+          ]
+        },
+        "normals": {
+          "wall_ms": 777.1311999995305,
+          "render_ms": [
+            151.1736,
+            132.95250000000001,
+            191.9778,
+            131.0422,
+            143.8539
+          ]
+        }
+      },
+      "limits": {
+        "texture": "images and textures unsupported",
+        "heavy": "invalid or excessive geometry"
+      },
+      "adapter": null
+    },
+    "gpu": {
+      "binary_sha256": "4a85ac484bc1930368782f725c23ab7743a880f06f3e4c4c812f1859448ecd13",
+      "server": {
+        "name": "studio-render",
+        "version": "0.2.0"
+      },
+      "protocol": "2025-06-18",
+      "import_ms": 27.860300000000002,
+      "batches": {
+        "gpu": {
+          "wall_ms": 816.1120999993727,
+          "render_ms": [
+            695.264,
+            23.2879,
+            30.148,
+            22.304000000000002,
+            22.1491
+          ]
+        }
+      },
+      "limits": {
+        "texture": "images and textures unsupported",
+        "heavy": "invalid or excessive geometry",
+        "lit": "GPU supports only flat color"
+      },
+      "adapter": "NVIDIA GeForce RTX 5080 Vulkan NVIDIA 621.47"
+    }
+  }
+}

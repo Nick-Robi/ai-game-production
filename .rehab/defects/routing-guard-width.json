@@ -1,0 +1,19 @@
+{
+  "root_cause": "The ux_researcher condition put the role check and all four audio triggers on one line. At 122 characters it exceeded the 120-character limit by two.",
+  "prevention": "Wrap the has_trigger_hit arguments inside the existing parentheses. The locked round 10 test checks the maximum line width of all four modules and rejects a return to the single-line condition.",
+  "scope": "Searched repository Python sources and templates for the trigger sequence, width checks and module copies. Counted lines over 120 characters in scripts/vocab_guards.py, scripts/vocab_retrieval.py, scripts/vocab_matcher.py and scripts/routing_guards.py at a92a8c8, f53152b and in the working tree. Only f53152b introduced an overlong line, at scripts/routing_guards.py:70.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/routing_guards.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_phase1_r10_closure.py",
+    "command": "python -m unittest scripts.test_phase1_r10_closure.Phase1Round10ClosureTests.test_d5_detective_story_laundromat_and_n1_code_hygiene_and_parity -v",
+    "failure": "Before the reflow the locked test exited 1 at line 294. It reported 122 characters in scripts/routing_guards.py against a limit of 120.",
+    "success": "The reflow reduced the maximum width to 119 characters in 199 lines. The other three modules still pass at exactly 120 characters. The routing module AST matches f53152b. Three full reruns cleared the width and parity assertions but exceeded the separate 450 ms subprocess median at line 355 (2261.77, 974.24 and 590.39 ms). The fourth full run of the same locked test passed in 11.470 seconds with exit 0 and unchanged thresholds.",
+    "mutation": "In a temporary copy of the four files, the unchanged test loop at lines 286-294 passed, rejected the restored f53152b condition at 122 characters and passed again after restoring the reflow.",
+    "sha256": "e6b5b1dcfb726c34fbb2a02587298856a9b33bc333454187f795b7e84452e4a2"
+  }
+}

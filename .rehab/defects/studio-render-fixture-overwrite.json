@@ -1,0 +1,21 @@
+{
+  "root_cause": "The new renderer fixture helper accepted an existing output directory and four file writes could truncate existing content or a hard-link target. The first discovery writer also reused a predictable report name.",
+  "prevention": "Require a new fixture directory and a unique probe destination. Write with exclusive creation across all fixture and report writers. The test protects an original file with four hard links and verifies a legitimate new fixture.",
+  "scope": "Searched all tracked scripts and new renderer helpers for fixture paths, write_bytes, write_text and writable opens. The four fixture names and one probe report were the only initial reusable outputs in the new lane. Benchmark logs and PNG files also start in fresh per-run directories. Existing authoring scripts have distinct user-selected destinations and remain unchanged.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    "scripts/studio_render/fixture.py",
+    "scripts/studio_render/probe.py",
+    "scripts/test_studio_render.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_render.py",
+    "command": "python -B -m unittest scripts.test_studio_render.StudioRender.test_exclusive_output",
+    "failure": "The first reproduction rewrote all four existing sentinels. The hard-link regression initially exited 1 because FileExistsError was not raised.",
+    "mutation": "Changed exclusive xb to wb in an isolated fixture module. test_exclusive_output exited 1 on the linked target. Reversed that one change and reran the identical test.",
+    "success": "The regression exits 0. All existing sentinels remain intact. A fresh GLB starts with the glTF header and the discovery report is created once per unique run.",
+    "sha256": "403376f41941ccf3357b46df7f5ce43f0b489f644e5a6bb841fd778c7f9a6973"
+  }
+}

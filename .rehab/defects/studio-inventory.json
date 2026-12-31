@@ -1,0 +1,21 @@
+{
+  "root_cause": "The two READMEs and the roster repeated skill, Python module and test suite totals by hand. Adding files updated the catalogs while those summaries retained old numbers.",
+  "prevention": "Link the three overviews to the skill and script catalogs. Native unittest discovery requires the links, rejects numeric inventory declarations with or without Markdown formatting and allows unrelated counts and version numbers.",
+  "scope": "Searched tracked studio Markdown for numeric skill, playbook, Python module and test suite declarations. Counted five skill totals, four module totals and five combined Python and Node suite totals across README.md, wiki/README.md and studio/ROSTER.md. Each combined suite inventory counts once. Category breakdowns belong to their corresponding totals. The catalogs and historical release notes serve different purposes.",
+  "found": 14,
+  "fixed": 14,
+  "paths": [
+    "README.md",
+    "wiki/README.md",
+    "studio/ROSTER.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_inventory.py",
+    "command": "python -B -m unittest scripts.test_studio_inventory scripts.test_wiki_sync -v",
+    "failure": "At a01d0b1 the overview regression detected 14 fixed totals and two missing roster links. The overviews reported 78 playbooks while the local directory held 80. The positive and negative fixture tests passed.",
+    "success": "All 17 inventory and wiki tests passed. The three overviews have both catalog links and no fixed inventory declarations. The wiki index check reported no drift or missing blocks.",
+    "mutation": "Individually restored each of the 14 original count phrases in memory on its source page after repair. Each caused one matching assertion failure. All 14 reversals passed the overview test.",
+    "sha256": "cfb8e0e5e0f64aba7a44577af792aee3ad82b9618f485c6c7062ba4c99232f79"
+  }
+}
