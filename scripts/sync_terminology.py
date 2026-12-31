@@ -13,7 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts import vocab_translator as vt
+from scripts import vocab_hook, vocab_matcher as vm, vocab_retrieval as vr, vocab_translator as vt
 
 GROUP_TITLES: dict[str, tuple[str, str]] = {
     "G01": ("group-01-lighting-gi.md", "Group 01: Lighting & Global Illumination"),
@@ -32,30 +32,19 @@ GROUP_TITLES: dict[str, tuple[str, str]] = {
 }
 
 REQUIRED_COUNT_KEYS: tuple[str, ...] = (
-    "core_309_total",
-    "core_309_preserved_unique",
-    "gamedev_ext_pack",
-    "verbatim_gamedev_total",
-    "production_eng_pack",
-    "total_unified",
+    "core_309_total", "core_309_preserved_unique", "gamedev_ext_pack",
+    "verbatim_gamedev_total", "production_eng_pack", "total_unified",
 )
 FORBIDDEN_BUNDLE_REFS: tuple[str, ...] = (
-    ".agents/skills/",
-    "studio/vocabulary/",
-    "studio/game_knowledge.tsv",
-    "studio_orchestrator.py",
-    "sync_terminology.py",
-    "check_repository.py",
-    "release_compliance_pipeline.py",
+    ".agents/skills/", "studio/vocabulary/", "studio/game_knowledge.tsv",
+    "studio_orchestrator.py", "sync_terminology.py", "check_repository.py", "release_compliance_pipeline.py",
 )
 
 BACKTICK_RE = re.compile(r"`([^`\n]+)`")
 FENCE_RE = re.compile(r"```[^\n]*\n(.*?)```", re.S)
 BUNDLE_PATH_RE = re.compile(
-    r"(?<![A-Za-z0-9_.-])"
-    r"((?:[A-Za-z0-9_.*-]+/)+[A-Za-z0-9_.*-]+(?:\.[A-Za-z0-9*]+)?|"
-    r"[A-Za-z0-9_.*-]+\.(?:md|json|py|tsv)|LICENSE)"
-    r"(?![A-Za-z0-9_.-])"
+    r"(?<![A-Za-z0-9_.-])((?:[A-Za-z0-9_.*-]+/)+[A-Za-z0-9_.*-]+(?:\.[A-Za-z0-9*]+)?|"
+    r"[A-Za-z0-9_.*-]+\.(?:md|json|py|tsv)|LICENSE)(?![A-Za-z0-9_.-])"
 )
 NON_PATH_SLASH_TOKENS = frozenset({"Host/Origin", "look-dev/mood/UI", "look-dev/HUD", "AidenKim923/MonkeyMode", "UI/UX"})
 
@@ -175,14 +164,8 @@ def _derive_bundle_rule_md(root: Path) -> str:
             "run `python scripts/studio_orchestrator.py route` (or `translate`) so everyday symptoms automatically resolve across all 13 terminology packs (`studio/game_knowledge.tsv` + `studio/vocabulary/*`)",
             "run `python -B mm-terminology/scripts/lookup_term.py --symptom \"<prompt>\"` (or wire `python -B scripts/vocab_hook.py` via `claude_settings_hook_snippet.json`) so everyday symptoms automatically resolve across all 13 terminology packs (`vocabulary/*` + `mm-terminology/references/vocab_index.json`)",
         ),
-        (
-            "`.agents/skills/mm-terminology/references/group-*.md`",
-            "`mm-terminology/references/group-*.md`",
-        ),
-        (
-            " per `.agents/skills/voice-director/references/casting-dashboard-v4-and-review-hub.md`",
-            "",
-        ),
+        ("`.agents/skills/mm-terminology/references/group-*.md`", "`mm-terminology/references/group-*.md`"),
+        (" per `.agents/skills/voice-director/references/casting-dashboard-v4-and-review-hub.md`", ""),
     )
     return _apply_rewrites(raw, rewrites, "non-coder-translation.md")
 
@@ -214,6 +197,56 @@ def validate_bundle_doc_paths(target: Path) -> list[str]:
     return sorted(set(checked))
 
 
+def _compact(value: Any) -> str:
+    return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+
+
+def _row_spans(source: bytes, key: str, records: list[dict[str, Any]]) -> list[tuple[int, int]]:
+    cursor = source.index(f'\n  "{key}": ['.encode())
+    spans = []
+    for row in records:
+        raw = _compact(row).encode()
+        start = source.index(raw, cursor)
+        cursor = start + len(raw)
+        spans.append((start, cursor))
+    if spans and json.loads(b"[" + source[spans[0][0]:cursor] + b"]") != records:
+        raise ValueError(f"Vocabulary row offset drift in {key}")
+    return spans
+
+
+def _hook_json(index: dict[str, Any], source: bytes) -> str:
+    rows = vm._entry_rows(index["entries"])
+    lookup = vm._build_lookup(rows)
+    by_form: dict[str, list[tuple[int, int]]] = {}
+    for pos, (_, _, signals) in enumerate(rows):
+        for offset, signal in enumerate(signals):
+            for form in dict.fromkeys(vm._head_forms(signal)):
+                if form is not None:
+                    by_form.setdefault(form, []).append((pos, offset))
+    by_lemma: dict[str, list[int]] = {}
+    for pos, rule in enumerate(index["context_rules"]):
+        groups = [(tok,) for tok in rule.get("all_of") or ()]
+        if rule.get("any_of"):
+            groups.append(rule["any_of"])
+        groups.extend(rule.get("any_of_groups") or ())
+        required = min(groups, key=len, default=())
+        for word in sorted(vm._expand_lemmas(required, index["irregular_lemmas"]) or {""}):
+            by_lemma.setdefault(word, []).append(pos)
+    data = {
+        "blocks": {key: _row_spans(source, key, index[key]) for key in ("entries", "context_rules")},
+        "lookup": {
+            "by_term": dict(lookup.by_term), "by_norm": dict(lookup.by_norm), "by_ext": dict(lookup.by_ext),
+            "names": lookup.names, "phrases": dict(lookup.phrases), "by_prefix": {}, "by_form": by_form,
+            "ext_heads": dict(lookup.ext_heads),
+        },
+        "by_lemma": by_lemma,
+        "guards": {key: vr.compile_guard_prefilters(index[key])
+                   for key in ("negative_non_game_patterns", "narrative_prose_patterns")},
+    }
+    body = _compact(data)[1:] + "\n"
+    return vocab_hook._table_header(source, body.encode()).decode() + "\n" + body
+
+
 def sync_all(root: Path, *, check_only: bool = False) -> dict[str, Any]:
     by_group, _ = vt.collect_unified_entries(root)
     refs_dir = root / ".agents/skills/mm-terminology/references"
@@ -222,16 +255,18 @@ def sync_all(root: Path, *, check_only: bool = False) -> dict[str, Any]:
         expected_files[refs_dir / fname] = _render_group_markdown(title, by_group.get(gcode, []))
 
     index_doc = vt.build_vocab_index(root)
-    index_json = json.dumps(index_doc, indent=2, ensure_ascii=False) + "\n"
+    fields = (f"  {json.dumps(key)}: {_compact(value)}" for key, value in index_doc.items())
+    index_json = "{\n" + ",\n".join(fields) + "\n}\n"
     expected_files[root / "studio/vocabulary/vocab_index.json"] = index_json
     expected_files[refs_dir / "vocab_index.json"] = index_json
+    expected_files[refs_dir / "vocab_hook.json"] = _hook_json(index_doc, index_json.encode("utf-8"))
 
     drifted: list[str] = []
     written: list[str] = []
     for path, content in expected_files.items():
         rel = path.relative_to(root).as_posix()
-        current = path.read_text(encoding="utf-8").replace("\r\n", "\n") if path.is_file() else None
-        if current != content:
+        current = path.read_bytes().replace(b"\r\n", b"\n") if path.is_file() else None
+        if current != content.encode("utf-8"):
             drifted.append(rel)
             if not check_only:
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -239,28 +274,25 @@ def sync_all(root: Path, *, check_only: bool = False) -> dict[str, Any]:
                 written.append(rel)
 
     doc_drift_errors: dict[str, str] = {}
-    if (root / ".agents/skills/mm-terminology/SKILL.md").is_file():
-        try:
-            _derive_bundle_skill_md(root, index_doc["counts"])
-        except ValueError as exc:
-            drifted.append(".agents/skills/mm-terminology/SKILL.md")
-            doc_drift_errors[".agents/skills/mm-terminology/SKILL.md"] = str(exc)
-    if (root / ".agents/rules/non-coder-translation.md").is_file():
-        try:
-            _derive_bundle_rule_md(root)
-        except ValueError as exc:
-            drifted.append(".agents/rules/non-coder-translation.md")
-            doc_drift_errors[".agents/rules/non-coder-translation.md"] = str(exc)
+    if not (counts := index_doc["counts"]):
+        counts = {}
+    for rel, check_fn in (
+        (".agents/skills/mm-terminology/SKILL.md", lambda: _derive_bundle_skill_md(root, counts)),
+        (".agents/rules/non-coder-translation.md", lambda: _derive_bundle_rule_md(root)),
+    ):
+        if (root / rel).is_file():
+            try:
+                check_fn()
+            except ValueError as exc:
+                drifted.append(rel)
+                doc_drift_errors[rel] = str(exc)
 
     remaining_drift = [d for d in drifted if d not in written]
     return {
-        "schema_version": "1.1.0",
-        "check_only": check_only,
+        "schema_version": "1.1.0", "check_only": check_only,
         "in_sync": len(drifted) == 0 if check_only else len(remaining_drift) == 0,
-        "drifted_files": drifted,
-        "written_files": written,
-        "doc_drift_errors": doc_drift_errors,
-        "counts": index_doc["counts"],
+        "drifted_files": drifted, "written_files": written,
+        "doc_drift_errors": doc_drift_errors, "counts": index_doc["counts"],
     }
 
 
@@ -273,10 +305,8 @@ def _bundle_pairs(root: Path, target: Path) -> list[tuple[Path, Path]]:
         (root / "scripts/vocab_matcher.py", target / "scripts/vocab_matcher.py"),
         (root / "scripts/vocab_hook.py", target / "scripts/vocab_hook.py"),
     ]
-    sources = [src.resolve() for src, _ in pairs]
-    sources.append((root / ".agents/rules/non-coder-translation.md").resolve())
-    outputs = [dst for _, dst in pairs]
-    outputs.extend((target / "non-coder-translation.md", target / "claude_settings_hook_snippet.json"))
+    sources = [src.resolve() for src, _ in pairs] + [(root / ".agents/rules/non-coder-translation.md").resolve()]
+    outputs = [dst for _, dst in pairs] + [target / "non-coder-translation.md", target / "claude_settings_hook_snippet.json"]
     for output in outputs:
         resolved = output.resolve()
         if not resolved.is_relative_to(target):
@@ -326,10 +356,8 @@ def export_bundle(root: Path, target_dir: Path) -> dict[str, Any]:
     copied.append(patch_file.relative_to(target).as_posix())
     validate_bundle_doc_paths(target)
     return {
-        "schema_version": "1.1.0",
-        "target": str(target),
-        "files_exported": len(set(copied)),
-        "files": sorted(set(copied)),
+        "schema_version": "1.1.0", "target": str(target),
+        "files_exported": len(set(copied)), "files": sorted(set(copied)),
     }
 
 

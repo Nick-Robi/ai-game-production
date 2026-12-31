@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import csv
 import json
-import re
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -15,7 +14,9 @@ CORE_EXT_TSV = VOCAB_DIR / "core_gamedev_ext.tsv"
 PROD_ENG_TSV = VOCAB_DIR / "production_engineering.tsv"
 SYMPTOM_PATTERNS_JSON = VOCAB_DIR / "symptom_patterns.json"
 VOCAB_INDEX_JSON = VOCAB_DIR / "vocab_index.json"
-PAREN_RE = re.compile(r"\([^)]*\)")
+PAREN_RE = vr.PAREN_RE
+_split_binary_subphrases = vr._split_binary_subphrases
+_decompose_term_signals = vr._decompose_term_signals
 
 
 @cache
@@ -27,50 +28,21 @@ _CFG: dict[str, Any] = load_symptom_patterns(SYMPTOM_PATTERNS_JSON).get("matcher
 GROUP_PACK_FILES: dict[str, str] = dict(_CFG.get("group_pack_files") or {})
 CORE_CATEGORY_TO_GROUP: dict[str, str] = dict(_CFG.get("core_category_to_group") or {})
 STOP_SUBPHRASES: frozenset[str] = frozenset(_CFG.get("stop_subphrases") or ())
-STRONG_GAME_CONTEXT: frozenset[str] = game_knowledge.GAME_CONTEXT | frozenset(_CFG.get("strong_game_context_extra") or ())
-STRICT_GAME_OVERRIDES: frozenset[str] = (STRONG_GAME_CONTEXT - frozenset(_CFG.get("non_override_shared_tokens") or ())) | frozenset(_CFG.get("strict_game_override_extra") or ())
+STRONG_GAME_CONTEXT: frozenset[str] = (
+    game_knowledge.GAME_CONTEXT | frozenset(_CFG.get("strong_game_context_extra") or ())
+)
+STRICT_GAME_OVERRIDES: frozenset[str] = (
+    (STRONG_GAME_CONTEXT - frozenset(_CFG.get("non_override_shared_tokens") or ()))
+    | frozenset(_CFG.get("strict_game_override_extra") or ())
+)
 EXT_GAME_CONTEXT: frozenset[str] = STRONG_GAME_CONTEXT | frozenset(_CFG.get("ext_game_context_extra") or ())
 AMBIGUOUS_SIGNALS: frozenset[str] = game_knowledge.AMBIGUOUS | frozenset(_CFG.get("ambiguous_signals_extra") or ())
 ALWAYS_CLEAR_ACRONYMS: frozenset[str] = frozenset(_CFG.get("always_clear_acronyms") or ())
 SHORT_CONTEXT_ACRONYMS: frozenset[str] = frozenset(_CFG.get("short_context_acronyms") or ())
-
-
-def _split_binary_subphrases(parts: list[str]) -> list[str]:
-    if len(parts) != 2:
-        return []
-    lw, rw = parts[0].split(), parts[1].split()
-    if len(lw) >= 2 and len(rw) == 1:
-        return [parts[0], f"{' '.join(lw[:-1])} {rw[0]}"]
-    if len(lw) == 1 and len(rw) >= 2:
-        return [f"{lw[0]} {' '.join(rw[1:])}", parts[1]]
-    return [p for p in parts if len(p.split()) >= 2]
-
-
-def _decompose_term_signals(term: str) -> list[str]:
-    out: list[str] = []
-    no_paren = re.sub(r"\s+", " ", PAREN_RE.sub("", term)).strip(" -/:")
-    if no_paren and no_paren != term:
-        out.append(no_paren)
-    for match in PAREN_RE.findall(term):
-        inner = match[1:-1].strip()
-        if inner and not inner.lower().startswith(("e.g.", "for ", "so ")):
-            for seg in re.split(r"[,;/]", inner):
-                clean = seg.strip()
-                if len(clean.split()) >= 2 and not clean.lower().startswith(("e.g.", "for ", "so ")):
-                    out.append(clean)
-    if " / " in no_paren:
-        parts = [p.strip() for p in no_paren.split(" / ") if p.strip()]
-        head = parts[-1].split()[-1] if parts and len(parts[-1].split()) >= 2 else ""
-        for idx_p, part in enumerate(parts):
-            if len(part.split()) >= 2:
-                out.append(part)
-            elif head and idx_p < len(parts) - 1 and len(part) >= 3:
-                out.append(f"{part} {head}")
-    if " & " in no_paren:
-        out.extend(_split_binary_subphrases([p.strip() for p in no_paren.split(" & ") if p.strip()]))
-    if re.search(r"\bvs\.?\b", no_paren, re.I):
-        out.extend(_split_binary_subphrases([p.strip() for p in re.split(r"\s+vs\.?\s+", no_paren, flags=re.I) if p.strip()]))
-    return out
+TSV_SCALAR_FIELDS: tuple[str, ...] = (
+    "subgroup", "term", "plain_english", "example_prompt", "guidance",
+    "tradeoff", "test", "source", "extends_core_term",
+)
 
 
 def _resolve_vocab_dir(root: Path) -> Path:
@@ -90,7 +62,7 @@ def _load_tsv(path: Path) -> tuple[dict[str, Any], ...]:
     with path.open(encoding="utf-8", newline="") as stream:
         for row in csv.DictReader(stream, delimiter="\t"):
             group = (row.get("group") or "G13").strip()
-            item = {k: (row.get(k) or "").strip() for k in ("subgroup", "term", "plain_english", "example_prompt", "guidance", "tradeoff", "test", "source", "extends_core_term")}
+            item = {k: (row.get(k) or "").strip() for k in TSV_SCALAR_FIELDS}
             item.update({
                 "pack_id": (row.get("pack_id") or "gamedev_ext").strip(), "group": group,
                 "roles": [r for r in (row.get("roles") or "").split() if r],
@@ -133,23 +105,15 @@ def collect_unified_entries(root: Path = REPO_ROOT) -> tuple[dict[str, list[dict
         else:
             group_code = CORE_CATEGORY_TO_GROUP.get(cat, "G06")
         rec = {
-            "pack_id": "core_309",
-            "group": group_code,
-            "subgroup": f"Studio Core ({cat})",
-            "term": core_item["term"],
-            "roles": list(core_item["roles"]),
-            "skills": list(core_item["skills"]),
-            "genres": list(core_item["genres"]),
-            "aliases": list(core_item["aliases"]),
-            "symptoms": list(core_item["symptoms"]),
-            "plain_english": core_item["guidance"],
-            "example_prompt": f"Address {core_item['term']} so the player sees clean results verified by: {core_item['test']}.",
-            "guidance": core_item["guidance"],
-            "tradeoff": core_item["tradeoff"],
-            "test": core_item["test"],
-            "source": core_item["source"],
-            "extends_core_term": "",
-            "reference_pack": GROUP_PACK_FILES[group_code],
+            "pack_id": "core_309", "group": group_code, "subgroup": f"Studio Core ({cat})",
+            "term": core_item["term"], "roles": list(core_item["roles"]), "skills": list(core_item["skills"]),
+            "genres": list(core_item["genres"]), "aliases": list(core_item["aliases"]),
+            "symptoms": list(core_item["symptoms"]), "plain_english": core_item["guidance"],
+            "example_prompt": (
+                f"Address {core_item['term']} so the player sees clean results verified by: {core_item['test']}."
+            ),
+            "guidance": core_item["guidance"], "tradeoff": core_item["tradeoff"], "test": core_item["test"],
+            "source": core_item["source"], "extends_core_term": "", "reference_pack": GROUP_PACK_FILES[group_code],
         }
         by_group.setdefault(group_code, []).append(rec)
         all_entries.append(rec)
@@ -157,14 +121,9 @@ def collect_unified_entries(root: Path = REPO_ROOT) -> tuple[dict[str, list[dict
 
 
 def _inherit_core_signals(
-    item: dict[str, Any],
-    term_norm: str,
-    core_by_norm: dict[str, dict[str, Any]],
-    ext_owners: dict[str, list[dict[str, Any]]],
-    primary_ext_owner: dict[str, str],
-    all_own_terms: set[str],
-    own_aliases_by_term: dict[str, set[str]],
-    swapped_pairs: set[tuple[str, str]],
+    item: dict[str, Any], term_norm: str, core_by_norm: dict[str, dict[str, Any]],
+    ext_owners: dict[str, list[dict[str, Any]]], primary_ext_owner: dict[str, str],
+    all_own_terms: set[str], own_aliases_by_term: dict[str, set[str]], swapped_pairs: set[tuple[str, str]],
 ) -> tuple[list[str], list[str]]:
     raw_aliases = [a for a in item["aliases"] if (term_norm, vm.normalize(a)) not in swapped_pairs]
     raw_symptoms = list(item["symptoms"])
@@ -233,7 +192,11 @@ def _compiled_runtime(root: Path = REPO_ROOT) -> tuple[dict[str, Any], dict[str,
     }
     all_own_terms = {vm.normalize(it["term"]) for it in all_entries}
     own_aliases_by_term = {
-        it["term"]: {vm.normalize(a) for a in it["aliases"] if (vm.normalize(it["term"]), vm.normalize(a)) not in swapped_pairs}
+        it["term"]: {
+            vm.normalize(a)
+            for a in it["aliases"]
+            if (vm.normalize(it["term"]), vm.normalize(a)) not in swapped_pairs
+        }
         for it in all_entries
     }
     all_explicit_aliases = {a for als in own_aliases_by_term.values() for a in als}
@@ -264,30 +227,42 @@ def _compiled_runtime(root: Path = REPO_ROOT) -> tuple[dict[str, Any], dict[str,
         ]
         base_sigs = [vm.normalize(x) for x in [item["term"], *raw_aliases]] + decomp_sigs
         sym_sigs = [n for x in raw_symptoms if 2 <= len((n := vm.normalize(x)).split()) <= 7]
+        ext_raw = item.get("extends_core_term", "")
+        ext_kw = {"ext_n": [vm.normalize(x) for x in vm.split_extends(ext_raw)]} if ext_raw else {}
         compact_entries.append({
-            "pack_id": item["pack_id"], "group": item["group"], "term": item["term"],
-            "roles": item["roles"], "plain_english": item["plain_english"],
-            "reference_pack": item["reference_pack"], "extends_core_term": item.get("extends_core_term", ""),
+            "pack_id": item["pack_id"], "group": item["group"], "term": item["term"], "nk": term_norm,
+            "roles": item["roles"], "plain_english": item["plain_english"], "reference_pack": item["reference_pack"],
+            "extends_core_term": ext_raw, **ext_kw,
             "signals": list(dict.fromkeys(s for s in (*base_sigs, *sym_sigs) if len(s) >= 2)),
         })
 
     ret_cfg = patterns.get("retrieval_config") or {}
-    ret_idf, ret_avg = vr.compile_retrieval_index(all_entries, compact_entries, ret_cfg, dict(cfg.get("irregular_lemmas") or {}))
+    irreg_map = dict(cfg.get("irregular_lemmas") or {})
+    ret_idf, ret_avg = vr.compile_retrieval_index(all_entries, compact_entries, ret_cfg, irreg_map)
     merged_verbatims = {vm.normalize(a) for a in (cfg.get("merged_verbatim_aliases") or ())}
-    gamedev_ext_count = sum(1 for e in all_entries if e["pack_id"] in ("gamedev_ext", "core_enrichment"))
-    merged_hits = sum(1 for a in merged_verbatims if any(a in own_aliases_by_term[e["term"]] for e in all_entries if e["pack_id"] in ("gamedev_ext", "core_enrichment")))
+    ext_entries = [e for e in all_entries if e["pack_id"] in ("gamedev_ext", "core_enrichment")]
+    gamedev_ext_count = len(ext_entries)
+    merged_hits = sum(
+        1 for a in merged_verbatims if any(a in own_aliases_by_term[e["term"]] for e in ext_entries)
+    )
+    gcfg = patterns.get("guard_config") or {}
+    g_src = (gcfg, gcfg.get("licensing_guards") or {})
+    guard_pats = (
+        *(patterns.get("negative_non_game_patterns") or ()), *(patterns.get("narrative_prose_patterns") or ()),
+        *(p for d in g_src for k, v in d.items() if k.endswith("_patterns") and isinstance(v, list) for p in v),
+    )
+    guard_pre = {
+        p: pre for p in dict.fromkeys(guard_pats) if isinstance(p, str) and (pre := vr._pattern_prefilter(p))
+    }
     index_doc: dict[str, Any] = {
         "schema_version": "1.1.0",
         "counts": {
-            "total_unified": len(all_entries),
-            "core_309_total": len(core_by_norm),
+            "total_unified": len(all_entries), "core_309_total": len(core_by_norm),
             "core_309_preserved_unique": sum(1 for e in all_entries if e["pack_id"] == "core_309"),
-            "gamedev_ext_pack": gamedev_ext_count,
-            "verbatim_gamedev_total": gamedev_ext_count + merged_hits,
+            "gamedev_ext_pack": gamedev_ext_count, "verbatim_gamedev_total": gamedev_ext_count + merged_hits,
             "production_eng_pack": sum(1 for e in all_entries if e["pack_id"] == "production_eng"),
         },
-        "group_files": GROUP_PACK_FILES,
-        "ambiguous_signals": sorted(AMBIGUOUS_SIGNALS),
+        "group_files": GROUP_PACK_FILES, "ambiguous_signals": sorted(AMBIGUOUS_SIGNALS),
         "always_clear_acronyms": sorted(ALWAYS_CLEAR_ACRONYMS),
         "short_context_acronyms": sorted(SHORT_CONTEXT_ACRONYMS),
         "strong_game_context_tokens": sorted(STRONG_GAME_CONTEXT),
@@ -296,21 +271,20 @@ def _compiled_runtime(root: Path = REPO_ROOT) -> tuple[dict[str, Any], dict[str,
         "game_context_tokens": sorted(EXT_GAME_CONTEXT),
         "non_game_domain_tokens": sorted(set(patterns.get("non_game_domain_tokens") or ())),
         "non_game_domain_phrases": sorted(set(patterns.get("non_game_domain_phrases") or ())),
-        "irregular_lemmas": dict(cfg.get("irregular_lemmas") or {}),
-        "swapped_core_alias_overrides": swapped_overrides,
+        "irregular_lemmas": irreg_map, "swapped_core_alias_overrides": swapped_overrides,
         "context_rules": patterns.get("context_rules") or [],
         "symptom_rules": vr.compile_symptom_prefilters(patterns.get("symptom_rules") or []),
         "signal_context_guards": patterns.get("signal_context_guards") or {},
         "verb_inflection_guards": patterns.get("verb_inflection_guards") or {},
         "disambiguation_guards": patterns.get("disambiguation_guards") or {},
-        "guard_config": patterns.get("guard_config") or {},
-        "retrieval_config": ret_cfg,
-        "retrieval_idf": ret_idf,
-        "retrieval_avg": ret_avg,
+        "guard_config": gcfg, "guard_pattern_pre": guard_pre,
+        "retrieval_config": ret_cfg, "retrieval_idf": ret_idf, "retrieval_avg": ret_avg,
         "negative_non_game_patterns": patterns.get("negative_non_game_patterns") or [],
         "narrative_prose_patterns": patterns.get("narrative_prose_patterns") or [],
         "narrative_prose_tech_overrides": sorted(set(patterns.get("narrative_prose_tech_overrides") or ())),
-        "narrative_prose_tech_override_phrases": sorted(set(patterns.get("narrative_prose_tech_override_phrases") or ())),
+        "narrative_prose_tech_override_phrases": sorted(
+            set(patterns.get("narrative_prose_tech_override_phrases") or ())
+        ),
         "entries": compact_entries,
     }
     return index_doc, full_by_term
@@ -320,7 +294,9 @@ def build_vocab_index(root: Path = REPO_ROOT) -> dict[str, Any]:
     return _compiled_runtime(root.resolve())[0]
 
 
-def translate(prompt: str, *, root: Path = REPO_ROOT, audience: str = "cannot_read_code", limit: int = 8) -> dict[str, Any]:
+def translate(
+    prompt: str, *, root: Path = REPO_ROOT, audience: str = "cannot_read_code", limit: int = 8,
+) -> dict[str, Any]:
     prompt_clean = (prompt or "").strip()
     resolved_root = root.resolve()
     index_doc, full_by_term = _compiled_runtime(resolved_root)
@@ -328,21 +304,34 @@ def translate(prompt: str, *, root: Path = REPO_ROOT, audience: str = "cannot_re
     tmpl = patterns.get("owner_report_template") or {}
     norm_audience = "technical" if audience == "technical" else str(tmpl.get("audience_mode") or "cannot_read_code")
     match = vm.match_prompt(prompt_clean, index_doc, limit=limit)
-    concepts = [{**full_by_term[e["term"]], "matched": e.get("matched", e["term"])} for e in match["entries"] if e["term"] in full_by_term]
+    concepts = [
+        {**full_by_term[e["term"]], "matched": e.get("matched", e["term"])}
+        for e in match["entries"]
+        if e["term"] in full_by_term
+    ]
+    style = (
+        "engineering_spec_and_verification_gates"
+        if norm_audience == "technical"
+        else "plain_english_4part_no_code_dump"
+    )
+    ng_conf = str(match.get("non_game_confidence") or ("high" if match["non_game_filtered"] else "none"))
     payload: dict[str, Any] = {
         "schema_version": "1.1.0", "prompt": prompt_clean, "owner_audience_mode": norm_audience,
-        "delivery_style": "engineering_spec_and_verification_gates" if norm_audience == "technical" else "plain_english_4part_no_code_dump",
-        "detected_concepts": concepts, "reference_packs_to_load": match["reference_packs_to_load"],
+        "delivery_style": style, "detected_concepts": concepts,
+        "reference_packs_to_load": match["reference_packs_to_load"],
         "plain_english_summary": " | ".join(f"{c['term']}: {c['plain_english']}" for c in concepts[:3]),
-        "non_game_filtered": bool(match["non_game_filtered"]),
-        "non_game_confidence": str(match.get("non_game_confidence") or ("high" if match["non_game_filtered"] else "none")),
+        "non_game_filtered": bool(match["non_game_filtered"]), "non_game_confidence": ng_conf,
     }
     if norm_audience == "technical":
-        payload["technical_summary"] = " | ".join(f"{c['term']} [{', '.join(c['roles'])}] -> {c['guidance']}" for c in concepts[:3])
+        payload["technical_summary"] = " | ".join(
+            f"{c['term']} [{', '.join(c['roles'])}] -> {c['guidance']}" for c in concepts[:3]
+        )
         payload["recommended_roles"] = list(dict.fromkeys(r for c in concepts for r in c["roles"]))
         payload["recommended_skills"] = list(dict.fromkeys(s for c in concepts for s in c["skills"]))
     else:
-        payload["owner_report_sections"] = [str(sec.get("heading", "")) for sec in (tmpl.get("sections") or ()) if sec.get("heading")]
+        payload["owner_report_sections"] = [
+            str(sec.get("heading", "")) for sec in (tmpl.get("sections") or ()) if sec.get("heading")
+        ]
         groups = {c["group"] for c in concepts}
         vdb, ltp = tmpl.get("visual_decision_board") or {}, tmpl.get("live_tuning_panel") or {}
         if groups & set(vdb.get("trigger_groups") or ()):
@@ -351,7 +340,10 @@ def translate(prompt: str, *, root: Path = REPO_ROOT, audience: str = "cannot_re
                 "security_invariants": list(vdb.get("security_invariants") or ()),
             }
         if groups & set(ltp.get("trigger_groups") or ()):
-            payload["live_tuning_panel"] = {"build_guard": ltp.get("build_guard", ""), "example_controls": list(ltp.get("example_controls") or ())}
+            payload["live_tuning_panel"] = {
+                "build_guard": ltp.get("build_guard", ""),
+                "example_controls": list(ltp.get("example_controls") or ()),
+            }
     return payload
 
 
@@ -375,15 +367,24 @@ def format_translation_markdown(payload: dict[str, Any]) -> str:
     if not concepts:
         return "\n".join(lines + ["", "No game-development concepts detected in this prompt."]) + "\n"
 
-    lines.extend(["", "## Engineering Specifications & Verification Gates" if is_tech else "## Decoded Concepts (Plain-English Glossary)", ""])
+    heading = (
+        "## Engineering Specifications & Verification Gates"
+        if is_tech
+        else "## Decoded Concepts (Plain-English Glossary)"
+    )
+    lines.extend(["", heading, ""])
     for item in concepts:
         roles = ", ".join(f"`{r}`" for r in item["roles"])
         lines.append(f"### {item['term']} (`{item['group']}` · `{item['pack_id']}`)")
         if is_tech:
             rows = (
-                ("Matched Signal", f"`{item.get('matched', item['term'])}`"), ("Owning Roles", roles),
-                ("Bound Skills", ", ".join(f"`{s}`" for s in item["skills"])), ("Engineering Guidance", item["guidance"]),
-                ("Tradeoff", item["tradeoff"]), ("Verification Gate", item["test"]), ("Source", f"`{item['source']}`"),
+                ("Matched Signal", f"`{item.get('matched', item['term'])}`"),
+                ("Owning Roles", roles),
+                ("Bound Skills", ", ".join(f"`{s}`" for s in item["skills"])),
+                ("Engineering Guidance", item["guidance"]),
+                ("Tradeoff", item["tradeoff"]),
+                ("Verification Gate", item["test"]),
+                ("Source", f"`{item['source']}`"),
             )
         else:
             rows = (

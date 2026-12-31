@@ -3,7 +3,7 @@
 One-page lookup for **every way to invoke the studio**: Gemini CLI slash commands, `@agent` calls, skill loads, deterministic `scripts/` CLI subcommands, Node tooling, and CI entry points, each with its intended purpose.
 
 <!-- BEGIN GENERATED:counts -->
-**4** slash commands · **43** agent calls · **240** CLI commands · **84** skills
+**4** slash commands · **43** agent calls · **239** CLI commands · **84** skills
 <!-- END GENERATED:counts -->
 
 > **Keep it current:** the tables marked *generated* are rebuilt from `.gemini/commands/*.toml`, `.gemini/agents/*.md` frontmatter, `.agents/skills/*/SKILL.md` frontmatter, every script's argparse `help=` text, and the CI files by `python scripts/wiki_sync.py index`. CI fails on drift (`python scripts/wiki_sync.py index --check`), so edit the sources, not the generated rows. The hand-written sections (*Quick Intent Lookup*, *How Calls Work*, *Node Tooling*) are edited here directly.
@@ -169,17 +169,17 @@ One-page lookup for **every way to invoke the studio**: Gemini CLI slash command
 |---|---|---|---|
 | [`3d-model-design`](../.agents/skills/3d-model-design/SKILL.md) | `@ai_pipeline_artist` | `ai_pipeline_artist`, `character_artist`, `engine_harness_engineer`, `environment_artist`, `hunyuan3d_specialist`, `level_designer` (+2) | Optional MCP-driven 3D model design and engine-integration workflow (Blender MCP / parametric CAD -> glTF 2.0 .glb -> Godot 4 / Unity 6 / UE 5.8 / Web CLEAR), model-agnostic across all frontier studio providers. |
 | [`3d-rigging-animation`](../.agents/skills/3d-rigging-animation/SKILL.md) | `@ai_pipeline_artist` | `ai_pipeline_artist`, `character_artist`, `engine_harness_engineer`, `gameplay_animator`, `hunyuan3d_specialist`, `technical_animator` | Optional MCP and headless bpy skeletal rigging, weight-hygiene, action-baking, retargeting, and glTF 2.0 / FBX engine integration workflow (Blender -> scripts/rig_pipeline.py -> Godot 4 / Unity 6 / UE5 CLEAR). |
-| [`agent-memory-engineer`](../.agents/skills/agent-memory-engineer/SKILL.md) | `@autonomous_qa_engineer` | `autonomous_qa_engineer`, `engine_harness_engineer`, `production_orchestrator`, `studio_curator` | Evidence-backed episodic and semantic agent memory anchored to commit SHA, build ID, evidence SHA-256 digests, TTL expiry, contradiction invalidation, and RSIGames-Play / Lumine 2 action receipts (`scripts/agent_memory.py`). |
+| [`agent-memory-engineer`](../.agents/skills/agent-memory-engineer/SKILL.md) | `@autonomous_qa_engineer` | `autonomous_qa_engineer`, `engine_harness_engineer`, `production_orchestrator`, `studio_curator` | Evidence-backed episodic agent memory and action receipts for autonomous gameplay and studio agents using RSIGames-Play (`arXiv:2612.17004`) receipts and Lumine 2 (`arXiv:2612.02332`) episodic records with SHA-256 receipt-digest checks… |
 | [`ai-asset-benchmarking`](../.agents/skills/ai-asset-benchmarking/SKILL.md) | `@ai_pipeline_artist` | `ai_pipeline_artist`, `character_artist`, `gameplay_animator`, `technical_animator`, `technical_artist` | Comparative AI 3D, retopology, rigging, and motion benchmarking, 8-stage transitive commercial license audits (`nvdiffrast`/`nvdiffrec`), AtlasField/QuadLoom/ManyBody quality metrics, and retry-amplified cost-per-accepted-asset receipts… |
 | [`deep-research`](../.agents/skills/deep-research/SKILL.md) | `/orchestrate` · `@2d_art_animation_specialist` | `2d_art_animation_specialist`, `account_engineer`, `ai_pipeline_artist`, `art_director`, `asset_scraper`, `audio_director` (+34) | Conduct deep, multi-agent research on complex topics by spawning parallel subagents that independently search, analyze, and synthesize information. Use for broad surveys, multi-angle investigations, or exhaustive comparisons. |
 | [`game-data-architecture`](../.agents/skills/game-data-architecture/SKILL.md) | `@account_engineer` | `account_engineer`, `economy_designer`, `game_programmer`, `narrative_designer`, `netcode_backend_engineer`, `security_engineer` (+2) | End-to-end game data management covering single-source content schemas, versioned atomic saves, forward/backward migrations, ACID relational ledgers, and zero-trust deserialization across all engines. |
-| [`game-postmortem-analyst`](../.agents/skills/game-postmortem-analyst/SKILL.md) | `@autonomous_qa_engineer` | `autonomous_qa_engineer`, `economy_designer`, `game_director`, `publishing_strategist`, `qa_lead`, `systems_designer` | Evidence-disciplined game failure postmortem catalog and preventative regression generator (`studio/postmortems/catalog.json`, `scripts/postmortem_registry.py`). |
+| [`game-postmortem-analyst`](../.agents/skills/game-postmortem-analyst/SKILL.md) | `@autonomous_qa_engineer` | `autonomous_qa_engineer`, `economy_designer`, `game_director`, `publishing_strategist`, `qa_lead`, `systems_designer` | Curated game postmortem catalog (Factorio, Diablo III, Diablo II:R, Concord), epistemic cause tags (`verified_system_defect` vs `commercial_outcome_only`), milestone design-gate checks, and regression templates… |
 | [`gamedev-research-intelligence`](../.agents/skills/gamedev-research-intelligence/SKILL.md) | `@game_director` | `game_director`, `production_orchestrator`, `studio_curator` | Rolling AI game-development research radar, adoption ledger, and license-boundary triage across recent papers, engine releases, MCP bridges, and open-source game-dev agents (`studio/research_ledger.json`, `scripts/research_tracker.py`). |
-| [`gameplay-perception`](../.agents/skills/gameplay-perception/SKILL.md) | `@autonomous_qa_engineer` | `autonomous_qa_engineer`, `engine_harness_engineer`, `qa_lead` | Autonomous gameplay computer vision, semantic HUD-vs-authoritative-state parity, UI rest-state settlement verification, Action-History-Overrides-Vision detection, Nostos world-revisit consistency, and 6-point Health Potion save-reload… |
+| [`gameplay-perception`](../.agents/skills/gameplay-perception/SKILL.md) | `@autonomous_qa_engineer` | `autonomous_qa_engineer`, `engine_harness_engineer`, `qa_lead` | Semantic HUD state-to-pixel parity, Action-History-Overrides-Vision stale-loop checks (`arXiv:2612.05412`), and Nostos world-revisit consistency audits (`arXiv:2612.04759`) via `scripts/gameplay_perception.py` for autonomous visual QA. |
 | [`gemini-frontend-design`](../.agents/skills/gemini-frontend-design/SKILL.md) | `@ui_designer` | `ui_designer` | Design and build polished websites and web apps tailored to the brief. Use when creating or redesigning web interfaces, covering layout, color, typography, custom imagery, and motion. |
 | [`mcp-reliability-engineer`](../.agents/skills/mcp-reliability-engineer/SKILL.md) | `@ci_expert` | `ci_expert`, `engine_harness_engineer`, `studio_curator` | Registry governance, 8-stage conformance scorecards, claim verification, and history tracking for studio MCP engine bridges (`studio/mcp_registry.json`, `scripts/mcp_reliability.py`). |
 | [`mobile-game-production`](../.agents/skills/mobile-game-production/SKILL.md) | `@account_engineer` | `account_engineer`, `ci_expert`, `engine_harness_engineer`, `game_programmer`, `policy_analyst`, `publishing_strategist` (+4) | Full-stack iOS and Android mobile game production across Godot 4.7+, Unity 6.3 LTS, Unreal Engine 5.8, Web/Three.js + Capacitor, and Custom engines: TBDR 65% sustained budgets, safe-area touch HUDs, 16 KB ELF / API 36 / Xcode 26, StoreKit… |
-| [`persistent-world-engineer`](../.agents/skills/persistent-world-engineer/SKILL.md) | `@account_engineer` | `account_engineer`, `netcode_backend_engineer` | Opt-in multi-zone persistent-world and MMO backend engineering covering spatial zone ownership, 2-phase authority handoff, monotonic fencing tokens, append-only WAL and durable snapshots, reconnect-storm idempotency, and double-entry world… |
+| [`persistent-world-engineer`](../.agents/skills/persistent-world-engineer/SKILL.md) | `@account_engineer` | `account_engineer`, `netcode_backend_engineer` | Opt-in persistent-world and MMO backend architecture covering spatial partitioning, zone authority handoff, monotonic fencing tokens, durable world WAL and snapshots, reconnect-storm idempotency, regional active-passive failover, and… |
 | [`skill-scout`](../.agents/skills/skill-scout/SKILL.md) | `/skill-scout` · `@production_orchestrator` | `production_orchestrator`, `studio_curator` | Capability-gap workflow for when a task is not covered by any existing studio skill. |
 | [`web-threejs-vite-game`](../.agents/skills/web-threejs-vite-game/SKILL.md) | `@engine_harness_engineer` | `engine_harness_engineer`, `game_programmer`, `release_engineer`, `technical_artist`, `ui_designer`, `vfx_artist` | Production architecture for Three.js, TypeScript, Vite, WebGL2/WebGPU, and WASM browser or Electron/Tauri games with zero-GC hot loops, asset streaming, and headless CI verification. |
 
@@ -227,10 +227,10 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 <!-- BEGIN GENERATED:cli-commands -->
 | Command | Purpose |
 |---|---|
-| `python scripts/agent_memory.py record` | Record an evidence-backed action receipt, episodic outcome, or corroborated semantic fact. |
-| `python scripts/agent_memory.py query` | Query active, non-expired, commit-scoped agent memory entries. |
-| `python scripts/agent_memory.py invalidate` | Invalidate matching active memory entries or prune expired TTL rows. |
-| `python scripts/agent_memory.py audit` | Audit an agent memory store for poisoned records, invalid digests, and stale entries. |
+| `python scripts/agent_memory.py record` | Record an authoritative verified receipt or outcome. |
+| `python scripts/agent_memory.py query` | Query active, unexpired, SHA-valid memory entries. |
+| `python scripts/agent_memory.py invalidate` | Invalidate stale, scoped, or superseded entries. |
+| `python scripts/agent_memory.py audit` | Audit memory store schema, contradictions, and drift. |
 | `python scripts/ai_asset_benchmark.py evaluate-run` | Validate one benchmark run, hardware profile, receipt digest, and 10 metric families. |
 | `python scripts/ai_asset_benchmark.py compare` | Compare baseline and candidate benchmark runs across all 10 metric families and cost. |
 | `python scripts/ai_asset_benchmark.py verify-receipt` | Verify a character_art 12-stage receipt and canonical SHA-256 digest. |
@@ -264,10 +264,9 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/check_test_independence.py scan` | Scan Python and C# test suites for tautological assertions. |
 | `python scripts/ci_local.py` |  |
 | `python scripts/closed_loop_3d_driver.py` |  |
-| `python scripts/closed_loop_playtester.py self-test` | Run deterministic golden baseline and 6 deliberate fault injections via gameplay_benchmark_ext. |
-| `python scripts/closed_loop_playtester.py run-potion-oracle` | Execute 6-point Health Potion Oracle from a JSON run specification. |
-| `python scripts/closed_loop_playtester.py minimize-tape` | Delta-minimize a failing input tape JSON to <= 10s deterministic repro. |
-| `python scripts/closed_loop_playtester.py score-stages` | Score decoupled 3AGameFactory-GameBench 4-stage production report JSON. |
+| `python scripts/closed_loop_playtester.py run-scenario` | Run 8-step closed-loop cycle on a scenario JSON. |
+| `python scripts/closed_loop_playtester.py minimize-tape` | Delta-minimize a failing action tape JSON. |
+| `python scripts/closed_loop_playtester.py self-test` | Run 6-fault-injection closed-loop gameplay benchmark suite. |
 | `python scripts/cv_depth_oracle.py compare-depth` | Compute float32 .npy depth residual (RMSE, p95 <= 0.35 mm). |
 | `python scripts/cv_depth_oracle.py compare-normals` | Compute angular normal residual (p95 <= 4.5 deg). |
 | `python scripts/cv_depth_oracle.py emit-directives` | Fuse depth, normal, silhouette, and symmetry residuals into ranked edit directives. |
@@ -319,9 +318,9 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/game_guard.py` |  |
 | `python scripts/game_inheritance.py` |  |
 | `python scripts/game_knowledge.py` |  |
-| `python scripts/gameplay_perception.py audit-hud-parity` | Cross-check rendered HUD bar pixel fill ratios against authoritative state JSON. |
-| `python scripts/gameplay_perception.py detect-stale-vision` | Detect Action-History-Overrides-Vision repetition loops and stale observation hashes. |
-| `python scripts/gameplay_perception.py audit-revisit` | Verify Nostos spatial revisit visual and persistent-object consistency. |
+| `python scripts/gameplay_perception.py audit-hud-parity` | Verify HUD bar and digit readout match state. |
+| `python scripts/gameplay_perception.py detect-stale-vision` | Detect action-history overriding visual changes. |
+| `python scripts/gameplay_perception.py audit-revisit` | Audit world-revisit landmark, object, and pixel parity. |
 | `python scripts/grading_rubric.py evaluate` | Evaluate and clamp a JSON grading report. |
 | `python scripts/grading_rubric.py anchors` | Print market-calibrated domain anchors and hard caps. |
 | `python scripts/grading_rubric.py scaffold` | Generate a strict grading report JSON template. |
@@ -370,12 +369,12 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/partcrafter_clean_wrapper.py preflight` | Validate PNG alpha, explicit --num-parts, safetensors-only weights dir, and outside-game staging paths. |
 | `python scripts/partcrafter_clean_wrapper.py download-weights` | Download safetensors-only wgsxm/PartCrafter weights without pulling non-commercial briaai/RMBG-1.4 or pickle files. |
 | `python scripts/partcrafter_clean_wrapper.py generate` | Run PartCrafterPipeline directly on a pre-matted PNG and export multi-part GLB + provenance receipt outside game/. |
-| `python scripts/persistent_world_chaos.py run-drill` | Execute two-zone handoff crash, zombie write, reconnect storm, WAL recovery, and conservation drill. |
-| `python scripts/persistent_world_chaos.py reconcile` | Audit a double-entry persistent-world ledger JSON for debit/credit conservation and idempotency. |
+| `python scripts/persistent_world_chaos.py run-drill` | Run crash, handoff, storm, and reconciliation chaos drill. |
+| `python scripts/persistent_world_chaos.py reconcile` | Fail-closed ledger JSON or state-dir reconciliation audit. |
 | `python scripts/pipeline_dag_cache.py` |  |
-| `python scripts/postmortem_registry.py audit` | Validate postmortem catalog schema, primary sources, roles, and epistemic boundaries. |
-| `python scripts/postmortem_registry.py search` | Search postmortems by keyword, failure class, studio role, category, or classification. |
-| `python scripts/postmortem_registry.py emit-regressions` | Emit executable preventative regression templates from matching postmortems. |
+| `python scripts/postmortem_registry.py search` | Search postmortem cases |
+| `python scripts/postmortem_registry.py audit` | Audit postmortem catalog |
+| `python scripts/postmortem_registry.py emit-regressions` | Emit regression scenarios |
 | `python scripts/release_compliance_pipeline.py audit-sbom` | Audit SPDX/CycloneDX SBOM for copyleft & console static-linking. |
 | `python scripts/release_compliance_pipeline.py audit-ai-compliance` | Audit project-root Steam Jan 2026 AI, EU AI Act Art. 50 & USCO ledger. |
 | `python scripts/release_compliance_pipeline.py audit-compliance` | Audit standalone 2026 compliance bundle JSON (Steam, EU AI Act Art. 50, USCO, ELVIS/AB2602, Mobile, itch.io). |

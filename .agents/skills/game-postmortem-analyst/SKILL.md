@@ -1,38 +1,42 @@
 ---
 name: game-postmortem-analyst
-description: Evidence-disciplined game failure postmortem catalog and preventative regression generator (`studio/postmortems/catalog.json`, `scripts/postmortem_registry.py`). Use when auditing recurring failure patterns (Factorio GUI autosave crashes, Diablo III auction-house reward displacement, Diablo II: Resurrected reconnect-storm outages, Concord market/retention boundaries, and studio empirical regressions) and turning verified postmortems into automated studio regression gates. Not for live crash minidump debugging (`qa-lead`) or marketing launch beats (`publishing-strategist`).
+description: "Curated game postmortem catalog (Factorio, Diablo III, Diablo II:R, Concord), epistemic cause tags (`verified_system_defect` vs `commercial_outcome_only`), milestone design-gate checks, and regression templates (`studio/postmortems/catalog.json`, `scripts/postmortem_registry.py`). Use when reviewing UI, economy, backend, or early-uptake failure modes or emitting regression gates from primary-source postmortems. Not for general web research (`deep-research`), rolling AI paper tracking (`gamedev-research-intelligence`), or live crash triage (`autonomous-qa-engineer`)."
 ---
 
-# Game Postmortem Analysis & Preventative Regression Engineering
+# Game Postmortem Analysis & Regression Synthesis
 
 ## Scope
-- Shared studio workflow owned by `systems_designer`, co-owned by `game_director`, `economy_designer`, `qa_lead`, `publishing_strategist`, and `autonomous_qa_engineer`, with independent review by `qa_lead` and `game_director`.
-- Governs `studio/postmortems/catalog.json` and `scripts/postmortem_registry.py` to link primary-source industry postmortems (`industry_verified`) and sanitized cross-project studio failure lessons (`studio_empirical`) to concrete design-gate questions and executable regression tests.
-- Complements but does not replace live crash minidump triage (`qa-lead`) or storefront launch marketing execution (`publishing-strategist`).
+- Shared studio workflow co-owned by `systems_designer`, `qa_lead`, and `game_director`, with domain routing to `autonomous_qa_engineer`, `game_programmer`, `ui_designer`, `economy_designer`, `netcode_backend_engineer`, `account_engineer`, `release_engineer`, `publishing_strategist`, and `ux_researcher`.
+- Governs `studio/postmortems/catalog.json` as the primary-source postmortem catalog mapping documented industry failures and commercial outcomes to concrete milestone design-gate questions and executable regression templates.
+- Enforces strict epistemic boundaries so commercial withdrawal notices are never fabricated into single-cause design diagnoses.
 
 ## Raw Starting Material
-- Start from verified primary-source developer postmortems and official operational disclosures (Wube Software Factorio Friday Facts `#288`/`#372`, Blizzard Diablo III Auction House shutdown notes, Blizzard Diablo II: Resurrected October 2021 outage postmortem, and Sony Interactive Entertainment / Firewalk public Concord withdrawal notices) plus sanitized, IP-free `studio_empirical` audit entries backed by verified on-disk `linked_test_paths` and deterministic studio oracles.
-- Never conflate publicly observed commercial outcomes with unproven internal engineering root causes; stamp every entry with an explicit `cause_classification`, `origin_category`, and `epistemic_boundary`.
-- Enforce `blind_isolated_roles: ["playtester_casual_newcomer"]` on catalog queries and regression emission so blind FTUE playtesters are never spoiled by studio failure catalogs.
+- Start from primary-source engineering logs, official developer statements, outage explanations, and publisher notices recorded with HTTPS URLs and explicit `source_type` values in `studio/postmortems/catalog.json`.
+- Seeded starter cases cover four distinct failure classes: `factorio-gui-autosave-invalidation` (GUI object invalidation during autosaves), `diablo-iii-auction-house-reward-displacement` (secondary market displacing core gameplay rewards), `diablo-ii-resurrected-reconnect-outages` (session churn, centralized bottlenecks, and reconnect rollbacks), and `concord-commercial-withdrawal` (early commercial withdrawal and studio closure without engineering root-cause disclosure).
+- Never ingest unverified forum rumors, single-creator opinion essays, or secondary summaries as primary root-cause evidence.
 
 ## Unprompted Expert Practices
-- **Strict Epistemic Classification**: Separate `verified_system_defect`, `verified_design_economy_defect`, and `verified_infrastructure_defect` from `commercial_outcome_only`. For `concord-commercial-withdrawal`, enforce `cause_classification: "commercial_outcome_only"` so hypotheses about internal development are never misrepresented as proven single design defects.
-- **Sanitized Studio Empirical Regressions**: Encode verified studio-wide failure patterns (mean-score grade inflation, cloud auto-retopo facial collapse, IL2CPP scene load stalls & missing `MathF.Cbrt` icalls, Android WebView software-GL ANRs, pre-settlement UI sub-pixel false fails, offline IAP crash windows, `gltfpack` 14-bit quantization welds & zero-UV tangents, and DVC `.gitignore` parent blindness) with zero game-IP names, zero personal paths, and real `linked_test_paths`.
-- **Reward-Loop Displacement & GUI Autosave Fuzzing**: Audit progression economies (`core_loop_upgrade_share >= 0.65`) and concurrently fuzz UI modal/inventory transitions with autosaves and world mutations.
-- **Reconnect-Storm Backpressure & Postmortem-to-Regression Linkage**: Require jittered backoff, fencing tokens, and idempotent WAL recovery (`scripts/persistent_world_chaos.py`), and emit structured regression blueprints (`emit-regressions`) targeting existing studio oracles.
+- **Strict Epistemic Cause Classification**: Classify every entry exclusively under `verified_system_defect`, `commercial_outcome_only`, or `mixed_verified_and_market`. Reject fabricated labels such as `single_design_defect`.
+- **Publisher-Notice Containment (`commercial_outcome_only`)**: When primary sources consist solely of publisher withdrawal or studio-closure notices (such as `concord-commercial-withdrawal`), require `cause_classification: "commercial_outcome_only"` and a non-empty `epistemic_boundary` explicitly stating that public sources do not establish a single definitive root design defect.
+- **Turn Lessons Into Executable Gates**: Translate every postmortem into both concrete milestone `design_gate_questions` and structured `regression_templates` carrying `scenario_id`, `injected_fault`, measurable `oracle_assertions`, and verified `target_roles`.
+- **Concurrent Fault Injection for System Defects**: Pair UI invalidation with autosave/reload cycles (Factorio), benchmark secondary trading/crafting faucets against core-loop progression (Diablo III), and simulate rapid session recreation plus thundering-herd reconnect storms against persistence atomicity (Diablo II: Resurrected).
+- **Early Market-Signal Gates Without Overclaiming**: Use `commercial_outcome_only` entries at M0 and M2 to gate differentiation clarity, pricing positioning, and blind repeat-play motivation without claiming deterministic post-hoc causality.
+- **Role-Grounded Ownership**: Bind every `owning_roles` and `target_roles` entry to an active studio profile under `.gemini/agents/<role>.md` so findings route directly into specialist briefs and QA regression suites.
 
-## CLI Workflow (`scripts/postmortem_registry.py`)
+## CLI Workflow
+
+Use `scripts/postmortem_registry.py` to validate catalog integrity, search cases by symptom or role, and emit normalized regression scenarios:
 
 ```bash
-python scripts/postmortem_registry.py audit --format json
-python scripts/postmortem_registry.py search --failure-class reward_loop_displacement --caller-role systems_designer
-python scripts/postmortem_registry.py emit-regressions --role systems_designer --caller-role qa_lead
+python -B scripts/postmortem_registry.py audit --format json
+python -B scripts/postmortem_registry.py search --query "auction house reward" --format json
+python -B scripts/postmortem_registry.py emit-regressions --format json
 ```
 
-- `audit`: Validates `studio/postmortems/catalog.json` schema integrity, primary sources, `linked_test_paths`, IP/personal-path sanitization, valid studio roles, epistemic boundary rules (including Concord `commercial_outcome_only`), and executable regression templates.
-- `search`: Queries catalog cases by keyword, failure class, owning studio role, origin category, or classification (returning `isolated: true` and `entries: []` for roles in `blind_isolated_roles`).
-- `emit-regressions`: Outputs machine-readable preventative regression checklists and fault-injection probes for milestone gates.
+- `audit`: Validates `studio/postmortems/catalog.json` schema, unique case and scenario IDs, HTTPS primary sources, `.gemini/agents/` role existence, allowed classifications, and `commercial_outcome_only` epistemic boundaries (`--catalog`, `--project-root`, `--format`).
+- `search`: Scores tokenized symptom and system queries across case IDs, games, summaries, symptoms, design-gate questions, and regression templates with optional `--role`, `--classification`, `--catalog`, and `--format` filters.
+- `emit-regressions`: Emits normalized regression scenario objects (`scenario_id`, `source_case_id`, `game`, `cause_classification`, `epistemic_boundary`, `injected_fault`, `oracle_assertions`, `target_roles`) with optional `--case-id`, `--role`, `--catalog`, and `--format` filters, exiting non-zero if a requested `--case-id` is missing.
 
 ## Verify
-- **External Ground-Truth Oracles**: `scripts/postmortem_registry.py` (`audit` exiting non-zero on missing primary sources, missing `linked_test_paths`, unknown roles, IP/personal-path leaks, or epistemic-boundary violations such as misclassifying Concord away from `commercial_outcome_only`; `search` and `emit-regressions` isolating `playtester_casual_newcomer` and emitting deterministic Unicode-safe JSON/Markdown), `scripts/test_postmortem_registry.py`, and `scripts/check_repository.py`.
-- Independent acceptance review by `qa_lead` (regression oracle testability and blind-role isolation) and `game_director` (design-gate relevance and epistemic honesty).
+- **External Ground-Truth Oracles**: `scripts/postmortem_registry.py` (`audit` exiting non-zero on invalid or forbidden classifications like `single_design_defect`, broken epistemic boundaries on `concord-commercial-withdrawal`, missing HTTPS sources, or unknown agent roles; `emit-regressions` exiting non-zero on missing `--case-id`) and `scripts/check_repository.py` (validating skill frontmatter, required headings, script and CLI flag references, and absence of unrendered templates or personal paths).
+- Independent acceptance review by `qa_lead` (regression oracle falsifiability and role routing) and `systems_designer` or `game_director` (epistemic fidelity and milestone gate coverage).

@@ -1,45 +1,49 @@
 ---
 name: gameplay-perception
-description: Autonomous gameplay computer vision, semantic HUD-vs-authoritative-state parity, UI rest-state settlement verification, Action-History-Overrides-Vision detection, Nostos world-revisit consistency, and 6-point Health Potion save-reload verification (`scripts/gameplay_perception.py`, `scripts/closed_loop_playtester.py`). Use when verifying rendered HUD bars against engine state, guarding against mid-tween hitbox/HUD sampling, catching stale-observation drift, auditing world revisit continuity, or running UniGameBench / 3AGameFactory-GameBench autonomous playtests. Not for static asset silhouette checks (`visual-pipeline`) or creative game vision (`game-director`).
+description: Semantic HUD state-to-pixel parity, Action-History-Overrides-Vision stale-loop checks (`arXiv:2612.05412`), and Nostos world-revisit consistency audits (`arXiv:2612.04759`) via `scripts/gameplay_perception.py` for autonomous visual QA. Use when checking HUD health/resource bars, HUD bar visual mismatch, or numeric readouts against state, catching blind action-history replay after screen changes, or verifying revisit landmarks, world objects, and frame diffs. Not for static palette QA (`art-director`), engine harness setup (`engine-harness-engineer`), or headless soak bots (`autonomous-qa-engineer`).
 ---
 
-# Gameplay Perception & Closed-Loop Visual Verification
+# Gameplay Perception & Semantic Vision Auditing
 
 ## Scope
-- Shared studio workflow owned by `autonomous_qa_engineer`, co-owned by `engine_harness_engineer` and `qa_lead`, with independent review by `qa_lead` and `art_director`.
-- Cross-checks live rendered PNG/PPM gameplay frames against authoritative engine state snapshots so broken UI bindings, stale HUD widgets, mid-animation sub-pixel measurement flakes, softlocks, and visual revisit drift are caught automatically even when internal gameplay math passes.
-- Complements but does not replace static asset silhouette/albedo grading (`visual-pipeline`), creative direction (`game-director`), or human game-feel RITE studies (`ux-researcher`).
+- Shared studio workflow owned by `autonomous_qa_engineer`, co-owned by `engine_harness_engineer` and `ui_designer`, with independent review by `qa_lead` (plus `gameplay_ai_pcg_engineer` and `level_designer` on revisit-consistency findings).
+- Governs deterministic semantic-vision oracles in `scripts/gameplay_perception.py` over strict pure-Python PNG (CRC-32 verified) and PPM (`P6`/`P3`) gameplay frames (via `scripts/perception_io.py`) paired with authoritative simulation state and interaction traces.
+- Complements pixel-diff regression (`diff-frames`) by catching semantic failures where pixels remain crisp while HUD readouts go stale, autonomous bots ignore new visual screens, or revisited world regions silently reset.
 
 ## Raw Starting Material
-- Start from raw lossless rendered PNG or PPM P6 frame captures paired with exact frame-aligned authoritative state JSON snapshots (`hp`, `max_hp`, `inventory`, `room_id`, `persistent_flags`, `ui_settled`/`animations`), explicit safe-area HUD ROI rectangles `[x, y, w, h]` + target fill/background RGB triples, deterministic JSONL input tapes, and build-pinned `commit_sha` metadata.
-- Tag every visual run with its execution backend (`software_rasterizer` vs `physical_gpu`) so NullRHI/SwiftShader checks validate layout and HUD parity only without falsely signing off final GPU shaders or lighting.
-- Reject near-uniform blank, all-black, all-white, or missing-shader magenta captures and any un-settled entrance/tween UI frames before running semantic ROI or hitbox assertions.
+- Start from commit-pinned gameplay frame captures (`.png` or `.ppm` in `P6`/`P3`), synchronized authoritative state JSON (`hp_ratio` or target metric field, `hud_roi`, `fill_rgb`, optional `digit_expectation`), step-level interaction traces (`step`, `action`, `frame_path`/`frame_hash`/`visual_delta`, `progress_made`), and multi-visit region traces (`region_id`, `visit_index`, `frame_path`, `landmarks`, `persistent_objects`).
+- Validate every frame path, ROI rectangle, finite tolerance, and trace schema before scoring; fail closed on missing files, null-byte paths, out-of-bounds ROIs, NaN/Inf fields, or dimension mismatches rather than skipping checks.
+- Keep synthetic perception tests deterministic with fixed RGBA/PPM fixtures and never treat single-frame visual polish as proof of live state-to-pixel binding.
 
 ## Unprompted Expert Practices
-- **UI Rest-State Settlement Mandate (Anti-Sub-Pixel Flake Oracle)**: Never sample HUD bar fills or control hitboxes while entrance, slide, or scale animations are still running (`playState !== "finished"`). Pass `--require-settled` or emit `ui_settled` / `animations` metadata so `audit-hud-parity` fails closed whenever entrance/tween animations have not settled to rest state.
-- **6-Point Health Potion Oracle (Never Trust Math Alone)**: Verify all six stages in sequence: (1) inventory potion count decreases, (2) authoritative HP increases, (3) rendered HUD health bar visibly increases and matches `hp / max_hp` within tolerance (`<= 0.05`), (4) animation/VFX/SFX feedback occurs within frame latency budget, (5) save and cold reload complete cleanly, and (6) reloaded HP, inventory, and rendered HUD bar persist intact.
-- **Action-History-Overrides-Vision Guard (`arXiv:2612.05412`)**: Track frame-to-frame visual delta alongside chosen actions; fail closed whenever an autonomous playtester repeats an identical ineffective action across consecutive ticks after a significant visual state change, or acts on an outdated `observation_hash`.
-- **Nostos World-Revisit Consistency (`arXiv:2612.04759`)**: Capture pre-departure landmark ROI frames and persistent object flags before streaming away, then verify upon return that landmark visuals stay within drift tolerance and opened doors, collected chests, or moved props never silently reset.
-- **8-Step Closed-Loop Playtest Cycle & Decoupled Scoring**: Execute `objective -> observe(pixels + state) -> act -> record_receipt(agent_memory) -> visual_verify -> detect_faults -> delta_minimize(<= 10s tape) -> retest` and grade observable UniGameBench trajectories (`arXiv:2612.10323`) + decoupled 4-stage 3AGameFactory-GameBench scores (`arXiv:2612.01413`) independently.
-- **Synthetic vs Human Playtest Separation**: Label automated closed-loop transcripts strictly as synthetic QA evidence and keep real human feel, accessibility, and onboarding sign-off explicitly open.
+- **Semantic HUD State-to-Pixel Parity**: Never trust raw engine memory values or static screenshot SSIM alone—a stuck HUD binding still renders a sharp frame. Measure horizontal column fill ratio across the HUD bar ROI (a column counts as filled when `>= 50%` of its vertical pixels match `fill_rgb` within `color_tol` and alpha `>= 128`), which stays robust to top/bottom borders and overlays, and pair it with optional `digit_expectation` ink-ratio verification so frozen numeric counters fail immediately under the default `0.12` parity tolerance.
+- **When Action History Overrides Vision (`arXiv:2612.05412`)**: Vision-language and closed-loop playtest agents routinely over-condition on their recent action sequence and keep replaying prior inputs after a door closes, hazard spawns, or menu intercepts input. Compare consecutive frames via normalized pixel MAE (falling back to `visual_delta` or `frame_hash`) against the `0.05` change threshold, and flag `action_history_overrides_vision` whenever an agent repeats its pre-change action without `progress_made` for `>= 3` consecutive steps after a visual screen change.
+- **Nostos World-Revisit Consistency (`arXiv:2612.04759`)**: Procedural and streaming worlds frequently suffer silent amnesia on backtracking—landmarks drift, broken walls respawn, or opened chests revert to closed. Group multi-visit traces by `region_id` in visit order and fail closed with `revisit_inconsistency` if any baseline landmark vanishes or exceeds `0.10` Euclidean drift, any previously recorded `persistent_objects` mutation disappears or reverts, or revisit pixel similarity (`1.0 - normalized_mae`) drops below `0.88`.
+- **Format-Invariant Pure-Python Perception**: Decode both lossless PNG (strict chunk/CRC-32/IEND/filter `0..4` verification via `scripts/perception_io.py`) and zero-dependency `P6`/`P3` PPM captures into normalized RGBA buffers so headless CI and closed-loop synthetic renderers execute without native image-library drift.
+- **Closed-Loop Feedback Separation**: Keep perception oracles strictly read-only and separate from bot policy or engine state mutation; emit structured Default-FAIL JSON/Markdown receipts (`PASS`/`FAIL`, `defect_flags`, exact deltas, trigger steps, and errors) for independent `qa_lead` triage.
 
-## CLI Workflow (`scripts/gameplay_perception.py` & `scripts/closed_loop_playtester.py`)
+## CLI Workflow
+
+Use `scripts/gameplay_perception.py` to audit HUD parity, detect stale-vision action repetition, and verify world-revisit consistency, and `scripts/closed_loop_playtester.py` to execute the 8-step closed-loop cycle, delta-minimize failing tapes, and run the 6-fault-injection benchmark suite:
 
 ```bash
-python scripts/gameplay_perception.py audit-hud-parity --frame frame.png --state state.json --spec hud_spec.json --require-settled
+python scripts/gameplay_perception.py audit-hud-parity --frame frame.png --state state.json
 python scripts/gameplay_perception.py detect-stale-vision --trace trace.json
-python scripts/gameplay_perception.py audit-revisit --before-frame before.png --after-frame after.png --before-state before.json --after-state after.json
+python scripts/gameplay_perception.py audit-revisit --trace visits.json
+python scripts/closed_loop_playtester.py run-scenario --scenario scenario.json --format json
+python scripts/closed_loop_playtester.py minimize-tape --trace trace.json --format json
 python scripts/closed_loop_playtester.py self-test --format json
-python scripts/closed_loop_playtester.py run-potion-oracle --spec potion_run.json
-python scripts/closed_loop_playtester.py minimize-tape --tape failing_tape.json --target-fault softlock
-python scripts/closed_loop_playtester.py score-stages --report stages.json
 ```
 
-- `audit-hud-parity`: Decodes PNG/PPM frames, rejects blank/magenta captures and un-settled UI entrance/tween animations, measures ROI bar-fill ratios, and fails closed on divergence from authoritative state JSON.
-- `detect-stale-vision`: Audits action-observation traces for Action-History-Overrides-Vision repetition loops and stale observation hashes.
-- `audit-revisit`: Verifies visual landmark parity and persistent object state across area departure and return.
-- `self-test`: Executes the deterministic golden baseline plus 6 deliberate fault injections (`softlock`, `stale_hud_health_bar`, `lost_save_progression`, `reward_displacement`, `broken_pcg_revisit_drift`, `action_history_overrides_vision`) and verifies 100% detection.
+- `scripts/gameplay_perception.py`:
+  - `audit-hud-parity`: Measures HUD bar horizontal column fill (and optional `digit_expectation` ink ratio) against the target `--field` (`hp_ratio` default) using `--roi`, `--fill-rgb`, `--color-tol`, and `--tolerance` (`0.12` default), exiting `1` with `stale_hud_visual_mismatch` on drift.
+  - `detect-stale-vision`: Detects post-change non-progress repetition of pre-change actions across frame MAE, `visual_delta`, or `frame_hash` transitions using `--frame-change-threshold` (`0.05` default) and `--min-repeat-streak` (`3` default), exiting `1` with `action_history_overrides_vision`.
+  - `audit-revisit`: Audits revisited regions for landmark presence/drift (`--max-landmark-drift`, `0.10` default), `persistent_objects` retention, and frame similarity (`--min-similarity`, `0.88` default), exiting `1` with `revisit_inconsistency`.
+- `scripts/closed_loop_playtester.py`:
+  - `run-scenario`: Runs the 8-step closed-loop cycle on `--scenario` with optional `--memory-store`, `--commit-sha`, `--build-id`, `--now`, and `--format`.
+  - `minimize-tape`: Delta-minimizes a failing action tape (`--trace`, optional `--target-defect`, `--format`) into a minimal reproducing sequence.
+  - `self-test`: Runs the 6-fault-injection closed-loop gameplay benchmark suite (`--format`).
 
 ## Verify
-- **External Ground-Truth Oracles**: `scripts/gameplay_perception.py` (`audit-hud-parity` failing closed on frozen HUD bars, blank captures, or un-settled animations; `detect-stale-vision`; `audit-revisit`), `scripts/closed_loop_playtester.py` (`self-test`, `run-potion-oracle`, `minimize-tape`, `score-stages`), `scripts/test_gameplay_perception.py`, `scripts/test_closed_loop_playtester.py`, and `scripts/check_repository.py`.
-- Independent acceptance review by `qa_lead` (rest-state settlement, 6-point potion oracle, fault-injection coverage, and minimized repro determinism) and `art_director` (HUD contrast/legibility and visual landmark fidelity).
+- **External Ground-Truth Oracles**: `scripts/gameplay_perception.py` (`audit-hud-parity`, `detect-stale-vision`, and `audit-revisit` exiting non-zero on stale HUD bars or frozen digits, post-transition blind action replay, missing/drifted landmarks, reset persistent objects, low revisit similarity, zero revisited regions, or malformed inputs), `scripts/closed_loop_playtester.py` (`run-scenario`, `minimize-tape`, and `self-test` verifying closed-loop perception-action-verify receipts, tape reduction, and 6-fault detection), `scripts/perception_io.py` (strict CRC-32 PNG and PPM `P6`/`P3` RGBA decoding), and `scripts/check_repository.py` (validating skill frontmatter, required headings, CLI subcommand/flag parity, and absence of unrendered templates or personal paths).
+- Independent acceptance review by `qa_lead` (closed-loop evidence completeness, non-zero failure proofs, and zero false-pass thresholds) with domain review from `ui_designer` on HUD tolerances and `gameplay_ai_pcg_engineer`/`level_designer` on revisit thresholds.

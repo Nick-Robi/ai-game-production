@@ -280,7 +280,7 @@ class GameInheritanceTests(TestCase):
             [sys.executable, "-IB", "scripts/studio_orchestrator.py", "postmortem_registry.py", "search", "--query", "factorio", "--format", "json"],
             cwd=self.root, env=env,
         ))
-        self.assertTrue(any(item["id"] == "factorio-gui-autosave-crash" for item in pm["entries"]))
+        self.assertTrue(any(item["id"] == "factorio-gui-autosave-invalidation" for item in pm["cases"]))
         bad = subprocess.run(
             [sys.executable, "-IB", "scripts/studio_orchestrator.py", "--entry", "missing_tool.py"],
             cwd=self.root, env=env, capture_output=True, text=True,

@@ -1,391 +1,380 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-
-import argparse
-import hashlib
-import json
-import os
-import re
-import sys
-import tempfile
-from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any
-
-if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-SCHEMA_VERSION = "1.0.0"
-DEFAULT_BLIND_ISOLATED_ROLES: tuple[str, ...] = ("playtester_casual_newcomer",)
-VALID_MEMORY_KINDS: frozenset[str] = frozenset({"action_receipt", "episodic_outcome", "semantic_fact"})
-VALID_OUTCOMES: frozenset[str] = frozenset({"PASS", "FAIL", "HOLD"})
-SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
-COMMIT_SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
-SCOPE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*(?:\.[a-z0-9][a-z0-9_-]*){1,5}$")
-REQUIRED_FIELDS: frozenset[str] = frozenset({
-    "entry_id", "memory_kind", "commit_sha", "build_id", "scope", "topic",
-    "source_command", "evidence_sha256", "verified_outcome", "summary", "recorded_at", "expires_at",
-})
-
-
-def _parse_iso(ts: str) -> datetime:
-    if not isinstance(ts, str) or not ts.strip():
-        raise ValueError("empty timestamp")
-    normalized = ts.strip()
-    if normalized.endswith("Z"):
-        normalized = normalized[:-1] + "+00:00"
-    dt = datetime.fromisoformat(normalized)
-    return (dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt).astimezone(timezone.utc)
-
-
-def _now_dt(now: str | None) -> datetime:
-    return _parse_iso(now) if now else datetime.now(timezone.utc)
-
-
-def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=".mem-", suffix=".json")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-            json.dump(payload, handle, indent=2, ensure_ascii=False)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp_name, path)
-    except Exception:
-        Path(tmp_name).unlink(missing_ok=True)
-        raise
-
-
-def load_store(store_path: Path) -> dict[str, Any]:
-    path = Path(store_path)
-    if not path.is_file():
-        return {
-            "schema_version": SCHEMA_VERSION,
-            "blind_isolated_roles": list(DEFAULT_BLIND_ISOLATED_ROLES),
-            "entries": [],
-        }
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict) or not isinstance(data.get("entries"), list):
-        raise ValueError(f"Invalid agent memory store: {path}")
-    if "blind_isolated_roles" not in data:
-        data["blind_isolated_roles"] = list(DEFAULT_BLIND_ISOLATED_ROLES)
-    return data
-
-
-def compute_evidence_sha256(raw: bytes | str) -> str:
-    # WHY(platform): Windows CRLF and POSIX LF text artifacts must produce identical evidence digests.
-    data = raw.replace("\r\n", "\n").encode("utf-8") if isinstance(raw, str) else raw.replace(b"\r\n", b"\n")
-    return hashlib.sha256(data).hexdigest()
-
-
+import argparse, collections, hashlib, json, re, sys
+from datetime import datetime; from pathlib import Path; from typing import Any
+if __package__ in (None, "") and (_root := str(Path(__file__).resolve().parents[1])) not in sys.path:
+    sys.path.insert(0, _root)
+from scripts import memory_store_io as mio
+from scripts.memory_store_io import (
+    DEFAULT_LOCK_TIMEOUT_S, SCHEMA_VERSION, _check_ev, _ev_err, _format_markdown, _format_utc, _is_expired,
+    _is_live_entry, _nonempty, _norm_ev_path, _parse_utc, _q_fail, _rec_fail, _resolve_now, _resp, _scope_matches,
+    compute_file_sha256, store_lock)
+ALLOWED_KINDS, ALLOWED_VERIFIED_OUTCOMES, ALLOWED_STATUSES = (
+    frozenset({"action_receipt", "episodic_outcome", "fix_pattern", "failure_signature"}),
+    frozenset({"pass", "fail", "fixed", "reproduced"}), frozenset({"active", "invalidated"}))
+CONTRADICTING_OUTCOMES = {frozenset({"pass", "fail"}), frozenset({"fixed", "reproduced"})}
+COMMIT_SHA_RE, SHA256_RE = re.compile(r"^[0-9a-f]{7,40}$"), re.compile(r"^[0-9a-f]{64}$")
+_DEF_MAX_BYTES, MAX_STORE_BYTES, _REBOUND = mio.MAX_STORE_BYTES, mio.MAX_STORE_BYTES, "store_path_rebound"
+_REQ_STR = ("id", "scope", "subject_key", "summary", "build_id")
+_REC_FIELDS = (*_REQ_STR[1:], "kind", "commit_sha", "evidence_sha256", "verified_outcome", "expires_at", "source_role")
+_IMMUTABLE_KEYS = ("kind", "scope", "subject_key", "commit_sha", "build_id", "verified_outcome", "evidence_sha256",
+                   "summary", "evidence_path")
+_EXCL_KEYS = ("invalidated", "expired", "future_dated", "stale_sha", "scope_mismatch", "kind_mismatch", "malformed",
+              "tampered_evidence", "contradictory")
+def _max_store_bytes() -> int: return MAX_STORE_BYTES if MAX_STORE_BYTES != _DEF_MAX_BYTES else mio.MAX_STORE_BYTES
+def load_store(store_path: Path | str) -> dict[str, Any]: return mio.load_store(
+    store_path, max_bytes=_max_store_bytes(), schema_version=SCHEMA_VERSION)
+def save_store(store_path: Path | str, store: dict[str, Any]) -> None: mio.save_store(
+    store_path, store, max_bytes=_max_store_bytes())
+_ORIG_SAVE_STORE = save_store
+_re_ok, _is_placeholder_sha, _contradicts = (
+    lambda v, rx: isinstance(v, str) and bool(rx.fullmatch(v)),
+    lambda v: _re_ok(v, SHA256_RE) and len(set(v)) == 1,
+    lambda a, b: isinstance(a, str) and isinstance(b, str) and frozenset({a, b}) in CONTRADICTING_OUTCOMES)
+_is_contradicting_active = lambda o, sc, sj, out: (
+    isinstance(o, dict) and o.get("status") == "active" and isinstance(o.get("scope"), str)
+    and isinstance(o.get("subject_key"), str) and (o["scope"], o["subject_key"]) == (sc, sj)
+    and _contradicts(o.get("verified_outcome"), out))
+def _active_contradictions(entries: list[Any], now_dt: datetime | None = None, store_path: Path | str | None = None,
+                           *, commit_sha: str | None = None, ev_fn: Any = None) -> Any:
+    fn = ev_fn or (None if store_path is None else (lambda ep, sh: _check_ev(ep, sh, store_path)))
+    return mio._find_active_contradictions(entries, lambda e: not validate_entry(e), CONTRADICTING_OUTCOMES, now_dt,
+        check_ev=None if fn is None else (lambda e: fn(e["evidence_path"], e.get("evidence_sha256"))),
+        commit_sha=commit_sha)
+_has_active_contradiction = lambda es, e, nd=None, sp=None, *, commit_sha=None, ev_fn=None: (
+    (e.get("scope"), e.get("subject_key")) in _active_contradictions(es, nd, sp, commit_sha=commit_sha, ev_fn=ev_fn)[1])
 def validate_entry(entry: dict[str, Any]) -> list[str]:
-    if not isinstance(entry, dict):
-        return ["entry_not_object"]
-    errors: list[str] = []
-    if (missing := sorted(REQUIRED_FIELDS - entry.keys())):
-        errors.append(f"missing_fields:{','.join(missing)}")
-    kind = str(entry.get("memory_kind") or "")
-    if kind not in VALID_MEMORY_KINDS:
-        errors.append(f"invalid_memory_kind:{kind}")
-    if not COMMIT_SHA_RE.fullmatch(str(entry.get("commit_sha") or "").lower()):
-        errors.append("invalid_commit_sha")
-    if not isinstance(entry.get("build_id"), str) or not str(entry.get("build_id")).strip():
-        errors.append("invalid_build_id")
-    scope = str(entry.get("scope") or "")
-    if not SCOPE_RE.fullmatch(scope):
-        errors.append(f"invalid_scope:{scope}")
-    for key in ("entry_id", "topic", "source_command", "summary"):
-        val = entry.get(key)
-        if not isinstance(val, str) or len(val.strip()) < 3:
-            errors.append(f"invalid_{key}")
-    if not SHA256_RE.fullmatch(str(entry.get("evidence_sha256") or "").lower()):
-        errors.append("invalid_evidence_sha256")
-    outcome = str(entry.get("verified_outcome") or "")
-    if outcome not in VALID_OUTCOMES:
-        errors.append(f"unverified_or_invalid_outcome:{outcome}")
-    if entry.get("unverified_self_note") is True:
-        errors.append("unverified_self_note_forbidden")
-    rec_dt = exp_dt = None
+    if not isinstance(entry, dict): return ["entry_not_object"]
+    g = entry.get; exp_dt, rec_dt = _parse_utc(g("expires_at")), _parse_utc(g("recorded_at"))
+    kind, status, out, sha, inv_at, auth = (g(k) for k in ("kind", "status", "verified_outcome", "evidence_sha256",
+                                                           "invalidated_at", "authoritative_receipt"))
+    has_sn, sn, has_evp, evp = "self_note" in entry, g("self_note"), "evidence_path" in entry, g("evidence_path")
+    checks = (*[(not _nonempty(g(f)), f"invalid_{f}") for f in _REQ_STR],
+    (not isinstance(kind, str) or kind not in ALLOWED_KINDS, "invalid_kind"),
+    (not _re_ok(g("commit_sha"), COMMIT_SHA_RE), "invalid_commit_sha"),
+    (not _re_ok(sha, SHA256_RE), "invalid_evidence_sha256"), (_is_placeholder_sha(sha), "placeholder_evidence_digest"),
+    (not isinstance(out, str) or out not in ALLOWED_VERIFIED_OUTCOMES, "invalid_verified_outcome"),
+    (has_sn and sn is True, "self_note_forbidden"), (has_sn and type(sn) is not bool, "invalid_self_note_type"),
+    (type(auth) is not bool or auth is not True, "authoritative_receipt_required"),
+    (exp_dt is None, "invalid_expires_at"), (rec_dt is None, "invalid_recorded_at"),
+    (exp_dt is not None and rec_dt is not None and exp_dt <= rec_dt, "expires_at_not_after_recorded_at"),
+    (not isinstance(status, str) or status not in ALLOWED_STATUSES, "invalid_status"),
+    (inv_at is not None and _parse_utc(inv_at) is None, "invalid_invalidated_at"),
+    (has_evp and (not _nonempty(evp) or "\x00" in evp), "invalid_evidence_path"),
+    *[(g(f) is not None and not _nonempty(g(f)), f"invalid_{f}") for f in ("source_role", "invalidation_reason")],
+    *[(g(f) is not None and (not isinstance(g(f), list) or not all(_nonempty(x) for x in g(f))), f"invalid_{f}")
+      for f in ("tags", "supersedes")])
+    return [msg for failed, msg in checks if failed]
+def record_entry(store_path: Path | str, entry: dict[str, Any], *, evidence_path: Path | str | None = None,
+                 evidence_bytes: bytes | None = None, now_utc: str | datetime | None = None,
+                 lock_timeout_s: float = DEFAULT_LOCK_TIMEOUT_S) -> dict[str, Any]:
+    now_dt, path = _resolve_now(now_utc), mio.validate_path(store_path, "store_path"); now_iso = _format_utc(now_dt)
+    if not isinstance(entry, dict): return _rec_fail(["entry_not_object"])
+    cand, pre, has_emb, ev_raw, pre_ev, snap1 = dict(entry), [], "evidence_path" in entry, None, None, None
+    if evidence_path is not None and has_emb:
+        k_arg, k_emb = mio.canon_key(evidence_path), mio.canon_key(cand.get("evidence_path"))
+        if k_arg is None or k_emb is None: pre.append("invalid_evidence_path")
+        elif k_arg != k_emb: pre.append("conflicting_evidence_paths")
+    emb = cand.get("evidence_path") if has_emb else None; t_evp = emb if evidence_path is None else evidence_path
+    if any(p is not None and mio.aliases_store(p, path) for p in (t_evp, emb)):
+        pre.append("evidence_path_aliases_store")
     try:
-        rec_dt = _parse_iso(str(entry.get("recorded_at") or ""))
-    except ValueError:
-        errors.append("invalid_recorded_at")
+        with mio._pin_ev_parents(t_evp):
+            if evidence_bytes is not None:
+                if not isinstance(evidence_bytes, (bytes, bytearray)): pre.append("invalid_evidence_bytes")
+                if t_evp is None: pre.append("evidence_bytes_requires_evidence_path")
+                if not pre:
+                    ev_raw = bytes(evidence_bytes); dc, gv = hashlib.sha256(ev_raw).hexdigest(), cand.get(
+                        "evidence_sha256")
+                    if gv not in (None, "") and gv != dc: pre.append("evidence_digest_mismatch")
+                    else: cand["evidence_sha256"] = dc
+                    try: cand["evidence_path"] = str(_norm_ev_path(mio.validate_path(t_evp, "evidence_path")))
+                    except (ValueError, OSError): pre.append("invalid_evidence_path")
+            elif t_evp is not None and not pre:
+                g_sh = cand.get("evidence_sha256"); exp_s = g_sh if isinstance(g_sh, str) else None
+                pre_ev, (ev_st, r_str, cmp_) = mio._ev_meta(t_evp), mio.verify_evidence_file(t_evp, g_sh)
+                if ev_st == _REBOUND or mio._any_ev_rebound(): ev_st = _REBOUND
+                elif ev_st in ("ok", "no_expected_sha", "mismatch"):
+                    st2, s_ = (_REBOUND, None) if pre_ev is None else mio._confirm_ev(t_evp, exp_s, pre_ev, want=None)
+                    if st2 != ev_st or s_ is None or (cmp_ is not None and s_[8] != cmp_): ev_st = _REBOUND
+                    elif ev_st in ("ok", "no_expected_sha"): snap1 = s_
+                elif pre_ev is not None or mio._confirm_ev(t_evp, exp_s, None, want=None) != (ev_st, None):
+                    ev_st = _REBOUND
+                if ev_st in ("invalid_evidence_path", "evidence_file_missing", _REBOUND): pre.append(ev_st)
+                else:
+                    if ev_st == "mismatch": pre.append("evidence_digest_mismatch")
+                    elif ev_st == "no_expected_sha" and evidence_path is not None and g_sh in (None, ""):
+                        cand["evidence_sha256"] = cmp_
+                    cand["evidence_path"] = r_str
+            for key, val in (("subject_key", cand.get("scope")), ("recorded_at", now_iso), ("status", "active")):
+                if cand.get(key) is None and (key != "subject_key" or _nonempty(val)): cand[key] = val
+            errors = list(dict.fromkeys([*pre, *validate_entry(cand)]))
+            if cand.get("status") != "active": errors.append("record_requires_active_status")
+            exp_dt, rec_dt = _parse_utc(cand.get("expires_at")), _parse_utc(cand.get("recorded_at"))
+            if exp_dt is not None and exp_dt <= now_dt: errors.append("entry_already_expired")
+            if rec_dt is not None and rec_dt > now_dt: errors.append("recorded_at_in_future")
+            if errors: return _rec_fail(errors)
+            with store_lock(path, timeout_s=lock_timeout_s) as locked_path, mio._ev_tx() as tx:
+                lp = locked_path or path; existed = mio._store_exists(lp); store, eid = load_store(lp), cand["id"]
+                matches = [ex for ex in store["entries"] if isinstance(ex, dict) and ex.get("id") == eid]
+                if len(matches) > 1: return _rec_fail([f"duplicate_id_ambiguous:{eid}"])
+                if len(matches) == 1:
+                    ex = matches[0]
+                    with mio._make_ev_checker(lp, lambda: mio._verify_locked_parent(lp), store["entries"]) as cev:
+                        if {k: ex.get(k) for k in _IMMUTABLE_KEYS} != {k: cand.get(k) for k in _IMMUTABLE_KEYS}:
+                            return _rec_fail([f"duplicate_id_different_payload:{eid}"])
+                        if validate_entry(ex) or (er := _parse_utc(ex.get("recorded_at"))) is None or er > now_dt:
+                            return _rec_fail([f"cannot_dedup_ineligible_entry:{eid}"])
+                        if (ex.get("status") != "active" or _is_expired(ex, now_dt) or _has_active_contradiction(
+                                store["entries"], ex, now_dt, lp, commit_sha=ex.get("commit_sha"), ev_fn=cev)):
+                            return _rec_fail([f"cannot_reuse_inactive_or_expired_id:{eid}"])
+                        if "evidence_path" in ex and (es := cev(ex["evidence_path"],
+                                                                ex.get("evidence_sha256"))) != "ok":
+                            return _rec_fail([_ev_err(es)])
+                        cev.verify_all(); ("evidence_path" in ex and mio._ev_tx_mark_committed(ex["evidence_path"]))
+                    return _resp(True, entry=ex, invalidated_contradictions=[], recorded=True, deduplicated=True,
+                                 idempotent_duplicate=True)
+                created_ev, ev_id, evp, al_err = False, None, cand.get("evidence_path"), "evidence_path_aliases_store"
+                ev_path = Path(evp) if isinstance(evp, str) else None
+                _al = lambda p: mio.aliases_store(p, lp) or (
+                    mio.canon_key(lp) != mio.canon_key(path) and mio.aliases_store(p, path))
+                if ev_path is not None and _al(ev_path): return _rec_fail([al_err])
+                if not existed and mio._store_exists(lp): return _rec_fail(["store_path_conflict"])
+                inv_ids, next_entries = [], []
+                for old in store["entries"]:
+                    if _is_contradicting_active(old, cand["scope"], cand["subject_key"], cand["verified_outcome"]):
+                        next_entries.append({**old, "status": "invalidated", "invalidated_at": now_iso,
+                                             "invalidation_reason": f"contradicted_by:{cand['id']}"})
+                        if isinstance(old.get("id"), str): inv_ids.append(old["id"])
+                    else: next_entries.append(old)
+                prior_sup = cand.get("supersedes") if isinstance(cand.get("supersedes"), list) else []
+                cand["supersedes"] = list(dict.fromkeys([*prior_sup, *inv_ids]))
+                next_entries.append(cand); next_store = {**store, "entries": next_entries}
+                mio._serialize_store(next_store, max_bytes=_max_store_bytes())
+                ev_existed_before = ev_path.exists() if ev_path is not None else False
+                def _rb_alias() -> dict[str, Any]:
+                    if (created_ev and not existed and not ev_existed_before and ev_path is not None
+                            and ev_id is not None and mio._stat_id(lp) == ev_id and mio._same_file(ev_path, lp)
+                            and mio.verify_evidence_file(ev_path, cand["evidence_sha256"])[0] == "ok"):
+                        lp.unlink(missing_ok=True)
+                    return _rec_fail([al_err])
+                if ev_raw is not None and ev_path is not None:
+                    mio._verify_locked_parent(lp); pub_p = mio.validate_path(t_evp, "evidence_path")
+                    created_ev, pub_err = mio.publish_evidence_bytes(pub_p, ev_raw, cand["evidence_sha256"])
+                    if pub_err == _REBOUND: raise ValueError(pub_err)
+                    if pub_err: return _rec_fail([pub_err])
+                    ev_id, pre_ev = (mio._stat_id(ev_path) if created_ev else None), mio._ev_meta(ev_path)
+                    if _al(ev_path): return _rb_alias()
+                    if not existed and mio._store_exists(lp):
+                        return _rb_alias() if mio._same_file(ev_path, lp) else _rec_fail(["store_path_conflict"])
+                if ev_path is not None:
+                    if _al(ev_path): return _rb_alias()
+                    ev_st, resolved_str, dig = mio.verify_evidence_file(ev_path, cand["evidence_sha256"])
+                    if ev_st == _REBOUND or mio._any_ev_rebound(): raise ValueError(_REBOUND)
+                    if ev_st != "ok": return _rec_fail([_ev_err(ev_st)])
+                    ok_c, snap2 = mio._confirm_ev(ev_path, dig or "", snap1 or pre_ev)
+                    if not ok_c: raise ValueError(_REBOUND)
+                    (ev_raw is None and mio._ev_tx_adopt(snap2[1], snap2[6], tx))
+                    tx["post"] = lambda _p=ev_path, _d=dig or "", _s=snap2: (
+                        not mio._any_ev_rebound() and mio._confirm_ev(_p, _d, _s)[0])
+                    if resolved_str is not None:
+                        if _al(resolved_str): return _rb_alias()
+                        cand["evidence_path"] = resolved_str
+                if not existed and mio._store_exists(lp): return _rec_fail(["store_path_conflict"])
+                mio._verify_tx_post(); co = not existed and save_store is _ORIG_SAVE_STORE
+                (mio.save_store(lp, next_store, max_bytes=_max_store_bytes(), create_only=True) if co
+                 else save_store(lp, next_store)); mio._commit_tx(tx)
+    except TimeoutError as exc: return _rec_fail([str(exc) or "store_lock_timeout"])
+    except ValueError as exc:
+        if ((m := str(exc)) in ("store_path_conflict", _REBOUND)
+                or m.startswith("store_too_large:") or mio._is_schema_error(exc)): return _rec_fail([m])
+        raise
+    return _resp(True, entry=cand, invalidated_contradictions=inv_ids, recorded=True, deduplicated=False,
+                 idempotent_duplicate=False)
+def query_entries(store_path: Path | str, *, commit_sha: str | None = None, scope: str | None = None,
+                  kind: str | None = None, now_utc: str | datetime | None = None,
+                  include_invalidated: bool = False) -> dict[str, Any]:
+    now_dt, excluded = _resolve_now(now_utc), {k: 0 for k in _EXCL_KEYS}
+    errors = [m for c, m in ((commit_sha is not None and not _re_ok(commit_sha, COMMIT_SHA_RE),
+        "invalid_commit_sha_filter"), (scope is not None and not isinstance(scope, str), "invalid_scope_filter"),
+        (kind is not None and (not isinstance(kind, str) or kind not in ALLOWED_KINDS), "invalid_kind_filter")) if c]
+    if errors: return _q_fail(errors, excluded)
     try:
-        exp_dt = _parse_iso(str(entry.get("expires_at") or ""))
-    except ValueError:
-        errors.append("invalid_expires_at")
-    if rec_dt is not None and exp_dt is not None and exp_dt <= rec_dt:
-        errors.append("expires_at_must_follow_recorded_at")
-    if kind == "semantic_fact":
-        gov, corr = entry.get("governing_files"), entry.get("corroborating_receipts")
-        if not isinstance(gov, list) or not gov or not all(isinstance(g, str) and g.strip() for g in gov):
-            errors.append("semantic_fact_missing_governing_files")
-        if not isinstance(corr, list) or len({str(c).strip() for c in corr if isinstance(c, str) and c.strip()}) < 2:
-            errors.append("semantic_fact_requires_two_corroborating_receipts")
-    return errors
-
-
-def _scope_matches(entry_scope: str, query_scope: str) -> bool:
-    return entry_scope == query_scope or entry_scope.startswith(query_scope + ".")
-
-
-def _blind_role_set(store: dict[str, Any]) -> set[str]:
-    raw = store.get("blind_isolated_roles")
-    roles = {str(r).strip().lower() for r in raw if isinstance(r, str) and r.strip()} if isinstance(raw, list) else set()
-    return roles | set(DEFAULT_BLIND_ISOLATED_ROLES)
-
-
-def record_entry(store_path: Path, entry: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
-    if (errors := validate_entry(entry)):
-        return {"recorded": False, "verdict": "FAIL", "errors": errors, "contradicted_ids": []}
-    store = load_store(store_path)
-    entries: list[dict[str, Any]] = store["entries"]
-    if any(str(e.get("entry_id")) == str(entry["entry_id"]) for e in entries):
-        return {"recorded": False, "verdict": "FAIL", "errors": [f"duplicate_entry_id:{entry['entry_id']}"], "contradicted_ids": []}
-    now_iso = _now_dt(now).strftime("%Y-%m-%dT%H:%M:%SZ")
-    contradicted: list[str] = []
-    if entry["verified_outcome"] == "FAIL":
-        for prev in entries:
-            if (
-                prev.get("status", "active") == "active"
-                and prev.get("scope") == entry["scope"]
-                and prev.get("topic") == entry["topic"]
-                and prev.get("verified_outcome") == "PASS"
-            ):
-                prev["status"], prev["invalidated_at"], prev["invalidation_reason"] = (
-                    "invalidated", now_iso, f"contradicted_by:{entry['entry_id']}",
-                )
-                contradicted.append(str(prev["entry_id"]))
-    stored = {
-        **entry,
-        "commit_sha": str(entry["commit_sha"]).lower(),
-        "evidence_sha256": str(entry["evidence_sha256"]).lower(),
-        "status": "active",
-    }
-    entries.append(stored)
-    _write_json_atomic(Path(store_path), store)
-    return {"recorded": True, "verdict": "PASS", "entry_id": stored["entry_id"], "contradicted_ids": contradicted, "errors": []}
-
-
-def query_entries(
-    store_path: Path,
-    *,
-    scope: str | None = None,
-    commit_sha: str | None = None,
-    build_id: str | None = None,
-    memory_kind: str | None = None,
-    role: str | None = None,
-    now: str | None = None,
-    include_invalidated: bool = False,
-) -> dict[str, Any]:
-    store = load_store(store_path)
-    excluded = {"invalidated": 0, "expired": 0, "stale_commit_sha": 0, "stale_build_id": 0, "scope_mismatch": 0}
-    norm_role = role.strip().lower() if isinstance(role, str) and role.strip() else None
-    if norm_role and norm_role in _blind_role_set(store):
-        return {
-            "schema_version": SCHEMA_VERSION,
-            "isolated": True,
-            "isolation_reason": f"Blind playtester isolation active for {norm_role}",
-            "count": 0,
-            "entries": [],
-            "excluded": excluded,
-        }
-    now_dt = _now_dt(now)
-    sha_target = commit_sha.lower() if commit_sha else None
-    matched: list[dict[str, Any]] = []
-    for entry in store["entries"]:
-        if validate_entry(entry):
-            excluded["invalidated"] += 1
-            continue
-        if scope and not _scope_matches(str(entry["scope"]), scope):
-            excluded["scope_mismatch"] += 1
-            continue
-        if memory_kind and entry["memory_kind"] != memory_kind:
-            continue
-        if not include_invalidated and entry.get("status", "active") != "active":
-            excluded["invalidated"] += 1
-            continue
-        if _parse_iso(entry["expires_at"]) <= now_dt:
-            excluded["expired"] += 1
-            continue
-        if sha_target and str(entry["commit_sha"]).lower() != sha_target:
-            excluded["stale_commit_sha"] += 1
-            continue
-        if build_id and str(entry["build_id"]) != build_id:
-            excluded["stale_build_id"] += 1
-            continue
-        matched.append(entry)
-    matched.sort(key=lambda e: (_parse_iso(e["recorded_at"]), str(e["entry_id"])), reverse=True)
-    return {
-        "schema_version": SCHEMA_VERSION,
-        "isolated": False,
-        "count": len(matched),
-        "entries": matched,
-        "excluded": excluded,
-    }
-
-
-def invalidate_entries(
-    store_path: Path,
-    *,
-    scope: str | None = None,
-    commit_sha: str | None = None,
-    reason: str = "manual",
-    prune_expired: bool = False,
-    now: str | None = None,
-) -> dict[str, Any]:
-    store = load_store(store_path)
-    now_dt = _now_dt(now)
-    now_iso = now_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
-    sha_target = commit_sha.lower() if commit_sha else None
-    invalidated_ids: list[str] = []
-    pruned_ids: list[str] = []
-    kept: list[dict[str, Any]] = []
-    for entry in store["entries"]:
-        try:
-            is_expired = _parse_iso(str(entry.get("expires_at") or "")) <= now_dt
-        except ValueError:
-            is_expired = False
-        if prune_expired and is_expired:
-            pruned_ids.append(str(entry.get("entry_id")))
-            continue
-        scope_ok = scope is None or _scope_matches(str(entry.get("scope") or ""), scope)
-        sha_ok = sha_target is None or str(entry.get("commit_sha") or "").lower() == sha_target
-        if entry.get("status", "active") == "active" and (scope is not None or sha_target is not None) and scope_ok and sha_ok:
-            entry["status"], entry["invalidated_at"], entry["invalidation_reason"] = "invalidated", now_iso, reason
-            invalidated_ids.append(str(entry.get("entry_id")))
-        kept.append(entry)
-    store["entries"] = kept
-    _write_json_atomic(Path(store_path), store)
-    return {
-        "schema_version": SCHEMA_VERSION, "verdict": "PASS",
-        "invalidated_count": len(invalidated_ids), "invalidated_ids": invalidated_ids,
-        "pruned_count": len(pruned_ids), "pruned_ids": pruned_ids,
-    }
-
-
-def audit_store(
-    store_path: Path,
-    *,
-    current_commit_sha: str | None = None,
-    current_build_id: str | None = None,
-    now: str | None = None,
-) -> dict[str, Any]:
-    store = load_store(store_path)
-    now_dt = _now_dt(now)
-    sha_target = current_commit_sha.lower() if current_commit_sha else None
-    errors: list[str] = []
-    warnings: list[str] = []
-    seen_ids: set[str] = set()
-    active_n = expired_n = stale_sha_n = poisoned_n = 0
-    for idx, entry in enumerate(store["entries"]):
-        eid = str(entry.get("entry_id") or f"idx_{idx}") if isinstance(entry, dict) else f"idx_{idx}"
-        if eid in seen_ids:
-            errors.append(f"duplicate_entry_id:{eid}")
-        seen_ids.add(eid)
-        if (errs := validate_entry(entry)):
-            poisoned_n += 1
-            errors.append(f"poisoned_entry:{eid}:{';'.join(errs)}")
-            continue
-        if entry.get("status", "active") != "active":
-            continue
-        if _parse_iso(entry["expires_at"]) <= now_dt:
-            expired_n += 1
-            warnings.append(f"expired_active_entry:{eid}")
-        elif sha_target and str(entry["commit_sha"]).lower() != sha_target:
-            stale_sha_n += 1
-            warnings.append(f"stale_commit_sha:{eid}:{entry['commit_sha']}")
-        elif current_build_id and str(entry["build_id"]) != current_build_id:
-            stale_sha_n += 1
-            warnings.append(f"stale_build_id:{eid}:{entry['build_id']}")
-        else:
-            active_n += 1
-    valid = not errors
-    return {
-        "schema_version": SCHEMA_VERSION, "valid": valid, "verdict": "PASS" if valid else "FAIL",
-        "total_entries": len(store["entries"]), "active_entries": active_n, "expired_entries": expired_n,
-        "stale_sha_entries": stale_sha_n, "poisoned_entries": poisoned_n, "errors": errors, "warnings": warnings,
-    }
-
-
-def _format_markdown(command: str, payload: dict[str, Any]) -> str:
-    if command == "query":
-        if payload.get("isolated"):
-            return f"# Agent Memory Query (isolated)\n- {payload.get('isolation_reason', 'Blind role isolated')}"
-        lines = [f"# Agent Memory Query ({payload['count']} entries)"]
-        lines.extend(f"- `{i['entry_id']}` [{i['verified_outcome']}] `{i['scope']}` @ `{i['commit_sha']}`: {i['summary']}" for i in payload["entries"])
-        return "\n".join(lines)
-    lines = [f"# Agent Memory `{command}`: {payload.get('verdict', 'PASS')}"]
-    lines.extend(f"- ERROR: `{e}`" for e in (payload.get("errors") or []))
-    lines.extend(f"- WARN: `{w}`" for w in (payload.get("warnings") or []))
-    return "\n".join(lines)
-
-
+        with mio._pin_store_read(store_path) as (_, store_chk):
+            entries = load_store(store_path)["entries"]; matched, tampered_entries = [], []
+            with mio._make_ev_checker(store_path, store_chk, entries) as cev:
+                all_c, ck = _active_contradictions(entries, now_dt, store_path, commit_sha=commit_sha, ev_fn=cev)
+                q_contradictions = [c for c in all_c if scope is None or _scope_matches(c["scope"], scope)]
+                idc = collections.Counter(e["id"] for e in entries if isinstance(e, dict) and _nonempty(e.get("id")))
+                for entry in entries:
+                    if not isinstance(entry, dict) or validate_entry(entry): excluded["malformed"] += 1; continue
+                    if not include_invalidated:
+                        if idc[entry["id"]] > 1:
+                            excluded["malformed"] += 1
+                            if (_is_live_entry(entry, now_dt) and (entry["scope"], entry["subject_key"]) in ck
+                                and (commit_sha is None or entry["commit_sha"] == commit_sha) and (kind is None
+                                or entry["kind"] == kind) and (scope is None or _scope_matches(entry["scope"], scope))
+                                and ("evidence_path" not in entry or cev(entry["evidence_path"],
+                                entry["evidence_sha256"]) == "ok")): excluded["contradictory"] += 1
+                            continue
+                        if entry["status"] != "active": excluded["invalidated"] += 1; continue
+                        if _is_expired(entry, now_dt): excluded["expired"] += 1; continue
+                        if (rdt := _parse_utc(entry.get("recorded_at"))) is None or rdt > now_dt:
+                            excluded["future_dated"] += 1; continue
+                        if commit_sha is not None and entry["commit_sha"] != commit_sha:
+                            excluded["stale_sha"] += 1; continue
+                    if scope is not None and not _scope_matches(entry["scope"], scope):
+                        excluded["scope_mismatch"] += 1; continue
+                    if kind is not None and entry["kind"] != kind: excluded["kind_mismatch"] += 1; continue
+                    if "evidence_path" in entry and (es := cev(entry["evidence_path"],
+                                                               entry["evidence_sha256"])) != "ok":
+                        if es == _REBOUND: raise ValueError(es)
+                        excluded["tampered_evidence"] += 1; rsn = "evidence_file_tampered" if es == "mismatch" else es
+                        tampered_entries.append({"id": entry.get("id"), "status": entry.get("status"), "reason": rsn})
+                        continue
+                    if not include_invalidated and (entry["scope"], entry["subject_key"]) in ck:
+                        excluded["contradictory"] += 1; continue
+                    matched.append(entry)
+                cev.verify_all()
+    except ValueError as exc:
+        if str(exc) == _REBOUND or mio._is_schema_error(exc): return _q_fail([str(exc)], excluded)
+        raise
+    return _resp(True, matched_count=len(matched), entries=matched, excluded_counts=excluded,
+                 tampered_entries=tampered_entries, active_contradictions=q_contradictions)
+def invalidate_entries(store_path: Path | str, *, keep_commit_sha: str | None = None,
+                       old_commit_sha: str | None = None, scope: str | None = None, entry_id: str | None = None,
+                       reason: str = "manual_invalidation", now_utc: str | datetime | None = None,
+                       lock_timeout_s: float = DEFAULT_LOCK_TIMEOUT_S) -> dict[str, Any]:
+    now_iso = _format_utc(_resolve_now(now_utc))
+    errors = [m for c, m in ((all(s is None for s in (keep_commit_sha, old_commit_sha, scope, entry_id)),
+        "missing_invalidation_selector"), (keep_commit_sha is not None and not _re_ok(keep_commit_sha, COMMIT_SHA_RE),
+        "invalid_keep_commit_sha"), (old_commit_sha is not None and not _re_ok(old_commit_sha, COMMIT_SHA_RE),
+        "invalid_old_commit_sha"), (scope is not None and not isinstance(scope, str), "invalid_scope_filter"),
+        (entry_id is not None and not isinstance(entry_id, str), "invalid_entry_id_filter"),
+        (not _nonempty(reason), "invalid_reason")) if c]
+    if errors: return _resp(False, errors, invalidated_count=0, invalidated_ids=[], reason=reason)
+    path, invalidated_ids = mio.validate_path(store_path, "store_path"), []
+    _inv_fail = lambda err: _resp(False, [err], invalidated_count=0, invalidated_ids=[], reason=reason, recorded=False)
+    try:
+        with store_lock(path, timeout_s=lock_timeout_s) as locked_path:
+            lp = locked_path or path; store = load_store(lp)
+            for e in store["entries"]:
+                if (not isinstance(e, dict) or e.get("status") != "active"
+                        or (keep_commit_sha is not None and e.get("commit_sha") == keep_commit_sha)
+                        or (old_commit_sha is not None and e.get("commit_sha") != old_commit_sha)
+                        or (scope is not None and not _scope_matches(e.get("scope"), scope))
+                        or (entry_id is not None and e.get("id") != entry_id)): continue
+                e["status"], e["invalidation_reason"], e["invalidated_at"] = "invalidated", reason, now_iso
+                invalidated_ids.append(str(e.get("id", "")))
+            save_store(lp, store) if invalidated_ids else mio._verify_locked_parent(lp)
+    except TimeoutError as exc: return _inv_fail(str(exc) or "store_lock_timeout")
+    except ValueError as exc:
+        if (m := str(exc)) == _REBOUND or m.startswith("store_too_large:") or mio._is_schema_error(exc):
+            return _inv_fail(m)
+        raise
+    return _resp(True, invalidated_count=len(invalidated_ids), invalidated_ids=invalidated_ids, reason=reason)
+def audit_store(store_path: Path | str, *, current_commit_sha: str | None = None,
+                now_utc: str | datetime | None = None, strict: bool = False) -> dict[str, Any]:
+    now_dt, errors, warnings = _resolve_now(now_utc), [], []
+    if current_commit_sha is not None and not _re_ok(current_commit_sha, COMMIT_SHA_RE):
+        errors.append("invalid_current_commit_sha")
+    _af = lambda es: _resp(False, es, strict=strict, total_entries=0, active_entries=0, invalidated_entries=0,
+        expired_active_entries=0, stale_sha_active_entries=0, future_dated_entries=0, duplicate_ids=[],
+        active_contradictions=[], warnings=[])
+    try:
+        with mio._pin_store_read(store_path) as (_, store_chk):
+            store = load_store(store_path); act_n = inv_n = exp_n = stale_n = fut_n = 0; seen_ids, dup_ids = set(), []
+            with mio._make_ev_checker(store_path, store_chk, store["entries"]) as cev:
+                for idx, entry in enumerate(store["entries"]):
+                    entry_errors = validate_entry(entry); errors.extend(f"entry[{idx}]:{err}" for err in entry_errors)
+                    if not isinstance(entry, dict): continue
+                    eid = entry.get("id"); lb = eid if _nonempty(eid) else idx
+                    if (rdt := _parse_utc(entry.get("recorded_at"))) is not None and rdt > now_dt:
+                        fut_n += 1; errors.append(f"future_recorded_at:{lb}")
+                    if _nonempty(eid) and eid in seen_ids:
+                        errors.append(f"duplicate_id:{eid}"); (eid not in dup_ids and dup_ids.append(eid))
+                    elif _nonempty(eid): seen_ids.add(eid)
+                    if "evidence_path" in entry:
+                        es = cev(entry["evidence_path"], entry.get("evidence_sha256"))
+                        if es in ("evidence_path_aliases_store", "evidence_file_missing", "mismatch", _REBOUND):
+                            errors.append(f"entry[{idx}]:{'evidence_file_tampered' if es == 'mismatch' else es}:{lb}")
+                        elif es == "invalid_evidence_path" and "invalid_evidence_path" not in entry_errors:
+                            errors.append(f"entry[{idx}]:invalid_evidence_path:{lb}")
+                    if (st := entry.get("status")) == "active":
+                        act_n += 1
+                        if (edt := _parse_utc(entry.get("expires_at"))) is not None and edt <= now_dt:
+                            exp_n += 1; (errors if strict else warnings).append(f"expired_active_entry:{lb}")
+                        if current_commit_sha is not None and entry.get("commit_sha") != current_commit_sha:
+                            stale_n += 1; (errors if strict else warnings).append(f"stale_sha_active_entry:{lb}")
+                    elif st == "invalidated": inv_n += 1
+                contradictions, _ = _active_contradictions(store["entries"], now_dt, store_path,
+                                                           commit_sha=current_commit_sha, ev_fn=cev)
+                errors.extend(f"active_contradiction:{c['scope']}:{c['subject_key']}:{c['entry_ids'][0]}:"
+                              f"{c['entry_ids'][1]}" for c in contradictions); cev.verify_all()
+    except ValueError as exc:
+        if str(exc) == _REBOUND or mio._is_schema_error(exc): return _af([*errors, str(exc)])
+        raise
+    return _resp(not errors, errors, strict=strict, total_entries=len(store["entries"]), active_entries=act_n,
+        invalidated_entries=inv_n, expired_active_entries=exp_n, stale_sha_active_entries=stale_n,
+        future_dated_entries=fut_n, duplicate_ids=dup_ids, active_contradictions=contradictions, warnings=warnings)
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="agent_memory.py",
-        description="Evidence-backed episodic and semantic agent memory store with SHA invalidation, TTL expiry, and blind-role isolation.",
-    )
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--store", required=True)
+    common.add_argument("--now", default=None)
+    common.add_argument("--format", choices=("json", "markdown"), default="json")
+    parser = argparse.ArgumentParser(prog="agent_memory", description="Evidence-backed episodic memory CLI.")
     sub = parser.add_subparsers(dest="command", required=True)
-    p1 = sub.add_parser("record", help="Record an evidence-backed action receipt, episodic outcome, or corroborated semantic fact.")
-    p1.add_argument("--store", type=Path, required=True)
-    p1.add_argument("--entry", type=Path, required=True)
-    p1.add_argument("--now", default=None)
-    p1.add_argument("--format", choices=("json", "markdown"), default="json")
-
-    p2 = sub.add_parser("query", help="Query active, non-expired, commit-scoped agent memory entries.")
-    p2.add_argument("--store", type=Path, required=True)
-    p2.add_argument("--scope", default=None)
-    p2.add_argument("--commit-sha", default=None)
-    p2.add_argument("--build-id", default=None)
-    p2.add_argument("--memory-kind", choices=sorted(VALID_MEMORY_KINDS), default=None)
-    p2.add_argument("--role", default=None)
-    p2.add_argument("--now", default=None)
-    p2.add_argument("--include-invalidated", action="store_true")
-    p2.add_argument("--format", choices=("json", "markdown"), default="json")
-
-    p3 = sub.add_parser("invalidate", help="Invalidate matching active memory entries or prune expired TTL rows.")
-    p3.add_argument("--store", type=Path, required=True)
-    p3.add_argument("--scope", default=None)
-    p3.add_argument("--commit-sha", default=None)
-    p3.add_argument("--reason", default="manual")
-    p3.add_argument("--prune-expired", action="store_true")
-    p3.add_argument("--now", default=None)
-    p3.add_argument("--format", choices=("json", "markdown"), default="json")
-
-    p4 = sub.add_parser("audit", help="Audit an agent memory store for poisoned records, invalid digests, and stale entries.")
-    p4.add_argument("--store", type=Path, required=True)
-    p4.add_argument("--commit-sha", default=None)
-    p4.add_argument("--build-id", default=None)
-    p4.add_argument("--now", default=None)
-    p4.add_argument("--format", choices=("json", "markdown"), default="json")
+    rec = sub.add_parser("record", parents=[common], help="Record an authoritative verified receipt or outcome.")
+    rec.add_argument("--entry", default=None)
+    rec.add_argument("--id", dest="entry_id", default=None)
+    rec.add_argument("--kind", default=None)
+    rec.add_argument("--scope", default=None)
+    rec.add_argument("--subject-key", default=None)
+    rec.add_argument("--summary", default=None)
+    rec.add_argument("--commit-sha", default=None)
+    rec.add_argument("--build-id", default=None)
+    rec.add_argument("--evidence-path", default=None)
+    rec.add_argument("--evidence-sha256", default=None)
+    rec.add_argument("--verified-outcome", default=None)
+    rec.add_argument("--expires-at", default=None)
+    rec.add_argument("--source-role", default=None)
+    rec.add_argument("--tags", default=None)
+    rec.add_argument("--authoritative-receipt", action="store_true")
+    qry = sub.add_parser("query", parents=[common], help="Query active, unexpired, SHA-valid memory entries.")
+    qry.add_argument("--commit-sha", default=None)
+    qry.add_argument("--scope", default=None)
+    qry.add_argument("--kind", default=None)
+    qry.add_argument("--include-invalidated", action="store_true")
+    inv = sub.add_parser("invalidate", parents=[common], help="Invalidate stale, scoped, or superseded entries.")
+    inv.add_argument("--keep-commit-sha", default=None)
+    inv.add_argument("--old-commit-sha", default=None)
+    inv.add_argument("--scope", default=None)
+    inv.add_argument("--entry-id", default=None)
+    inv.add_argument("--reason", default="manual_invalidation")
+    aud = sub.add_parser("audit", parents=[common], help="Audit memory store schema, contradictions, and drift.")
+    aud.add_argument("--current-commit-sha", default=None)
+    aud.add_argument("--strict", action="store_true")
     return parser
-
-
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    if args.command == "record":
-        res = record_entry(args.store, json.loads(args.entry.read_text(encoding="utf-8")), now=args.now)
-        ok = bool(res["recorded"])
-    elif args.command == "query":
-        res = query_entries(
-            args.store, scope=args.scope, commit_sha=args.commit_sha, build_id=args.build_id,
-            memory_kind=args.memory_kind, role=args.role, now=args.now, include_invalidated=args.include_invalidated,
-        )
-        ok = True
-    elif args.command == "invalidate":
-        res = invalidate_entries(
-            args.store, scope=args.scope, commit_sha=args.commit_sha, reason=args.reason,
-            prune_expired=args.prune_expired, now=args.now,
-        )
-        ok = True
-    else:
-        res = audit_store(args.store, current_commit_sha=args.commit_sha, current_build_id=args.build_id, now=args.now)
-        ok = bool(res["valid"])
-    print(_format_markdown(args.command, res) if args.format == "markdown" else json.dumps(res, indent=2, ensure_ascii=False))
-    return 0 if ok else 1
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+    a = build_parser().parse_args(argv)
+    render = lambda p: (_format_markdown(a.command, p) if a.format == "markdown"
+                        else json.dumps(p, indent=2, allow_nan=False))
+    try:
+        if a.command == "record":
+            ent = {} if a.entry is None else mio.load_json_object(a.entry, "entry", max_bytes=_max_store_bytes())
+            if a.entry_id is not None: ent["id"] = a.entry_id
+            ent.update({k: v for k in _REC_FIELDS if (v := getattr(a, k)) is not None})
+            if a.tags is not None: ent["tags"] = [t.strip() for t in a.tags.split(",") if t.strip()]
+            if a.authoritative_receipt: ent["authoritative_receipt"] = True
+            res = record_entry(a.store, ent, evidence_path=a.evidence_path, now_utc=a.now)
+        elif a.command == "query": res = query_entries(a.store, commit_sha=a.commit_sha, scope=a.scope, kind=a.kind,
+            now_utc=a.now, include_invalidated=a.include_invalidated)
+        elif a.command == "invalidate": res = invalidate_entries(a.store, keep_commit_sha=a.keep_commit_sha,
+            scope=a.scope, old_commit_sha=a.old_commit_sha, entry_id=a.entry_id, reason=a.reason, now_utc=a.now)
+        else: res = audit_store(a.store, current_commit_sha=a.current_commit_sha, now_utc=a.now, strict=a.strict)
+        out = render(res)
+    except (json.JSONDecodeError, OSError, ValueError, TypeError, OverflowError, RecursionError) as exc:
+        err = "json_max_depth_exceeded" if isinstance(exc, RecursionError) else (str(exc) or exc.__class__.__name__)
+        res = _resp(False, [err]); out = render(res)
+    print(out); return 0 if res.get("valid") else 1
+if __name__ == "__main__": raise SystemExit(main())

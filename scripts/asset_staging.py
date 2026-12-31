@@ -194,7 +194,7 @@ def audit_gitignore_dvc(repo_root: Path = REPO_ROOT, gitignore_path: Path | None
                     "line": lineno,
                     "pattern": s,
                     "recommended": f"{prefix}/?*",
-                    "reason": "DVC 3.67 dulwich ignores parent directories matched by folder/*; use folder/?* so !.dvc pointers stay discoverable.",
+                    "reason": "DVC 3.67 dulwich ignores parent directories matched by folder/* even with !folder/*.dvc; use folder/?* so !.dvc pointers stay discoverable.",
                 })
     return {
         "schema_version": SCHEMA_VERSION,

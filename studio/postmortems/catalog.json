@@ -1,588 +1,225 @@
 {
   "schema_version": "1.0.0",
-  "updated": "2026-12-30",
-  "blind_isolated_roles": [
-    "playtester_casual_newcomer"
+  "allowed_cause_classifications": [
+    "verified_system_defect",
+    "commercial_outcome_only",
+    "mixed_verified_and_market"
   ],
-  "entries": [
+  "epistemic_rules": {
+    "commercial_withdrawal_boundary": "Public commercial withdrawal or studio closure notices without developer engineering root-cause disclosures MUST be classified as 'commercial_outcome_only' and MUST NEVER be mislabeled as 'single_design_defect' or 'verified_system_defect'.",
+    "forbidden_classifications": [
+      "single_design_defect"
+    ],
+    "verified_system_defect_requirement": "Only cases backed by primary developer engineering logs, outage postmortems, or official root-cause statements may use 'verified_system_defect' or 'mixed_verified_and_market'.",
+    "epistemic_boundary_requirement": "Every case must carry a non-empty 'epistemic_boundary' stating exactly what primary sources establish and what they do not establish."
+  },
+  "cases": [
     {
-      "id": "factorio-gui-autosave-crash",
-      "origin_category": "industry_verified",
-      "title": "Factorio — GUI Invalidated-Object Autosave Crash & Determinism Hygiene",
+      "id": "factorio-gui-autosave-invalidation",
+      "game": "Factorio",
       "studio": "Wube Software",
-      "year": 2019,
       "cause_classification": "verified_system_defect",
       "primary_sources": [
         {
-          "label": "Factorio Friday Facts #288 — Automated GUI Testing",
-          "url": "https://www.factorio.com/blog/post/fff-288",
-          "source_type": "official_developer_postmortem"
+          "title": "Friday Facts #288 - New remnants, More bugs",
+          "url": "https://factorio.com/blog/post/fff-288",
+          "source_type": "developer_engineering_postmortem"
         },
         {
-          "label": "Factorio Friday Facts #372 — Determinism & Save Stability",
-          "url": "https://www.factorio.com/blog/post/fff-372",
-          "source_type": "official_developer_postmortem"
+          "title": "Friday Facts #372 - 2022 recap",
+          "url": "https://factorio.com/blog/post/fff-372",
+          "source_type": "developer_milestone_report"
         }
       ],
-      "epistemic_boundary": "Verified directly from Wube Software engineering postmortems documenting crashes when open GUI panels referenced entities invalidated during concurrent game-state mutations or autosave transitions.",
+      "summary": "Wube Software documented GUI crashes triggered when underlying game objects were invalidated while open or during autosaves, expanded automated graphical testing to catch stale UI references before release, and achieved sustained commercial success.",
+      "epistemic_boundary": "Primary developer engineering logs document exact GUI object-invalidation and autosave defects.",
       "symptoms": [
-        "Crash to desktop when an open HUD/GUI window references a destroyed or mutated entity during autosave or tick transition",
-        "Silent multiplayer desync or crash triggered only under specific UI-open plus state-mutation ordering"
+        "gui crash on destroyed entity",
+        "invalidated object during autosave",
+        "stale ui reference",
+        "save while menu open"
       ],
-      "failure_classes": [
-        "gui_invalidated_object_crash",
-        "save_state_transition_race",
-        "determinism_desync"
-      ],
-      "studio_roles": [
+      "owning_roles": [
+        "autonomous_qa_engineer",
         "game_programmer",
         "ui_designer",
-        "autonomous_qa_engineer",
         "qa_lead"
       ],
       "design_gate_questions": [
-        "Do all open UI panels hold safe weak/ID handles and re-validate entity existence after every tick and save-reload transition?",
-        "Does autonomous chaos QA fuzz autosave and entity destruction while inventory, crafting, and modal UI screens are actively open?"
-      ],
-      "linked_test_paths": [
-        "scripts/test_closed_loop_playtester.py",
-        "scripts/test_engine_qa_pipeline.py"
+        "What happens if an inspected entity, container, or actor is destroyed or unmapped while its modal or HUD panel remains open?",
+        "Does an autosave or save-and-reload cycle executed mid-interaction safely detach or revalidate every open UI handle without stale references?",
+        "Do automated GUI soak tests exercise randomized menu state, entity destruction, and save/reload transitions concurrently on every milestone build?"
       ],
       "regression_templates": [
         {
-          "template_id": "factorio_ui_autosave_invalidation_fuzz",
-          "target_oracle": "scripts/closed_loop_playtester.py",
-          "fault_injection_probe": "lost_save_progression",
-          "assertion": "Opening modal/HUD state while mutating inventory, triggering save, and cold-reloading must never crash, corrupt state, or desync HUD fill from authoritative state."
-        },
-        {
-          "template_id": "factorio_dual_run_determinism",
-          "target_oracle": "scripts/engine_qa_pipeline.py",
-          "fault_injection_probe": "softlock",
-          "assertion": "Replaying the same input tape twice produces identical final state hash with zero UI-induced divergence."
+          "scenario_id": "pm_factorio_gui_autosave_invalidation",
+          "injected_fault": "stale_hud_or_invalidated_ui_on_save",
+          "oracle_assertions": [
+            "Open UI panels bound to a destroyed or invalidated entity close cleanly or transition to an explicit empty state without crashing.",
+            "Triggering autosave and reload while modal menus or entity inspectors are open produces zero null-dereference errors and preserves save integrity.",
+            "Post-reload HUD state matches authoritative simulation state with zero orphaned widgets or trapped input focus."
+          ],
+          "target_roles": [
+            "autonomous_qa_engineer",
+            "game_programmer",
+            "ui_designer",
+            "qa_lead"
+          ]
         }
       ]
     },
     {
-      "id": "diablo-iii-ah-reward-displacement",
-      "origin_category": "industry_verified",
-      "title": "Diablo III — Auction House Reward-Loop Displacement",
+      "id": "diablo-iii-auction-house-reward-displacement",
+      "game": "Diablo III",
       "studio": "Blizzard Entertainment",
-      "year": 2013,
-      "cause_classification": "verified_design_economy_defect",
+      "cause_classification": "verified_system_defect",
       "primary_sources": [
         {
-          "label": "Blizzard Entertainment — Diablo III Auction House Update (Sept 2013)",
-          "url": "https://news.blizzard.com/en-us/diablo3/10974978/diablo-iii-auction-house-update",
-          "source_type": "official_developer_postmortem"
+          "title": "Diablo III Auction House Update",
+          "url": "https://news.blizzard.com/en-us/article/10974978/diablo-iii-auction-house-update",
+          "source_type": "developer_official_statement"
         }
       ],
-      "epistemic_boundary": "Verified directly from Blizzard's official shutdown statement explaining that convenient auction-house trading undermined the core loot-killing reward loop and necessitated removing the auction house alongside Loot 2.0.",
+      "summary": "Blizzard Entertainment acknowledged that the gold and real-money auction house undermined the core reward loop of defeating monsters for loot, prompting shutdown of the auction house and rebalancing of direct gameplay drops.",
+      "epistemic_boundary": "Official developer update explicitly identifies auction-house reward displacement as undermining the core loot loop.",
       "symptoms": [
-        "Players earn better progression upgrades from trading menus or secondary markets than from playing the core combat or exploration loop",
-        "Core gameplay drops feel worthless compared to market arbitrage, eroding motivation to play"
+        "reward displacement",
+        "secondary market outperforms gameplay",
+        "auction house undermines core loop",
+        "progression bypass"
       ],
-      "failure_classes": [
-        "reward_loop_displacement",
-        "progression_economy_collapse",
-        "drop_rate_distortion"
-      ],
-      "studio_roles": [
-        "systems_designer",
+      "owning_roles": [
         "economy_designer",
+        "systems_designer",
         "game_director",
-        "telemetry_analyst",
         "qa_lead"
       ],
       "design_gate_questions": [
-        "What percentage of equipped progression upgrades in simulation originate from core gameplay loops vs secondary trading or currency markets?",
-        "If player-to-player trading exists, are bind-on-pickup/sink controls enforced so drop tables never have to be starved to compensate for global market supply?"
-      ],
-      "linked_test_paths": [
-        "scripts/test_closed_loop_playtester.py",
-        "scripts/test_postmortem_registry.py"
+        "Can any trading venue, crafting shortcut, or secondary market deliver strictly better progression-per-hour than playing the core gameplay loop?",
+        "Are drop rates and progression curves balanced for direct play without assuming players liquidate gear through an external market?",
+        "Do economy simulations fail the milestone gate when non-core acquisition channels displace direct gameplay as the primary upgrade source?"
       ],
       "regression_templates": [
         {
-          "template_id": "d3_reward_loop_displacement_ratio",
-          "target_oracle": "scripts/closed_loop_playtester.py",
-          "fault_injection_probe": "reward_displacement",
-          "assertion": "Core-gameplay upgrade acquisition share must remain >= 65% in simulated progression telemetry; secondary market/AH share > 35% fails the economy gate."
+          "scenario_id": "pm_d3_reward_displacement",
+          "injected_fault": "secondary_system_outperforms_core_loop",
+          "oracle_assertions": [
+            "Direct core-loop play remains the primary and most rewarding progression source across early, mid, and endgame bands.",
+            "Secondary exchange, crafting, or vendor faucets cannot bypass core-loop difficulty curves or collapse direct loot value.",
+            "Economy soak simulations flag and fail the gate whenever secondary-market upgrade share exceeds configured displacement bounds."
+          ],
+          "target_roles": [
+            "economy_designer",
+            "systems_designer",
+            "game_director",
+            "qa_lead"
+          ]
         }
       ]
     },
     {
-      "id": "diablo-ii-resurrected-reconnect-outage",
-      "origin_category": "industry_verified",
-      "title": "Diablo II: Resurrected — Rapid Session Recreation & Reconnect-Storm Database Outage",
+      "id": "diablo-ii-resurrected-reconnect-outages",
+      "game": "Diablo II: Resurrected",
       "studio": "Blizzard Entertainment",
-      "year": 2021,
-      "cause_classification": "verified_infrastructure_defect",
+      "cause_classification": "verified_system_defect",
       "primary_sources": [
         {
-          "label": "Blizzard Entertainment — Diablo II: Resurrected Outages: An Explanation (Oct 2021)",
-          "url": "https://us.forums.blizzard.com/en/d2r/t/diablo-ii-resurrected-outages-an-explanation-how-weve-been-working-on-it-and-how-were-moving-forward/28164",
-          "source_type": "official_developer_postmortem"
+          "title": "Diablo II: Resurrected Outages - An Explanation",
+          "url": "https://us.forums.blizzard.com/en/d2r/t/diablo-ii-resurrected-outages-an-explanation-how-we%E2%80%99ve-been-working-on-it-and-how-we%E2%80%99re-moving-forward/28164",
+          "source_type": "developer_outage_postmortem"
         }
       ],
-      "epistemic_boundary": "Verified directly from Blizzard's October 2021 engineering explanation detailing how modern rapid game-creation farming behavior overwhelmed a legacy singleton global database and escalated into cascading regional outages and login queues.",
+      "summary": "Rapid farming session creation, centralized global services, and thundering-herd reconnect pressure overwhelmed backend databases, causing launch-window outages and lost character progress.",
+      "epistemic_boundary": "Official developer outage postmortem documents specific session-churn, centralized-service, and reconnect-pressure causes.",
       "symptoms": [
-        "Brief backend hiccup triggers synchronized reconnect storm that exhausts database connections and cascades into multi-hour outages",
-        "Rapid session creation/teardown loops saturate singleton character/world storage locks"
+        "rapid game recreation",
+        "reconnect storm",
+        "centralized service bottleneck",
+        "lost progress on outage",
+        "save rollback"
       ],
-      "failure_classes": [
-        "reconnect_storm_collapse",
-        "rapid_session_recreation_load",
-        "single_global_db_bottleneck"
-      ],
-      "studio_roles": [
+      "owning_roles": [
         "netcode_backend_engineer",
         "account_engineer",
         "release_engineer",
-        "security_engineer",
         "qa_lead"
       ],
       "design_gate_questions": [
-        "Are login queues, token-bucket rate limits, and jittered exponential backoff enforced for reconnect storms and rapid session creation?",
-        "Are character/world persistence writes sharded or WAL-buffered with idempotency keys so retries never duplicate rewards or lock a single global database?"
-      ],
-      "linked_test_paths": [
-        "scripts/test_persistent_world.py"
+        "How do session-creation and character-persistence services behave under rapid farming game recreation combined with a synchronized reconnect storm?",
+        "Are centralized global singletons sharded or bounded with rate limits and jittered exponential backoff so spikes degrade via queues instead of cascading DB outages?",
+        "Do character and inventory writes enforce atomic idempotent persistence so service failover never causes silent save rollbacks or lost progress?"
       ],
       "regression_templates": [
         {
-          "template_id": "d2r_reconnect_storm_idempotency_drill",
-          "target_oracle": "scripts/persistent_world_chaos.py",
-          "fault_injection_probe": "reconnect_storm",
-          "assertion": "Injecting a synchronized reconnect burst with duplicate idempotency keys must throttle safely, reject stale fencing tokens, and commit 0 duplicated rewards."
+          "scenario_id": "pm_d2r_reconnect_storm_loss",
+          "injected_fault": "rapid_session_churn_and_reconnect_rollback",
+          "oracle_assertions": [
+            "Burst session recreation and synchronized reconnect storms trigger bounded rate-limiting and jittered backoff without cascading database saturation.",
+            "Committed player progression and inventory transactions survive service failover with zero silent save rollbacks or state corruption.",
+            "Regional or sharded service isolation prevents localized load spikes from taking down global authentication or persistence."
+          ],
+          "target_roles": [
+            "netcode_backend_engineer",
+            "account_engineer",
+            "release_engineer",
+            "qa_lead"
+          ]
         }
       ]
     },
     {
       "id": "concord-commercial-withdrawal",
-      "origin_category": "industry_verified",
-      "title": "Concord — Launch Commercial Withdrawal & Studio Closure",
+      "game": "Concord",
       "studio": "Firewalk Studios / Sony Interactive Entertainment",
-      "year": 2024,
       "cause_classification": "commercial_outcome_only",
+      "single_defect_claim_disallowed": true,
+      "epistemic_policy": "publisher_commercial_notice_no_root_cause",
       "primary_sources": [
         {
-          "label": "PlayStation Blog — An Important Update on Concord (Sept 2024)",
+          "title": "An Important Update on Concord",
           "url": "https://blog.playstation.com/2024/09/03/an-important-update-on-concord/",
-          "source_type": "official_publisher_notice"
+          "source_type": "publisher_withdrawal_notice"
         },
         {
-          "label": "Sony Interactive Entertainment — Studio Closure Announcement (Oct 2024)",
+          "title": "An Update from PlayStation Studios",
           "url": "https://sonyinteractive.com/en/news/blog/an-update-from-playstation-studios/",
-          "source_type": "official_publisher_notice"
+          "source_type": "publisher_studio_closure_notice"
         }
       ],
-      "epistemic_boundary": "COMMERCIAL OUTCOME ONLY: Official public notices confirm the game did not land as intended commercially, was taken offline with full refunds shortly after launch, and the studio subsequently closed. No official technical engineering postmortem establishes a single internal design defect as sole cause; studio gates treat this strictly as a market-validation, differentiation, and retention-risk boundary.",
+      "summary": "Sony withdrew Concord shortly after launch, issued refunds, and subsequently closed Firewalk Studios after insufficient player uptake.",
+      "epistemic_boundary": "Public primary statements establish commercial withdrawal, refunds, and studio closure due to insufficient uptake; they do NOT establish a single definitive root design defect.",
       "symptoms": [
-        "Weak player acquisition and rapid concurrent-player drop-off despite high production spend in a saturated live-service genre",
-        "Insufficient validated market differentiation or repeat-play retention before scaling full production budget"
+        "insufficient player uptake",
+        "weak differentiation",
+        "low repeat-play motivation",
+        "commercial withdrawal"
       ],
-      "failure_classes": [
-        "unvalidated_market_demand",
-        "differentiation_gap",
-        "repeat_play_retention_deficit"
-      ],
-      "studio_roles": [
-        "game_director",
+      "owning_roles": [
         "publishing_strategist",
-        "systems_designer",
-        "ux_researcher",
-        "qa_lead"
-      ],
-      "design_gate_questions": [
-        "Does M0 lock a sharp Design Razor, comparable-title market positioning, and verifiable player differentiation before greenlighting full content spend?",
-        "Are open playtest retention funnels and blind FTUE comprehension validated before locking live-service infrastructure or large unit-cost commitments?"
-      ],
-      "linked_test_paths": [
-        "scripts/test_postmortem_registry.py",
-        "scripts/test_release_compliance_pipeline.py"
-      ],
-      "regression_templates": [
-        {
-          "template_id": "concord_m0_differentiation_and_retention_gate",
-          "target_oracle": "scripts/release_compliance_pipeline.py",
-          "fault_injection_probe": "epistemic_market_gate",
-          "assertion": "Require M0 Design Razor, comparable-title positioning, and FTUE playtest funnel evidence before greenlighting production spend without attributing unproven single-cause engineering blame."
-        }
-      ]
-    },
-    {
-      "id": "empirical-mean-score-grade-inflation",
-      "origin_category": "studio_empirical",
-      "title": "Mean-Score Rubric Averaging Masking Blocking Rig, UV & UI Defects",
-      "studio": "Studio Empirical Audit",
-      "year": 2026,
-      "cause_classification": "verified_system_defect",
-      "primary_sources": [
-        {
-          "label": "Studio empirical weakest-link grading recalibration audit",
-          "artifact": "scripts/grading_rubric.py",
-          "source_type": "studio_empirical_audit"
-        }
-      ],
-      "epistemic_boundary": "Verified directly from internal QA recalibration runs showing mean rubric averaging masked broken side/back geometry, overlapping UVs, and broken rigs behind passing composite scores.",
-      "symptoms": [
-        "Average rubric score passes above threshold while a single broken rig, UV seam, or UI occlusion blocks player usability",
-        "Relative iteration improvements inflate scores without anchoring to commercial 10/10 release bars"
-      ],
-      "failure_classes": [
-        "rubric_grade_inflation",
-        "weakest_link_masking",
-        "missing_hard_cap_gate"
-      ],
-      "studio_roles": [
-        "qa_lead",
         "game_director",
-        "autonomous_qa_engineer",
-        "production_orchestrator"
+        "ux_researcher",
+        "systems_designer"
       ],
       "design_gate_questions": [
-        "Does every milestone gate score weakest-link min(criteria) >= 9.0 rather than an arithmetic mean?",
-        "Do critical defects enforce a < 3.0 hard cap and trigger mandatory DISCARD + deep-research redesign below 5.0?"
-      ],
-      "linked_test_paths": [
-        "scripts/test_grading_rubric.py",
-        "scripts/test_done_contract.py"
+        "At M0 and M2 playtests, can target players clearly articulate what differentiates this title from entrenched free-to-play and paid genre incumbents?",
+        "Do blind external playtests and demo cohorts demonstrate measurable repeat-play motivation and return intent before scaling full production spend?",
+        "Does the launch pricing, storefront positioning, and market-sizing thesis hold up against verified wishlist velocity and competitive conversion benchmarks?"
       ],
       "regression_templates": [
         {
-          "template_id": "empirical_weakest_link_hard_cap_gate",
-          "target_oracle": "scripts/grading_rubric.py",
-          "fault_injection_probe": "critical_defect_averaging",
-          "assertion": "Any critical defect must cap final_score < 3.0 and done_contract.py must compute done_score = min(criteria), rejecting averaged scores."
-        }
-      ]
-    },
-    {
-      "id": "empirical-cloud-auto-retopo-facial-collapse",
-      "origin_category": "studio_empirical",
-      "title": "Cloud Auto-Retopology Facial Loop Collapse & PBR Stripping",
-      "studio": "Studio Empirical Audit",
-      "year": 2026,
-      "cause_classification": "verified_system_defect",
-      "primary_sources": [
-        {
-          "label": "Studio paid 3D cloud auto-retopology benchmark audit (2.6/10 DISCARD)",
-          "artifact": "scripts/ai_asset_benchmark.py",
-          "source_type": "studio_empirical_audit"
-        }
-      ],
-      "epistemic_boundary": "Verified directly from controlled paid API benchmark runs where cloud auto-retopology and auto-rigging melted concentric eye/lip edge loops, fused bangs into eyes, and stripped 4K PBR textures (2.6/10 DISCARD).",
-      "symptoms": [
-        "Cloud auto-retopologized character heads lose concentric eye and mouth deformation loops needed for facial blendshapes",
-        "Automated cloud component splitting fuses bangs into eye geometry and degrades baked texture maps"
-      ],
-      "failure_classes": [
-        "facial_topology_collapse",
-        "false_surface_bridge",
-        "cloud_retopo_regression"
-      ],
-      "studio_roles": [
-        "character_artist",
-        "ai_pipeline_artist",
-        "technical_artist",
-        "technical_animator",
-        "qa_lead"
-      ],
-      "design_gate_questions": [
-        "Are hero character meshes exported via dense base-only generation and retopologized locally with landmark-anchored concentric eye/lip loops?",
-        "Does automated topology QA verify zero false surface bridges and preserve original 4K PBR maps before rigging?"
-      ],
-      "linked_test_paths": [
-        "scripts/test_ai_asset_benchmark.py",
-        "scripts/test_rig_pipeline.py"
-      ],
-      "regression_templates": [
-        {
-          "template_id": "empirical_cloud_retopo_loop_guard",
-          "target_oracle": "scripts/ai_asset_benchmark.py",
-          "fault_injection_probe": "facial_loop_collapse",
-          "assertion": "Reject cloud auto-retopology outputs that collapse concentric facial loops or introduce false bridges, requiring local landmark-anchored retopology."
-        }
-      ]
-    },
-    {
-      "id": "empirical-il2cpp-scene-load-and-missing-icall",
-      "origin_category": "studio_empirical",
-      "title": "Built-Player IL2CPP Scene-Load Stall (> 2.5s) & Missing MathF.Cbrt ICall",
-      "studio": "Studio Empirical Audit",
-      "year": 2026,
-      "cause_classification": "verified_system_defect",
-      "primary_sources": [
-        {
-          "label": "Studio Win64 IL2CPP smoke trace & stripped-icall runtime audit",
-          "artifact": "scripts/mobile_release_pipeline.py",
-          "source_type": "studio_empirical_audit"
-        }
-      ],
-      "epistemic_boundary": "Verified directly from built-player IL2CPP traces showing a 3,694 ms scene-load hitch hidden by steady-state FPS averages and a runtime MissingMethodException on MathF.Cbrt that compiled and ran cleanly in Editor Mono.",
-      "symptoms": [
-        "Built IL2CPP player stalls for > 2,500 ms during scene transitions despite passing steady-state FPS checks in Editor Play Mode",
-        "MathF.Cbrt throws MissingMethodException in built IL2CPP players after passing Editor Mono tests"
-      ],
-      "failure_classes": [
-        "il2cpp_scene_load_stall",
-        "il2cpp_missing_icall",
-        "editor_vs_player_parity_gap"
-      ],
-      "studio_roles": [
-        "game_programmer",
-        "release_engineer",
-        "qa_lead",
-        "engine_harness_engineer"
-      ],
-      "design_gate_questions": [
-        "Are per-scene load durations audited against <= 2,500 ms on real built players rather than Editor Play Mode alone?",
-        "Are IL2CPP-unsafe standard-library calls such as MathF.Cbrt linted and replaced with (float)Math.Cbrt(...)?"
-      ],
-      "linked_test_paths": [
-        "scripts/test_mobile_release_pipeline.py",
-        "scripts/test_engine_qa_pipeline.py"
-      ],
-      "regression_templates": [
-        {
-          "template_id": "empirical_scene_load_budget_and_il2cpp_guard",
-          "target_oracle": "scripts/mobile_release_pipeline.py",
-          "fault_injection_probe": "scene_load_stall_3694ms",
-          "assertion": "Device soak and built-player traces must fail whenever any scene load exceeds 2,500 ms or thin-shell artifact size exceeds 2,048 MB."
-        }
-      ]
-    },
-    {
-      "id": "empirical-android-webview-software-gl-anr",
-      "origin_category": "studio_empirical",
-      "title": "Android WebView Software-GL 10.85s GPU Stall ANR & Idle Software-Canvas Repaint",
-      "studio": "Studio Empirical Audit",
-      "year": 2026,
-      "cause_classification": "verified_infrastructure_defect",
-      "primary_sources": [
-        {
-          "label": "Studio Android WebView hardware/software renderer stall audit",
-          "artifact": "scripts/mobile_release_pipeline.py",
-          "source_type": "studio_empirical_audit"
-        }
-      ],
-      "epistemic_boundary": "Verified directly from Android device/AVD logs where WebView bound SwiftShader/llvmpipe software GL causing 10.85 s command stalls and ANRs compounded by > 100 ms idle canvas repaints.",
-      "symptoms": [
-        "Android WebView binds SwiftShader or llvmpipe software rasterizer and stalls >= 2 s (up to 10.85 s) triggering ANRs",
-        "Continuous requestAnimationFrame repaints on software 2D canvases consume > 100 ms per paint even when scene state is idle"
-      ],
-      "failure_classes": [
-        "android_software_gl_anr",
-        "gpu_command_stall",
-        "idle_software_canvas_repaint"
-      ],
-      "studio_roles": [
-        "game_programmer",
-        "release_engineer",
-        "ui_designer",
-        "qa_lead"
-      ],
-      "design_gate_questions": [
-        "Does Android startup classify renderer and vendor strings against known software-GL markers and flag >= 2 s GPU stalls?",
-        "Are 2D UI/room canvases repainted strictly on state-change events rather than idle animation loops?"
-      ],
-      "linked_test_paths": [
-        "scripts/test_mobile_release_pipeline.py"
-      ],
-      "regression_templates": [
-        {
-          "template_id": "empirical_software_gl_and_stall_detector",
-          "target_oracle": "scripts/mobile_release_pipeline.py",
-          "fault_injection_probe": "swiftshader_software_gl_stall",
-          "assertion": "Software-GL renderer/vendor strings and >= 2,000,000,000 ns GPU stalls must fail closed with zero false positives on hardware mobile/desktop GPUs."
-        }
-      ]
-    },
-    {
-      "id": "empirical-ui-pre-settlement-subpixel-false-fail",
-      "origin_category": "studio_empirical",
-      "title": "Pre-Settlement UI Animation Sampling Producing Sub-Pixel Hitbox False Failures",
-      "studio": "Studio Empirical Audit",
-      "year": 2026,
-      "cause_classification": "verified_system_defect",
-      "primary_sources": [
-        {
-          "label": "Studio browser/UI animation settlement & hitbox oracle audit",
-          "artifact": "scripts/gameplay_perception.py",
-          "source_type": "studio_empirical_audit"
-        }
-      ],
-      "epistemic_boundary": "Verified directly from automated browser layout runs where measuring a 44 px control mid-entrance tween yielded 43.999969 px due to Chromium sub-pixel rounding before the animation finished.",
-      "symptoms": [
-        "Automated UI hitbox or HUD parity tests fail intermittently with sub-pixel deltas (e.g., 43.999969 px < 44 px) during entrance transitions",
-        "Visual bar-fill measurements read transient intermediate tween frames instead of settled state"
-      ],
-      "failure_classes": [
-        "pre_settlement_ui_measurement",
-        "subpixel_animation_flake",
-        "transient_hud_sampling"
-      ],
-      "studio_roles": [
-        "autonomous_qa_engineer",
-        "qa_lead",
-        "ui_designer",
-        "engine_harness_engineer"
-      ],
-      "design_gate_questions": [
-        "Do UI hitbox and HUD parity oracles explicitly assert rest-state animation settlement before sampling geometry or pixels?",
-        "Are entrance animations verified finished via getAnimations() or explicit ui_settled telemetry before taking assertion snapshots?"
-      ],
-      "linked_test_paths": [
-        "scripts/test_gameplay_perception.py"
-      ],
-      "regression_templates": [
-        {
-          "template_id": "empirical_ui_rest_state_settlement_oracle",
-          "target_oracle": "scripts/gameplay_perception.py",
-          "fault_injection_probe": "unsettled_entrance_tween",
-          "assertion": "audit-hud-parity must reject frames whose state metadata reports active/unsettled entrance or tween animations before trusting HUD ratios."
-        }
-      ]
-    },
-    {
-      "id": "empirical-offline-iap-crash-window-and-retroactive-grant",
-      "origin_category": "studio_empirical",
-      "title": "Client-First Offline IAP Crash Window, Double-Charge Risk & Retroactive Grant Drift",
-      "studio": "Studio Empirical Audit",
-      "year": 2026,
-      "cause_classification": "verified_design_economy_defect",
-      "primary_sources": [
-        {
-          "label": "Studio offline client-first billing & crash-window recovery audit",
-          "artifact": "scripts/release_compliance_pipeline.py",
-          "source_type": "studio_empirical_audit"
-        }
-      ],
-      "epistemic_boundary": "Verified directly from crash-window billing audits demonstrating that crashes between payment provider callback and durable local save commit can cause double charges, lost grants, or retroactive cycle payouts.",
-      "symptoms": [
-        "Process crash between payment confirmation and save commit leaves player either charged without entitlement or re-charged on retry",
-        "Granting cycle-based entitlements without anchoring purchase timestamp awards retroactive rewards for past completed cycles"
-      ],
-      "failure_classes": [
-        "offline_iap_crash_window",
-        "non_idempotent_entitlement_grant",
-        "retroactive_entitlement_payout"
-      ],
-      "studio_roles": [
-        "account_engineer",
-        "economy_designer",
-        "policy_analyst",
-        "security_engineer",
-        "qa_lead"
-      ],
-      "design_gate_questions": [
-        "Does offline/client-first billing execute a two-write grant-neutral persistence probe and stage a pending item marker before calling the payment provider?",
-        "Are entitlements anchored to the completed cycle index at purchase time so past cycles never receive retroactive payouts?"
-      ],
-      "linked_test_paths": [
-        "scripts/test_release_compliance_pipeline.py",
-        "scripts/test_mobile_release_pipeline.py"
-      ],
-      "regression_templates": [
-        {
-          "template_id": "empirical_offline_iap_pending_marker_gate",
-          "target_oracle": "scripts/release_compliance_pipeline.py",
-          "fault_injection_probe": "crash_between_callback_and_save",
-          "assertion": "Require pending-marker idempotency lock across crash reload, strict literal boolean billing confirmations, and non-retroactive entitlement anchoring."
-        }
-      ]
-    },
-    {
-      "id": "empirical-gltfpack-14bit-weld-and-zero-uv-tangents",
-      "origin_category": "studio_empirical",
-      "title": "gltfpack 14-Bit Quantization Non-Manifold Welds & Zero-UV Degenerate Tangents",
-      "studio": "Studio Empirical Audit",
-      "year": 2026,
-      "cause_classification": "verified_system_defect",
-      "primary_sources": [
-        {
-          "label": "Studio 3D glTF quantization & tangent hygiene audit",
-          "artifact": "scripts/rig_pipeline.py",
-          "source_type": "studio_empirical_audit"
-        }
-      ],
-      "epistemic_boundary": "Verified directly from glTF asset pipeline audits where gltfpack 14-bit quantization welded architectural solids separated by < 1.6 mm into non-manifold 4-face edges and zero-UV triangles exported zero-length TANGENT vectors.",
-      "symptoms": [
-        "Adjacent architectural solids spaced < 1.6 mm weld into non-manifold edges or crack open after 14-bit gltfpack quantization",
-        "Zero-area UV islands export zero-length or NaN TANGENT accessors causing black or sparkling normal-map shading in-engine"
-      ],
-      "failure_classes": [
-        "gltfpack_quantization_weld",
-        "degenerate_zero_length_tangent",
-        "non_manifold_mesh_export"
-      ],
-      "studio_roles": [
-        "environment_artist",
-        "technical_artist",
-        "character_artist",
-        "qa_lead"
-      ],
-      "design_gate_questions": [
-        "Are architectural clearances settled with >= 4.6 mm gap (>= 1.7 mm weld floor) before 14-bit gltfpack quantization?",
-        "Does every exported GLB pass unit-length finite TANGENT validation (|len - 1| <= 0.02, w in {-1, +1})?"
-      ],
-      "linked_test_paths": [
-        "scripts/test_rig_pipeline.py",
-        "scripts/test_asset_pipeline.py"
-      ],
-      "regression_templates": [
-        {
-          "template_id": "empirical_gltfpack_weld_and_tangent_gate",
-          "target_oracle": "scripts/rig_pipeline.py",
-          "fault_injection_probe": "degenerate_zero_uv_tangents",
-          "assertion": "Exported GLB meshes must enforce finite unit-length TANGENT vectors and clear 14-bit quantization weld gaps before engine import."
-        }
-      ]
-    },
-    {
-      "id": "empirical-dvc-gitignore-parent-blindness-and-worktree-sprawl",
-      "origin_category": "studio_empirical",
-      "title": "DVC .gitignore Parent-Directory Blindness & Multi-Worktree Submodule/CI Multiplication",
-      "studio": "Studio Empirical Audit",
-      "year": 2026,
-      "cause_classification": "verified_infrastructure_defect",
-      "primary_sources": [
-        {
-          "label": "Studio gitignore DVC discovery & worktree CI hygiene audit",
-          "artifact": "scripts/check_repository.py",
-          "source_type": "studio_empirical_audit"
-        }
-      ],
-      "epistemic_boundary": "Verified directly from repository hygiene audits where folder/* + !folder/*.dvc hid all 47 .dvc pointers from dulwich and unconstrained per-thread worktrees multiplied 5.2 GB submodule clones and redundant CI runs.",
-      "symptoms": [
-        "DVC discovers zero .dvc files inside an ignored asset directory written as folder/* with !folder/*.dvc",
-        "Parallel agent worktrees clone multi-gigabyte submodules into private .git/worktrees/*/modules/ and trigger dozens of redundant CI workflows"
-      ],
-      "failure_classes": [
-        "dvc_gitignore_parent_blindness",
-        "worktree_submodule_bloat",
-        "ci_workflow_multiplication"
-      ],
-      "studio_roles": [
-        "ci_expert",
-        "release_engineer",
-        "studio_curator",
-        "production_orchestrator"
-      ],
-      "design_gate_questions": [
-        "Do DVC-tracked ignore rules use folder/?* instead of folder/* so dulwich traverses parent directories to find !folder/*.dvc pointers?",
-        "Are all .gitmodules entries pinned with update = none and multi-agent feature waves batched through clean shared-checkout or lead-PR limits?"
-      ],
-      "linked_test_paths": [
-        "scripts/test_check_repository.py"
-      ],
-      "regression_templates": [
-        {
-          "template_id": "empirical_dvc_gitignore_and_submodule_hygiene_gate",
-          "target_oracle": "scripts/check_repository.py",
-          "fault_injection_probe": "gitignore_star_hides_dvc",
-          "assertion": "Repository checks must enforce update = none on heavy submodules and guard DVC .gitignore rules against folder/* parent-directory blindness."
+          "scenario_id": "pm_concord_early_uptake_and_retention_gate",
+          "injected_fault": "missing_early_differentiation_or_repeat_play_signal",
+          "oracle_assertions": [
+            "M0 positioning review records verifiable differentiation against genre incumbents alongside explicit pricing-model justification.",
+            "M2 playtests measure unprompted repeat-session return intent without misattributing commercial outcomes to an unverified single design defect.",
+            "Milestone go/no-go gates enforce pre-agreed early market-interest and retention thresholds prior to full live-service production commitment."
+          ],
+          "target_roles": [
+            "publishing_strategist",
+            "game_director",
+            "ux_researcher",
+            "systems_designer"
+          ]
         }
       ]
     }
