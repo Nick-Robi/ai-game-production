@@ -179,6 +179,10 @@ def _derive_bundle_rule_md(root: Path) -> str:
             "`.agents/skills/mm-terminology/references/group-*.md`",
             "`mm-terminology/references/group-*.md`",
         ),
+        (
+            " per `.agents/skills/voice-director/references/casting-dashboard-v4-and-review-hub.md`",
+            "",
+        ),
     )
     return _apply_rewrites(raw, rewrites, "non-coder-translation.md")
 

@@ -8,6 +8,7 @@ thinking_level: medium
 read_only: false
 skills:
   - economy-designer
+  - game-postmortem-analyst
   - game-data-architecture
   - deep-research
 tools:

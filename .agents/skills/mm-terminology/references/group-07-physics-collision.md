@@ -2,7 +2,7 @@
 
 <!-- Generated deterministically by scripts/sync_terminology.py — do not hand-edit. -->
 
-Total concepts in this reference pack: **34**.
+Total concepts in this reference pack: **36**.
 
 ## Bodies & Colliders
 
@@ -347,3 +347,23 @@ Total concepts in this reference pack: **34**.
 - **Guidance**: Implement fixed-step Verlet / XPBD particle chains (x_next = x + (1 - d) * (x - x_prev) + a * dt^2, followed by 2–4 distance + angle-limit + analytical capsule/sphere collider projection iterations) running in local hips/chest inertia frame (FastSpringBone / VRM 1.0 SpringBone / Godot SpringBoneSimulator3D / UE5 KawaiiPhysics / Burst C# Jobs, targeting <= 5–10 µs/character). Mandate teleport / camera-cut ResetDynamics thresholds (deltaPos > 1.0 m snaps x_prev = x) and per-LOD sub-chain culling so transitions, chair seating, and sprints never snap or stretch strands.
 - **Tradeoff**: Ultra-cheap unconditionally stable rope, hair, and spring-bone motion, sacrificing exact rigid-body impulse accuracy.
 - **Verification**: Sprint, spin, and teleport characters wearing cloth ribbons or hair chains to confirm smooth sway with zero extreme stretching or explosion.
+
+### CPU-GPU Vertex Wave & Bed-Depth Sync
+- **Plain English**: Running the exact same wave formula at mesh corners on both graphics and gameplay code—and adding wave height to both water surface and water depth—so floating objects sit glued to the visible ripples without ever dipping below the riverbed.
+- **Aliases**: cpu gpu vertex wave sync, barycentric wave lift sync, wave lifted water depth invariant
+- **Common Symptoms**: Floating boats bob slightly out of sync with the visible ocean surface; Shallow water looks like it sinks beneath the dry riverbed during wave troughs
+- **Example Prompt**: Synchronize CPU water queries barycentrically with GPU mesh vertex waves and lift both water height and bed depth together so floating props track every visible ripple accurately.
+- **Owning Roles**: `game_programmer`, `technical_artist`
+- **Guidance**: Evaluate identical vertex wave displacement in shader and CPU barycentric interpolation across mesh triangles; add wave lift to both Height and Depth (Max(0, bedDepth + lift)) so physical bed Height - Depth stays invariant and zero out lift/velocity when bedDepth <= 0.
+- **Tradeoff**: Keeps CPU wave lookups simple and deterministic across large water triangles at the cost of sharing vertex grid parameters with the shader.
+- **Verification**: Sample live crest and trough timestamps across multiple fixed steps and assert floating hull waterline error <= 1 cm and constant bed elevation.
+
+### Implicit Partial-Submersion Buoyancy
+- **Plain English**: A self-stabilizing water lift formula that gently damps partial splashes at any frame rate and caps riverbank climbing speed to the momentum you already had—preventing physics explosions on waves or shores.
+- **Aliases**: implicit partial submersion buoyancy, swept trapezoidal immersion, energy bounded bank climb
+- **Common Symptoms**: Floating crates and boats violently rocket into the sky when waves splash them; Wading onto a sloped riverbank makes characters suddenly shoot uphill at super speed
+- **Example Prompt**: Switch floating objects to implicit partial-submersion buoyancy with swept immersion overlap and energy-bounded riverbank climb so boats bob calmly and never launch into orbit.
+- **Owning Roles**: `game_programmer`
+- **Guidance**: Replace explicit Euler water springs with implicit damping lift.y = (lift.y + g) / (1 + 0.5 * k * dt^2) - g, compute analytical swept trapezoidal immersion overlap with 0 B GC, bound bank-climb uphill velocity by removed horizontal kinetic energy, and exclude self hulls from wake triggers.
+- **Tradeoff**: Slightly damps extreme wave splashes in exchange for unconditional timestep stability across 30/60/144 fps and zero allocation spikes.
+- **Verification**: Drop floating bodies from height onto steep waves across 30/60/144 Hz ticks and verify zero divergence, zero NaNs, and bounded bank climb energy.

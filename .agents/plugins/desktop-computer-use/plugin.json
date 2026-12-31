@@ -1,0 +1,6 @@
+{
+  "name": "desktop-computer-use",
+  "version": "1.0.0",
+  "disabled": true,
+  "description": "Opt-in hardened Win32 window-jailed desktop computer-use MCP server (G1-G6 guardrails, 5-tool surface, process/title jail, append-only audit log)"
+}

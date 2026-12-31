@@ -12,37 +12,18 @@ import unittest
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from unittest import mock
 from scripts.calibration_diff_oracle import PNG_SIG
-from scripts.character_retopo_pipeline import resolve_blender_binary
+from scripts.character_retopo_pipeline import check_nonempty_glb_geometry, probe_optional_native_libs, resolve_blender_binary
 from scripts.character_studio.canonical_base_fixture import build_canonical_base
-from scripts.migrate_garments_to_base import (
-    main as migrate_cli_main,
-    migrate_garment_between_blends,
-    migrate_garment_to_base_version,
-)
+from scripts.migrate_garments_to_base import main as migrate_cli_main, migrate_garment_between_blends, migrate_garment_to_base_version
 from scripts.modular_garment_worker import (
-    DEFAULT_LOD_CLEARANCE_MM,
-    PLEAT_MAX_DIHEDRAL_DEG,
-    RIGID_MAX_DIHEDRAL_DEG,
-    RIGID_MAX_STRETCH_PCT,
-    _tri_normal_area,
-    _vadd,
-    _vcross,
-    _vdot,
-    _vmul,
-    _vnorm,
-    _vsub,
-    apply_rigid_rivet_morph,
-    bake_eroded_body_cull_mask,
-    compute_green_coordinates,
-    deform_biharmonic_rbf,
-    deform_with_green_coordinates,
-    find_boundary_rim_vertices,
-    inflate_lod_clearance,
-    measure_dihedral_angles_deg,
-    measure_rigid_isometry,
-    resolve_interaction_states,
-    select_cloth_drape_backend,
+    DEFAULT_LOD_CLEARANCE_MM, PLEAT_MAX_DIHEDRAL_DEG, RIGID_MAX_DIHEDRAL_DEG, RIGID_MAX_STRETCH_PCT,
+    _tri_normal_area, _vadd, _vcross, _vdot, _vmul, _vnorm, _vsub,
+    apply_rigid_rivet_morph, bake_eroded_body_cull_mask, compute_green_coordinates, compute_mesh_bounds_mm,
+    deform_biharmonic_rbf, deform_with_green_coordinates, find_boundary_rim_vertices, inflate_lod_clearance,
+    measure_dihedral_angles_deg, measure_rigid_isometry, measure_submm_clearance_mm, require_non_empty_mesh,
+    resolve_interaction_states, select_cloth_drape_backend, transfer_skin_weights_barycentric, unwrap_garment_uvs,
     validate_rim_solidify_mm,
 )
 from scripts.visual_pipeline import decode_png
@@ -105,39 +86,24 @@ def _make_rigid_buckle(center: tuple[float, float, float], half: tuple[float, fl
 
 
 def _seg_tri_intersect(p0: tuple[float, float, float], p1: tuple[float, float, float], v0: tuple[float, float, float], v1: tuple[float, float, float], v2: tuple[float, float, float]) -> bool:
-    d = _vsub(p1, p0)
-    e1, e2 = _vsub(v1, v0), _vsub(v2, v0)
+    d, e1, e2 = _vsub(p1, p0), _vsub(v1, v0), _vsub(v2, v0)
     h = _vcross(d, e2)
     a = _vdot(e1, h)
-    if abs(a) < 1e-12:
-        return False
-    f = 1.0 / a
-    s = _vsub(p0, v0)
+    if abs(a) < 1e-12: return False
+    f, s = 1.0 / a, _vsub(p0, v0)
     u = f * _vdot(s, h)
-    if u <= 1e-6 or u >= 1.0 - 1e-6:
-        return False
+    if u <= 1e-6 or u >= 1.0 - 1e-6: return False
     q = _vcross(s, e1)
     v = f * _vdot(d, q)
-    if v <= 1e-6 or u + v >= 1.0 - 1e-6:
-        return False
-    t = f * _vdot(e2, q)
-    return 1e-6 < t < 1.0 - 1e-6
-
+    if v <= 1e-6 or u + v >= 1.0 - 1e-6: return False
+    return 1e-6 < f * _vdot(e2, q) < 1.0 - 1e-6
 
 def _count_non_adjacent_self_intersections(verts: list[tuple[float, float, float]], tris: list[tuple[int, int, int]]) -> int:
     hits = 0
-    for i in range(len(tris)):
-        ti = tris[i]
+    for i, ti in enumerate(tris):
         si = set(ti)
-        for j in range(i + 1, len(tris)):
-            tj = tris[j]
-            if si.intersection(tj):
-                continue
-            if any(
-                _seg_tri_intersect(verts[edge[k]], verts[edge[k - 1]], verts[a], verts[b], verts[c])
-                for edge, (a, b, c) in ((ti, tj), (tj, ti))
-                for k in range(3)
-            ):
+        for tj in tris[i + 1 :]:
+            if not si.intersection(tj) and any(_seg_tri_intersect(verts[edge[k]], verts[edge[k - 1]], verts[a], verts[b], verts[c]) for edge, (a, b, c) in ((ti, tj), (tj, ti)) for k in range(3)):
                 hits += 1
     return hits
 
@@ -332,6 +298,34 @@ class ModularGarmentKernelTests(unittest.TestCase):
             rc = migrate_cli_main(["migrate", "--garment", str(g_json), "--base-v0", str(b0_json), "--base-v1", str(b1_json), "--out-dir", str(root / "cli_out")])
             self.assertEqual(rc, 0)
             self.assertTrue((root / "cli_out" / "migration_report.json").is_file())
+
+    def test_lazy_native_fallbacks_empty_mesh_guard_and_submm_bvh_hygiene(self) -> None:
+        self.assertNotIn("igl", sys.modules)
+        self.assertNotIn("pymeshlab", sys.modules)
+        self.assertNotIn("xatlas", sys.modules)
+        with self.assertRaises(ValueError):
+            require_non_empty_mesh([], [(0, 1, 2)], "empty_hair")
+        with self.assertRaises(ValueError):
+            compute_mesh_bounds_mm([], "empty_garment")
+        with self.assertRaises(ValueError):
+            inflate_lod_clearance([], [], "lod1")
+        with self.assertRaises(ValueError):
+            transfer_skin_weights_barycentric([], [(0.0, 0.0, 0.0)], [(0, 0, 0)], [{"hips": 1.0}])
+        with self.assertRaises(ValueError):
+            measure_submm_clearance_mm([], [(0.0, 0.0, 0.0), (0.001, 0.0, 0.0), (0.0, 0.001, 0.0)], [(0, 1, 2)])
+        self.assertTrue(check_nonempty_glb_geometry({"meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}], "accessors": [{"count": 0}]}))
+
+        eyelet_v = [(0.0, 0.0, 0.0), (0.0002, 0.0, 0.0), (0.0, 0.0002, 0.0)]
+        eyelet_f = [(0, 1, 2)]
+        with mock.patch.dict(sys.modules, {"igl": None, "pymeshlab": None, "xatlas": None}):
+            clr = measure_submm_clearance_mm([(0.00005, 0.00005, 0.0006)], eyelet_v, eyelet_f, min_clearance_mm=0.5)
+            self.assertEqual(clr["backend"], "stdlib_mm_bvh")
+            self.assertTrue(clr["passes"])
+            self.assertAlmostEqual(clr["min_clearance_mm"], 0.6, places=4)
+            uv_res = unwrap_garment_uvs(eyelet_v, eyelet_f)
+            self.assertEqual(uv_res["backend"], "stdlib_lscm_fallback")
+            self.assertEqual(len(uv_res["uvs"]), 3)
+        self.assertEqual(set(probe_optional_native_libs().keys()), {"igl", "pymeshlab", "xatlas"})
 
 
 @unittest.skipUnless(resolve_blender_binary(), "Blender not found")

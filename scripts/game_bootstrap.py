@@ -23,6 +23,32 @@ SCHEMA_VERSION = "1.0.0"
 GAME_DIRS = ("game/src", "game/assets/provenance", "game/data", "game/evidence/cards", "game/tests")
 ENGINE_LANGUAGES = {"godot": "GDScript", "unity": "C#", "unreal": "C++ / Python", "web": "TypeScript / JavaScript", "custom": "Python / C++"}
 DEFAULT_FEATURES = (("F001_boot_metric_gym", "Boot Metric Gym"), ("F002_core_30s_loop", "Core 30-second playable loop"), ("F003_atomic_save_reload", "Atomic save and reload parity"))
+SPANNERCG_DEFAULT_EXCLUDES: tuple[str, ...] = (
+    ".agents/skills/**", ".archive/**", "artifacts/**", "TestResults/**", "Library/**", "Temp/**", "Logs/**", "locked/**",
+    "tools/3d-pipeline/**", "tools/gamedev-ecosystem/**", "tools/rehab/**", "wiki/**",
+)
+
+
+def build_spannercg_config() -> dict[str, Any]:
+    return {"exclude": list(SPANNERCG_DEFAULT_EXCLUDES)}
+
+
+def build_environment_ps1(workspace_root: str) -> str:
+    cleaned = workspace_root.strip().rstrip("\\/")
+    if not cleaned or any(ch.isspace() for ch in cleaned):
+        raise ValueError("Environment.ps1 workspace root must be non-empty and space-free (apkanalyzer breaks on spaces)")
+    if cleaned.upper().startswith("C:"):
+        raise ValueError("Environment.ps1 workspace root must stay off C: drive to avoid system-volume exhaustion")
+    esc = cleaned.replace('"', '`"')
+    lines = [
+        f'$homeDir = "{esc}"', '$env:TEMP = "$homeDir\\Temp"', '$env:TMP = $env:TEMP',
+        '$env:PYTHONPYCACHEPREFIX = "$env:TEMP\\pycache"', '$env:PYTHONDONTWRITEBYTECODE = "1"',
+        '$env:DOTNET_CLI_HOME = "$homeDir\\Tools\\cli"', '$env:NUGET_PACKAGES = "$env:DOTNET_CLI_HOME\\.nuget\\packages"',
+        '$env:ANDROID_HOME = "$homeDir\\Tools\\android-sdk"', '$env:ANDROID_SDK_ROOT = $env:ANDROID_HOME',
+        '$env:ANDROID_AVD_HOME = "$homeDir\\Tools\\avds"', '$env:GRADLE_USER_HOME = "$homeDir\\AndroidBuild\\gradle"',
+        '$env:DOTNET_CLI_TELEMETRY_OPTOUT = "1"', '$env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = "1"',
+    ]
+    return "\n".join(lines) + "\n"
 
 
 def _engine_files(title: str, engine: str, tick_hz: int) -> dict[str, str]:
@@ -62,25 +88,18 @@ def _update_production_md(root: Path, *, title: str, mode: str, engine: str, see
     }
     if genre:
         replacements["- **Genre, 30-second loop & experience model (`MDA + DDE`):**"] = genre
-
-    out_lines: list[str] = []
-    changed = matched = False
+    out_lines, changed, matched = [], False, False
     for line in prod_path.read_text(encoding="utf-8").splitlines(keepends=True):
-        ending = "\n" if line.endswith("\n") else ""
-        stripped = line.rstrip("\r\n")
-        out_line = line
+        ending, stripped, out_line = ("\n" if line.endswith("\n") else ""), line.rstrip("\r\n"), line
         for prefix, val in replacements.items():
             if stripped.startswith(prefix):
                 matched = True
-                rest = stripped[len(prefix) :].strip().strip("`")
-                if force or rest.startswith("<TBD"):
+                if force or stripped[len(prefix) :].strip().strip("`").startswith("<TBD"):
                     updated = f"{prefix} {val}"
                     if updated != stripped:
-                        out_line = updated + ending
-                        changed = True
+                        out_line, changed = updated + ending, True
                 break
         out_lines.append(out_line)
-
     if changed:
         planned.append("PRODUCTION.md")
         if not dry_run:
@@ -90,7 +109,7 @@ def _update_production_md(root: Path, *, title: str, mode: str, engine: str, see
         skipped.append("PRODUCTION.md")
 
 
-def init_game(project_root: Path, *, title: str, mode: str, engine: str, seed: str, genre: str = "", tick_hz: int = 60, mobile: bool = False, dry_run: bool = False, force: bool = False) -> dict[str, Any]:
+def init_game(project_root: Path, *, title: str, mode: str, engine: str, seed: str, genre: str = "", tick_hz: int = 60, mobile: bool = False, env_root: str | None = None, write_spannercg: bool = False, dry_run: bool = False, force: bool = False) -> dict[str, Any]:
     root = project_root.resolve()
     clean_title, clean_seed, clean_genre = title.strip(), seed.strip(), genre.strip()
     if not clean_title or not clean_seed or tick_hz <= 0 or engine not in ENGINE_LANGUAGES:
@@ -102,14 +121,16 @@ def init_game(project_root: Path, *, title: str, mode: str, engine: str, seed: s
         "features": [{"id": fid, "title": ftitle, "passes": False, "evidence": []} for fid, ftitle in DEFAULT_FEATURES],
     }
     files: dict[str, str] = {"game/feature_ledger.json": json.dumps(ledger, indent=2) + "\n", **_engine_files(clean_title, engine, tick_hz)}
+    if env_root is not None:
+        files["Environment.ps1"] = build_environment_ps1(env_root)
+    if write_spannercg:
+        files["spannercg.json"] = json.dumps(build_spannercg_config(), indent=2) + "\n"
     mobile_prerequisites = apply_mobile_bootstrap(clean_title, engine, ledger, files) if mobile else []
     if not dry_run:
         for rel_dir in GAME_DIRS:
             (root / rel_dir).mkdir(parents=True, exist_ok=True)
 
-    planned: list[str] = []
-    written: list[str] = []
-    skipped: list[str] = []
+    planned, written, skipped = [], [], []
     for rel, content in files.items():
         target = root / rel
         if target.exists() and not force:
@@ -168,8 +189,7 @@ def scaffold_evidence(project_root: Path, *, node_id: str, reviewer: str | None 
         raise ValueError(f"Unknown --domain '{domain}' (valid: {list(gr.VALID_DOMAINS)})")
 
     sha = _resolve_commit_sha(root, commit_sha)
-    written: list[str] = []
-    skipped: list[str] = []
+    written, skipped = [], []
     for crit in node.get("criteria") or []:
         if not isinstance(crit, dict):
             continue
@@ -249,9 +269,7 @@ def merge_provenance(project_root: Path, *, mode: str = "ai_first_autonomous", r
     prov_out, ledger_out = root / "game/assets/visual_provenance.json", root / "game/compliance/human_authorship_ledger.json"
     merged = _load_existing_map(prov_out, "game/assets/visual_provenance.json", "records", errors)
     existing_ledger = _load_existing_map(ledger_out, "game/compliance/human_authorship_ledger.json", "entries", errors)
-    shard_entries: dict[str, dict[str, Any]] = {}
-    seen_ids: set[str] = set()
-
+    shard_entries, seen_ids = {}, set()
     for shard_path in shard_files:
         rel_shard = shard_path.relative_to(root).as_posix()
         recs, entries_by_id = _load_shard(root, shard_path, errors)
@@ -265,10 +283,7 @@ def merge_provenance(project_root: Path, *, mode: str = "ai_first_autonomous", r
             else:
                 seen_ids.add(aid)
                 merged[aid] = rec
-
-    now_iso = datetime.now(UTC).isoformat()
-    validated_records: list[dict[str, Any]] = []
-    validated_entries: list[dict[str, Any]] = []
+    now_iso, validated_records, validated_entries = datetime.now(UTC).isoformat(), [], []
     for aid in sorted(merged.keys()):
         rec = merged[aid]
         if mode == "human_only":
@@ -334,9 +349,10 @@ def build_parser() -> argparse.ArgumentParser:
     ig.add_argument("--genre", default="")
     ig.add_argument("--tick-hz", type=int, default=60)
     ig.add_argument("--mobile", action="store_true", help="Scaffold iOS/Android mobile targets and list per-project SDK, device, and store prerequisites.")
+    ig.add_argument("--env-root", default=None, help="Space-free off-C: workspace root for optional Environment.ps1 cache/SDK isolation.")
+    ig.add_argument("--spannercg", action="store_true", help="Scaffold spannercg.json with Unity/Godot/test artifact exclusions.")
     ig.add_argument("--dry-run", action="store_true")
     ig.add_argument("--force", action="store_true")
-
     se = sub.add_parser("scaffold-evidence", help="Write Default-FAIL handoff.json and grade.json skeletons for a done_contract.json node.")
     se.add_argument("--project-root", type=Path, default=Path("."))
     se.add_argument("--node", required=True)
@@ -344,7 +360,6 @@ def build_parser() -> argparse.ArgumentParser:
     se.add_argument("--domain", choices=list(gr.VALID_DOMAINS), default="engineering_code")
     se.add_argument("--commit-sha", default=None)
     se.add_argument("--overwrite", action="store_true")
-
     mp = sub.add_parser("merge-provenance", help="Validate and deterministically merge provenance shards.")
     mp.add_argument("--project-root", type=Path, default=Path("."))
     mp.add_argument("--mode", choices=("ai_first_autonomous", "hybrid_ai", "human_only"), default="ai_first_autonomous")
@@ -357,7 +372,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         if args.command == "init-game":
-            res = init_game(args.project_root, title=args.title, mode=args.mode, engine=args.engine, seed=args.seed, genre=args.genre, tick_hz=args.tick_hz, mobile=bool(args.mobile), dry_run=bool(args.dry_run), force=bool(args.force))
+            res = init_game(args.project_root, title=args.title, mode=args.mode, engine=args.engine, seed=args.seed, genre=args.genre, tick_hz=args.tick_hz, mobile=bool(args.mobile), env_root=args.env_root, write_spannercg=bool(args.spannercg), dry_run=bool(args.dry_run), force=bool(args.force))
         elif args.command == "scaffold-evidence":
             res = scaffold_evidence(args.project_root, node_id=args.node, reviewer=args.reviewer, domain=args.domain, commit_sha=args.commit_sha, overwrite=bool(args.overwrite))
         elif args.command == "merge-provenance":

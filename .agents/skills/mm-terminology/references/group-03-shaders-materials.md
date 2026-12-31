@@ -2,7 +2,7 @@
 
 <!-- Generated deterministically by scripts/sync_terminology.py — do not hand-edit. -->
 
-Total concepts in this reference pack: **59**.
+Total concepts in this reference pack: **61**.
 
 ## Shader Stages & Types
 
@@ -185,6 +185,26 @@ Total concepts in this reference pack: **59**.
 - **Guidance**: Sample a 2D spherical texture using view-space normal uv = viewNormal.xy * 0.5 + 0.5 (corrected via view-vector cross-product tangent alignment to prevent polar distortion near screen edges); combine additively/multiplicatively over base albedo or use as stylized specular lobe (lilToon MatCap slot); note limitation: ignores dynamic world light directions.
 - **Tradeoff**: Ultra-fast single-texture stylized shading for viewports or static lighting, but ignores real moving scene lights and shadows.
 - **Verification**: Rotate the object and check whether the shine responds smoothly to camera turns.
+
+### Procedural Woodblock / Linocut Grain Shader
+- **Plain English**: A lightweight math-driven surface pattern drawn directly in 3D world space that adds handcrafted carved-print texture and subtle altitude mist without needing giant image files.
+- **Aliases**: procedural woodblock grain shader, woodblock grain shader, linocut grain shader, world space print grain
+- **Common Symptoms**: Stylized painterly surfaces look like flat untextured plastic; Repeating brush textures tile visibly on large walls and roofs
+- **Example Prompt**: Add a world-space procedural woodblock grain shader with subtle altitude mist and ambient floor so stylized architecture feels hand-printed without tiling seams or extra texture memory.
+- **Owning Roles**: `technical_artist`, `art_director`
+- **Guidance**: Evaluate seamless 3D world-space carved grain noise layered with altitude haze and a calibrated ambient floor inside the stylized lit fragment shader; keep ALU compact for mobile TBDR and zero extra texture samplers.
+- **Tradeoff**: Eliminates UV seam distortion and texture VRAM bloat at the cost of a few extra fragment math instructions.
+- **Verification**: Inspect close-up and wide views of stylized buildings and confirm zero visible UV tiling seams or shimmering moire during camera pans.
+
+### 4-Tier Sheer Fabric OIT Fallback
+- **Plain English**: A smart hardware-scaled recipe for see-through cloth like lace and organza—using rich multi-layer transparency on desktop GPUs while falling back cleanly to a zero-extra-memory two-pass draw on phones.
+- **Aliases**: sheer fabric oit fallback, tiered order independent transparency, tbdr sheer lace pass
+- **Common Symptoms**: Sheer lace sleeves and veils flicker in the wrong order or vanish on phones; Transparent organza skirts make the character skin behind them disappear
+- **Example Prompt**: Wire a 4-tier sheer fabric transparency fallback so lace and veils sort cleanly on desktop and mobile phones without hiding skin underneath or blowing mobile VRAM budgets.
+- **Owning Roles**: `technical_artist`, `character_artist`
+- **Guidance**: Scale sheer fabric rendering from 6-moment half-float MOIT (desktop RTX) and 4-moment MOIT (Apple silicon) to single-pass WBOIT (iOS) and 2-pass back-then-front sorted alpha (Android TBDR, 0 extra RTs); exclude IsSheer garments from opaque BodyZoneMask skin culling.
+- **Tradeoff**: Higher-end GPUs get exact multi-layer sorting while low-tier mobile trades rare self-overlap edge cases for zero extra render-target bandwidth.
+- **Verification**: Render layered sheer lace over skin across desktop and low-tier mobile profiles and verify zero missing skin patches or z-sorting pops.
 
 ## PBR Texture Maps
 

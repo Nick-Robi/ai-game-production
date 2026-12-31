@@ -175,7 +175,7 @@ class Phase1Round11HighPrecisionTests(unittest.TestCase):
 
         idx = lookup_term.load_index(ROOT / ".agents/skills/mm-terminology/references/vocab_index.json")
         entries = idx["entries"]
-        self.assertEqual(len(entries), 846)
+        self.assertEqual(len(entries), 868)
         for entry in entries:
             term = entry["term"]
             exact_terms = [c["term"] for c in vt.translate(term, root=ROOT, limit=3)["detected_concepts"]]

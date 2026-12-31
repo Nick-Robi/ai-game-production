@@ -78,6 +78,19 @@ class ModularCharacterGuardsTests(unittest.TestCase):
             ("Addons/textiles/silk_nano.png", "QUARANTINE_PRIVATE_TEXTILES"),
             ("addons/nedo-blender/bake.py", "QUARANTINE_GPL3_NEDO_BLENDER"),
             ("workers/nedo_sim/cloth_solver.py", "QUARANTINE_GPL3_NEDO_SIM"),
+            ("vendor/GarmentCode/cairo_dlls/libcairo-2.dll", "QUARANTINE_LGPL3_CAIRO_DLLS"),
+            ("GarmentCode/assets/bodies/mean_all_smpl.obj", "QUARANTINE_GARMENTCODE_SMPL"),
+            ("addons/keemap/retarget.py", "QUARANTINE_GPL_KEEMAP"),
+            ("datasets/human-in-motion/walk.bvh", "QUARANTINE_ARR_MOTION"),
+            ("anatomy/z-anatomy/muscles.glb", "QUARANTINE_CCBY_SA_ANATOMY"),
+            ("anatomy/ecorche_torso.glb", "QUARANTINE_CCBY_SA_ANATOMY"),
+            ("biomech/mobl-arms/arm.osim", "QUARANTINE_NC_MOBL_ARMS"),
+            ("runtime/symplect3d-cloth/solver.rs", "QUARANTINE_PATENT_XPBD_RUNTIME"),
+            ("runtime/any-hair-webgpu-xpbd/sim.wgsl", "QUARANTINE_PATENT_XPBD_RUNTIME"),
+            ("Assets/Plugins/effekseer-unity/EffekseerPass.cs", "QUARANTINE_RUNTIME_EFFEKSEER"),
+            ("weights/paintpbr-v2-1/model.bin", "QUARANTINE_UNSAFE_PICKLE_3D"),
+            ("weights/unirig-ckpt/rig.ckpt", "QUARANTINE_UNSAFE_PICKLE_3D"),
+            ("weights/skintokens-ckpt/skin.ckpt", "QUARANTINE_UNSAFE_PICKLE_3D"),
         )
         for sample, expected_code in samples:
             hits = check_quarantine(sample, target_engine="godot", console_safe=False)

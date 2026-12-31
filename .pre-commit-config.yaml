@@ -11,3 +11,21 @@ repos:
         entry: node scripts/comment_rules.ts --strict --staged
         language: system
         pass_filenames: false
+      - id: independent-assertions
+        name: Check for tests that only confirm their setup
+        entry: python -B scripts/check_test_independence.py scan --repo-root . --paths scripts --format text
+        language: system
+        pass_filenames: false
+        files: '^scripts/test_.*\.py$'
+      - id: telemetry-delivery
+        name: Verify consent changes and worker delivery
+        entry: node --test scripts/test_telemetry_web_worker.mjs
+        language: system
+        pass_filenames: false
+        files: '^(\.agents/skills/telemetry-analyst/resources/(web_telemetry_client\.ts|cloudflare_worker\.mjs)|scripts/test_telemetry_web_worker\.mjs)$'
+      - id: design-verification
+        name: Check capture ownership and browser failure handling
+        entry: node --test scripts/test_design_taste_frontend.mjs
+        language: system
+        pass_filenames: false
+        files: '^(\.agents/skills/design-taste-frontend/scripts/|scripts/test_design_taste_frontend\.mjs$)'

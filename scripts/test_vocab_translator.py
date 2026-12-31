@@ -82,14 +82,15 @@ class VocabTranslatorAndRoutingTests(unittest.TestCase):
         all_rows = vt.load_pack_entries(ROOT)
         pack1 = [r for r in all_rows if r["pack_id"] in {"gamedev_ext", "core_enrichment"}]
         pack2 = [r for r in all_rows if r["pack_id"] == "production_eng"]
-        self.assertEqual(len(pack1), 479)
-        self.assertEqual(len(pack2), 224)
+        self.assertEqual(len(pack1), 497)
+        self.assertEqual(len(pack2), 228)
         domains: dict[str, int] = {}
         for row in pack2:
             domains[row["subgroup"]] = domains.get(row["subgroup"], 0) + 1
         self.assertEqual(set(domains), EXPECTED_16_DOMAINS)
+        expected_domain_counts = {"Agent reliability": 15, "Autonomous testing": 16, "Topology": 15}
         for dom, count in domains.items():
-            self.assertEqual(count, 14, dom)
+            self.assertEqual(count, expected_domain_counts.get(dom, 14), dom)
 
         norms1 = [game_knowledge.normalize(r["term"]) for r in pack1]
         norms2 = [game_knowledge.normalize(r["term"]) for r in pack2]
@@ -121,8 +122,8 @@ class VocabTranslatorAndRoutingTests(unittest.TestCase):
     def test_sync_terminology_check_export_and_lookup_cli(self) -> None:
         report = sync_terminology.sync_all(ROOT, check_only=True)
         self.assertTrue(report["in_sync"], report["drifted_files"])
-        self.assertEqual(report["counts"]["gamedev_ext_pack"], 479)
-        self.assertEqual(report["counts"]["production_eng_pack"], 224)
+        self.assertEqual(report["counts"]["gamedev_ext_pack"], 497)
+        self.assertEqual(report["counts"]["production_eng_pack"], 228)
         self.assertEqual(report["counts"]["core_309_preserved_unique"], 143)
         with tempfile.TemporaryDirectory() as td:
             out_dir = Path(td) / "bundle"

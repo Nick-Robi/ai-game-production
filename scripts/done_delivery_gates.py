@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import re
+import subprocess
 from typing import Any
 
 from scripts import grading_rubric as gr
@@ -14,6 +15,13 @@ DELIVERABLE_DIR = "game/evidence/deliverables"
 DELIVERY_STATUSES = ("awaiting_owner_review", "owner_accepted", "owner_rejected")
 LATCHED_STATUSES = frozenset({"awaiting_owner_review", "owner_accepted"})
 NODE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+STRICT_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
+EXTERNAL_CRITERION_TYPES = frozenset({"owner_approval", "owner_visual_hero_proof"})
+
+
+def _is_link(path: Path) -> bool:
+    is_junction = getattr(path, "is_junction", None)
+    return path.is_symlink() or (is_junction is not None and is_junction())
 
 
 def _resolve_in_root(root: Path, rel: str) -> Path | None:
@@ -25,9 +33,95 @@ def _resolve_in_root(root: Path, rel: str) -> Path | None:
     return candidate
 
 
+def is_regular_nonempty_in_root(root: Path, rel: str) -> bool:
+    if not isinstance(rel, str) or not rel.strip():
+        return False
+    raw = root / rel
+    if _is_link(raw):
+        return False
+    target = _resolve_in_root(root, rel)
+    if target is None or _is_link(target) or not target.is_file():
+        return False
+    try:
+        return target.stat().st_size > 0
+    except OSError:
+        return False
+
+
+def commit_pin_error(
+    root: Path,
+    commit_sha: Any,
+    git_cache: dict[tuple[str, ...], int] | None = None,
+) -> str | None:
+    if not isinstance(commit_sha, str) or not STRICT_SHA_RE.fullmatch(commit_sha.strip()):
+        return "commit_sha must be a 7-40 hex git revision pinning the graded state"
+    sha = commit_sha.strip()
+    # WHY(invariant): `commit_pin_error` separates `git merge-base --is-ancestor` exit 1 from exit 128/timeout and never caches failures.
+    args = ("merge-base", "--is-ancestor", f"{sha}^{{commit}}", "HEAD")
+    if git_cache is not None and git_cache.get(args) == 0:
+        return None
+    try:
+        proc = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, timeout=60, check=False)
+    except subprocess.TimeoutExpired:
+        return f"git ancestry check timed out for commit_sha {sha}"
+    except OSError as exc:
+        return f"git ancestry check failed to run for commit_sha {sha}: {exc}"
+    if proc.returncode == 0:
+        if git_cache is not None:
+            git_cache[args] = 0
+        return None
+    if proc.returncode == 1:
+        return f"commit_sha {sha} is not an ancestor of HEAD"
+    detail = (proc.stderr or "").strip()
+    suffix = f" ({detail})" if detail else ""
+    return f"git ancestry check error for commit_sha {sha}: exit {proc.returncode}{suffix}"
+
+
+def dual_metric_summary(eval_result: dict[str, Any]) -> dict[str, Any]:
+    seen: dict[str, dict[str, Any]] = {}
+
+    def _walk(node: dict[str, Any]) -> None:
+        nid = str(node.get("node_id") or "")
+        if nid and nid not in seen:
+            seen[nid] = node
+        for child in node.get("children") or []:
+            if isinstance(child, dict):
+                _walk(child)
+
+    _walk(eval_result)
+    nodes = list(seen.values())
+    strict_done = sum(1 for n in nodes if n.get("action") == "DONE")
+    scores = [float(n.get("progress_score", n.get("done_score", 0.0))) for n in nodes]
+    rubric_mean = round(sum(scores) / len(scores), 2) if scores else 0.0
+    fixable_local: list[dict[str, str]] = []
+    external_blockers: list[dict[str, str]] = []
+    for n in nodes:
+        nid = str(n.get("node_id") or "")
+        delivery = n.get("delivery") if isinstance(n.get("delivery"), dict) else None
+        for crit in n.get("criteria") or []:
+            if not isinstance(crit, dict) or crit.get("resolved") is True or crit.get("type") == "node":
+                continue
+            item = {"node_id": nid, "criterion_id": str(crit.get("id") or ""), "detail": str(crit.get("detail") or "")}
+            is_ext = (
+                crit.get("type") in EXTERNAL_CRITERION_TYPES
+                or crit.get("external_blocker") is True
+                or (delivery is not None and delivery.get("status") == "owner_rejected")
+            )
+            (external_blockers if is_ext else fixable_local).append(item)
+    return {
+        "strict_done_count": strict_done,
+        "total_nodes": len(nodes),
+        "rubric_mean": rubric_mean,
+        "fixable_local_count": len(fixable_local),
+        "external_blocker_count": len(external_blockers),
+        "fixable_local_gaps": fixable_local,
+        "external_blocker_gaps": external_blockers,
+    }
+
+
 def _read_json(root: Path, rel: str) -> tuple[Any, str | None]:
     target = _resolve_in_root(root, rel)
-    if target is None or not target.is_file():
+    if target is None or _is_link(target) or not target.is_file():
         return None, "missing"
     try:
         return json.loads(target.read_text(encoding="utf-8")), None

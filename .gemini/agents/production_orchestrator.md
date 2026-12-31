@@ -8,6 +8,7 @@ thinking_level: high
 read_only: false
 skills:
   - production-orchestrator
+  - agent-memory-engineer
   - gamedev-toolkit-router
   - gamedev-research-intelligence
   - mm-terminology

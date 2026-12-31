@@ -37,7 +37,7 @@ description: Model progression economies, currencies, faucet/sink econometrics, 
 
 ## Industry Tools & Standards
 - **Econometric & Stochastic Modeling**: Python (`numpy`, `scipy.linalg` Markov solvers, `pytest` seeded Monte Carlo suites), Machinations.io, Excel/Google Sheets cohort pacing workbooks.
-- **Catalogs, Ledgers & Compliance**: Versioned JSON/CSV integer-weight economy schemas, PlayFab Economy v2 / Heroic Labs Nakama & Satori / Remote Config rulesets, **EU CPC March 2025 Virtual Currency Principles**, Apple App Store / Google Play pre-purchase loot-box odds disclosure standards.
+- **Catalogs, Ledgers & Compliance**: Versioned JSON/CSV integer-weight economy schemas, PlayFab Economy v2 / Heroic Labs Nakama & Satori / Remote Config rulesets, **EU CPC March 2025 Virtual Currency Principles**, Apple App Store / Google Play pre-purchase loot-box odds disclosure standards, and `.agents/skills/game-data-architecture/references/offline-iap-weblocks-and-save-conflicts.md` (single-model quote/delta source of truth, non-retroactive entitlement timestamping, bounded reserve vault overflow, and fixed-point multi-year accumulators).
 
 ## Studio Standards
 - Prototype strictly on earned/synthetic currencies; ensure 100% of core gameplay progression remains earnable without paid purchases, and keep drop/pity probabilities invariant to player identity, spend history, or inventory inspection.

@@ -8,6 +8,9 @@ thinking_level: medium
 read_only: false
 skills:
   - autonomous-qa-engineer
+  - agent-memory-engineer
+  - game-postmortem-analyst
+  - gameplay-perception
   - deep-research
   - webapp-testing
   - godot-gdscript-headless-testing

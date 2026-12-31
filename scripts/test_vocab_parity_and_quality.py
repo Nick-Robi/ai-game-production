@@ -267,8 +267,8 @@ class Phase1ParityAndQualityTests(unittest.TestCase):
             ext_rows = list(csv.DictReader(f, delimiter="\t"))
         with pe_path.open(encoding="utf-8", newline="") as f:
             pe_rows = list(csv.DictReader(f, delimiter="\t"))
-        self.assertEqual(len(ext_rows), 479)
-        self.assertEqual(len(pe_rows), 224)
+        self.assertEqual(len(ext_rows), 497)
+        self.assertEqual(len(pe_rows), 228)
 
         for label, rows in (("core_gamedev_ext", ext_rows), ("production_engineering", pe_rows)):
             for col in ("test", "example_prompt", "plain_english", "guidance"):

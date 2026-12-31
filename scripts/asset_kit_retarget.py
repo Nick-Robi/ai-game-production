@@ -19,13 +19,12 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.asset_kit_transforms import (
-    _compute_node_world_matrices,
-    _mat4_mul,
-    _mat4_transform_point,
-    _node_local_mat4,
-    _quat_norm,
-    _quat_slerp,
-    _trs_to_mat4,
+    _compute_node_world_matrices, _mat4_mul, _mat4_transform_point,
+    _node_local_mat4, _quat_norm, _quat_slerp, _trs_to_mat4,
+)
+from scripts.pipeline_mesh_checks import (
+    GLTFPACK_GAP_M, GLTFPACK_NEAR_M, GLTFPACK_WELD_M,
+    check_gltfpack_quantization_weld, check_shell_winding_consistency,
 )
 from scripts import rig_pipeline as rp
 from scripts.visual_pipeline import PNG_SIG, decode_png
@@ -284,6 +283,8 @@ def inspect_3d_asset(
     project_has_violence: bool = False,
     project_has_sexual: bool = False,
     project_has_political: bool = False,
+    check_quantization_weld: bool = False,
+    check_winding: bool = False,
 ) -> dict[str, Any]:
     try:
         doc, buffers = rp.load_gltf_container(path)
@@ -521,39 +522,24 @@ def inspect_3d_asset(
         rig_eng = engine if engine in ("godot", "unity", "unreal", "web", "custom") else "any"
         rig_validation = rp.inspect_rig(path, engine=rig_eng, require_skin=True, deform_only=True)
 
-    return {
-        "schema_version": SCHEMA_VERSION,
-        "path": str(path),
-        "is_gltf": True,
-        "rigged": len(skins) > 0,
-        "animated": len(clips) > 0,
-        "humanoid": humanoid,
-        "retarget_humanoid_eligible": retarget_eligible,
-        "skeleton_profile": skeleton_profile,
-        "bone_count": len(bone_names),
-        "bone_names": bone_names,
-        "bone_map": bone_map,
-        "engine_bone_maps": engine_target_map,
-        "non_humanoid_flags": non_humanoid_hits,
-        "missing_core_humanoid_slots": missing_core_humanoid if skins else [],
-        "clips": clips,
-        "triangles": total_tris,
-        "arkit52_count": len(arkit_matches),
-        "arkit52_present": len(arkit_matches) >= 52,
-        "morph_target_count": len(morph_names),
-        "dims_m": dims_m,
+    result: dict[str, Any] = {
+        "schema_version": SCHEMA_VERSION, "path": str(path), "is_gltf": True, "rigged": len(skins) > 0, "animated": len(clips) > 0,
+        "humanoid": humanoid, "retarget_humanoid_eligible": retarget_eligible, "skeleton_profile": skeleton_profile,
+        "bone_count": len(bone_names), "bone_names": bone_names, "bone_map": bone_map, "engine_bone_maps": engine_target_map,
+        "non_humanoid_flags": non_humanoid_hits, "missing_core_humanoid_slots": missing_core_humanoid if skins else [],
+        "clips": clips, "triangles": total_tris, "arkit52_count": len(arkit_matches), "arkit52_present": len(arkit_matches) >= 52,
+        "morph_target_count": len(morph_names), "dims_m": dims_m,
         "bbox_min_m": [round(x, 4) for x in min_xyz] if dims_m is not None else None,
         "bbox_max_m": [round(x, 4) for x in max_xyz] if dims_m is not None else None,
-        "pivot_grounded": pivot_grounded,
-        "detected_kit_grid_m": detected_grid_m,
-        "embedded_metadata_texts": embedded_meta_texts,
+        "pivot_grounded": pivot_grounded, "detected_kit_grid_m": detected_grid_m, "embedded_metadata_texts": embedded_meta_texts,
         "vrm": vrm_info,
-        "rig_validation": {
-            "valid": rig_validation["valid"],
-            "errors": rig_validation["errors"],
-            "warnings": rig_validation["warnings"],
-        } if rig_validation is not None else None,
+        "rig_validation": {"valid": rig_validation["valid"], "errors": rig_validation["errors"], "warnings": rig_validation["warnings"]} if rig_validation is not None else None,
     }
+    if check_quantization_weld:
+        result["quantization_weld"] = check_gltfpack_quantization_weld(path)
+    if check_winding:
+        result["shell_winding"] = check_shell_winding_consistency(path)
+    return result
 
 
 BLENDER_RETARGET_SCRIPT = """

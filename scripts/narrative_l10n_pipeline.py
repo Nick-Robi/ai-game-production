@@ -20,6 +20,7 @@ from scripts.pipeline_message_syntax import (
     _find_matching_mf2_pattern,
     _extract_mf2_var,
 )
+from scripts.yarn_manuscript_gate import dispatch_yarn_command, register_yarn_subparsers
 
 SCHEMA_VERSION = "1.0.0"
 PLACEHOLDER_RE = re.compile(r"\{([A-Za-z0-9_$.]+)(?:,[^}]+)?\}")
@@ -27,13 +28,9 @@ DLG_KEY_RE = re.compile(r"^dlg\.[a-z0-9_]+(?:\.[a-z0-9_]+){0,4}$")
 
 RTL_LOCALES = ("ar", "he", "fa", "ur")
 CLDR_REQUIRED_PLURALS: dict[str, frozenset[str]] = {
-    "en": frozenset({"one", "other"}),
-    "de": frozenset({"one", "other"}),
-    "fr": frozenset({"one", "other"}),
-    "ru": frozenset({"one", "few", "many", "other"}),
-    "pl": frozenset({"one", "few", "many", "other"}),
-    "uk": frozenset({"one", "few", "many", "other"}),
-    "ar": frozenset({"zero", "one", "two", "few", "many", "other"}),
+    "en": frozenset({"one", "other"}), "de": frozenset({"one", "other"}), "fr": frozenset({"one", "other"}),
+    "ru": frozenset({"one", "few", "many", "other"}), "pl": frozenset({"one", "few", "many", "other"}),
+    "uk": frozenset({"one", "few", "many", "other"}), "ar": frozenset({"zero", "one", "two", "few", "many", "other"}),
 }
 PLURAL_KEYWORDS = frozenset({"zero", "one", "two", "few", "many", "other"})
 RFN_NAME_IDS = (1, 3, 4, 6, 16, 21)
@@ -774,11 +771,14 @@ def build_parser() -> argparse.ArgumentParser:
     pl.add_argument("--mode", choices=("en-XA", "ar-XB"), default="en-XA")
     pl.add_argument("--expansion-pct", type=int, default=40)
     pl.add_argument("--output", type=Path, default=None)
+    register_yarn_subparsers(sub)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if (yarn_rc := dispatch_yarn_command(args)) is not None:
+        return yarn_rc
     if args.command == "audit-dialogue":
         doc = json.loads(args.dialogue_json.read_text(encoding="utf-8"))
         res = audit_dialogue_graph(doc, max_cpl=args.max_cpl, max_cps=args.max_cps)

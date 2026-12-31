@@ -2,7 +2,7 @@
 
 <!-- Generated deterministically by scripts/sync_terminology.py — do not hand-edit. -->
 
-Total concepts in this reference pack: **71**.
+Total concepts in this reference pack: **72**.
 
 ## Direct & Indirect Lighting
 
@@ -469,6 +469,16 @@ Total concepts in this reference pack: **71**.
 - **Guidance**: Configure physically based Bruneton/Hillaire Sky Atmosphere (UE5 SkyAtmosphere, Godot PhysicalSkyMaterial, Unity HDRP Physically Based Sky or LUT-baked stylized Rayleigh/Mie shader in URP / Three.js Sky shader): separate Rayleigh (altitude air molecules -> blue zenith / warm sunset horizon) from Mie (aerosols/mist -> bright sun halo + warm horizon haze, anisotropy g ~ 0.76–0.85), coupled with Aerial Perspective depth LUT for distant vista contrast compression (art_director Tier 3 backdrop).
 - **Tradeoff**: precomputed transmittance/multi-scatter LUTs keep runtime cost < 0.3 ms even on mid-tier GPUs vs. expensive per-pixel raymarching.
 - **Verification**: Compare horizon at sunrise and noon; Scrub through the day cycle — do morning, noon, and sunset all feel natural?
+
+### Celestial Orbital Clock & Twilight Handover
+- **Plain English**: A real astronomy-inspired sun and moon timer that stretches dawn and dusk smoothly across seasons and hands off sunlight to readable moonlight without a dark blackout gap.
+- **Aliases**: celestial orbital clock, twilight key light handover, season stretched palette time
+- **Common Symptoms**: Sunrises and sunsets feel wrong in winter versus summer; The world goes pitch dark for a second during dusk before moonlight kicks in; Multi-moon phases drift out of sync after fifty in-game days
+- **Example Prompt**: Calibrate the sky cycle with a season-stretched twilight clock and smooth key-light handover so winter sunsets and night transitions stay readable without sudden brightness drops.
+- **Owning Roles**: `technical_artist`, `environment_artist`, `art_director`
+- **Guidance**: Compute sun and multi-moon azimuth/elevation on a tilted ecliptic with season-stretched PaletteTime (acos(-tan(lat)*tan(dec))/(2*pi)), elevate twilight key-light handover with a minimum readable night intensity floor, and guard exact blend >= 1 endpoints to prevent multi-day float drift.
+- **Tradeoff**: Adds modest sky-cycle math and dual date+time dirty checks while guaranteeing smooth seasonal lighting across long campaigns.
+- **Verification**: Simulate 100 in-game days across solstices and assert continuous twilight luminance with zero frame-pop or boundary drift.
 
 ## Studio Core (Light)
 

@@ -339,6 +339,7 @@
       "wgsl",
       "wwise",
       "xess",
+      "yarnspinner",
       "zfighting"
     ],
     "strict_game_override_phrases": [
@@ -351,6 +352,7 @@
       "baked lightmaps",
       "battle royale",
       "browser game",
+      "casting dashboard",
       "cel shaded",
       "clip inside",
       "clip through",
@@ -419,6 +421,7 @@
       "render texture",
       "reverb zone",
       "reverb zones",
+      "review hub",
       "root motion",
       "roughness map",
       "rubber banding",
@@ -448,10 +451,14 @@
       "vertex normals",
       "vertical slice",
       "view distance",
+      "voice casting",
       "walk cycle",
       "web game",
       "weight painting",
       "world partition",
+      "yarn 3",
+      "yarn compiler",
+      "yarn spinner",
       "z fighting"
     ],
     "strong_game_context_extra": [

@@ -212,7 +212,7 @@ class Phase1Round2FixesTests(unittest.TestCase):
     def test_all_846_entries_self_reachable_first_and_embedded_siblings_exact(self) -> None:
         idx = lookup_term.load_index(ROOT / ".agents/skills/mm-terminology/references/vocab_index.json")
         entries = idx["entries"]
-        self.assertEqual(len(entries), 846)
+        self.assertEqual(len(entries), 868)
         failures: list[str] = []
         embed_failures: list[str] = []
         for entry in entries:

@@ -335,10 +335,27 @@ class NarrativeL10nPipelineTests(unittest.TestCase):
             self.assertIn("starts with '。'", k_join)
             self.assertIn("exceeds <= 10 CPS", k_join)
 
-            k_zero = nlp.audit_kinsoku(good_ja.with_name("zero_dur.json"))
             zero_ja = root / "zero_dur.json"
             zero_ja.write_text(json.dumps({"subtitles": [{"id": "z1", "text": "確認しろ。", "duration_ms": 0}]}, ensure_ascii=False), encoding="utf-8")
             self.assertFalse(nlp.audit_kinsoku(zero_ja)["valid"])
+
+    def test_delegated_yarn_manuscript_gate_subcommands(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            y1 = root / "scene.yarn"
+            y1.write_text("title: S1\ntags: main_arc\n---\n<<stage Step → left>>\nGuide: Hello.\n===\n", encoding="utf-8")
+            proj = root / "main.yarnproject"
+            proj.write_text(json.dumps({"sourceFiles": ["scene.yarn"]}), encoding="utf-8")
+            self.assertEqual(nlp.main(["audit-yarn-isolation", str(proj)]), 0)
+
+            y2 = root / "scene_v2.yarn"
+            y2.write_text("title: S1\ntags: main_arc\n---\n<<stage Step → left>>\nGuide: Hello again.\n===\n", encoding="utf-8")
+            self.assertEqual(nlp.main(["diff-manuscript", str(y1), str(y2), "--max-removals", "1"]), 0)
+            self.assertEqual(nlp.main(["diff-manuscript", str(y1), str(y2), "--max-removals", "0"]), 1)
+
+            ysc = root / "compiled.json"
+            ysc.write_text(json.dumps({"instructions": [{"opcode": "runLine", "lineID": "dlg_01"}]}), encoding="utf-8")
+            self.assertEqual(nlp.main(["verify-ysc-output", str(ysc), "--second", str(ysc)]), 0)
 
 
 if __name__ == "__main__":

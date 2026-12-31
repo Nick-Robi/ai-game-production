@@ -8,6 +8,8 @@ thinking_level: medium
 read_only: false
 skills:
   - engine-harness-engineer
+  - agent-memory-engineer
+  - gameplay-perception
   - mobile-game-production
   - gamedev-toolkit-router
   - web-threejs-vite-game

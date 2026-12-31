@@ -7,6 +7,8 @@ SUPPORTED_ENGINES: tuple[str, ...] = ("blender", "web", "godot", "unity", "unrea
 SCORECARD_STAGES: tuple[str, ...] = ("cold_handshake", "tool_discovery", "readonly_inspect", "fixture_write", "independent_verify", "crash_reconnect", "concurrent_isolation", "metrics_cost")
 DEFAULT_REQUIRED_TOOLS: dict[str, list[str]] = {"inspect_scene": ["project_root"], "write_fixture_marker": ["project_root", "marker"]}
 SUPPORTED_MODES: frozenset[str] = frozenset({"healthy", "fake_ok", "stale_schema", "cross_leak", "timeout", "bad_protocol"})
+DEFAULT_COLD_START_TIMEOUT = 60.0
+SYNTHETIC_HANG_TIMEOUT = 0.5
 _LOOPBACK_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
 _REPARSE_ATTR, _MAX_BODY_BYTES = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400), 1_048_576
 _TOOL_DESCRIPTIONS = {"inspect_scene": "Read scene_state.json without modifying fixture files.", "write_fixture_marker": "Atomically append a marker token into scene_state.json."}
@@ -21,72 +23,50 @@ _ENGINE_LAYOUTS: dict[str, dict[str, str]] = {
 
 def _is_link_or_reparse(path: Path) -> bool:
     is_junction = getattr(path, "is_junction", None)
-    if path.is_symlink() or (is_junction is not None and is_junction()):
-        return True
-    try:
-        info = os.lstat(path)
-    except OSError:
-        return False
+    if path.is_symlink() or (is_junction is not None and is_junction()): return True
+    try: info = os.lstat(path)
+    except OSError: return False
     return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & _REPARSE_ATTR)
 
-
 def _resolve_safe_path(root: Path, candidate: Path) -> Path:
-    if ".." in candidate.parts:
-        raise ValueError("path traversal segment rejected")
+    if ".." in candidate.parts: raise ValueError("path traversal segment rejected")
     root_resolved = root.resolve(strict=False)
     rel_parts: tuple[str, ...] = candidate.parts if not candidate.is_absolute() else ()
     if candidate.is_absolute():
         for base in (root_resolved, root):
             if candidate.drive.lower() == base.drive.lower():
-                try:
-                    rel_parts = candidate.relative_to(base).parts
-                    break
-                except ValueError:
-                    continue
-        if not rel_parts:
-            raise ValueError("target path escapes fixture root")
+                try: rel_parts = candidate.relative_to(base).parts; break
+                except ValueError: continue
+        if not rel_parts: raise ValueError("target path escapes fixture root")
     cursor = root_resolved
     for part in rel_parts:
         cursor = cursor / part
-        if _is_link_or_reparse(cursor):
-            raise ValueError(f"symlink or junction rejected: {cursor}")
+        if _is_link_or_reparse(cursor): raise ValueError(f"symlink or junction rejected: {cursor}")
     resolved = cursor.resolve(strict=False)
-    if resolved == root_resolved or not resolved.is_relative_to(root_resolved):
-        raise ValueError("target path escapes fixture root")
+    if resolved == root_resolved or not resolved.is_relative_to(root_resolved): raise ValueError("target path escapes fixture root")
     return resolved
 
-
 def _read_regular_bytes(path: Path) -> bytes:
-    if _is_link_or_reparse(path) or not stat.S_ISREG(os.lstat(path).st_mode):
-        raise ValueError("target must be a regular non-link file")
+    if _is_link_or_reparse(path) or not stat.S_ISREG(os.lstat(path).st_mode): raise ValueError("target must be a regular non-link file")
     with os.fdopen(os.open(str(path), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)), "rb") as handle:
         return handle.read()
-
 
 def _atomic_write_bytes(target: Path, payload: bytes) -> None:
     tmp_path: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(mode="wb", dir=target.parent, prefix=".scene_state.", suffix=".tmp", delete=False) as handle:
-            tmp_path = Path(handle.name)
-            handle.write(payload)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp_path, target)
-        tmp_path = None
+            tmp_path = Path(handle.name); handle.write(payload); handle.flush(); os.fsync(handle.fileno())
+        os.replace(tmp_path, target); tmp_path = None
     finally:
-        if tmp_path is not None:
-            tmp_path.unlink(missing_ok=True)
-
+        if tmp_path is not None: tmp_path.unlink(missing_ok=True)
 
 def _append_marker_atomic(target: Path, engine: str, marker: str) -> None:
     data: dict[str, Any] = {"engine": engine, "version": 1, "markers": []}
     if target.exists():
         try:
             loaded = json.loads(_read_regular_bytes(target).decode("utf-8"))
-            if isinstance(loaded, dict):
-                data = loaded
-        except (ValueError, UnicodeDecodeError):
-            pass
+            if isinstance(loaded, dict): data = loaded
+        except (ValueError, UnicodeDecodeError): pass
     data["markers"] = (data["markers"] if isinstance(data.get("markers"), list) else []) + [marker]
     _atomic_write_bytes(target, (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
 
@@ -112,13 +92,13 @@ def verify_fixture_disk_state(fixture: dict[str, Any], expected_token: str) -> d
         initial_sha = str(fixture["initial_sha256"])
         raw = _read_regular_bytes(safe_target)
     except (KeyError, OSError, TypeError, ValueError) as exc:
-        return {"verified": False, "changed": False, "marker_found": False, "sha256": "", "reason": str(exc)}
+        return {"verified": False, "independent_readback_verified": False, "state_changed_as_expected": False, "changed": False, "marker_found": False, "sha256": "", "reason": str(exc)}
     sha = hashlib.sha256(raw).hexdigest()
     changed = sha != initial_sha
     marker_found = bool(expected_token) and expected_token.encode("utf-8") in raw
     verified = bool(changed and marker_found)
     reason = "ok" if verified else ("empty expected token" if not expected_token else ("target unchanged and marker missing" if not changed and not marker_found else ("target unchanged" if not changed else "marker missing from target")))
-    return {"verified": verified, "changed": changed, "marker_found": marker_found, "sha256": sha, "reason": reason}
+    return {"verified": verified, "independent_readback_verified": verified, "state_changed_as_expected": verified, "changed": changed, "marker_found": marker_found, "sha256": sha, "reason": reason}
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -251,59 +231,111 @@ def _make_handler(cfg: dict[str, Any], lock: threading.Lock) -> type[http.server
                 self.wfile.write(encoded)
             except OSError:
                 pass
-
     return _Handler
 
 
-def _read_startup_line(stream: Any, out: queue.Queue[str]) -> None:
+def _stdio_reader_loop(stream: Any, out_queue: queue.Queue[tuple[str, Any]]) -> None:
     try:
-        out.put(stream.readline())
-    except (OSError, ValueError):
-        out.put("")
+        while True:
+            raw_line = stream.readline()
+            if not raw_line: out_queue.put(("eof", None)); return
+            if raw_line.strip().lower().startswith(b"content-length:"):
+                try: length = int(raw_line.split(b":", 1)[1].strip())
+                except ValueError: continue
+                while True:
+                    hdr = stream.readline()
+                    if not hdr: out_queue.put(("eof", None)); return
+                    if hdr in (b"\r\n", b"\n"): break
+                body = stream.read(length)
+                if not body: out_queue.put(("eof", None)); return
+                try: out_queue.put(("msg", json.loads(body.decode("utf-8", errors="replace"))))
+                except json.JSONDecodeError: continue
+                continue
+            stripped = raw_line.strip()
+            if not stripped: continue
+            try: out_queue.put(("msg", json.loads(stripped.decode("utf-8", errors="replace"))))
+            except json.JSONDecodeError: continue
+    except Exception as exc:
+        out_queue.put(("err", str(exc)))
 
+def _write_jsonrpc(stdin: Any, payload: dict[str, Any], framing: str) -> None:
+    raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    stdin.write((f"Content-Length: {len(raw)}\r\n\r\n".encode("ascii") + raw) if framing == "content-length" else (raw + b"\n"))
+    stdin.flush()
 
-def start_mock_server_process(server_id: str, engine: str, fixture_root: Path, *, mode: str = "healthy", peer_fixture_root: Path | None = None, required_tools: dict[str, list[str]] | None = None, protocol_version: str = "2025-11-25", timeout: float = 5.0) -> tuple[subprocess.Popen[str], str]:
-    if engine not in SUPPORTED_ENGINES or mode not in SUPPORTED_MODES:
-        raise ValueError(f"Unsupported engine or mode: {engine}/{mode}")
+def _send_jsonrpc(proc: subprocess.Popen[bytes], msg_queue: queue.Queue[tuple[str, Any]], payload: dict[str, Any], timeout_s: float, framing: str) -> tuple[dict[str, Any] | None, float, str | None]:
+    if proc.stdin is None: return None, 0.0, "Process stdin unavailable"
+    t0 = time.perf_counter()
+    try: _write_jsonrpc(proc.stdin, payload, framing)
+    except OSError as exc: return None, (time.perf_counter() - t0) * 1000.0, f"Write failed: {exc}"
+    expected_id, deadline = payload.get("id"), time.perf_counter() + timeout_s
+    while True:
+        remaining = deadline - time.perf_counter()
+        if remaining <= 0.0: return None, (time.perf_counter() - t0) * 1000.0, f"Timeout after {timeout_s:.1f}s"
+        try: kind, data = msg_queue.get(timeout=remaining)
+        except queue.Empty: return None, (time.perf_counter() - t0) * 1000.0, f"Timeout after {timeout_s:.1f}s"
+        if kind == "eof": return None, (time.perf_counter() - t0) * 1000.0, f"Server exited early with code {proc.poll()}"
+        if kind == "err": return None, (time.perf_counter() - t0) * 1000.0, f"Reader error: {data}"
+        if isinstance(data, dict) and (expected_id is None or data.get("id") == expected_id):
+            return data, (time.perf_counter() - t0) * 1000.0, None
+
+def probe_stdio_server(command: list[str], *, timeout_s: float = DEFAULT_COLD_START_TIMEOUT, cwd: Path | None = None, framing: str = "ndjson") -> dict[str, Any]:
+    t0, errors, tools, init_ms, tools_ms = time.perf_counter(), [], [], 0.0, 0.0
+    try:
+        # WHY(platform): Binary stdio pipes with a daemon reader thread enforce hard timeouts on Windows where readline blocks.
+        proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(cwd) if cwd else None)
+    except OSError as exc:
+        return {"status": "FAIL", "framing": framing, "cold_start_ms": round((time.perf_counter() - t0) * 1000.0, 2), "tools_count": 0, "tools": [], "errors": [f"Failed to spawn command: {exc}"]}
+    msg_queue: queue.Queue[tuple[str, Any]] = queue.Queue()
+    reader = threading.Thread(target=_stdio_reader_loop, args=(proc.stdout, msg_queue), daemon=True); reader.start()
+    try:
+        init_req = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "mcp-reliability-probe", "version": "1.0.0"}}}
+        init_resp, init_ms, init_err = _send_jsonrpc(proc, msg_queue, init_req, timeout_s, framing)
+        if init_err or not isinstance(init_resp, dict) or "result" not in init_resp: errors.append(f"initialize failed: {init_err or init_resp}")
+        else:
+            if proc.stdin is not None: _write_jsonrpc(proc.stdin, {"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}}, framing)
+            list_resp, tools_ms, list_err = _send_jsonrpc(proc, msg_queue, {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}, timeout_s, framing)
+            if list_err or not isinstance(list_resp, dict) or "result" not in list_resp: errors.append(f"tools/list failed: {list_err or list_resp}")
+            else:
+                raw_tools = list_resp.get("result", {}).get("tools", [])
+                if not isinstance(raw_tools, list): errors.append("tools/list result.tools is not a list")
+                else: tools = [str(t.get("name", "")) for t in raw_tools if isinstance(t, dict) and t.get("name")]
+    finally:
+        stop_mock_server_process(proc); reader.join(timeout=0.5)
+    return {"status": "PASS" if not errors else "FAIL", "framing": framing, "cold_start_ms": round(init_ms, 2), "tools_list_ms": round(tools_ms, 2), "tools_count": len(tools), "tools": tools, "errors": errors}
+
+def _read_startup_line(stream: Any, out: queue.Queue[bytes]) -> None:
+    try: out.put(stream.readline())
+    except (OSError, ValueError): out.put(b"")
+
+def start_mock_server_process(server_id: str, engine: str, fixture_root: Path, *, mode: str = "healthy", peer_fixture_root: Path | None = None, required_tools: dict[str, list[str]] | None = None, protocol_version: str = "2025-11-25", timeout: float = DEFAULT_COLD_START_TIMEOUT) -> tuple[subprocess.Popen[bytes], str]:
+    if engine not in SUPPORTED_ENGINES or mode not in SUPPORTED_MODES: raise ValueError(f"Unsupported engine or mode: {engine}/{mode}")
     cmd = [sys.executable, "-IB", str(Path(__file__).resolve()), "--serve", "--server-id", server_id, "--engine", engine, "--fixture-root", str(Path(fixture_root).resolve()), "--mode", mode, "--protocol-version", protocol_version]
-    if peer_fixture_root is not None:
-        cmd.extend(["--peer-fixture-root", str(Path(peer_fixture_root).resolve())])
-    if required_tools is not None:
-        cmd.extend(["--required-tools", json.dumps(required_tools)])
-    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
-    lines: queue.Queue[str] = queue.Queue(maxsize=1)
-    reader = threading.Thread(target=_read_startup_line, args=(proc.stdout, lines), daemon=True)
-    reader.start()
-    try:
-        line = lines.get(timeout=timeout).strip()
+    if peer_fixture_root is not None: cmd.extend(["--peer-fixture-root", str(Path(peer_fixture_root).resolve())])
+    if required_tools is not None: cmd.extend(["--required-tools", json.dumps(required_tools)])
+    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    lines: queue.Queue[bytes] = queue.Queue(maxsize=1)
+    reader = threading.Thread(target=_read_startup_line, args=(proc.stdout, lines), daemon=True); reader.start()
+    try: line = lines.get(timeout=timeout).decode("utf-8", errors="replace").strip()
     except queue.Empty:
-        stop_mock_server_process(proc)
-        reader.join(timeout=0.5)
+        stop_mock_server_process(proc); reader.join(timeout=0.5)
         raise TimeoutError(f"Mock server {server_id} did not report startup URL within {timeout}s") from None
     if not line:
-        err = proc.stderr.read() if proc.stderr is not None else ""
-        stop_mock_server_process(proc)
-        reader.join(timeout=0.5)
+        err = proc.stderr.read().decode("utf-8", errors="replace") if proc.stderr is not None else ""
+        stop_mock_server_process(proc); reader.join(timeout=0.5)
         raise RuntimeError(f"Mock server {server_id} exited before startup: {err.strip()}")
-    url = str(json.loads(line)["url"])
-    _validate_loopback_url(url)
+    url = str(json.loads(line)["url"]); _validate_loopback_url(url)
     return proc, url
 
-
-def stop_mock_server_process(proc: subprocess.Popen[str], *, timeout: float = 3.0) -> None:
+def stop_mock_server_process(proc: subprocess.Popen[Any], *, timeout: float = 3.0) -> None:
     if proc.poll() is None:
         proc.terminate()
-        try:
-            proc.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait(timeout=timeout)
+        try: proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired: proc.kill(); proc.wait(timeout=timeout)
     for stream in (proc.stdin, proc.stdout, proc.stderr):
         if stream is not None:
-            try:
-                stream.close()
-            except OSError:
-                pass
+            try: stream.close()
+            except OSError: pass
 
 
 def _serve_main(argv: list[str]) -> int:

@@ -8,6 +8,7 @@ thinking_level: medium
 read_only: false
 skills:
   - systems-designer
+  - game-postmortem-analyst
   - mm-terminology
   - game-data-architecture
   - deep-research

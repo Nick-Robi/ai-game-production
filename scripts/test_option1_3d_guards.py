@@ -137,6 +137,36 @@ class Option1GuardsAndStage0Tests(unittest.TestCase):
         self.assertIn("BiRefNet", vp.check_visual_model("partcrafter-bria-rmbg").reason)
         self.assertIn("3D-FRONT", vp.check_visual_model("partcrafter-scene").reason)
 
+    def test_expanded_3d_redlist_pickle_patent_and_license_traps(self) -> None:
+        traps = (
+            ("hunyuan3d-2.1-paint", ".bin"),
+            ("paintpbr-v2-1", ".ckpt"),
+            ("hunyuan3d-2-paint", ".bin"),
+            ("econ", "SMPL"),
+            ("gaussian-haircut", "GaussianHaircut"),
+            ("deca", "FLAME"),
+            ("hamer", "MANO"),
+            ("wham", "SMPL"),
+            ("unirig-ckpt", ".safetensors"),
+            ("skintokens-ckpt", ".safetensors"),
+            ("keemap", "GPL"),
+            ("human-in-motion", "All Rights Reserved"),
+            ("z-anatomy", "CC-BY-SA"),
+            ("ecorche", "CC-BY-SA"),
+            ("mobl-arms", "non-commercial"),
+            ("symplect3d-cloth", "US11270041B2"),
+            ("any-hair-webgpu-xpbd", "US11270041B2"),
+            ("effekseer-unity", "TBDR"),
+            ("garmentcode-cairo", "LGPL-3.0"),
+            ("garmentcode-smpl", "SMPL"),
+        )
+        for model_id, expected_hint in traps:
+            res = vp.check_visual_model(model_id)
+            self.assertFalse(res.allowed, model_id)
+            self.assertIn(expected_hint, res.reason, f"{model_id}: {res.reason}")
+            self.assertTrue(ap.is_blocked_ai_generator(model_id), model_id)
+        self.assertTrue(vp.check_visual_model("skintokens", local_vram_gb=16).allowed)
+
     def test_audit_reference_and_stage0_comfy_preset(self) -> None:
         wf_s0 = vp.emit_comfy_workflow("stage0_canonical", prompt="A-pose knight", seed=11)
         self.assertEqual(wf_s0["generator_model"], "FLUX.2-klein-4B")

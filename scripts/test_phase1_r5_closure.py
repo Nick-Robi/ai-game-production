@@ -212,7 +212,7 @@ class Phase1Round5ClosureTests(unittest.TestCase):
 
     def test_all_846_entries_definitional_reachability_across_20_carriers(self) -> None:
         idx = lookup_term.load_index(ROOT / ".agents/skills/mm-terminology/references/vocab_index.json")
-        self.assertEqual(len(idx["entries"]), 846)
+        self.assertEqual(len(idx["entries"]), 868)
         self.assertGreaterEqual(len(DEFINITIONAL_CARRIERS), 16)
         for carrier in DEFINITIONAL_CARRIERS:
             misses: list[str] = []
@@ -264,7 +264,7 @@ class Phase1Round5ClosureTests(unittest.TestCase):
             (fake_root / ".agents/rules/non-coder-translation.md").write_text(repo_rule + f"\n- {marker}\n", encoding="utf-8")
             derived_rule = sync_terminology._derive_bundle_rule_md(fake_root)
             self.assertIn(marker, derived_rule)
-            (fake_root / ".agents/skills/mm-terminology/SKILL.md").write_text(repo_skill.replace("481 verbatim entries", "999 verbatim entries"), encoding="utf-8")
+            (fake_root / ".agents/skills/mm-terminology/SKILL.md").write_text(repo_skill.replace("499 verbatim entries", "999 verbatim entries"), encoding="utf-8")
             bad_sync = sync_terminology.sync_all(fake_root, check_only=False)
             self.assertFalse(bad_sync["in_sync"])
             self.assertIn(".agents/skills/mm-terminology/SKILL.md", bad_sync["drifted_files"])

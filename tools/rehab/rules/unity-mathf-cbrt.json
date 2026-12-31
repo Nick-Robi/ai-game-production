@@ -1,0 +1,14 @@
+{
+  "id": "unity-mathf-cbrt",
+  "kind": "literal",
+  "match": "MathF.Cbrt(",
+  "suffixes": [
+    ".cs"
+  ],
+  "roots": [
+    "."
+  ],
+  "message": "MathF.Cbrt throws MissingMethodException in Unity IL2CPP builds; use (float)Math.Cbrt(...) instead.",
+  "bad": "float root = MathF.Cbrt(value);",
+  "good": "float root = (float)Math.Cbrt(value);"
+}

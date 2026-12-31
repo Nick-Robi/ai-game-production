@@ -35,8 +35,10 @@ For every task, write:
 1. Exact owned file(s) and exact change
 2. Canonical Golden Exemplar to copy (`file:line`)
 3. Known pitfalls, active Engine Non-Destruction rules, and relevant portable skill ID (if any)
-4. Exact deterministic verification command proving the task works
-5. Parallel group or explicit serial dependency reason
+4. Exact deterministic verification command + single-fault mutation proof command and baseline test count
+5. Parallel wave group (`Parallel Wave XA` / `Serial after XA+XB`) or explicit serial dependency reason
+
+- **Shared-Checkout Max-3 & M0 Cut Order**: For child-game waves, prefer sharing one local checkout (`max 3` active writers on strictly disjoint globs, with only the lead committing and opening one tested PR to `staging` per batch) rather than spawning redundant per-thread worktrees/CI runs; record a numbered Contingency Cut Order (`1->5`) in M0 `brief.json` before locking scope.
 
 ## Part 4 — Checkpoints
 Group tasks into atomic, runnable checkpoints. Each checkpoint delivers a self-contained working increment and names the full verification commands (run separately, never chained with bare `&&` so commands work identically in PowerShell 5.1 and POSIX shells).

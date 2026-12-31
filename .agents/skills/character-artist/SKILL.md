@@ -60,7 +60,8 @@ For each row supply a stable author ID, a replayable recipe including the source
   - Clean-room extraction & quarantine: `scripts/extract_humanoit_cleanroom.py` + `scripts/humanoit_cleanroom_bridge.mjs` + `scripts/modular_character_guards.py`.
   - Calibration, parametric DSL & closed-loop fit: `scripts/calibration_diff_oracle.py` + `scripts/parametric_3d_dsl.py` + `scripts/closed_loop_3d_driver.py`.
   - Canonical 56-bone mapping, garment/hair workers, outline baking & migration: `scripts/skeleton_canonical_56.py` + `scripts/modular_garment_worker.py` + `scripts/modular_hair_worker.py` + `scripts/outline_and_material_baker.py` + `scripts/migrate_garments_to_base.py`.
-  - VRM 1.0 guards & studio ROM/visual oracles: `scripts/vrm1_rig_guards.py` + `scripts/character_studio/{canonical_base_fixture.py, canonical_rig_preset.py, modular_rom_audit.py, adversarial_visual_oracles.py}`.
+  - VRM 1.0 guards & studio ROM/visual oracles: `scripts/vrm1_rig_guards.py` + `scripts/character_studio/{canonical_base_fixture.py, canonical_rig_preset.py, modular_rom_audit.py, adversarial_visual_oracles.py}` + out-of-process CV hill-climb `scripts/blender_cv_hillclimb.py` (`run-step`, `verify-gate`).
+  - Progressive-disclosure references: [Clean-Room REA & Dressmaker Math](../3d-model-design/references/cleanroom-rea-and-dressmaker-math.md), [Anti-Clipping 28 Rules & 11 Cloth Tests](../3d-model-design/references/anti-clipping-28-rules-and-11-tests.md) (incl. high-res -> low-poly bare-body normal transfer `p75 < 9°` and per-vertex outline push `1.2 mm` hands/torso vs `25 mm` limbs), and [Corrective Joints, Springs & GRF Locomotion](../3d-rigging-animation/references/corrective-joints-springs-and-grf-locomotion.md).
 
 ## Studio Standards
 - Anchor every character with a `< 200 ms` readable silhouette at gameplay camera distance, distinct profile, calibrated grayscale value gradient, and clean quad topology for close-ups and expressions.

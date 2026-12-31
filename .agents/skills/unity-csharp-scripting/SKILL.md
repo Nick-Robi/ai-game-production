@@ -13,7 +13,7 @@ description: >
 > **Studio Craft Framing (`GEMINI.md` compliant):**
 > - **Raw Starting Material:** Start from real `.cs` assemblies, `.asmdef` definitions, `.meta` GUID files, and Unity C# compiler/Roslyn diagnostics.
 > - **Unprompted Expert Practices:** Maintain strict 1:1 `.meta` files on create/rename/move, avoid per-frame GC allocations in `Update`/`FixedUpdate`, use `[SerializeField]` with explicit validation, and separate deterministic simulation from MonoBehaviour shells.
-> - **Exact Methods & Tools:** Unity C# / Roslyn, `scripts/check_unity_project.py`, `references/lifecycle-and-coroutines.md`, and `scripts/engine_qa_pipeline.py verify-unity`.
+> - **Exact Methods & Tools:** Unity C# / Roslyn, `scripts/check_unity_project.py`, `scripts/engine_ci_helpers.py` (`build-roslyn-cmd`, `route-unity`, `audit-unity-args`), `references/lifecycle-and-coroutines.md`, and `scripts/engine_qa_pipeline.py verify-unity`.
 > - **External Ground-Truth Oracles:** Clean C# compilation with zero missing-script GUID errors, `scripts/check_unity_project.py` PASS, and Unity Test Framework test pass.
 
 # Unity C# Scripting (MonoBehaviour)
@@ -62,6 +62,12 @@ Animator parameters → `unity-animation`; building players → `unity-build-pip
    reads text-serialized assets and never writes. `--help` lists the checks and exit codes.
 6. **Compile.** With the Unity CLI and a ready Editor, `unity recompile --project-path
    <project>`; otherwise a batch-mode import and `grep -E "error CS[0-9]{4}"` on its log.
+   For pure-C# `Simulation.asmdef` deterministic tests when standalone `dotnet` SDK is not
+   installed, build the Unity-bundled Roslyn `csc.dll` compile argv with
+   `python scripts/engine_ci_helpers.py build-roslyn-cmd --sources <sim.cs> --out-dll <out.dll>`
+   (`-langversion:9.0 -warnaserror -deterministic -optimize+`), route selective Unity suites
+   with `python scripts/engine_ci_helpers.py route-unity --git-diff-base <sha>`, and audit
+   headless Unity flags via `python scripts/engine_ci_helpers.py audit-unity-args --workspace-root <ws> --cmd-json <cmd.json>`.
 7. **Prove the behavior** with an EditMode or PlayMode test, or by reading the value back from
    the running Editor with `unity command script eval`. Read
    `references/agent-checks.md` for the exact commands, the test `.asmdef` and how to read the
@@ -138,6 +144,11 @@ instructions, read `references/lifecycle-and-coroutines.md`.
   before treating an occasional lookup as the bottleneck.
 - **The first `Update` can run in the same frame as `Start`.** Guard fields that other objects
   set later.
+- **`MathF.Cbrt` throws `MissingMethodException` in Unity IL2CPP players.** It compiles and runs
+  in Editor Mono but fails in built IL2CPP binaries; always use `(float)Math.Cbrt(...)`.
+- **Headless numeric bounds & partial classes.** Always assert `float.IsFinite(x)` before `<=`
+  or `>=` checks (headless NUnit shims can pass `NaN` bounds silently), and inspect all `Foo.*.cs`
+  partial-class files together before concluding a component lacks cleanup or guards.
 
 ## References
 

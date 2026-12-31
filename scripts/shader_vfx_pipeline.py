@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 import argparse
 import html
 import json
@@ -20,6 +21,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.pipeline_flash_duration import _check_extended_flashing
+from scripts.pipeline_shader_checks import audit_shader_batch, check_hlsl_and_pow_hazards, stream_pse_directory
 from scripts.visual_pipeline import decode_png, relative_luminance
 
 DEFAULT_TOOLKIT_ROOT = Path(__file__).resolve().parents[1] / ".agents" / "skills" / "glsl-shader-toolkit"
@@ -190,6 +192,10 @@ def audit_shader_text(text: str, *, name: str = "<memory>", mobile_tbdr: bool = 
             f"{name}: {len(large_arrays)} large non-const array(s) (max len {max(large_arrays)}) risk GPU VGPR register spill; prefer top-K scalars or hash recomputation"
         )
 
+    hlsl_errs, hlsl_warns = check_hlsl_and_pow_hazards(code_only, name)
+    errors.extend(hlsl_errs)
+    warnings.extend(hlsl_warns)
+
     tex_taps = len(re.findall(r"\b(?:texture|textureLod|tex2D|SAMPLE_TEXTURE2D|textureSample)\s*\(", code_only))
     if mobile_tbdr and tex_taps > 8:
         warnings.append(f"{name}: {tex_taps} texture samples (> 8 mobile TBDR bandwidth recommendation)")
@@ -208,6 +214,8 @@ def audit_shader_text(text: str, *, name: str = "<memory>", mobile_tbdr: bool = 
 
 
 def audit_shader(path: Path, *, mobile_tbdr: bool = True) -> dict[str, Any]:
+    if path.is_dir():
+        return audit_shader_batch([path], audit_shader, mobile_tbdr=mobile_tbdr)
     text = path.read_text(encoding="utf-8")
     res = audit_shader_text(text, name=path.name, mobile_tbdr=mobile_tbdr)
     res["path"] = str(path)
@@ -222,8 +230,7 @@ def _saturated_red_metric(r: int, g: int, b: int) -> float:
     return max(0.0, (rf - gf - bf) * 320.0)
 
 
-def _frame_regions_from_png(path: Path) -> list[tuple[float, float]]:
-    img = decode_png(path)
+def _frame_regions_from_img(img: dict[str, Any]) -> list[tuple[float, float]]:
     w, h = img["width"], img["height"]
     pixels = img["pixels"]
     n = max(1, len(pixels))
@@ -248,12 +255,16 @@ def _frame_regions_from_png(path: Path) -> list[tuple[float, float]]:
     return regions
 
 
+def _frame_regions_from_png(path: Path) -> list[tuple[float, float]]:
+    return _frame_regions_from_img(decode_png(path))
+
+
 def _finite_sample(value: Any) -> bool:
     return type(value) in (float, int) and -sys.float_info.max <= value <= sys.float_info.max
 
 
 def audit_pse_sequence(
-    frames: list[tuple[float, float]],
+    frames: Iterable[tuple[float, float]],
     *,
     fps: float = 60.0,
     max_flashes_per_sec: int = 3,
@@ -262,21 +273,27 @@ def audit_pse_sequence(
     extended_duration_s: float = 5.0,
     extended_min_hz: float = 2.0,
 ) -> dict[str, Any]:
-    if not _finite_sample(fps) or fps <= 0 or len(frames) < 2:
-        return {"valid": False, "errors": ["Require positive finite fps and at least two frames"], "metrics": {"frames": len(frames)}}
+    if not _finite_sample(fps) or fps <= 0:
+        return {"valid": False, "errors": ["Require positive finite fps and at least two frames"], "metrics": {"frames": 0}}
 
-    if not all(_finite_sample(lum) and _finite_sample(red) for lum, red in frames):
+    it = iter(frames)
+    first = next(it, None)
+    if first is None:
+        return {"valid": False, "errors": ["Require positive finite fps and at least two frames"], "metrics": {"frames": 0}}
+    if not (_finite_sample(first[0]) and _finite_sample(first[1])):
         return {"valid": False, "errors": ["Invalid frame sample"], "metrics": {}}
     lum_transitions: list[int] = []
     red_transitions: list[int] = []
 
-    lum_dir = 0
-    lum_anchor = frames[0][0]
-    red_dir = 0
-    red_anchor = frames[0][1]
+    lum_dir = red_dir = 0
+    lum_anchor, red_anchor = first[0], first[1]
+    frame_count = 1
 
-    for idx in range(1, len(frames)):
-        lum, red = frames[idx]
+    for lum, red in it:
+        if not (_finite_sample(lum) and _finite_sample(red)):
+            return {"valid": False, "errors": ["Invalid frame sample"], "metrics": {}}
+        idx = frame_count
+        frame_count += 1
         d_lum = lum - lum_anchor
         if abs(d_lum) >= min_lum_delta and min(lum, lum_anchor) < 0.80:
             new_dir = 1 if d_lum > 0 else -1
@@ -297,6 +314,9 @@ def audit_pse_sequence(
         elif (red_dir == 1 and red > red_anchor) or (red_dir == -1 and red < red_anchor):
             red_anchor = red
 
+    if frame_count < 2:
+        return {"valid": False, "errors": ["Require positive finite fps and at least two frames"], "metrics": {"frames": frame_count}}
+
     win_frames = max(1, int(round(fps)))
     def maximum_flashes(transitions):
         peak, anchor = 0, None
@@ -311,14 +331,14 @@ def audit_pse_sequence(
 
     ext_lum_hit, ext_lum_dur, ext_lum_hz, ext_lum_start = _check_extended_flashing(
         lum_transitions,
-        len(frames),
+        frame_count,
         fps,
         extended_duration_s=extended_duration_s,
         extended_min_hz=extended_min_hz,
     )
     ext_red_hit, ext_red_dur, ext_red_hz, ext_red_start = _check_extended_flashing(
         red_transitions,
-        len(frames),
+        frame_count,
         fps,
         extended_duration_s=extended_duration_s,
         extended_min_hz=extended_min_hz,
@@ -346,7 +366,7 @@ def audit_pse_sequence(
         "valid": len(errors) == 0,
         "errors": errors,
         "metrics": {
-            "frames": len(frames),
+            "frames": frame_count,
             "fps": fps,
             "luminance_transitions": len(lum_transitions),
             "max_luminance_flashes_1s": max_lum_flashes,
@@ -364,39 +384,14 @@ def audit_pse_sequence(
 
 def audit_pse_input(target: Path, *, fps: float = 60.0) -> dict[str, Any]:
     if target.is_dir():
-        pngs = sorted(target.glob("*.png"), key=lambda p: [
-            int(part) if part.isdigit() else part.lower() for part in re.split(r"(\d+)", p.name)
-        ])
-        if not pngs:
-            return {"valid": False, "errors": [f"{target}: no PNG frames found"], "metrics": {}}
-        per_frame_regions = [_frame_regions_from_png(p) for p in pngs]
-        num_regions = len(per_frame_regions[0])
-        if not num_regions or any(len(regions) != num_regions for regions in per_frame_regions):
-            return {"valid": False, "errors": ["Inconsistent frame regions"], "metrics": {}}
-        region_names = ("full_frame", "quad_tl", "quad_tr", "quad_bl", "quad_br")
-        all_errors: list[str] = []
-        worst_lum = 0
-        worst_red = 0
-        for r_idx in range(num_regions):
-            series = [fr[r_idx] for fr in per_frame_regions]
-            rep = audit_pse_sequence(series, fps=fps)
-            worst_lum = max(worst_lum, rep["metrics"].get("max_luminance_flashes_1s", 0))
-            worst_red = max(worst_red, rep["metrics"].get("max_red_flashes_1s", 0))
-            if not rep["valid"]:
-                rname = region_names[r_idx] if r_idx < len(region_names) else f"region_{r_idx}"
-                for e in rep["errors"]:
-                    all_errors.append(f"[{rname}] {e}")
-        return {
-            "valid": len(all_errors) == 0,
-            "errors": all_errors,
-            "metrics": {
-                "frames": len(pngs),
-                "fps": fps,
-                "regions_checked": num_regions,
-                "max_luminance_flashes_1s": worst_lum,
-                "max_red_flashes_1s": worst_red,
-            },
-        }
+        return stream_pse_directory(
+            target,
+            fps=fps,
+            decode_png_fn=decode_png,
+            regions_from_img=_frame_regions_from_img,
+            audit_seq_fn=audit_pse_sequence,
+            regions_from_png_fn=_frame_regions_from_png,
+        )
     doc = json.loads(target.read_text(encoding="utf-8"))
     seq_fps = doc.get("fps", fps) if isinstance(doc, dict) else fps
     raw = doc.get("frames", []) if isinstance(doc, dict) else doc
@@ -1795,8 +1790,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="shader_vfx_pipeline.py", description="Shader linter, GLSL toolkit CLI, PSE analyzer & VFX budget CLI.")
     sub = p.add_subparsers(dest="command", required=True)
 
-    sh = sub.add_parser("audit-shader", help="Lint .gdshader / .glsl / .hlsl / .wgsl for TBDR, license, strobe & GLSL ES 3.00 hazards.")
-    sh.add_argument("shader_path", type=Path)
+    sh = sub.add_parser("audit-shader", help="Lint .gdshader / .glsl / .hlsl / .wgsl files or directories for TBDR, HLSL/DXC, license, strobe & pow hazards.")
+    sh.add_argument("shader_path", type=Path, nargs="+")
     sh.add_argument("--desktop-only", action="store_true")
 
     ps = sub.add_parser("audit-pse", help="Audit PNG directory or JSON trace against ITU-R BT.1702-3 <= 3 Hz PSE.")
@@ -1834,7 +1829,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "audit-shader":
-        res = audit_shader(args.shader_path, mobile_tbdr=not args.desktop_only)
+        if len(args.shader_path) == 1 and not args.shader_path[0].is_dir():
+            res = audit_shader(args.shader_path[0], mobile_tbdr=not args.desktop_only)
+        else:
+            res = audit_shader_batch(args.shader_path, audit_shader, mobile_tbdr=not args.desktop_only)
     elif args.command == "audit-pse":
         res = audit_pse_input(args.target, fps=args.fps)
     elif args.command == "audit-vfx-budget":
