@@ -7,6 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { checkSource, isCommitIssueOrMrPath } from "./comment_rules.ts";
+import { GIT_MAX_BUFFER, diffChangedCodeFiles, gitGrepAnchorsBatch } from "./comment_rules_paths.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT_PATH = path.join(REPO_ROOT, "scripts", "comment_rules.ts");
@@ -36,16 +37,7 @@ test("catches line, block, jsdoc, docstring, lint suppression, and ticket commen
   ].join("\n");
 
   const tsViolations = checkSource("game/src/sample.ts", tsSample, false);
-  assert.deepEqual(
-    tsViolations.map((v) => v.rule),
-    [
-      "no-line-comment",
-      "no-block-comment",
-      "no-jsdoc",
-      "no-lint-suppression",
-      "no-ticket-comment",
-    ],
-  );
+  assert.deepEqual(tsViolations.map((v) => v.rule), ["no-line-comment", "no-block-comment", "no-jsdoc", "no-lint-suppression", "no-ticket-comment"]);
 
   const pySample = [
     '"""Module docstring."""',
@@ -57,10 +49,7 @@ test("catches line, block, jsdoc, docstring, lint suppression, and ticket commen
   ].join("\n");
 
   const pyViolations = checkSource("game/tools/sample.py", pySample, false);
-  assert.deepEqual(
-    pyViolations.map((v) => v.rule),
-    ["no-docstring", "no-docstring", "no-line-comment", "no-lint-suppression"],
-  );
+  assert.deepEqual(pyViolations.map((v) => v.rule), ["no-docstring", "no-docstring", "no-line-comment", "no-lint-suppression"]);
 });
 
 test("permits typed WHY rationale in every mode and all GEMINI.md exemptions", () => {
@@ -95,25 +84,11 @@ test("permits typed WHY rationale in every mode and all GEMINI.md exemptions", (
 });
 
 test("checks GLSL, CSS, Shell, and skips Markdown/JSON/.gitignore", () => {
-  const glslViolations = checkSource(
-    "game/shaders/water.glsl",
-    "#version 300 es\n// compute wave\nvoid main() {}\n",
-    false,
-  );
+  const glslViolations = checkSource("game/shaders/water.glsl", "#version 300 es\n// compute wave\nvoid main() {}\n", false);
   assert.deepEqual(glslViolations.map((v) => v.rule), ["no-line-comment"]);
-
-  const cssViolations = checkSource(
-    "game/web/hud.css",
-    ".hud { /* layout hack */ display: grid; }\n",
-    false,
-  );
+  const cssViolations = checkSource("game/web/hud.css", ".hud { /* layout hack */ display: grid; }\n", false);
   assert.deepEqual(cssViolations.map((v) => v.rule), ["no-block-comment"]);
-
-  const shViolations = checkSource(
-    "game/build/pack.sh",
-    "#!/usr/bin/env bash\n# shellcheck disable=SC2086\necho hi\n",
-    false,
-  );
+  const shViolations = checkSource("game/build/pack.sh", "#!/usr/bin/env bash\n# shellcheck disable=SC2086\necho hi\n", false);
   assert.deepEqual(shViolations.map((v) => v.rule), ["no-lint-suppression"]);
 
   assert.deepEqual(checkSource("README.md", "# Heading\n<!-- comment -->\n", true), []);
@@ -168,20 +143,8 @@ test("rejects numbered and prose ticket explanations in code, and allows them in
   ].join("\n");
 
   const codeViolations = checkSource("game/src/net.ts", codeWithTickets, false);
-  assert.deepEqual(
-    codeViolations.map((v) => [v.line, v.rule]),
-    [
-      [1, "no-ticket-comment"],
-      [2, "no-ticket-comment"],
-      [3, "no-ticket-comment"],
-      [4, "no-ticket-comment"],
-      [5, "no-ticket-comment"],
-    ],
-  );
-  assert.match(
-    codeViolations[0].message,
-    /A comment that explains any ticket belongs in the commit, the issue, or the MR/,
-  );
+  assert.deepEqual(codeViolations.map((v) => [v.line, v.rule]), [[1, "no-ticket-comment"], [2, "no-ticket-comment"], [3, "no-ticket-comment"], [4, "no-ticket-comment"], [5, "no-ticket-comment"]]);
+  assert.match(codeViolations[0].message, /A comment that explains any ticket belongs in the commit, the issue, or the MR/);
 
   assert.equal(isCommitIssueOrMrPath(".git/COMMIT_EDITMSG"), true);
   assert.equal(isCommitIssueOrMrPath("MERGE_MSG"), true);
@@ -233,10 +196,7 @@ test("handles nested template literals, control-flow regexes, and parenthesized 
     "export const out = label;",
   ].join("\n");
   const nestedViolations = checkSource("game/src/tpl.ts", nestedTpl, false);
-  assert.deepEqual(
-    nestedViolations.map((v) => [v.line, v.rule]),
-    [[2, "no-line-comment"]],
-  );
+  assert.deepEqual(nestedViolations.map((v) => [v.line, v.rule]), [[2, "no-line-comment"]]);
 
   const regexAndDiv = [
     "if (ok) /foo[//]bar/.test(u);",
@@ -245,10 +205,7 @@ test("handles nested template literals, control-flow regexes, and parenthesized 
     "const ratio = (a + b) / 2; // division followed by comment",
   ].join("\n");
   const regexViolations = checkSource("game/src/regex.ts", regexAndDiv, false);
-  assert.deepEqual(
-    regexViolations.map((v) => [v.line, v.rule]),
-    [[4, "no-line-comment"]],
-  );
+  assert.deepEqual(regexViolations.map((v) => [v.line, v.rule]), [[4, "no-line-comment"]]);
 
   const pySample = [
     "items = [",
@@ -260,13 +217,7 @@ test("handles nested template literals, control-flow regexes, and parenthesized 
     '"""Real docstring."""  # inline comment',
   ].join("\n");
   const pyViolations = checkSource("game/tools/str_check.py", pySample, false);
-  assert.deepEqual(
-    pyViolations.map((v) => [v.line, v.rule]),
-    [
-      [7, "no-docstring"],
-      [7, "no-line-comment"],
-    ],
-  );
+  assert.deepEqual(pyViolations.map((v) => [v.line, v.rule]), [[7, "no-docstring"], [7, "no-line-comment"]]);
 });
 
 test("CLI --staged and --diff work from subdirectories, handle spaced names, and skip ignored subtrees", () => {
@@ -351,13 +302,7 @@ test("handles C++, C#, and Rust raw/verbatim string literals, lifetimes, and dig
     "const int n = 1'000'000; /* real cpp block comment */",
   ].join("\n");
   const cppViolations = checkSource("game/Source/Core/Telemetry.cpp", cppSample, false);
-  assert.deepEqual(
-    cppViolations.map((v) => [v.line, v.rule]),
-    [
-      [4, "no-line-comment"],
-      [5, "no-block-comment"],
-    ],
-  );
+  assert.deepEqual(cppViolations.map((v) => [v.line, v.rule]), [[4, "no-line-comment"], [5, "no-block-comment"]]);
 
   const csharpSample = [
     'var a = @"C:\\assets\\//not a comment /* not block */";',
@@ -375,15 +320,7 @@ test("handles C++, C#, and Rust raw/verbatim string literals, lifetimes, and dig
     'var m = $"""v={ /* real comment inside raw interpolation */ 2 }""";',
   ].join("\n");
   const csViolations = checkSource("game/Assets/Scripts/Player.cs", csharpSample, false);
-  assert.deepEqual(
-    csViolations.map((v) => [v.line, v.rule]),
-    [
-      [2, "no-line-comment"],
-      [7, "no-block-comment"],
-      [12, "no-block-comment"],
-      [13, "no-block-comment"],
-    ],
-  );
+  assert.deepEqual(csViolations.map((v) => [v.line, v.rule]), [[2, "no-line-comment"], [7, "no-block-comment"], [12, "no-block-comment"], [13, "no-block-comment"]]);
 
   const rustSample = [
     'let a = r"C:\\path\\ // not comment"; // real rust comment after r""',
@@ -398,14 +335,7 @@ test("handles C++, C#, and Rust raw/verbatim string literals, lifetimes, and dig
     "}",
   ].join("\n");
   const rsViolations = checkSource("game/src/sim.rs", rustSample, false);
-  assert.deepEqual(
-    rsViolations.map((v) => [v.line, v.rule]),
-    [
-      [1, "no-line-comment"],
-      [7, "no-block-comment"],
-      [8, "no-line-comment"],
-    ],
-  );
+  assert.deepEqual(rsViolations.map((v) => [v.line, v.rule]), [[1, "no-line-comment"], [7, "no-block-comment"], [8, "no-line-comment"]]);
 });
 
 test("typed WHY rationale requires an outward anchor and rejects excuses and hedges", () => {
@@ -639,8 +569,40 @@ test("skips whole files whose header carries a generated-code banner", () => {
   assert.deepEqual(checkSource("game/assets/scripts/Runtime/Input/Generated/Controls.cs", generated, true), []);
 
   const lateBanner = `${"const a = 1;\n".repeat(20)}// @generated\n// narration\n`;
-  assert.deepEqual(
-    checkSource("game/src/late.ts", lateBanner, true).map((v) => [v.line, v.rule]),
-    [[22, "no-line-comment"]],
-  );
+  assert.deepEqual(checkSource("game/src/late.ts", lateBanner, true).map((v) => [v.line, v.rule]), [[22, "no-line-comment"]]);
+});
+
+test("uses 128 MiB buffer, pre-filters code paths in 64-file literal-pathspec chunks, and batches anchor grep", () => {
+  assert.equal(GIT_MAX_BUFFER, 128 * 1024 * 1024);
+  const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), "comment-rules-chunk-"));
+  const git = (args) => execFileSync("git", args, { cwd: tmpRepo, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  try {
+    git(["init"]);
+    git(["config", "user.email", "studio-test@example.invalid"]);
+    git(["config", "user.name", "Studio Test"]);
+    const srcDir = path.join(tmpRepo, "game", "src");
+    fs.mkdirSync(srcDir, { recursive: true });
+    fs.writeFileSync(path.join(srcDir, "anchor_target.ts"), "export const anchorAlpha = 1; export const anchorBeta = 2;\n", "utf8");
+    git(["add", "."]);
+    git(["commit", "-m", "base"]);
+    for (let i = 0; i < 66; i++) {
+      fs.writeFileSync(path.join(srcDir, `f_${String(i).padStart(2, "0")}.ts`), `export const n${i} = ${i};\n`, "utf8");
+    }
+    fs.writeFileSync(path.join(srcDir, "huge_mesh.asset"), "binary-ish asset payload\n".repeat(200), "utf8");
+    fs.writeFileSync(path.join(srcDir, "f_65.ts"), "// WHY(invariant): `anchorAlpha` and `anchorBeta` remain ordered\nexport const n65 = 65;\n", "utf8");
+    git(["add", "."]);
+    git(["commit", "-m", "chunked"]);
+    const entries = diffChangedCodeFiles(tmpRepo, ["HEAD~1", "HEAD"], (rel) => rel.endsWith(".ts"));
+    assert.equal(entries.length, 66);
+    assert.ok(entries.every((e) => (e.newPath ?? "").endsWith(".ts")));
+    const batch = gitGrepAnchorsBatch(tmpRepo, ["anchorAlpha", "anchorBeta", "missingSymbol"], []);
+    assert.ok((batch.get("anchorAlpha") ?? []).length >= 1);
+    assert.ok((batch.get("anchorBeta") ?? []).length >= 1);
+    assert.deepEqual(batch.get("missingSymbol"), []);
+    const out = JSON.parse(execFileSync(process.execPath, [SCRIPT_PATH, "--diff", "HEAD~1", "--why-only", "--json"], { cwd: tmpRepo, encoding: "utf8" }));
+    assert.equal(out.valid, true);
+    assert.equal(out.why_added.length, 1);
+  } finally {
+    fs.rmSync(tmpRepo, { recursive: true, force: true });
+  }
 });

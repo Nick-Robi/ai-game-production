@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "desktop_computer_use": {
+      "command": "python",
+      "args": [
+        "scripts/desktop_computer_use_mcp.py",
+        "--allow-process",
+        "blender.exe,Unity.exe,godot.exe",
+        "--allow-title-regex",
+        "^(Blender|Unity|Godot).*"
+      ],
+      "disabled": true
+    }
+  }
+}

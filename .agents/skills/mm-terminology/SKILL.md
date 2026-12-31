@@ -1,6 +1,6 @@
 ---
 name: mm-terminology
-description: Autonomous plain-English game-development terminology translator covering all 12 core craft groups (481 verbatim entries + 143 preserved studio-unique core terms) and 16 Astra production-engineering domains (224 concepts) for cannot-read-code creators. Silently translates everyday gameplay, visual, physics, AI, audio, networking, UI, and production symptoms into exact technical terms, specialist routing, visual decision boards, dev live-tuning panels, and 4-part plain-English owner reports.
+description: Autonomous plain-English game-development terminology translator covering all 12 core craft groups (499 verbatim entries + 143 preserved studio-unique core terms) and 16 Astra production-engineering domains (228 concepts) for cannot-read-code creators. Silently translates everyday gameplay, visual, physics, AI, audio, networking, UI, and production symptoms into exact technical terms, specialist routing, visual decision boards, dev live-tuning panels, and 4-part plain-English owner reports.
 license: MIT
 metadata:
   author: MonkeyMode contributors (studio-upgraded)
@@ -13,7 +13,7 @@ metadata:
 # Autonomous Game-Dev Terminology Translator (`mm-terminology`)
 
 ## Raw Starting Material
-- Start from the user's everyday sensory, gameplay, visual, audio, feel, or production complaint (default `coding_level: cannot-read-code`), immutable core `studio/game_knowledge.tsv` (309 SHA-256-locked labels), `studio/vocabulary/core_gamedev_ext.tsv` (479 deduplicated entries covering all 481 verbatim user terms), `studio/vocabulary/production_engineering.tsv` (224 Astra concepts across 16 domains), `studio/vocabulary/symptom_patterns.json` (symptom triggers and context disambiguation guards), and precompiled `references/vocab_index.json`.
+- Start from the user's everyday sensory, gameplay, visual, audio, feel, or production complaint (default `coding_level: cannot-read-code`), immutable core `studio/game_knowledge.tsv` (309 SHA-256-locked labels), `studio/vocabulary/core_gamedev_ext.tsv` (497 deduplicated entries covering all 499 verbatim user terms), `studio/vocabulary/production_engineering.tsv` (228 Astra concepts across 16 domains), `studio/vocabulary/symptom_patterns.json` (symptom triggers and context disambiguation guards), and precompiled `references/vocab_index.json`.
 - Never guess vague intent silently or mutate `studio/game_knowledge.tsv`.
 
 ## Unprompted Expert Practices

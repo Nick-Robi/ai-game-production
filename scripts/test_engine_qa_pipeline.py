@@ -1,8 +1,11 @@
+import gc
 import hashlib
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+import weakref
 
 from scripts import engine_qa_pipeline as eqp
 from scripts.test_visual_pipeline import _write_png
@@ -434,62 +437,23 @@ class EngineQAPipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             pcg_ok = root / "pcg_ok.json"
-            pcg_ok.write_text(json.dumps({
-                "grid": [
-                    [0, 0, 1, 0],
-                    [1, 0, 1, 0],
-                    [0, 0, 0, 0],
-                ],
-                "spawn": [0, 0],
-                "goal": [0, 3],
-                "corridor_width": 2.0,
-                "agent_radius": 0.5,
-                "active_attackers": 2,
-                "token_cap": 3,
-            }), encoding="utf-8")
+            pcg_ok.write_text(json.dumps({"grid": [[0, 0, 1, 0], [1, 0, 1, 0], [0, 0, 0, 0]], "spawn": [0, 0], "goal": [0, 3], "corridor_width": 2.0, "agent_radius": 0.5, "active_attackers": 2, "token_cap": 3}), encoding="utf-8")
             p_ok = eqp.audit_pcg_level(pcg_ok)
             self.assertTrue(p_ok["valid"], p_ok["errors"])
             self.assertEqual(p_ok["metrics"]["shortest_path_steps"], 7)
-
             pcg_bad = root / "pcg_bad.json"
-            pcg_bad.write_text(json.dumps({
-                "grid": [
-                    [0, 1, 0],
-                    [0, 1, 0],
-                    [0, 1, 0],
-                ],
-                "spawn": [0, 0],
-                "goal": [2, 2],
-                "corridor_width": 0.8,
-                "agent_radius": 0.5,
-                "active_attackers": 5,
-                "token_cap": 3,
-            }), encoding="utf-8")
+            pcg_bad.write_text(json.dumps({"grid": [[0, 1, 0], [0, 1, 0], [0, 1, 0]], "spawn": [0, 0], "goal": [2, 2], "corridor_width": 0.8, "agent_radius": 0.5, "active_attackers": 5, "token_cap": 3}), encoding="utf-8")
             p_bad = eqp.audit_pcg_level(pcg_bad)
             self.assertFalse(p_bad["valid"])
             joined = "\n".join(p_bad["errors"])
             self.assertIn("unsolvable", joined)
             self.assertIn("Corridor clearance", joined)
             self.assertIn("Aggression-token cap", joined)
-
             net_ok = root / "net_ok.json"
-            net_ok.write_text(json.dumps({
-                "input_to_ack_ms": 33.3,
-                "sv_maxunlag_ms": 150.0,
-                "replay_hashes": ["abc123", "abc123", "abc123"],
-                "coyote_ms": 100.0,
-                "jump_buffer_ms": 120.0,
-                "hitstop_ms": 66.7,
-            }), encoding="utf-8")
+            net_ok.write_text(json.dumps({"input_to_ack_ms": 33.3, "sv_maxunlag_ms": 150.0, "replay_hashes": ["abc123", "abc123", "abc123"], "coyote_ms": 100.0, "jump_buffer_ms": 120.0, "hitstop_ms": 66.7}), encoding="utf-8")
             self.assertTrue(eqp.audit_netcode_trace(net_ok)["valid"])
-
             net_bad = root / "net_bad.json"
-            net_bad.write_text(json.dumps({
-                "input_to_ack_ms": 75.0,
-                "sv_maxunlag_ms": 350.0,
-                "replay_hashes": ["abc123", "def456"],
-                "hitstop_ms": 300.0,
-            }), encoding="utf-8")
+            net_bad.write_text(json.dumps({"input_to_ack_ms": 75.0, "sv_maxunlag_ms": 350.0, "replay_hashes": ["abc123", "def456"], "hitstop_ms": 300.0}), encoding="utf-8")
             n_bad = eqp.audit_netcode_trace(net_bad)
             self.assertFalse(n_bad["valid"])
             n_join = "\n".join(n_bad["errors"])
@@ -497,7 +461,6 @@ class EngineQAPipelineTests(unittest.TestCase):
             self.assertIn("sv_maxunlag_ms", n_join)
             self.assertIn("Determinism/rollback desync", n_join)
             self.assertIn("hitstop_ms", n_join)
-
             net_nan = root / "net_nan.json"
             net_nan.write_text('{"input_to_ack_ms": 20.0, "hitstop_ms": NaN}', encoding="utf-8")
             self.assertFalse(eqp.audit_netcode_trace(net_nan)["valid"])
@@ -972,6 +935,35 @@ class EngineQAPipelineTests(unittest.TestCase):
             self.assertIn("fixed_tick_hz", custom_err)
             self.assertIn("headless_test_cmd", custom_err)
             self.assertIn("escapes project root", custom_err)
+
+    def test_audit_frame_sequence_streams_at_most_two_live_frames(self) -> None:
+        class _TrackedFrame(dict):
+            pass
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fdir = Path(tmp) / "stream_seq"
+            fdir.mkdir()
+            for i in range(8):
+                val = 40 + i * 12
+                _write_ppm_p6(fdir / f"frame_{i:02d}.ppm", 8, 8, [[(val, val, val)] * 8 for _ in range(8)])
+            refs: list[weakref.ref] = []
+            peak_live = 0
+            orig_decode = eqp.decode_frame
+
+            def _counting_decode(path: Path) -> dict:
+                nonlocal peak_live
+                gc.collect()
+                frame = _TrackedFrame(orig_decode(path))
+                refs.append(weakref.ref(frame))
+                peak_live = max(peak_live, sum(1 for r in refs if r() is not None))
+                return frame
+
+            with patch.object(eqp, "decode_frame", side_effect=_counting_decode):
+                rep = eqp.audit_frame_sequence(fdir)
+            self.assertTrue(rep["valid"], rep["errors"])
+            self.assertEqual(rep["metrics"]["frames"], 8)
+            self.assertEqual(rep["metrics"]["max_live_decoded_frames"], 2)
+            self.assertLessEqual(peak_live, 2)
 
 
 if __name__ == "__main__":

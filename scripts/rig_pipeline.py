@@ -17,24 +17,8 @@ from scripts.pipeline_gltf_container import GLB_MAGIC, CHUNK_JSON, CHUNK_BIN, lo
 from scripts.option1_3d_guards import check_gltf_engine_extensions
 from scripts.vrm1_rig_guards import apply_vrm1_rig_guards
 
-COMPONENT_FORMATS: dict[int, tuple[str, int]] = {
-    5120: ("b", 1),
-    5121: ("B", 1),
-    5122: ("h", 2),
-    5123: ("H", 2),
-    5125: ("I", 4),
-    5126: ("f", 4),
-}
-
-TYPE_COUNTS: dict[str, int] = {
-    "SCALAR": 1,
-    "VEC2": 2,
-    "VEC3": 3,
-    "VEC4": 4,
-    "MAT2": 4,
-    "MAT3": 9,
-    "MAT4": 16,
-}
+COMPONENT_FORMATS: dict[int, tuple[str, int]] = {5120: ("b", 1), 5121: ("B", 1), 5122: ("h", 2), 5123: ("H", 2), 5125: ("I", 4), 5126: ("f", 4)}
+TYPE_COUNTS: dict[str, int] = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT2": 4, "MAT3": 9, "MAT4": 16}
 
 NON_DEFORM_BONE_RE = re.compile(
     r"(?:^(?:CTRL|CTL|MCH|ORG|TGT|WGT|IK|FK|Pole)[-_.])"
@@ -239,6 +223,7 @@ def inspect_rig(
     allow_unverified_meshopt: bool = False,
     allow_split_actions: bool = False,
     vrm1: bool = False, check_outline_normals: bool = False,
+    check_tangents: bool = False, check_spring_scale: bool = False,
 ) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -314,14 +299,9 @@ def inspect_rig(
                     sheared_bones.append(bname)
 
         if leaked_helpers:
-            errors.append(
-                f"skin[{s_idx}]: non-deform helper/leaf bones leaked into export ({leaked_helpers[:6]})"
-            )
+            errors.append(f"skin[{s_idx}]: non-deform helper/leaf bones leaked into export ({leaked_helpers[:6]})")
         if sheared_bones:
-            errors.append(
-                f"skin[{s_idx}]: non-uniform scale on parent deform bones induces child shear ({sheared_bones[:6]})"
-            )
-
+            errors.append(f"skin[{s_idx}]: non-uniform scale on parent deform bones induces child shear ({sheared_bones[:6]})")
         if "inverseBindMatrices" in skin:
             ibm_idx = int(skin["inverseBindMatrices"])
             if _accessor_uses_meshopt(doc, ibm_idx):
@@ -330,9 +310,7 @@ def inspect_rig(
                 try:
                     ibms = read_accessor(doc, buffers, ibm_idx)
                     if len(ibms) != bone_count:
-                        errors.append(
-                            f"skin[{s_idx}]: inverseBindMatrices count ({len(ibms)}) != joints count ({bone_count})"
-                        )
+                        errors.append(f"skin[{s_idx}]: inverseBindMatrices count ({len(ibms)}) != joints count ({bone_count})")
                     for b_i, mat in enumerate(ibms):
                         if any(not math.isfinite(v) for v in mat):
                             errors.append(f"skin[{s_idx}]: NaN/Inf in inverseBindMatrix[{b_i}]")
@@ -342,14 +320,7 @@ def inspect_rig(
                             break
                 except ValueError as exc:
                     errors.append(f"skin[{s_idx}]: {exc}")
-
-        skin_summaries.append(
-            {
-                "name": skin.get("name", f"skin_{s_idx}"),
-                "bones": bone_count,
-                "roots": [nodes[j].get("name", f"node_{j}") for j in root_joints if 0 <= j < len(nodes)],
-            }
-        )
+        skin_summaries.append({"name": skin.get("name", f"skin_{s_idx}"), "bones": bone_count, "roots": [nodes[j].get("name", f"node_{j}") for j in root_joints if 0 <= j < len(nodes)]})
 
     total_vertices = 0
     morph_names_found: set[str] = set()
@@ -357,21 +328,13 @@ def inspect_rig(
         if "skin" in node and "mesh" in node:
             n_name = node.get("name", f"node_{n_idx}")
             if _node_has_non_identity_trs(node):
-                errors.append(
-                    f"node[{n_idx}] ('{n_name}'): skinned mesh node has non-identity local TRS "
-                    "(violates glTF 2.0 skinning invariance)"
-                )
+                errors.append(f"node[{n_idx}] ('{n_name}'): skinned mesh node has non-identity local TRS (violates glTF 2.0 skinning invariance)")
             anc = parent_map.get(n_idx)
             if anc is not None:
-                warnings.append(
-                    f"node[{n_idx}] ('{n_name}'): skinned mesh is parented under node[{anc}] "
-                    "(NODE_SKINNED_MESH_NON_ROOT)"
-                )
+                warnings.append(f"node[{n_idx}] ('{n_name}'): skinned mesh is parented under node[{anc}] (NODE_SKINNED_MESH_NON_ROOT)")
             while anc is not None:
                 if _node_has_non_identity_trs(nodes[anc]):
-                    errors.append(
-                        f"node[{n_idx}] ('{n_name}'): ancestor node[{anc}] of skinned mesh has non-identity TRS"
-                    )
+                    errors.append(f"node[{n_idx}] ('{n_name}'): ancestor node[{anc}] of skinned mesh has non-identity TRS")
                     break
                 anc = parent_map.get(anc)
 
@@ -448,17 +411,11 @@ def inspect_rig(
                             if bad_idx_v is None:
                                 bad_idx_v = v_i
                 if over_inf_v is not None:
-                    errors.append(
-                        f"mesh[{m_idx}].prim[{p_idx}]: vertex[{over_inf_v}] exceeds {max_influences} active bone influences"
-                    )
+                    errors.append(f"mesh[{m_idx}].prim[{p_idx}]: vertex[{over_inf_v}] exceeds {max_influences} active bone influences")
                 if bad_sum_v is not None:
-                    errors.append(
-                        f"mesh[{m_idx}].prim[{p_idx}]: vertex[{bad_sum_v}] weights not normalized to 1.0 (±{weight_tolerance})"
-                    )
+                    errors.append(f"mesh[{m_idx}].prim[{p_idx}]: vertex[{bad_sum_v}] weights not normalized to 1.0 (±{weight_tolerance})")
                 if bad_idx_v is not None:
-                    errors.append(
-                        f"mesh[{m_idx}].prim[{p_idx}]: vertex[{bad_idx_v}] references out-of-bounds joint index (>= {joint_limit})"
-                    )
+                    errors.append(f"mesh[{m_idx}].prim[{p_idx}]: vertex[{bad_idx_v}] references out-of-bounds joint index (>= {joint_limit})")
 
     for m_idx, mesh in enumerate(meshes):
         tnames = mesh.get("extras", {}).get("targetNames", [])
@@ -562,16 +519,12 @@ def inspect_rig(
                     )
 
         duration_ms = round(max(0.0, (max_time - min_time) if (min_time is not None and max_time is not None) else 0.0) * 1000.0, 2)
-        clip_summaries.append(
-            {
-                "name": a_name,
-                "duration_ms": duration_ms,
-                "ticks_60hz": round(duration_ms / (1000.0 / 60.0), 2),
-                "ticks_120hz": round(duration_ms / (1000.0 / 120.0), 2),
-                "loop_convention": a_name.endswith(("-loop", "-cycle")),
-                "channels": len(anim.get("channels", [])),
-            }
-        )
+        clip_summaries.append({"name": a_name, "duration_ms": duration_ms, "ticks_60hz": round(duration_ms / (1000.0 / 60.0), 2), "ticks_120hz": round(duration_ms / (1000.0 / 120.0), 2), "loop_convention": a_name.endswith(("-loop", "-cycle")), "channels": len(anim.get("channels", []))})
+
+    if check_tangents:
+        _validate_mesh_tangents(doc, buffers, meshes, errors, unverified_checks)
+    if check_spring_scale:
+        _validate_spring_scale(doc, nodes, skins, parent_map, errors)
 
     anim_groups: dict[str, list[str]] = {}
     for c in clip_summaries:
@@ -609,63 +562,116 @@ def inspect_rig(
             errors.append(msg)
 
     report = {
-        "path": str(path),
-        "valid": len(errors) == 0,
-        "errors": errors,
-        "warnings": warnings,
-        "summary": {
-            "extensions_required": sorted(exts_req),
-            "nodes": len(nodes),
-            "meshes": len(meshes),
-            "skins": skin_summaries,
-            "skinned_vertices": total_vertices,
-            "morph_targets_named": len(morph_names_found),
-            "arkit52_missing": len(missing_arkit) if check_arkit52 else None,
-            "animations": clip_summaries,
-            "unverified_checks": unverified_checks,
-        },
+        "path": str(path), "valid": len(errors) == 0, "errors": errors, "warnings": warnings,
+        "summary": {"extensions_required": sorted(exts_req), "nodes": len(nodes), "meshes": len(meshes), "skins": skin_summaries, "skinned_vertices": total_vertices, "morph_targets_named": len(morph_names_found), "arkit52_missing": len(missing_arkit) if check_arkit52 else None, "animations": clip_summaries, "unverified_checks": unverified_checks},
     }
     return apply_vrm1_rig_guards(report, doc, buffers, path, {"vrm1": vrm1, "check_outline_normals": check_outline_normals, "engine": engine})
 
 
-def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(
-        prog="rig_pipeline.py",
-        description="Zero-dependency glTF 2.0 (.glb/.gltf) skeletal rig, skinning, morph & animation validator.",
-    )
-    sub = p.add_subparsers(dest="command", required=True)
+def _validate_mesh_tangents(doc: dict[str, Any], buffers: list[bytes], meshes: list[dict[str, Any]], errors: list[str], unverified: list[str]) -> None:
+    accessors = doc.get("accessors", [])
+    for m_i, mesh in enumerate(meshes):
+        for p_i, prim in enumerate(mesh.get("primitives", [])):
+            attrs = prim.get("attributes", {})
+            if "TANGENT" not in attrs:
+                errors.append(f"mesh[{m_i}].prim[{p_i}]: missing TANGENT accessor (export with export_tangents=True)")
+                continue
+            t_idx = int(attrs["TANGENT"])
+            if not (0 <= t_idx < len(accessors)) or accessors[t_idx].get("type") != "VEC4":
+                errors.append(f"mesh[{m_i}].prim[{p_i}]: TANGENT accessor[{t_idx}] invalid or not VEC4")
+                continue
+            if _accessor_uses_meshopt(doc, t_idx):
+                unverified.append(f"mesh[{m_i}].prim[{p_i}].TANGENT (EXT_meshopt_compression)")
+                continue
+            try:
+                tangents = read_accessor(doc, buffers, t_idx)
+            except ValueError as exc:
+                errors.append(f"mesh[{m_i}].prim[{p_i}]: {exc}")
+                continue
+            if "POSITION" in attrs and 0 <= int(attrs["POSITION"]) < len(accessors) and len(tangents) != int(accessors[int(attrs["POSITION"])].get("count", -1)):
+                errors.append(f"mesh[{m_i}].prim[{p_i}]: TANGENT count ({len(tangents)}) != POSITION count")
+                continue
+            bad_first, bad_cnt = None, 0
+            for v_i, (tx, ty, tz, tw) in enumerate(tangents):
+                finite = all(math.isfinite(c) for c in (tx, ty, tz, tw))
+                mag = math.sqrt(tx * tx + ty * ty + tz * tz) if finite else float("nan")
+                if not finite or abs(mag - 1.0) > 0.02 or abs(abs(tw) - 1.0) > 1e-3:
+                    if bad_first is None:
+                        bad_first = (v_i, mag, tw)
+                    bad_cnt += 1
+            if bad_first is not None:
+                errors.append(f"mesh[{m_i}].prim[{p_i}]: degenerate/non-unit TANGENT on {bad_cnt} vert(s), first vertex[{bad_first[0]}] (len={bad_first[1]:.4f}, w={bad_first[2]:.4f})")
 
-    for cmd_name, cmd_help in (
-        ("validate", "Validate glTF 2.0 skeletal, weight, morph & animation contracts (exits non-zero on error)."),
-        ("inspect", "Print JSON summary of skeleton, skinning, morph targets & animation clip ms/tick timings."),
-    ):
+
+def _node_scale_bounds(node: dict[str, Any]) -> tuple[float, float]:
+    if "matrix" in node and len(node["matrix"]) == 16:
+        m = [float(x) for x in node["matrix"]]
+        cs = [math.sqrt(m[c * 4] ** 2 + m[c * 4 + 1] ** 2 + m[c * 4 + 2] ** 2) for c in range(3)]
+    else:
+        cs = [abs(float(x)) for x in node.get("scale", [1.0, 1.0, 1.0])]
+    return min(cs), max(cs)
+
+
+def _validate_spring_scale(doc: dict[str, Any], nodes: list[dict[str, Any]], skins: list[dict[str, Any]], parent_map: dict[int, int], errors: list[str]) -> None:
+    exts = doc.get("extensions", {}) if isinstance(doc.get("extensions"), dict) else {}
+    sb = exts.get("VRMC_springBone")
+    bone_nodes: set[int] = {j for sk in skins for j in sk.get("joints", []) if isinstance(j, int) and 0 <= j < len(nodes)}
+    if isinstance(sb, dict):
+        for s_i, sp in enumerate(sb.get("springs", [])):
+            if not isinstance(sp, dict):
+                continue
+            j_nodes = [j.get("node") for j in sp.get("joints", []) if isinstance(j, dict) and type(j.get("node")) is int and 0 <= j["node"] < len(nodes)]
+            bone_nodes.update(j_nodes)
+            center = sp.get("center")
+            if type(center) is int and j_nodes and (center == parent_map.get(j_nodes[0]) or center in j_nodes):
+                errors.append(f"VRMC_springBone: spring[{s_i}] center node[{center}] equals parent/chain bone (cancels head/chest/hip motion; leave center empty)")
+        for col in sb.get("colliders", []):
+            if isinstance(col, dict) and type(col.get("node")) is int and 0 <= col["node"] < len(nodes):
+                bone_nodes.add(col["node"])
+    vrm0 = exts.get("VRM")
+    if isinstance(vrm0, dict) and isinstance(vrm0.get("secondaryAnimation"), dict):
+        for g_i, grp in enumerate(vrm0["secondaryAnimation"].get("boneGroups", [])):
+            if not isinstance(grp, dict):
+                continue
+            bones = [b for b in grp.get("bones", []) if type(b) is int and 0 <= b < len(nodes)]
+            bone_nodes.update(bones)
+            center = grp.get("center")
+            if type(center) is int and center >= 0 and any(center == parent_map.get(b) or center == b for b in bones):
+                errors.append(f"VRM.secondaryAnimation: boneGroup[{g_i}] center node[{center}] equals parent/chain bone (cancels character motion)")
+    if isinstance(doc.get("extras"), dict) and doc["extras"].get("spring_scale_compensated") is True:
+        return
+    for b_i in sorted(bone_nodes):
+        if isinstance(nodes[b_i].get("extras"), dict) and nodes[b_i]["extras"].get("spring_scale_compensated") is True:
+            continue
+        w_min, w_max, cur = 1.0, 1.0, b_i
+        while cur is not None:
+            lo, hi = _node_scale_bounds(nodes[cur])
+            w_min, w_max = w_min * lo, w_max * hi
+            cur = parent_map.get(cur)
+        if w_max >= 10.0 or w_min <= 0.05:
+            bname = nodes[b_i].get("name", f"node_{b_i}")
+            errors.append(f"node[{b_i}] ('{bname}'): uncompensated bone scale ({w_max:.2f}x/{w_min:.4f}x; FBX 100x scale mismatch breaks metre spring colliders)")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="rig_pipeline.py", description="Zero-dependency glTF 2.0 (.glb/.gltf) skeletal rig, skinning, morph & animation validator.")
+    sub = p.add_subparsers(dest="command", required=True)
+    for cmd_name, cmd_help in (("validate", "Validate glTF 2.0 skeletal, weight, morph & animation contracts (exits non-zero on error)."), ("inspect", "Print JSON summary of skeleton, skinning, morph targets & animation clip ms/tick timings.")):
         sp = sub.add_parser(cmd_name, help=cmd_help)
         sp.add_argument("target", type=Path, help="Path to a .glb/.gltf file or directory of assets")
         sp.add_argument("--max-influences", type=int, default=4, help="Max active bone influences/vertex (default: 4)")
         sp.add_argument("--max-bones", type=int, default=256, help="Max deform bones per skin (default: 256)")
-        sp.add_argument(
-            "--deform-only",
-            action="store_true",
-            default=True,
-            help="Enforce clean deform-only bone names in skin.joints (default: enabled)",
-        )
-        sp.add_argument(
-            "--allow-helper-bones",
-            action="store_true",
-            help="Allow CTRL-/MCH-/ORG-/*_end helper bone names inside skin.joints",
-        )
+        sp.add_argument("--deform-only", action="store_true", default=True, help="Enforce clean deform-only bone names in skin.joints (default: enabled)")
+        sp.add_argument("--allow-helper-bones", action="store_true", help="Allow CTRL-/MCH-/ORG-/*_end helper bone names inside skin.joints")
         sp.add_argument("--require-skin", action="store_true", help="Fail if file contains zero skins")
         sp.add_argument("--check-arkit52", action="store_true", help="Require all 52 Apple ARKit blendshape names")
-        sp.add_argument(
-            "--engine",
-            choices=("any", "godot", "unity", "unreal", "web", "custom"),
-            default="any",
-            help="Enforce target engine glTF extension & skinning compatibility (godot|unity|unreal|web|custom)",
-        )
+        sp.add_argument("--engine", choices=("any", "godot", "unity", "unreal", "web", "custom"), default="any", help="Enforce target engine glTF extension & skinning compatibility")
         sp.add_argument("--allow-unverified-meshopt", action="store_true", help="Downgrade unverified EXT_meshopt_compression skeletal/anim buffers from error to warning")
         sp.add_argument("--allow-split-actions", action="store_true", help="Downgrade Blender Slotted-Action .001 split animation clips from error to warning")
         sp.add_argument("--vrm1", action="store_true", help="Enforce VRM 1.0 (VRMC_vrm/MToon/SpringBone) & gltfpack guard")
         sp.add_argument("--check-outline-normals", action="store_true", help="Enforce TEXCOORD_2 octahedral outline normal continuity")
+        sp.add_argument("--check-tangents", action="store_true", help="Enforce finite unit-length TANGENT vectors with w in {-1, +1}")
+        sp.add_argument("--check-spring-scale", action="store_true", help="Flag VRM spring center==parent bone motion cancellation and uncompensated 100x FBX bone scale mismatches")
     return p
 
 
@@ -683,26 +689,9 @@ def main(argv: list[str] | None = None) -> int:
     if not files:
         print(f"No .glb/.gltf/.vrm files found under {args.target}", file=sys.stderr)
         return 1
-
-    results = [
-        inspect_rig(
-            f,
-            max_influences=args.max_influences,
-            max_bones=args.max_bones,
-            deform_only=not args.allow_helper_bones,
-            require_skin=args.require_skin,
-            check_arkit52=args.check_arkit52,
-            engine=args.engine,
-            allow_unverified_meshopt=args.allow_unverified_meshopt,
-            allow_split_actions=args.allow_split_actions,
-            vrm1=args.vrm1, check_outline_normals=args.check_outline_normals,
-        )
-        for f in files
-    ]
+    results = [inspect_rig(f, max_influences=args.max_influences, max_bones=args.max_bones, deform_only=not args.allow_helper_bones, require_skin=args.require_skin, check_arkit52=args.check_arkit52, engine=args.engine, allow_unverified_meshopt=args.allow_unverified_meshopt, allow_split_actions=args.allow_split_actions, vrm1=args.vrm1, check_outline_normals=args.check_outline_normals, check_tangents=args.check_tangents, check_spring_scale=args.check_spring_scale) for f in files]
     print(json.dumps(results if len(results) > 1 else results[0], indent=2))
-    if args.command == "validate" and any(not r["valid"] for r in results):
-        return 1
-    return 0
+    return 1 if (args.command == "validate" and any(not r["valid"] for r in results)) else 0
 
 
 if __name__ == "__main__":

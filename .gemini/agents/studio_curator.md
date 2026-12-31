@@ -8,6 +8,7 @@ thinking_level: high
 read_only: false
 skills:
   - studio-curator
+  - agent-memory-engineer
   - gamedev-toolkit-router
   - gamedev-research-intelligence
   - mm-terminology

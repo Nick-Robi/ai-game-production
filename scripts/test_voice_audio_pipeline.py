@@ -1,6 +1,7 @@
 import json
 import math
 from pathlib import Path
+import random
 import tempfile
 import unittest
 
@@ -10,6 +11,16 @@ from scripts import voice_audio_pipeline as vap
 def _sine_wave(freq_hz: float, dur_s: float, *, sr: int = 48000, amp: float = 0.1) -> list[float]:
     n = int(sr * dur_s)
     return [amp * math.sin(2.0 * math.pi * freq_hz * i / sr) for i in range(n)]
+
+
+def _voice_wave(f0_hz: float, dur_s: float, *, sr: int = 48000, amp: float = 0.12, air_amp: float = 0.025, dc: float = 0.0) -> list[float]:
+    n = int(sr * dur_s)
+    return [
+        dc + amp * math.sin(2.0 * math.pi * f0_hz * i / sr)
+        + (0.35 * amp) * math.sin(2.0 * math.pi * (2.0 * f0_hz) * i / sr)
+        + air_amp * math.sin(2.0 * math.pi * 5200.0 * i / sr)
+        for i in range(n)
+    ]
 
 
 class VoiceAudioPipelineTests(unittest.TestCase):
@@ -55,53 +66,10 @@ class VoiceAudioPipelineTests(unittest.TestCase):
 
             manifest = {
                 "lines": [
-                    {
-                        "character_id": "char_01",
-                        "line_id": "dlg.001",
-                        "script_rev": "r1",
-                        "locale": "en-US",
-                        "sync_mode": "strict_sync",
-                        "rights_id": "lic_el_001",
-                        "status": "approved_synthetic",
-                        "generator_model": "ElevenLabs-v4",
-                        "c2pa_signed": True,
-                        "unauthorized_likeness": False,
-                        "duration_ms": 2000,
-                        "loudness_lkfs": -24.0,
-                        "viseme_offset_ms": -30.0,
-                        "filename": "hero_01_en.wav",
-                    },
-                    {
-                        "character_id": "char_01",
-                        "line_id": "dlg.001",
-                        "script_rev": "r1",
-                        "locale": "de-DE",
-                        "sync_mode": "strict_sync",
-                        "rights_id": "lic_el_001",
-                        "status": "approved_synthetic",
-                        "generator_model": "ElevenLabs-v4",
-                        "c2pa_signed": True,
-                        "duration_ms": 2150,
-                        "loudness_lkfs": -23.8,
-                        "viseme_offset_ms": 10.0,
-                        "filename": "hero_01_de.wav",
-                    },
+                    {"character_id": "char_01", "line_id": "dlg.001", "script_rev": "r1", "locale": "en-US", "sync_mode": "strict_sync", "rights_id": "lic_el_001", "status": "approved_synthetic", "generator_model": "ElevenLabs-v4", "c2pa_signed": True, "unauthorized_likeness": False, "duration_ms": 2000, "loudness_lkfs": -24.0, "viseme_offset_ms": -30.0, "filename": "hero_01_en.wav"},
+                    {"character_id": "char_01", "line_id": "dlg.001", "script_rev": "r1", "locale": "de-DE", "sync_mode": "strict_sync", "rights_id": "lic_el_001", "status": "approved_synthetic", "generator_model": "ElevenLabs-v4", "c2pa_signed": True, "duration_ms": 2150, "loudness_lkfs": -23.8, "viseme_offset_ms": 10.0, "filename": "hero_01_de.wav"},
                 ] + [
-                    {
-                        "character_id": "char_01",
-                        "line_id": f"eff.light.{i}",
-                        "script_rev": "r1",
-                        "locale": "en-US",
-                        "sync_mode": "wild_sync",
-                        "rights_id": "lic_it2_001",
-                        "status": "approved_synthetic",
-                        "generator_model": "IndexTTS2",
-                        "c2pa_signed": True,
-                        "duration_ms": 400,
-                        "loudness_lkfs": -24.2,
-                        "effort_cell": "melee_light",
-                        "filename": f"e{i}.wav",
-                    }
+                    {"character_id": "char_01", "line_id": f"eff.light.{i}", "script_rev": "r1", "locale": "en-US", "sync_mode": "wild_sync", "rights_id": "lic_it2_001", "status": "approved_synthetic", "generator_model": "IndexTTS2", "c2pa_signed": True, "duration_ms": 400, "loudness_lkfs": -24.2, "effort_cell": "melee_light", "filename": f"e{i}.wav"}
                     for i in range(1, 5)
                 ]
             }
@@ -328,6 +296,85 @@ class VoiceAudioPipelineTests(unittest.TestCase):
             self.assertIn("speaker_sim", errs)
             self.assertIn("strict_sync dub duration", errs)
             self.assertIn("CC-BY-NC-4.0", errs)
+
+    def test_yin_f0_warmth_air_dc_seam_and_git_lfs_pointer_qc(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            male_wav = root / "male.wav"
+            vap.write_pcm_wav(male_wav, [_voice_wave(130.0, 0.5)], sample_rate=48000, bit_depth=16)
+            m_ok = vap.analyze_wav(male_wav, target_lkfs=-20.0, lkfs_tolerance=12.0, check_f0_band="male")
+            self.assertTrue(m_ok["valid"], m_ok["errors"])
+            self.assertAlmostEqual(m_ok["metrics"]["yin_median_f0_hz"], 130.0, delta=6.0)
+            self.assertFalse(vap.analyze_wav(male_wav, target_lkfs=-20.0, lkfs_tolerance=12.0, check_f0_band="female")["valid"])
+
+            rng = random.Random(7)
+            whisper = [0.05 * rng.uniform(-1.0, 1.0) + 0.03 * math.sin(2.0 * math.pi * 180.0 * i / 48000) for i in range(24000)]
+            wh_wav = root / "whisper.wav"
+            vap.write_pcm_wav(wh_wav, [whisper], sample_rate=48000, bit_depth=16)
+            wh_rep = vap.analyze_wav(wh_wav, target_lkfs=-20.0, lkfs_tolerance=18.0, check_f0_band="female")
+            self.assertTrue(wh_rep["metrics"]["sotto_voce_bypass"])
+
+            dc_wav = root / "dc_click.wav"
+            bad_sig = _voice_wave(220.0, 0.4, air_amp=0.0, dc=0.03)
+            bad_sig[-1] = 0.6
+            vap.write_pcm_wav(dc_wav, [bad_sig], sample_rate=48000, bit_depth=16)
+            dc_rep = vap.analyze_wav(dc_wav, target_lkfs=-20.0, lkfs_tolerance=15.0, check_f0_band="contralto", check_loop_seam=True)
+            self.assertFalse(dc_rep["valid"])
+            joined = "\n".join(dc_rep["errors"])
+            self.assertIn("DC offset", joined)
+            self.assertIn("Spectral air", joined)
+            self.assertIn("Loop-seam click", joined)
+
+            lfs_ok = root / "lfs_ok.wav"
+            lfs_ok.write_text(f"version https://git-lfs.github.com/spec/v1\noid sha256:{'a' * 64}\nsize 96044\n", encoding="utf-8")
+            l_res = vap.analyze_wav(lfs_ok, require_mono=True, expected_frames=48000)
+            self.assertTrue(l_res["valid"], l_res["errors"])
+            self.assertTrue(l_res["metrics"]["git_lfs_pointer"])
+
+            lfs_bad = root / "lfs_bad.wav"
+            lfs_bad.write_text(f"version https://git-lfs.github.com/spec/v1\noid sha256:{'b' * 64}\nsize 96045\n", encoding="utf-8")
+            self.assertFalse(vap.analyze_wav(lfs_bad, require_mono=True)["valid"])
+
+    def test_cast_separation_picture_cut_cues_and_booth_clock_check(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            profiles = {"profiles": [
+                {"character_id": "c1", "f0_min": 90, "f0_modal_mean": 115, "f0_expressive_max": 165, "breathiness_h1_h2_db": 1.2, "consonant_onset_ms": 18, "wpm": 135},
+                {"character_id": "c2", "f0_min": 185, "f0_modal_mean": 230, "f0_expressive_max": 310, "breathiness_h1_h2_db": 4.5, "consonant_onset_ms": 11, "wpm": 168},
+                {"character_id": "c2_alias", "alias_of": "c2", "f0_min": 186, "f0_modal_mean": 231, "f0_expressive_max": 311, "breathiness_h1_h2_db": 4.5, "consonant_onset_ms": 11, "wpm": 168},
+            ]}
+            prof_p = root / "cast.json"
+            prof_p.write_text(json.dumps(profiles), encoding="utf-8")
+            self.assertEqual(vap.main(["audit-cast-separation", str(prof_p)]), 0)
+            profiles["profiles"][2].pop("alias_of")
+            prof_p.write_text(json.dumps(profiles), encoding="utf-8")
+            self.assertEqual(vap.main(["audit-cast-separation", str(prof_p)]), 1)
+
+            c1 = vap.evaluate_picture_cut_cue("Hold the lantern near the bridge gate", budget_ms=1000.0, estimate_ms=2600.0)
+            self.assertEqual(c1["cue"]["mode"], "carry_across_cut")
+            self.assertNotIn(c1["cue"]["anchor_word"].lower(), {"the", "a", "an", "to", "in"})
+            self.assertEqual(vap.evaluate_picture_cut_cue("Ready.", budget_ms=2000.0, estimate_ms=800.0)["cue"]["mode"], "hold_reaction_tail")
+            self.assertEqual(vap.evaluate_picture_cut_cue("Watch the ridge.", budget_ms=1500.0, estimate_ms=1520.0)["cue"]["mode"], "land_on_cut")
+
+            sched_ok = {"stress_notice_required": True, "blocks": [
+                {"block": "A", "duration_s": 1200}, {"block": "B", "duration_s": 1800, "hydration_break_s": 600},
+                {"block": "D", "duration_s": 2400, "cues": ["crying"], "hydration_break_s": 600}, {"block": "E", "duration_s": 1200},
+            ]}
+            sched_p = root / "sched.json"
+            sched_p.write_text(json.dumps(sched_ok), encoding="utf-8")
+            self.assertEqual(vap.main(["clock-check", str(sched_p)]), 0)
+
+            sched_bad = {"stress_notice_required": False, "blocks": [
+                {"block": "D", "duration_s": 3600, "cues": ["shout"]}, {"block": "B", "duration_s": 4200, "cues": ["crying"]},
+            ]}
+            bad_res = vap.audit_booth_clock(sched_bad)
+            self.assertFalse(bad_res["valid"])
+            b_join = "\n".join(bad_res["errors"])
+            self.assertIn("out of vocal-safety order", b_join)
+            self.assertIn("isolated to Block D", b_join)
+            self.assertIn("exceeds 3000s", b_join)
+            self.assertIn("exceeds 120 min cap", b_join)
+            self.assertIn("stress_notice_required=true", b_join)
 
 
 if __name__ == "__main__":

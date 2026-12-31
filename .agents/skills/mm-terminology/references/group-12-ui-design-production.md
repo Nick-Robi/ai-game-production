@@ -2,7 +2,7 @@
 
 <!-- Generated deterministically by scripts/sync_terminology.py — do not hand-edit. -->
 
-Total concepts in this reference pack: **81**.
+Total concepts in this reference pack: **84**.
 
 ## UI & UX
 
@@ -155,6 +155,26 @@ Total concepts in this reference pack: **81**.
 - **Guidance**: Enforce normative Microsoft XAGs 101–123, WCAG 2.2 AA (>= 4.5:1 / >= 3:1, SC 2.4.11, 2.5.7 drag-free alternatives, 2.5.8 target size), EU EAA / EN 301 549, and ITU-R BT.1702 (<= 3 Hz) PSE safety: Redundant non-hue signifiers (shape/pattern/badge/text) verified under Protanopia/Deuteranopia/Tritanopia + grayscale; - Speaker-ID + [non-speech] captions (<= 42 CPL, max 2 lines, <= 20 CPS, adjustable backdrop); - Full action remapping + Hold-to-Toggle + 0.42s/0.12s directional repeat + deterministic 2D focus graph (audit-focus-graph); - XAG 106 screen-reader/UI narration hook (Kokoro-82M / OS accessibility tree) + XAG 108 non-judgmental assist sliders.
 - **Tradeoff**: Settings menus grow complex unless organized under a dedicated top-level Accessibility preset page surfaced at first boot.
 - **Verification**: Complete tasks with alternate inputs and muted sound; Try playing one menu purely with keyboard/controller and muted sound—can you complete everything smoothly?
+
+### Animation Rest-State Hitbox Measurement
+- **Plain English**: Waiting until every entrance slide, fade, or bounce animation finishes completely before measuring button sizes, clickable areas, or health bars so automated UI tests never trip over mid-flight motion.
+- **Aliases**: animation rest state hitbox, settled ui measurement oracle, pre settlement subpixel flake
+- **Common Symptoms**: Automated touch-target tests randomly fail by 0.0001 pixels while buttons are still sliding in; HUD bar tests read the wrong health width mid-animation
+- **Example Prompt**: Wait for all UI entrance and tween animations to reach finished rest state before measuring button hitboxes or sampling HUD bar fill ratios.
+- **Owning Roles**: `qa_lead`, `autonomous_qa_engineer`, `ui_designer`
+- **Guidance**: Gate browser and engine UI assertions on completed animations (element.getAnimations() all playState === finished or explicit ui_settled === true in state metadata) before reading bounding boxes, elementFromPoint hits, or HUD pixel ratios.
+- **Tradeoff**: Adds a short deterministic wait or animation-fast-forward step while eliminating sub-pixel mid-tween false failures.
+- **Verification**: Assert gameplay_perception.py audit-hud-parity --require-settled fails when running animations are reported and passes once settled.
+
+### Dynamic Negative-Padding Touch Targets
+- **Plain English**: Invisibly widening the tappable cushion around compact buttons up to comfortable thumb size on touchscreens—splitting tight gaps evenly between neighbors and clipping cleanly to scroll boxes—then restoring exact bounds on mouse and controller.
+- **Aliases**: dynamic negative padding touch target, invisible hit padding expansion, 48dp touch raycast padding
+- **Common Symptoms**: Small icons on phones are super hard to tap accurately with a thumb even though they look neat; Expanding hitboxes on mobile broke hover highlights with a mouse on PC
+- **Example Prompt**: Expand compact touch controls to >= 48 dp (>= 44 pt iOS) using dynamic negative raycastPadding clipped to scroll masks, restoring exact authored padding on mouse and gamepad.
+- **Owning Roles**: `ui_designer`, `ux_researcher`
+- **Guidance**: Grow negative raycastPadding height-before-width into free space (50/50 split between adjacent siblings), clip against parent ScrollRect/RectMask2D bounds, keep press scale >= 0.95 so buttons never shrink off a stationary thumb, and restore authored padding on non-touch schemes.
+- **Tradeoff**: Preserves clean compact visual typography on small screens while preventing missed taps and overlapping neighbor hits.
+- **Verification**: Measure effective tap bounds across 320x568 and 390x844 viewports verifying >= 44 pt hit rects, zero sibling overlap, and exact mouse restoration.
 
 ## Game Design & Systems
 
@@ -347,6 +367,16 @@ Total concepts in this reference pack: **81**.
 - **Guidance**: Model Fisher MV = PQ (economy_designer): pair scaling faucets with proportional/progressive sinks targeting a steady-state Net Faucet/Sink ratio of 0.95–1.05, strictly isolate Earned vs Premium vs Mastery currencies, run integer-weight math (zero float drift), and verify 0 positive-sum buy -> craft -> sell arbitrage cycles + Markov pity parity (< 1.5% error) + smooth T(n) = C(n)/I(n) via scripts/economy_systems_harness.py audit-economy and markov-pity. Escalate any real-money pricing or EU CPC virtual-currency changes to owner + policy_analyst.
 - **Tradeoff**: Flat sinks crush new players while failing to drain wealthy veterans; scale optional prestige/cosmetic/decor sinks proportionally.
 - **Verification**: Play through a few days of earning and spending—do rewards feel steady and worthwhile?
+
+### Two-Write Pending-Marker Offline Purchase Probe
+- **Plain English**: Testing that the save file is truly writable and recording a safe pending-receipt bookmark before charging the player—then locking duplicate charges across crashes and starting new perks strictly from the current cycle onward.
+- **Aliases**: two write pending marker purchase, offline iap crash window probe, non retroactive entitlement anchor
+- **Common Symptoms**: What if the phone crashes right after a player pays offline before the save file updates?; Buying a bonus pack halfway through a day accidentally paid out rewards for past hours
+- **Example Prompt**: Protect client-first offline purchases with a two-write grant-neutral persistence probe, a pending-marker crash lock, literal true provider checks, and non-retroactive cycle timestamps.
+- **Owning Roles**: `account_engineer`, `economy_designer`, `security_engineer`
+- **Guidance**: Before invoking billing, verify save writability by rewriting prior bytes then staging a zero-grant pending item marker; accept only synchronous literal true/{ok:true} results (rejecting thenables), block duplicate grants/charges across crash reload, and anchor entitlements to the completed cycle index.
+- **Tradeoff**: Adds two fast local writes before checkout while preventing lost purchases, double charges, corrupt-save overwrites, and retroactive payout exploits.
+- **Verification**: Simulate crashes before callback, after provider debit, and on corrupt saves, asserting zero double charges, zero lost grants, and zero retroactive payouts.
 
 ## Production
 

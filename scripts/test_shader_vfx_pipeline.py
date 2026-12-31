@@ -10,26 +10,10 @@ from scripts import shader_vfx_pipeline as svp
 
 
 def _write_demo_catalog(base: Path) -> Path:
-    (base / "library/demo/lib/01_clean.glsl").write_text(
-        "#version 300 es\nprecision highp float;\nout vec4 o;\nvoid main(){o=vec4(0.5);}\n",
-        encoding="utf-8",
-    )
+    (base / "library/demo/lib/01_clean.glsl").write_text("#version 300 es\nprecision highp float;\nout vec4 o;\nvoid main(){o=vec4(0.5);}\n", encoding="utf-8")
     cat = {
-        "schema_version": "1.0.0",
-        "collections": {"demo": {"total_files": 1, "studies": 1, "kind": "standalone"}},
-        "entries": [
-            {
-                "id": "demo/01_clean",
-                "collection": "demo",
-                "title": "Clean",
-                "kind": "standalone",
-                "path": "demo/lib/01_clean.glsl",
-                "has_main": True,
-                "lines": 4,
-                "uniforms": [],
-                "assembly_prepend": [],
-            }
-        ],
+        "schema_version": "1.0.0", "collections": {"demo": {"total_files": 1, "studies": 1, "kind": "standalone"}},
+        "entries": [{"id": "demo/01_clean", "collection": "demo", "title": "Clean", "kind": "standalone", "path": "demo/lib/01_clean.glsl", "has_main": True, "lines": 4, "uniforms": [], "assembly_prepend": []}],
     }
     (base / "catalog.json").write_text(json.dumps(cat), encoding="utf-8")
     return base
@@ -40,25 +24,10 @@ class ShaderVfxPipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             clean = root / "pbr_master.gdshader"
-            clean.write_text(
-                "shader_type spatial;\n"
-                "uniform float u_vfx_flash_scale = 0.5;\n"
-                "void fragment() { ALBEDO = vec3(0.4, 0.5, 0.6); }\n",
-                encoding="utf-8",
-            )
+            clean.write_text("shader_type spatial;\nuniform float u_vfx_flash_scale = 0.5;\nvoid fragment() { ALBEDO = vec3(0.4, 0.5, 0.6); }\n", encoding="utf-8")
             self.assertTrue(svp.audit_shader(clean)["valid"])
-
             bad = root / "bad_ported.gdshader"
-            bad.write_text(
-                "// Ported from https://www.shadertoy.com/view/abc\n"
-                "shader_type spatial;\n"
-                "void fragment() {\n"
-                "  float s = sin(TIME * 40.0);\n"
-                "  if (s < 0.0) { discard; }\n"
-                "  while (s > 10.0) { s -= 1.0; }\n"
-                "}\n",
-                encoding="utf-8",
-            )
+            bad.write_text("// Ported from https://www.shadertoy.com/view/abc\nshader_type spatial;\nvoid fragment() {\n  float s = sin(TIME * 40.0);\n  if (s < 0.0) { discard; }\n  while (s > 10.0) { s -= 1.0; }\n}\n", encoding="utf-8")
             res = svp.audit_shader(bad, mobile_tbdr=True)
             self.assertFalse(res["valid"])
             joined = "\n".join(res["errors"])
@@ -70,12 +39,10 @@ class ShaderVfxPipelineTests(unittest.TestCase):
     def test_pse_luminance_and_saturated_red_flash_detector(self) -> None:
         smooth = [(0.1 + 0.01 * i, 0.0) for i in range(60)]
         self.assertTrue(svp.audit_pse_sequence(smooth, fps=60.0)["valid"])
-
         strobe = [(0.95 if (i // 5) % 2 == 0 else 0.05, 0.0) for i in range(60)]
         res = svp.audit_pse_sequence(strobe, fps=60.0)
         self.assertFalse(res["valid"])
         self.assertGreater(res["metrics"]["max_luminance_flashes_1s"], 3)
-
         with tempfile.TemporaryDirectory() as tmp:
             trace = Path(tmp) / "red_flash.json"
             frames = [{"r": 255, "g": 0, "b": 0} if (i // 6) % 2 == 0 else {"r": 10, "g": 10, "b": 10} for i in range(60)]
@@ -87,18 +54,9 @@ class ShaderVfxPipelineTests(unittest.TestCase):
     def test_vfx_budget_gate(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             cfg = Path(tmp) / "vfx.json"
-            cfg.write_text(json.dumps({
-                "emitters": [
-                    {"name": "slash_arc", "max_particles": 120, "overdraw_avg": 2.1, "near_plane_fade_m": 0.8, "supports_reduced_flash": True, "hitbox_visual_match_ratio": 1.0},
-                ]
-            }), encoding="utf-8")
+            cfg.write_text(json.dumps({"emitters": [{"name": "slash_arc", "max_particles": 120, "overdraw_avg": 2.1, "near_plane_fade_m": 0.8, "supports_reduced_flash": True, "hitbox_visual_match_ratio": 1.0}]}), encoding="utf-8")
             self.assertTrue(svp.audit_vfx_budget(cfg)["valid"])
-
-            cfg.write_text(json.dumps({
-                "emitters": [
-                    {"name": "nuke_spam", "max_particles": 9000, "overdraw_avg": 7.5, "near_plane_fade_m": 0.0, "supports_reduced_flash": False, "hitbox_visual_match_ratio": 1.4},
-                ]
-            }), encoding="utf-8")
+            cfg.write_text(json.dumps({"emitters": [{"name": "nuke_spam", "max_particles": 9000, "overdraw_avg": 7.5, "near_plane_fade_m": 0.0, "supports_reduced_flash": False, "hitbox_visual_match_ratio": 1.4}]}), encoding="utf-8")
             bad = svp.audit_vfx_budget(cfg)
             self.assertFalse(bad["valid"])
             self.assertEqual(len(bad["errors"]), 5)
@@ -746,6 +704,46 @@ class ShaderVfxPipelineTests(unittest.TestCase):
                 self.assertIn("targets symlink", "\n".join(link_errs))
 
             self.assertTrue(svp.toolkit_audit(toolkit_root=tk)["valid"])
+
+    def test_hlsl_dxc_traps_batch_audit_and_streaming_pse(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertFalse(svp.audit_shader_text("float line = 1.0;\n", name="glass.hlsl")["valid"])
+            self.assertFalse(svp.audit_shader_text("half line = 0.5;\n", name="glass.shader")["valid"])
+            self.assertFalse(svp.audit_shader_text("int line = 0;\n", name="glass.hlsl")["valid"])
+            self.assertTrue(svp.audit_shader_text("#version 300 es\nvoid main(){ float line = 1.0; }\n", name="ok.glsl")["valid"])
+            self.assertFalse(svp.audit_shader_text("float v = pow(sin(x), 0.72);\n", name="sinpow.hlsl")["valid"])
+            self.assertTrue(svp.audit_shader_text("float v = pow(saturate(sin(x)), 0.72);\n", name="ok1.hlsl")["valid"])
+            self.assertTrue(svp.audit_shader_text("float v = pow(clamp(sin(x), 0.0, 1.0), 0.72);\n", name="ok2.hlsl")["valid"])
+            self.assertTrue(svp.audit_shader_text("float v = pow(max(0.0, sin(x)), 0.72);\n", name="ok3.hlsl")["valid"])
+            bad_hull = '[patchconstantfunc("PatchConst")]\nvoid HS(){}\nPF PatchConst(InputPatch<V,3> p){ if (p[0].x < 0) return zeroPF(); return makePF(); }\n'
+            ok_hull = '[patchconstantfunc("PatchConst")]\nvoid HS(){}\nPF PatchConst(InputPatch<V,3> p){ PF o = makePF(); return o; }\n'
+            self.assertFalse(svp.audit_shader_text(bad_hull, name="face.hlsl")["valid"])
+            self.assertTrue(svp.audit_shader_text(ok_hull, name="face_ok.hlsl")["valid"])
+            bdir = root / "batch"
+            bdir.mkdir()
+            (bdir / "a.hlsl").write_text(ok_hull, encoding="utf-8")
+            (bdir / "b.hlsl").write_text("float v = pow(saturate(sin(x)), 0.5);\n", encoding="utf-8")
+            self.assertTrue(svp.audit_shader(bdir)["valid"])
+            with mock.patch("sys.stdout", new_callable=io.StringIO):
+                self.assertEqual(svp.main(["audit-shader", str(bdir)]), 0)
+                self.assertEqual(svp.main(["audit-shader", str(bdir / "a.hlsl"), str(bdir / "b.hlsl")]), 0)
+            (bdir / "c_bad.hlsl").write_text("float line = 2.0;\n", encoding="utf-8")
+            self.assertFalse(svp.audit_shader(bdir)["valid"])
+            self.assertTrue(svp.audit_pse_sequence(((0.1 + 0.01 * i, 0.0) for i in range(10)), fps=60.0)["valid"])
+            pdir = root / "ppm_seq"
+            pdir.mkdir()
+            for i in range(60):
+                val = 240 if (i // 5) % 2 == 0 else 10
+                (pdir / f"f_{i:03d}.ppm").write_bytes(b"P6\n2 2\n255\n" + bytes([val, val, val]) * 4)
+            pse = svp.audit_pse_input(pdir, fps=60.0)
+            self.assertFalse(pse["valid"])
+            self.assertEqual(pse["metrics"]["max_live_decoded_frames"], 2)
+            self.assertEqual(pse["metrics"]["formats_detected"], ["ppm_p6"])
+            bad_dir = root / "bad_hdr"
+            bad_dir.mkdir()
+            (bad_dir / "f_000.ppm").write_bytes(b"NOT_A_FRAME_HEADER")
+            self.assertFalse(svp.audit_pse_input(bad_dir)["valid"])
 
 
 if __name__ == "__main__":

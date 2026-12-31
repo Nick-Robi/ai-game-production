@@ -8,6 +8,7 @@ thinking_level: high
 read_only: false
 skills:
   - game-director
+  - game-postmortem-analyst
   - gamedev-toolkit-router
   - gamedev-research-intelligence
   - mm-terminology

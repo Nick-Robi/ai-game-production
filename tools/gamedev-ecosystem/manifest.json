@@ -2003,6 +2003,39 @@
       "security_notes": "Audited MIT GLSL/Markdown/preview repository; zero executables or model weights. Vendored pure-text runtime subset under `.agents/skills/glsl-shader-toolkit/` is continuously verified by `scripts/shader_vfx_pipeline.py toolkit-audit`.",
       "index": 54,
       "commit": "eedc89ba80088e3037cd4b8c739bc658a9e850db"
+    },
+    {
+      "id": "windows-computer-use-mcp",
+      "category": "mcp_bridges",
+      "source_group": "frontier_research_2026_12",
+      "upstream": "https://github.com/sshh12/windows-computer-use-mcp",
+      "clone_mode": "git_submodule",
+      "local_path": "tools/gamedev-ecosystem/windows-computer-use-mcp",
+      "spdx_license": "MIT",
+      "license_conditions": {
+        "commercial_use": "permitted",
+        "shipping_boundary": "authoring_and_qa_workstation_only_opt_in_window_jailed",
+        "conditions": [
+          "MIT license with 4 permissive Python runtime deps (mcp>=1.26.0,<2, mss, Pillow, uiautomation/comtypes; zero GPL/LGPL/AGPL across 40-package closure).",
+          "Strictly quarantined authoring/QA reference outside game/; workstation execution must run through the opt-in G1-G6 window-jailed scripts/desktop_computer_use_mcp.py wrapper."
+        ]
+      },
+      "skills": [
+        "engine-harness-engineer",
+        "autonomous-qa-engineer",
+        "studio-curator",
+        "security-engineer"
+      ],
+      "agents": [
+        "engine_harness_engineer",
+        "autonomous_qa_engineer",
+        "studio_curator",
+        "security_engineer"
+      ],
+      "purpose": "Lightweight MIT Win32 PrintWindow + SendInput + UIAutomation MCP reference backing the studio opt-in G1-G6 window-jailed desktop computer-use wrapper for live Blender/Unity/Godot GUI automation.",
+      "security_notes": "Keep strictly outside game/ and never expose unscoped desktop/shell tools; invoke only via opt-in disabled-by-default .agents/plugins/desktop-computer-use/mcp_config.json enforcing G1-G6 guardrails.",
+      "index": 56,
+      "commit": "8d367a868f49150c9dcc8ea4d70b6efe8ad8a892"
     }
   ],
   "rejected_and_evaluated": [

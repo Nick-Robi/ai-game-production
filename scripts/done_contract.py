@@ -17,9 +17,10 @@ if str(REPO_ROOT) not in sys.path:
 
 from scripts import grading_rubric as gr
 from scripts.done_delivery_gates import (
-    SCHEMA_VERSION, MAX_SCORE, DELIVERABLE_DIR, DELIVERY_STATUSES, LATCHED_STATUSES, NODE_ID_RE,
-    _read_json, _resolve_in_root, check_deliveries, deliverable_relpath, delivery_error, format_deliverable_markdown,
-    list_deliveries, load_delivery, owner_review, read_delivery, scan_deliveries,
+    SCHEMA_VERSION, MAX_SCORE, DELIVERABLE_DIR, DELIVERY_STATUSES, LATCHED_STATUSES, NODE_ID_RE, STRICT_SHA_RE,
+    _read_json, _resolve_in_root, check_deliveries, commit_pin_error, deliverable_relpath, delivery_error,
+    dual_metric_summary, format_deliverable_markdown, is_regular_nonempty_in_root, list_deliveries, load_delivery,
+    owner_review, read_delivery, scan_deliveries,
 )
 from scripts.contract_reader import (
     CONTRACT_RELPATH,
@@ -244,13 +245,6 @@ def owner_approval_status(contract: dict[str, Any]) -> tuple[bool, str]:
     return True, "owner approved the current product/milestone definition"
 
 
-def _git(root: Path, *args: str) -> int:
-    try:
-        return subprocess.run(["git", *args], cwd=root, capture_output=True, timeout=60, check=False).returncode
-    except (OSError, subprocess.TimeoutExpired):
-        return 1
-
-
 def _git_out(root: Path, *args: str) -> str | None:
     try:
         proc = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
@@ -259,12 +253,8 @@ def _git_out(root: Path, *args: str) -> str | None:
     return proc.stdout if proc.returncode == 0 else None
 
 
-def _commit_pin_error(root: Path, commit_sha: Any) -> str | None:
-    if not isinstance(commit_sha, str) or not gr.GIT_SHA_RE.match(commit_sha.strip()):
-        return "no commit_sha pins the graded revision"
-    if _git(root, "cat-file", "-e", f"{commit_sha.strip()}^{{commit}}") != 0:
-        return f"commit_sha {commit_sha.strip()} is not in this repository"
-    return None
+def _commit_pin_error(root: Path, commit_sha: Any, git_cache: dict[tuple[str, ...], int] | None = None) -> str | None:
+    return commit_pin_error(root, commit_sha, git_cache=git_cache)
 
 
 def grader_errors(payload: dict[str, Any], node: dict[str, Any], roles: set[str]) -> list[str]:
@@ -286,7 +276,7 @@ def grader_errors(payload: dict[str, Any], node: dict[str, Any], roles: set[str]
     return errors
 
 
-def _score_grade(root: Path, crit: dict[str, Any], node: dict[str, Any], roles: set[str]) -> tuple[float, bool, str]:
+def _score_grade(root: Path, crit: dict[str, Any], node: dict[str, Any], roles: set[str], git_cache: dict[tuple[str, ...], int] | None = None) -> tuple[float, bool, str]:
     payload, err = _read_json(root, crit["path"])
     if err == "missing":
         return 0.0, False, f"grade report missing: {crit['path']}"
@@ -296,7 +286,7 @@ def _score_grade(root: Path, crit: dict[str, Any], node: dict[str, Any], roles: 
     if not res.get("valid"):
         return 0.0, True, f"grade report invalid: {'; '.join(res.get('errors') or [])}"
     problems = grader_errors(payload, node, roles)
-    pin = _commit_pin_error(root, payload.get("commit_sha"))
+    pin = _commit_pin_error(root, payload.get("commit_sha"), git_cache=git_cache)
     if pin:
         problems.append(pin)
     if problems:
@@ -312,7 +302,7 @@ def _handoff_grading_payload(root: Path, payload: dict[str, Any]) -> Any:
     return _read_json(root, rel)[0] if isinstance(rel, str) and rel.strip() else None
 
 
-def _score_handoff(root: Path, crit: dict[str, Any], node: dict[str, Any], roles: set[str]) -> tuple[float, bool, str]:
+def _score_handoff(root: Path, crit: dict[str, Any], node: dict[str, Any], roles: set[str], git_cache: dict[tuple[str, ...], int] | None = None) -> tuple[float, bool, str]:
     payload, err = _read_json(root, crit["path"])
     if err == "missing":
         return 0.0, False, f"handoff missing: {crit['path']}"
@@ -326,7 +316,7 @@ def _score_handoff(root: Path, crit: dict[str, Any], node: dict[str, Any], roles
         return 0.0, True, f"handoff not PASS: {reason}"
     grading = _handoff_grading_payload(root, payload)
     problems = grader_errors(grading, node, roles) if isinstance(grading, dict) else ["handoff has no grading_report"]
-    pin = _commit_pin_error(root, payload.get("commit_sha"))
+    pin = _commit_pin_error(root, payload.get("commit_sha"), git_cache=git_cache)
     if pin:
         problems.append(pin)
     if problems:
@@ -336,17 +326,13 @@ def _score_handoff(root: Path, crit: dict[str, Any], node: dict[str, Any], roles
 
 
 def _score_artifact(root: Path, crit: dict[str, Any]) -> tuple[float, bool, str]:
-    missing = []
     paths = _criterion_paths(crit)
     if not paths:
         return 0.0, False, "artifact paths must be a non-empty list of file names"
-    for rel in paths:
-        target = _resolve_in_root(root, rel)
-        if target is None or not target.is_file() or target.stat().st_size == 0:
-            missing.append(rel)
+    missing = [rel for rel in paths if not is_regular_nonempty_in_root(root, rel)]
     total = len(paths)
     if missing:
-        return 0.0, len(missing) < total, f"missing or empty: {', '.join(missing)}"
+        return 0.0, len(missing) < total, f"missing, non-regular, or empty: {', '.join(missing)}"
     return MAX_SCORE, True, f"{total} artifact(s) present"
 
 
@@ -421,17 +407,12 @@ def _base_result(node_id: str, node: dict[str, Any]) -> dict[str, Any]:
 
 
 def evaluate_node(
-    root: Path,
-    contract: dict[str, Any],
-    node_id: str,
-    *,
-    run_commands: bool = False,
-    use_latch: bool = True,
-    _memo: dict[str, dict[str, Any]] | None = None,
-    _stack: tuple[str, ...] = (),
-    _roles: set[str] | None = None,
+    root: Path, contract: dict[str, Any], node_id: str, *, run_commands: bool = False, use_latch: bool = True,
+    _memo: dict[str, dict[str, Any]] | None = None, _stack: tuple[str, ...] = (), _roles: set[str] | None = None,
+    _git_cache: dict[tuple[str, ...], int] | None = None,
 ) -> dict[str, Any]:
     memo = _memo if _memo is not None else {}
+    git_cache = _git_cache if _git_cache is not None else {}
     if node_id in memo:
         return memo[node_id]
     nodes = contract["nodes"]
@@ -469,19 +450,26 @@ def evaluate_node(
     for crit in node["criteria"]:
         ctype = crit["type"]
         if ctype == "node":
-            child = evaluate_node(root, contract, crit["ref"], run_commands=run_commands, use_latch=True, _memo=memo, _stack=(*_stack, node_id), _roles=roles)
+            child = evaluate_node(root, contract, crit["ref"], run_commands=run_commands, use_latch=True, _memo=memo, _stack=(*_stack, node_id), _roles=roles, _git_cache=git_cache)
             children.append(child)
             score, present = child["done_score"], child["evidence_present"]
             detail = f"child {crit['ref']} {child['action']} ({child['done_score']}/10)"
         elif ctype == "grade":
-            score, present, detail = _score_grade(root, crit, node, roles)
+            score, present, detail = _score_grade(root, crit, node, roles, git_cache=git_cache)
         elif ctype == "handoff":
-            score, present, detail = _score_handoff(root, crit, node, roles)
+            score, present, detail = _score_handoff(root, crit, node, roles, git_cache=git_cache)
         elif ctype == "artifact":
             score, present, detail = _score_artifact(root, crit)
         else:
             score, present, detail = _score_command(root, crit, run_commands)
-        rows.append(_row(crit["id"], ctype, crit.get("describes", ""), float(crit.get("weight", 1)), score, present, detail))
+        row = _row(crit["id"], ctype, crit.get("describes", ""), float(crit.get("weight", 1)), score, present, detail)
+        if crit.get("external_blocker") is True:
+            row["external_blocker"] = True
+        rows.append(row)
+    hero_paths = node.get("hero_proof_paths")
+    if isinstance(hero_paths, list) and hero_paths:
+        bad_hero = [p for p in hero_paths if not is_regular_nonempty_in_root(root, p)]
+        rows.append(_row("owner_visual_hero_proof", "owner_visual_hero_proof", "Hero-proof files exist as regular non-empty in-root files", 1.0, 0.0 if bad_hero else MAX_SCORE, len(bad_hero) < len(hero_paths), f"invalid hero proof: {', '.join(str(x) for x in bad_hero)}" if bad_hero else f"{len(hero_paths)} hero proof(s) verified"))
     if node_id == contract.get("root"):
         approved, why = owner_approval_status(contract)
         rows.append(_row("owner_approval", "owner_approval", "Owner signed the current product/milestone definition", 1.0, MAX_SCORE if approved else 0.0, approved, why))
@@ -522,7 +510,7 @@ def evaluate_contract(root: Path, contract: dict[str, Any], node_id: str | None 
         return {"schema_version": SCHEMA_VERSION, "valid": False, "verdict": "FAIL", "action": "REJECT", "errors": errors}
     target = node_id or contract["root"]
     res = evaluate_node(root, contract, target, run_commands=run_commands)
-    return {"schema_version": SCHEMA_VERSION, "valid": True, "ancestry": ancestry(contract, target), **res, "errors": []}
+    return {"schema_version": SCHEMA_VERSION, "valid": True, "ancestry": ancestry(contract, target), **res, "dual_metrics": dual_metric_summary(res), "errors": []}
 
 
 def _trailer_commits(root: Path, node_id: str) -> list[tuple[str, list[str]]]:
@@ -852,7 +840,11 @@ def format_evaluation_markdown(res: dict[str, Any], depth: int = 0, max_depth: i
         f"{' | `$deep-research`' if res['trigger_deep_research'] else ''}"
     ]
     if depth == 0:
-        lines = [f"# Done Contract: {res['verdict']} ({res['action']})", "", f"> {res['what_done_means']}", ""] + lines
+        header = [f"# Done Contract: {res['verdict']} ({res['action']})", "", f"> {res['what_done_means']}", ""]
+        if isinstance(res.get("dual_metrics"), dict):
+            dm = res["dual_metrics"]
+            header.append(f"- **Dual-Metric Progress:** strict DONE `{dm['strict_done_count']}/{dm['total_nodes']}` | rubric mean `{dm['rubric_mean']}/10` | `FIXABLE-LOCAL`: `{dm['fixable_local_count']}` | `EXTERNAL-BLOCKER`: `{dm['external_blocker_count']}`")
+        lines = header + lines
     for gap in res["gaps_to_done"] if depth < max_depth else []:
         if not gap.split(":", 1)[0].startswith("node-"):
             lines.append(f"{pad}  - gap: {gap}")
@@ -932,7 +924,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _cli_failure(errors: list[str]) -> int:
-    print(json.dumps({"valid": False, "errors": errors}, indent=2))
+    print(json.dumps({"valid": False, "errors": errors}, indent=2, ensure_ascii=False))
     return 1
 
 
@@ -946,14 +938,12 @@ def main(argv: list[str] | None = None) -> int:
         contract = load_contract(root, args.contract)
     except (OSError, ValueError) as exc:
         return _cli_failure([f"Failed to read done contract: {exc}"])
-
     if args.command == "validate":
         errors = validate_contract(root, contract)
         if not errors and args.contract is None:
             errors = audit_repository(root)
-        print(json.dumps({"schema_version": SCHEMA_VERSION, "valid": not errors, "node_count": _node_count(contract), "errors": errors}, indent=2))
+        print(json.dumps({"schema_version": SCHEMA_VERSION, "valid": not errors, "node_count": _node_count(contract), "errors": errors}, indent=2, ensure_ascii=False))
         return 0 if not errors else 1
-
     if args.command == "evaluate":
         try:
             res = evaluate_contract(root, contract, args.node, run_commands=bool(args.run_commands))
@@ -961,34 +951,17 @@ def main(argv: list[str] | None = None) -> int:
             return _cli_failure([str(exc)])
         if res.get("valid"):
             res = _prune(res, 0, args.depth)
-        print(format_evaluation_markdown(res) if args.format == "markdown" else json.dumps(res, indent=2))
+        print(format_evaluation_markdown(res) if args.format == "markdown" else json.dumps(res, indent=2, ensure_ascii=False))
         return 0 if res.get("verdict") == "PASS" else 1
-
     if args.command == "show":
         node = (contract.get("nodes") or {}).get(args.node)
         if node is None:
             return _cli_failure([f"Unknown done node '{args.node}'"])
-        print(json.dumps({"node_id": args.node, **node, "ancestry": ancestry(contract, args.node)}, indent=2))
+        print(json.dumps({"node_id": args.node, **node, "ancestry": ancestry(contract, args.node)}, indent=2, ensure_ascii=False))
         return 0
-
     if args.command == "add-task":
         try:
-            updated = add_task(
-                root,
-                contract,
-                parent=args.parent,
-                node_id=args.id,
-                title=args.title,
-                what_done_means=args.what,
-                owner=args.owner,
-                reviewer=args.reviewer,
-                grade_paths=args.grade,
-                handoff_paths=args.handoff,
-                artifact_paths=args.artifact,
-                commands=args.check,
-                weight=args.weight,
-                by=args.by,
-            )
+            updated = add_task(root, contract, parent=args.parent, node_id=args.id, title=args.title, what_done_means=args.what, owner=args.owner, reviewer=args.reviewer, grade_paths=args.grade, handoff_paths=args.handoff, artifact_paths=args.artifact, commands=args.check, weight=args.weight, by=args.by)
         except ValueError as exc:
             return _cli_failure([str(exc)])
         if not args.dry_run:
@@ -996,9 +969,8 @@ def main(argv: list[str] | None = None) -> int:
                 if drift := sync_docs(root, updated, write=True):
                     return _cli_failure(drift)
             write_contract(root, updated, args.contract)
-        print(json.dumps({"valid": True, "added": args.id, "node": updated["nodes"][args.id], "ancestry": ancestry(updated, args.id)}, indent=2))
+        print(json.dumps({"valid": True, "added": args.id, "node": updated["nodes"][args.id], "ancestry": ancestry(updated, args.id)}, indent=2, ensure_ascii=False))
         return 0
-
     if args.command == "approve":
         if not args.confirm_owner:
             return _cli_failure(["approve is owner-only; pass --confirm-owner only on the owner's explicit instruction"])
@@ -1007,17 +979,15 @@ def main(argv: list[str] | None = None) -> int:
             return _cli_failure(errors)
         contract["owner_approval"] = {"definition_sha256": definition_sha256(contract), "approved_by": "owner"}
         write_contract(root, contract, args.contract)
-        print(json.dumps({"valid": True, "owner_approval": contract["owner_approval"]}, indent=2))
+        print(json.dumps({"valid": True, "owner_approval": contract["owner_approval"]}, indent=2, ensure_ascii=False))
         return 0
-
     if args.command == "deliver":
         try:
             record = deliver(root, contract, args.node, by=args.by, run_commands=args.run_commands)
         except ValueError as exc:
             return _cli_failure([str(exc)])
-        print(format_deliverable_markdown(record) if args.format == "markdown" else json.dumps(record, indent=2))
+        print(format_deliverable_markdown(record) if args.format == "markdown" else json.dumps(record, indent=2, ensure_ascii=False))
         return 0
-
     if args.command == "review":
         if not args.confirm_owner:
             return _cli_failure(["review is owner-only; pass --confirm-owner only on the owner's explicit instruction"])
@@ -1025,9 +995,8 @@ def main(argv: list[str] | None = None) -> int:
             record = owner_review(root, args.node, accept=bool(args.accept), note=args.note)
         except ValueError as exc:
             return _cli_failure([str(exc)])
-        print(json.dumps({"valid": True, "node_id": args.node, "status": record["status"], "owner_review": record["owner_review"]}, indent=2))
+        print(json.dumps({"valid": True, "node_id": args.node, "status": record["status"], "owner_review": record["owner_review"]}, indent=2, ensure_ascii=False))
         return 0
-
     if args.command == "report":
         if args.node:
             record, error = read_delivery(root, args.node)
@@ -1039,22 +1008,16 @@ def main(argv: list[str] | None = None) -> int:
                 records = [r for r in list_deliveries(root) if r["status"] == "awaiting_owner_review"]
             except ValueError as exc:
                 return _cli_failure([str(exc)])
-        if args.format == "json":
-            print(json.dumps(records, indent=2))
-        else:
-            print("\n".join(format_deliverable_markdown(r) for r in records) if records else "No deliverables awaiting owner review.")
+        print(json.dumps(records, indent=2, ensure_ascii=False) if args.format == "json" else ("\n".join(format_deliverable_markdown(r) for r in records) if records else "No deliverables awaiting owner review."))
         return 0
-
     if args.command == "sync-docs":
         drift = sync_docs(root, contract, write=not args.check)
-        print(json.dumps({"valid": not drift, "errors": drift}, indent=2))
+        print(json.dumps({"valid": not drift, "errors": drift}, indent=2, ensure_ascii=False))
         return 0 if not drift else 1
-
     if args.command == "ci-check":
         res = ci_check(root, contract, custom=args.contract is not None)
-        print(json.dumps(res, indent=2))
+        print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0 if res["valid"] else 1
-
     return 1
 
 

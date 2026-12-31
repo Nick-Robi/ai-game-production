@@ -8,6 +8,8 @@ thinking_level: high
 read_only: true
 skills:
   - qa-lead
+  - game-postmortem-analyst
+  - gameplay-perception
   - mobile-game-production
   - unslop-anything
   - deep-research

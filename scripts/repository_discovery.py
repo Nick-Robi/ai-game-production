@@ -21,12 +21,12 @@ VALID_CAPABILITY_TIERS = frozenset({
 VALID_PROVIDER_POLICIES = frozenset({"gemini_first_adaptive", "gemini_only"})
 CORE_SHARED_STUDIO_SKILLS = (
     "3d-model-design", "3d-rigging-animation",
-    "ai-asset-benchmarking",
+    "agent-memory-engineer", "ai-asset-benchmarking",
     "deep-research", "game-data-architecture",
-    "gamedev-research-intelligence",
-    "gemini-frontend-design",
+    "game-postmortem-analyst", "gamedev-research-intelligence",
+    "gameplay-perception", "gemini-frontend-design",
     "mcp-reliability-engineer", "mobile-game-production",
-    "skill-scout",
+    "persistent-world-engineer", "skill-scout",
     "web-threejs-vite-game",
 )
 

@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-import io
-import json
+import io, json, os, subprocess, tempfile, unittest
 from pathlib import Path
 from shutil import copy2, copytree
-import tempfile
-import unittest
 from unittest.mock import patch
 from contextlib import redirect_stderr, redirect_stdout
-
+from scripts import game_catalog as gc
 from scripts import studio_orchestrator as so
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -105,37 +102,13 @@ class StudioOrchestratorTests(unittest.TestCase):
             so.build_delegation_brief(REPO_ROOT, "game_programmer", "Self check", reviewer="game_programmer")
 
     def test_validate_handoff_payload_default_fail_enforcement(self) -> None:
-        valid_pass = {
-            "handoff_id": "gp-to-qa-001",
-            "from_role": "game_programmer",
-            "to_role": "qa_lead",
-            "commit_sha": "abcdef123456",
-            "artifacts": ["game/src/sim.gd"],
-            "checks_run": [{"command": "python scripts/check_repository.py", "exit_code": 0}],
-            "verdict": "PASS",
-        }
+        valid_pass = {"handoff_id": "gp-to-qa-001", "from_role": "game_programmer", "to_role": "qa_lead", "commit_sha": "abcdef123456", "artifacts": ["game/src/sim.gd"], "checks_run": [{"command": "python scripts/check_repository.py", "exit_code": 0}], "verdict": "PASS"}
         res_ok = so.validate_handoff_payload(REPO_ROOT, valid_pass, require_pass=True)
         self.assertTrue(res_ok["valid"], msg=str(res_ok["errors"]))
-
-        bad_pass = dict(valid_pass)
-        bad_pass["checks_run"] = [{"command": "pytest", "exit_code": 1}]
-        res_bad = so.validate_handoff_payload(REPO_ROOT, bad_pass)
-        self.assertFalse(res_bad["valid"])
-
-        self_cert = dict(valid_pass)
-        self_cert["to_role"] = "game_programmer"
-        res_self = so.validate_handoff_payload(REPO_ROOT, self_cert)
-        self.assertFalse(res_self["valid"])
-
-        valid_hold = {
-            "handoff_id": "po-to-owner-001",
-            "from_role": "production_orchestrator",
-            "to_role": "owner",
-            "commit_sha": "abcdef123456",
-            "artifacts": [],
-            "checks_run": [{"command": "python scripts/studio_orchestrator.py audit-roster", "exit_code": 0}],
-            "verdict": "HOLD",
-        }
+        bad_pass = {**valid_pass, "checks_run": [{"command": "pytest", "exit_code": 1}]}
+        self.assertFalse(so.validate_handoff_payload(REPO_ROOT, bad_pass)["valid"])
+        self.assertFalse(so.validate_handoff_payload(REPO_ROOT, {**valid_pass, "to_role": "game_programmer"})["valid"])
+        valid_hold = {"handoff_id": "po-to-owner-001", "from_role": "production_orchestrator", "to_role": "owner", "commit_sha": "abcdef123456", "artifacts": [], "checks_run": [{"command": "python scripts/studio_orchestrator.py audit-roster", "exit_code": 0}], "verdict": "HOLD"}
         self.assertTrue(so.validate_handoff_payload(REPO_ROOT, valid_hold)["valid"])
         self.assertFalse(so.validate_handoff_payload(REPO_ROOT, valid_hold, require_pass=True)["valid"])
 
@@ -307,35 +280,12 @@ class StudioOrchestratorTests(unittest.TestCase):
         r_not_gem_only = so.route_prompt(REPO_ROOT, "Do not restrict to gemini-only. Audit the character UV unwrap.")
         self.assertEqual(r_not_gem_only["provider_policy"], "gemini_first_adaptive")
 
-        no_grade_visual = {
-            "handoff_id": "ca-to-ad-000",
-            "from_role": "character_artist",
-            "to_role": "art_director",
-            "commit_sha": "abcdef123456",
-            "artifacts": ["game/assets/characters/hero.glb"],
-            "checks_run": [{"command": "python scripts/check_repository.py", "exit_code": 0}],
-            "verdict": "PASS",
-        }
+        no_grade_visual = {"handoff_id": "ca-to-ad-000", "from_role": "character_artist", "to_role": "art_director", "commit_sha": "abcdef123456", "artifacts": ["game/assets/characters/hero.glb"], "checks_run": [{"command": "python scripts/check_repository.py", "exit_code": 0}], "verdict": "PASS"}
         res_missing = so.validate_handoff_payload(REPO_ROOT, no_grade_visual)
         self.assertFalse(res_missing["valid"])
         self.assertTrue(any("grading_report" in e for e in res_missing["errors"]))
-
-        for vis_path in (
-            "game/assets/characters/hero.glb",
-            "game/viewer/public/models/hero.glb",
-            "game/assets/textures/hero_albedo.jpg",
-            "public/og/hero.png",
-            "characters/hero.glb",
-        ):
-            gp_glb_no_grade = {
-                "handoff_id": "gp-to-qa-000",
-                "from_role": "game_programmer",
-                "to_role": "qa_lead",
-                "commit_sha": "abcdef123456",
-                "artifacts": [vis_path],
-                "checks_run": [{"command": "python scripts/check_repository.py", "exit_code": 0}],
-                "verdict": "PASS",
-            }
+        for vis_path in ("game/assets/characters/hero.glb", "game/viewer/public/models/hero.glb", "game/assets/textures/hero_albedo.jpg", "public/og/hero.png", "characters/hero.glb"):
+            gp_glb_no_grade = {"handoff_id": "gp-to-qa-000", "from_role": "game_programmer", "to_role": "qa_lead", "commit_sha": "abcdef123456", "artifacts": [vis_path], "checks_run": [{"command": "python scripts/check_repository.py", "exit_code": 0}], "verdict": "PASS"}
             res_gp_glb = so.validate_handoff_payload(REPO_ROOT, gp_glb_no_grade)
             self.assertFalse(res_gp_glb["valid"], vis_path)
             self.assertTrue(any("grading_report" in e for e in res_gp_glb["errors"]), vis_path)
@@ -436,6 +386,39 @@ class StudioOrchestratorTests(unittest.TestCase):
             self.assertIn("colab-safe-run", so.format_brief_markdown(b), role)
         for non_cb in ("qa_lead", "narrative_designer", "game_programmer"):
             self.assertNotIn("colab_blackwell_compute", so.build_delegation_brief(REPO_ROOT, non_cb, "Audit deliverables")["part_4_acceptance_and_oracles"], non_cb)
+
+    def test_resilience_timeout_global_scan_cache_and_game_catalog_pin(self) -> None:
+        with patch.object(so.subprocess, "run", side_effect=subprocess.TimeoutExpired(["git"], 5)):
+            self.assertEqual(so._detect_git_head_sha(REPO_ROOT), "HEAD")
+        sample = "---\nname: demo\ndescription: sample\nskills:\n  - a\n---\nbody\n"
+        first = so._parse_frontmatter_cached(sample)
+        assert first is not None
+        first[0]["skills"].append("mutated")
+        second = so._parse_frontmatter_cached(sample)
+        assert second is not None
+        self.assertEqual(second[0]["skills"], ["a"])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, desc in (("blender-good", "Uses C:\\Users\\alice\\secret and /home/alice/x"), ("blender-bad", "bad"), ("swarm", "skip"), ("conversations", "skip"), ("compact-window", "skip")):
+                d = root / name; d.mkdir(); (d / "SKILL.md").write_text(f"---\nname: {name}\ndescription: {desc}\n---\n", encoding="utf-8")
+            real_read = Path.read_text
+            def _flaky(self_p: Path, *a: object, **kw: object) -> str:
+                if self_p.parent.name == "blender-bad":
+                    raise OSError("ACL denied")
+                return real_read(self_p, *a, **kw)
+            with patch.object(Path, "read_text", _flaky):
+                scanned = so._scan_global_toolkits(root, verbose=True)
+            names = [t["name"] for t in scanned["toolkits"]]
+            self.assertEqual(names, ["blender-good"])
+            self.assertNotIn("alice", scanned["toolkits"][0]["description"])
+            self.assertIn("<local-path>", scanned["toolkits"][0]["description"])
+            with patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("STUDIO_SOURCE", None)
+                self.assertIsNone(gc.load_studio_snapshot(root, ["scripts/studio_orchestrator.py"]))
+            (root / "studio").mkdir(); (root / "studio/inheritance.json").write_text(json.dumps({"studio": {"sha": "bad"}}), encoding="utf-8")
+            with patch.dict(os.environ, {"STUDIO_SOURCE": str(root)}):
+                with self.assertRaisesRegex(ValueError, "missing or invalid commit pin"):
+                    gc.load_studio_snapshot(root, ["scripts/studio_orchestrator.py"])
 
 
 if __name__ == "__main__":

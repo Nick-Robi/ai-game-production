@@ -15,6 +15,10 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.calibration_diff_oracle import enrich_silhouette_result, register_oracle_subparsers, run_oracle_command
 from scripts.option1_3d_guards import OPTION1_BLOCKED_MODELS, OPTION1_COMMERCIAL_MODELS, STAGE0_CANONICAL_WORKFLOW_BUILDER
+from scripts.pipeline_color_metrics import (
+    audit_complexion_contrast_parity, audit_integral_ssim, ciede2000_lab, ciede2000_rgb,
+    integral_windowed_ssim, register_color_metrics_subparsers, run_color_metrics_command, srgb_to_lab,
+)
 from scripts.reference_image_audit import audit_reference_impl, extract_reference_grading_flags
 from scripts.ue58_guards import TRIPO_BLOCKED_MODELS, TRIPO_FREE_MODEL
 
@@ -378,18 +382,13 @@ def audit_svg(path: Path) -> dict[str, Any]:
 
 
 def audit_image(
-    path: Path,
-    *,
-    capsule_slot: str | None = None,
-    check_pbr_albedo: bool = False,
-    check_pot: bool = False,
-    check_contrast: bool = False,
-    check_alpha_coverage: bool = False,
-    min_alpha_coverage: float = 0.25,
+    path: Path, *, capsule_slot: str | None = None, check_pbr_albedo: bool = False, check_pot: bool = False,
+    check_contrast: bool = False, check_alpha_coverage: bool = False, min_alpha_coverage: float = 0.25,
+    ssim_reference: Path | None = None, min_integral_ssim: float = 0.92, min_window_ssim: float | None = None,
 ) -> dict[str, Any]:
     if path.suffix.lower() == ".svg":
         result = audit_svg(path)
-        if capsule_slot or check_pbr_albedo or check_pot or check_contrast or check_alpha_coverage:
+        if capsule_slot or check_pbr_albedo or check_pot or check_contrast or check_alpha_coverage or ssim_reference:
             result["errors"].append("Raster checks require PNG input and cannot be evaluated on SVG")
             result["valid"] = False
         return result
@@ -457,22 +456,21 @@ def audit_image(
                 f"Excessive transparent quad overdraw: opaque coverage {opaque_ratio:.2%} < {min_alpha_coverage:.0%} minimum (tight-trim sprite/foliage card)"
             )
 
-    return {
-        "path": str(path),
-        "format": "png",
-        "valid": len(errors) == 0,
-        "errors": errors,
-        "warnings": warnings,
-        "metrics": {
-            "width": w,
-            "height": h,
-            "has_alpha": has_alpha,
-            "opaque_coverage": round(opaque_ratio, 4),
-            "pbr_crushed_pct": crushed_pct,
-            "pbr_clipped_pct": clipped_pct,
-            "p90_p10_luminance_contrast": contrast_ratio,
-        },
+    integral_ssim_metrics: dict[str, Any] | None = None
+    if ssim_reference is not None:
+        ssim_rep = audit_integral_ssim(
+            path, ssim_reference, decode_png, min_ssim=min_integral_ssim, min_window_ssim=min_window_ssim,
+        )
+        errors.extend(ssim_rep["errors"])
+        integral_ssim_metrics = ssim_rep["metrics"]
+
+    metrics_out: dict[str, Any] = {
+        "width": w, "height": h, "has_alpha": has_alpha, "opaque_coverage": round(opaque_ratio, 4),
+        "pbr_crushed_pct": crushed_pct, "pbr_clipped_pct": clipped_pct, "p90_p10_luminance_contrast": contrast_ratio,
     }
+    if integral_ssim_metrics is not None:
+        metrics_out["integral_ssim"] = integral_ssim_metrics
+    return {"path": str(path), "format": "png", "valid": len(errors) == 0, "errors": errors, "warnings": warnings, "metrics": metrics_out}
 
 
 def _canon_pixel(px: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
@@ -1184,7 +1182,18 @@ def audit_palette(palette_doc: dict[str, Any]) -> dict[str, Any]:
                 f"Dielectric swatch '{sw_name}' ({hex_val}) violates PBR [30-240 sRGB] energy conservation"
             )
 
-    return {"valid": len(errors) == 0, "errors": errors, "pairs": pair_results}
+    complexion_parity = None
+    if "complexion_parity_pairs" in palette_doc:
+        complexion_parity = audit_complexion_contrast_parity(
+            palette_doc.get("complexion_parity_pairs") or [],
+            mode=str(palette_doc.get("complexion_parity_mode", "closeup")),
+        )
+        errors.extend(complexion_parity["errors"])
+
+    out: dict[str, Any] = {"valid": len(errors) == 0, "errors": errors, "pairs": pair_results}
+    if complexion_parity is not None:
+        out["complexion_parity"] = complexion_parity
+    return out
 
 
 def audit_reference(path: Path, **kwargs: Any) -> dict[str, Any]:
@@ -1467,6 +1476,9 @@ def build_parser() -> argparse.ArgumentParser:
     ai.add_argument("--check-contrast", action="store_true")
     ai.add_argument("--check-alpha-coverage", action="store_true")
     ai.add_argument("--min-alpha-coverage", type=float, default=0.25)
+    ai.add_argument("--ssim-reference", type=Path, default=None)
+    ai.add_argument("--min-integral-ssim", type=float, default=0.92)
+    ai.add_argument("--min-window-ssim", type=float, default=None)
     ai.add_argument("--emit-grading-flags", action="store_true")
 
     asp = sub.add_parser("audit-sprite", help="Audit 2D PNG sprite/tileset for alpha fringe, palette cap, mixels, and Wang edges.")
@@ -1477,10 +1489,7 @@ def build_parser() -> argparse.ArgumentParser:
     asp.add_argument("--tile-size", type=int, default=None)
     asp.add_argument("--wang-edges", type=Path, default=None)
 
-    asil = sub.add_parser(
-        "audit-silhouette",
-        help="Compare a 3D orthographic render mask PNG against a reference concept view PNG via silhouette IoU.",
-    )
+    asil = sub.add_parser("audit-silhouette", help="Compare a 3D orthographic render mask PNG against a reference concept view PNG via silhouette IoU.")
     asil.add_argument("candidate", type=Path)
     asil.add_argument("reference", type=Path)
     asil.add_argument("--min-iou", type=float, default=0.85)
@@ -1495,16 +1504,9 @@ def build_parser() -> argparse.ArgumentParser:
     asil.add_argument("--contour-chamfer-mm", nargs="?", const=1.0, type=float, default=None)
     asil.add_argument("--emit-grading-flags", action="store_true")
 
-    ar = sub.add_parser(
-        "audit-reference",
-        help="Audit a Stage 0 3D reference PNG (foreground-masked [30-240 sRGB], uniform BG/alpha, margins, framing, holes).",
-    )
+    ar = sub.add_parser("audit-reference", help="Audit a Stage 0 3D reference PNG (foreground-masked [30-240 sRGB], uniform BG/alpha, margins, framing, holes).")
     ar.add_argument("path", type=Path)
-    ar.add_argument(
-        "--generator",
-        choices=("pixal3d-sv", "pixal3d-mv", "trellis2", "hi3d", "meshy", "hy3d36", "generic"),
-        default="pixal3d-sv",
-    )
+    ar.add_argument("--generator", choices=("pixal3d-sv", "pixal3d-mv", "trellis2", "hi3d", "meshy", "hy3d36", "generic"), default="pixal3d-sv")
     ar.add_argument("--require-alpha", action="store_true")
     ar.add_argument("--min-res", type=int, default=1024)
     ar.add_argument("--min-margin-pct", type=float, default=6.0)
@@ -1546,6 +1548,7 @@ def build_parser() -> argparse.ArgumentParser:
     vf.add_argument("--project-root", type=Path, default=Path("."))
     vf.add_argument("--require-c2pa", action="store_true")
     vf.add_argument("--mode", choices=("ai_first_autonomous", "hybrid_ai", "human_only"), default="ai_first_autonomous")
+    register_color_metrics_subparsers(sub)
     register_oracle_subparsers(sub)
     return p
 
@@ -1561,6 +1564,7 @@ def main(argv: list[str] | None = None) -> int:
             args.path, capsule_slot=args.capsule_slot, check_pbr_albedo=args.check_pbr_albedo,
             check_pot=args.check_pot, check_contrast=args.check_contrast,
             check_alpha_coverage=args.check_alpha_coverage, min_alpha_coverage=args.min_alpha_coverage,
+            ssim_reference=args.ssim_reference, min_integral_ssim=args.min_integral_ssim, min_window_ssim=args.min_window_ssim,
         )
         if args.emit_grading_flags:
             res["grading_defect_flags"] = extract_grading_defect_flags(res)
@@ -1581,8 +1585,7 @@ def main(argv: list[str] | None = None) -> int:
             args.path, generator=args.generator, require_alpha=args.require_alpha, min_res=args.min_res,
             min_margin_pct=args.min_margin_pct, max_bg_stddev=args.max_bg_stddev,
             max_fg_crushed_pct=args.max_fg_crushed_pct, max_fg_clipped_pct=args.max_fg_clipped_pct,
-            min_fg_coverage=args.min_fg_coverage, max_fg_coverage=args.max_fg_coverage,
-            max_interior_hole_pct=args.max_interior_hole_pct,
+            min_fg_coverage=args.min_fg_coverage, max_fg_coverage=args.max_fg_coverage, max_interior_hole_pct=args.max_interior_hole_pct,
         )
         if args.emit_grading_flags:
             res["grading_defect_flags"] = extract_grading_defect_flags(res)
@@ -1597,16 +1600,10 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(res, indent=2))
         return 0 if res["valid"] else 1
     if args.command == "emit-comfy-workflow":
-        wf = emit_comfy_workflow(args.preset, prompt=args.prompt, seed=args.seed, width=args.width, height=args.height)
-        print(json.dumps(wf, indent=2))
+        print(json.dumps(emit_comfy_workflow(args.preset, prompt=args.prompt, seed=args.seed, width=args.width, height=args.height), indent=2))
         return 0
     if args.command == "record-provenance":
-        rec = record_visual_provenance(
-            args.project_root, asset_id=args.asset_id, asset_path=args.asset_path,
-            generator_model=args.generator_model, prompt_text=args.prompt, seed=args.seed,
-            c2pa_signed=args.c2pa_signed, human_authorship_actions=args.human_action,
-            weight_file=args.weight_file, studio_mode=args.mode, shard_role=args.shard_role,
-        )
+        rec = record_visual_provenance(args.project_root, asset_id=args.asset_id, asset_path=args.asset_path, generator_model=args.generator_model, prompt_text=args.prompt, seed=args.seed, c2pa_signed=args.c2pa_signed, human_authorship_actions=args.human_action, weight_file=args.weight_file, studio_mode=args.mode, shard_role=args.shard_role)
         print(json.dumps(rec, indent=2))
         return 0
     if args.command == "verify":
@@ -1617,6 +1614,9 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print("OK: visual_provenance.json verified.")
         return 0
+    color_rc = run_color_metrics_command(args, decode_png)
+    if color_rc is not None:
+        return color_rc
     oracle_rc = run_oracle_command(args)
     return 2 if oracle_rc is None else oracle_rc
 

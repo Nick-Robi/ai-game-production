@@ -1,7 +1,9 @@
 {
   "schema_version": "1.0.0",
-  "updated_date": "2026-12-22",
+  "updated_date": "2026-12-30",
   "cooldown_days": 7,
+  "ban_latest_npm_tags": true,
+  "cold_start_timeout_s": 60,
   "scorecard_stages": [
     "cold_handshake",
     "tool_discovery",
@@ -457,6 +459,76 @@
       },
       "last_verified_scorecard": null,
       "notes": "Pinned v0.1.0 (commit 889fcac0dd974cf8eab64a507ece3d5c6ecba7ff; Dec 6, 2026) explicitly held pre-redesign in studio/research_ledger.json. Framework is Apache-2.0 but contains optional CC-BY-NC-4.0 / trust_remote_code=True wrappers (rmbg_model.py, woosh_dflow.py, WorldPlayModel). Do not couple production harnesses until post-redesign release."
+    },
+    {
+      "id": "desktop_computer_use",
+      "vendor": "Studio Internal",
+      "upstream": "scripts/desktop_computer_use_mcp.py",
+      "package": "scripts/desktop_computer_use_mcp.py",
+      "endpoint": null,
+      "engine": "multi_engine",
+      "transport": "stdio",
+      "tier": "opt_in_authoring",
+      "precedence": 10,
+      "status": "OPT_IN",
+      "production_enabled": false,
+      "pinned_version": "1.0.0",
+      "spdx_license": "MIT",
+      "loopback_only": true,
+      "required_tools": [
+        "snapshot_window",
+        "click",
+        "type_text",
+        "press_keys",
+        "wait"
+      ],
+      "expected_params": {
+        "click": [
+          "x",
+          "y"
+        ],
+        "type_text": [
+          "text"
+        ],
+        "press_keys": [
+          "keys"
+        ],
+        "wait": [
+          "seconds"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "Opt-in hardened Win32 window-jailed desktop computer-use MCP server wired in .agents/plugins/desktop-computer-use/mcp_config.json (disabled by default). Enforces G1-G6 guardrails: mandatory --allow-process and mixed-case OR sentinel --allow-title-regex jail, foreground/occlusion verification, strict 5-tool surface, escape-chord and control/surrogate filtering, corner/delta kill-switches, and append-only JSONL audit log outside game/."
+    },
+    {
+      "id": "open-capture",
+      "vendor": "open-capture",
+      "upstream": "https://github.com/Shubhamsaboo/awesome-llm-apps/tree/main/plugins/open-capture",
+      "package": "open-capture",
+      "endpoint": null,
+      "engine": "multi_engine",
+      "transport": "stdio",
+      "tier": "opt_in_authoring",
+      "precedence": 10,
+      "status": "OPT_IN",
+      "production_enabled": false,
+      "pinned_version": "0.1.0",
+      "spdx_license": "MIT",
+      "loopback_only": true,
+      "required_tools": [
+        "capture_doctor",
+        "capture_list_sources",
+        "capture_record",
+        "capture_inspect_video"
+      ],
+      "expected_params": {
+        "capture_record": [
+          "output",
+          "duration_ms"
+        ]
+      },
+      "last_verified_scorecard": null,
+      "notes": "Opt-in MIT open-capture@0.1.0 PR demo video and screenshot MCP shim wired in .agents/plugins/open-capture/mcp_config.json (disabled by default). Restrict lossy VP9 yuv420p captures to PR walkthroughs only; use scripts/ffmpeg_capture.py --mode lossless-rgb for CIELAB/SSIM perceptual QA."
     }
   ]
 }

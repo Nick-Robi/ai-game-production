@@ -1,13 +1,8 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-import copy
-import json
+import copy, json, subprocess, sys, tempfile, unittest
 from pathlib import Path
-import subprocess
-import sys
-import tempfile
-import unittest
 from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -42,8 +37,7 @@ def _grade(sha: str, score: float = 10.0, **overrides: object) -> dict:
             {"type": "oracle", "ref": "python -m unittest game/tests -> 42 passed, exit 0", "verified": True, "summary": "Full deterministic unit suite passes"},
             {"type": "code_review", "ref": f"diff review of {ARTIFACT} at {sha}", "verified": True, "summary": "Independent line-by-line review found zero defects"},
         ],
-        "defect_flags": [],
-        "defects": [],
+        "defect_flags": [], "defects": [],
         "gaps_to_10": [] if score >= 10.0 else ["Edge-case coverage for save corruption paths is still missing"],
         "market_benchmark_parity_proof": "Matches staff-engineer bar: real tests, minimal diff, zero dead code, hardened inputs." if score >= 10.0 else "",
         "rationale": "Independent review found no defects; tests are real and cover edge cases against the production bar.",
@@ -54,33 +48,11 @@ def _grade(sha: str, score: float = 10.0, **overrides: object) -> dict:
 
 def _contract() -> dict:
     return {
-        "schema_version": "1.0.0",
-        "root": "product",
+        "schema_version": "1.0.0", "root": "product",
         "nodes": {
-            "product": {
-                "level": "product",
-                "title": "Shippable game",
-                "what_done_means": "The game ships on every locked platform with all milestones done.",
-                "owner": "game_director",
-                "reviewer": "owner",
-                "criteria": [{"id": "node-M0", "type": "node", "ref": "M0", "describes": "Milestone M0 is done"}],
-            },
-            "M0": {
-                "level": "milestone",
-                "title": "Discovery",
-                "what_done_means": "Discovery contracts are locked and independently reviewed.",
-                "owner": "game_director",
-                "reviewer": "qa_lead",
-                "criteria": [{"id": "node-D1", "type": "node", "ref": "D1", "describes": "Card D1 is done"}],
-            },
-            "D1": {
-                "level": "card",
-                "title": "Core loop",
-                "what_done_means": "The core loop code is written, tested, and graded >= 9/10 independently.",
-                "owner": "systems_designer",
-                "reviewer": "qa_lead",
-                "criteria": [{"id": "grade", "type": "grade", "path": "game/evidence/D1.grade.json", "describes": "Independent grade of the core loop"}],
-            },
+            "product": {"level": "product", "title": "Shippable game", "what_done_means": "The game ships on every locked platform with all milestones done.", "owner": "game_director", "reviewer": "owner", "criteria": [{"id": "node-M0", "type": "node", "ref": "M0", "describes": "Milestone M0 is done"}]},
+            "M0": {"level": "milestone", "title": "Discovery", "what_done_means": "Discovery contracts are locked and independently reviewed.", "owner": "game_director", "reviewer": "qa_lead", "criteria": [{"id": "node-D1", "type": "node", "ref": "D1", "describes": "Card D1 is done"}]},
+            "D1": {"level": "card", "title": "Core loop", "what_done_means": "The core loop code is written, tested, and graded >= 9/10 independently.", "owner": "systems_designer", "reviewer": "qa_lead", "criteria": [{"id": "grade", "type": "grade", "path": "game/evidence/D1.grade.json", "describes": "Independent grade of the core loop"}]},
         },
     }
 
@@ -119,9 +91,7 @@ class DoneContractRepoTest(unittest.TestCase):
     def test_ten_out_of_ten_everywhere_is_done(self) -> None:
         self._write_grade(_grade(self.sha))
         res = dc.evaluate_contract(self.root, self._approved(_contract()))
-        self.assertEqual(res["action"], "DONE")
-        self.assertEqual(res["verdict"], "PASS")
-        self.assertEqual(res["done_score"], 10.0)
+        self.assertEqual((res["action"], res["verdict"], res["done_score"]), ("DONE", "PASS", 10.0))
 
     def test_done_if_and_only_if_at_or_above_bar(self) -> None:
         for score in (10.0, 9.5, 9.0, 8.99, 8.5, 6.0, 4.0):
@@ -134,10 +104,7 @@ class DoneContractRepoTest(unittest.TestCase):
     def test_weakest_child_caps_every_ancestor(self) -> None:
         self._write_grade(_grade(self.sha, 4.0))
         res = dc.evaluate_contract(self.root, self._approved(_contract()))
-        self.assertEqual(res["done_score"], 4.0)
-        self.assertEqual(res["action"], "DISCARD")
-        self.assertTrue(res["trigger_deep_research"])
-        self.assertEqual(res["children"][0]["done_score"], 4.0)
+        self.assertEqual((res["done_score"], res["action"], res["trigger_deep_research"], res["children"][0]["done_score"]), (4.0, "DISCARD", True, 4.0))
 
     def test_missing_owner_approval_blocks_root(self) -> None:
         self._write_grade(_grade(self.sha))
@@ -435,6 +402,37 @@ class DoneContractRepoTest(unittest.TestCase):
             self.assertEqual(dc.main([*base, "review", "--node", "D1", "--accept", "--confirm-owner"]), 0)
             self.assertEqual(dc.main([*base, "report"]), 0)
             self.assertEqual(printed.call_args.args[0], "No deliverables awaiting owner review.")
+
+    def test_commit_pin_diagnostics_regular_files_and_dual_metrics(self) -> None:
+        self.assertIn("7-40 hex", dc._commit_pin_error(self.root, "not-a-hex-sha!") or "")
+        cache: dict[tuple[str, ...], int] = {}
+        with mock.patch("scripts.done_delivery_gates.subprocess.run", side_effect=[
+            subprocess.CompletedProcess(["git"], 1, "", ""),
+            subprocess.CompletedProcess(["git"], 128, "", "fatal: bad object"),
+            subprocess.TimeoutExpired(["git"], 60),
+            subprocess.CompletedProcess(["git"], 0, "", ""),
+        ]):
+            self.assertIn("not an ancestor", dc._commit_pin_error(self.root, self.sha, git_cache=cache) or "")
+            self.assertEqual(cache, {})
+            self.assertIn("exit 128", dc._commit_pin_error(self.root, self.sha, git_cache=cache) or "")
+            self.assertEqual(cache, {})
+            self.assertIn("timed out", dc._commit_pin_error(self.root, self.sha, git_cache=cache) or "")
+            self.assertEqual(cache, {})
+            self.assertIsNone(dc._commit_pin_error(self.root, self.sha, git_cache=cache))
+            self.assertEqual(len(cache), 1)
+        (self.root / "game/src/empty_dir").mkdir(parents=True, exist_ok=True)
+        self.assertFalse(dc.is_regular_nonempty_in_root(self.root, "game/src/empty_dir"))
+        c = _contract()
+        c["nodes"]["D1"]["title"] = "Core loop — α"
+        c["nodes"]["D1"]["hero_proof_paths"] = ["game/src/empty_dir"]
+        self._write_grade(_grade(self.sha, 9.5))
+        res = dc.evaluate_contract(self.root, c)
+        dm = res["dual_metrics"]
+        self.assertEqual((dm["strict_done_count"], dm["total_nodes"]), (0, 3))
+        self.assertGreater(dm["rubric_mean"], 0.0)
+        self.assertGreaterEqual(dm["external_blocker_count"], 2)
+        self.assertIn("Dual-Metric Progress", dc.format_evaluation_markdown(res))
+        self.assertIn("— α", json.dumps(res, ensure_ascii=False))
 
 
 class DoneContractStudioTest(unittest.TestCase):

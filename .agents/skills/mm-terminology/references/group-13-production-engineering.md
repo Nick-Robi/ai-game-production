@@ -2,7 +2,7 @@
 
 <!-- Generated deterministically by scripts/sync_terminology.py — do not hand-edit. -->
 
-Total concepts in this reference pack: **224**.
+Total concepts in this reference pack: **228**.
 
 ## Agent integration
 
@@ -287,6 +287,16 @@ Total concepts in this reference pack: **224**.
 - **Guidance**: Generate and archive 8-stage JSON scorecards before claiming any MCP server is production-ready.
 - **Tradeoff**: Blocks unverified reliability claims until reproducible scorecard evidence is archived.
 - **Verification**: Execute all 8 scorecard stages on a fixture MCP server and assert archived JSON contains pass/fail verdicts, latency percentiles, and recovery metrics.
+
+### Workspace Cache & Space-Free SDK Isolation
+- **Plain English**: A tiny setup script that routes temporary files, package caches, and Android/dotnet SDKs onto a dedicated space-free project drive so system disks never run out of room and picky build tools never choke on spaces.
+- **Aliases**: workspace cache sdk isolation, space free android home redirect, off c drive environment ps1
+- **Common Symptoms**: Windows C drive fills up during builds or Android tools crash because of spaces in folder names
+- **Example Prompt**: Generate a Workspace Cache & Space-Free SDK Isolation Environment.ps1 script routing temp caches and Android SDKs off C: drive.
+- **Owning Roles**: `release_engineer`, `ci_expert`, `engine_harness_engineer`
+- **Guidance**: Scaffold optional Environment.ps1 redirecting TEMP/TMP, PYTHONPYCACHEPREFIX, DOTNET_CLI_HOME, NUGET_PACKAGES, ANDROID_HOME/ANDROID_SDK_ROOT, ANDROID_AVD_HOME, and GRADLE_USER_HOME into a space-free non-C: root plus expanded spannercg.json artifact exclusions.
+- **Tradeoff**: Requires sourcing one environment script per shell while preventing C: volume exhaustion and Windows apkanalyzer space-in-path failures.
+- **Verification**: Run game_bootstrap.py init-game --env-root with both valid off-C: space-free paths and space-containing C: paths and verify acceptance vs hard rejection.
 
 ## Agent memory
 
@@ -713,6 +723,16 @@ Total concepts in this reference pack: **224**.
 - **Guidance**: Gate every asset against platform triangle, material-slot, and gltfpack optimization ceilings before merge.
 - **Tradeoff**: Prevents single unbudgeted hero props from blowing scene frame times.
 - **Verification**: Assert exported mesh triangle count, material slot count, and bone count stay strictly inside the target platform budget table.
+
+### 14-Bit Quantization Settle Gap
+- **Plain English**: Leaving a deliberate 4.6 mm breathing gap between separate building parts—and slightly embedding seated props—so 14-bit mesh compression never welds neighboring walls together or opens ugly hairline cracks.
+- **Aliases**: 14 bit quantization settle gap, gltfpack vertex weld clearance, architecture settle rest solver
+- **Common Symptoms**: exporting compressed 3D buildings fuses tight doors shut or cracks floor seams apart
+- **Example Prompt**: Enforce a 14-Bit Quantization Settle Gap solver (>= 4.6 mm clearance and 1.2 mm prop embed) before running gltfpack compression.
+- **Owning Roles**: `environment_artist`, `technical_artist`, `character_artist`
+- **Guidance**: Separate adjacent architectural solids beyond gltfpack 14-bit grid snapping (>= 1.7 mm weld floor / 4.6 mm settle gap), seat resting props with 1.2 mm embed, pin full support chains during LOD reduction, and verify unit-length finite TANGENT accessors.
+- **Tradeoff**: Adds a deterministic pre-export settle pass while eliminating non-manifold welded edges and floating quantized props.
+- **Verification**: Compress a multi-part architecture fixture with 14-bit gltfpack and verify zero unintended cross-part welds and zero cracked contact seams.
 
 ## Texturing
 
@@ -1565,6 +1585,26 @@ Total concepts in this reference pack: **224**.
 - **Guidance**: Label automated bot transcripts separately and leave human feel/accessibility sign-off explicitly open.
 - **Tradeoff**: Prevents automated test green lights from masking dull feel or unclear onboarding.
 - **Verification**: Submit a playtest report with synthetic bot runs labeled as human_participant_data and assert schema validation rejects the forgery.
+
+### Zero-Server Static Review Hub
+- **Plain English**: A self-contained folder of plain HTML and JavaScript files you can double-click directly off your drive to audition voices and review assets cleanly—with zero local servers, ports, or background processes to break.
+- **Aliases**: zero server review hub, file url static review bundle, offline casting review board
+- **Common Symptoms**: local preview web server ports collide or fail CORS when opening review boards
+- **Example Prompt**: Build a Zero-Server Static Review Hub bundle that opens directly via file URL with safe DOM nodes and deterministic JSON export.
+- **Owning Roles**: `ui_designer`, `voice_director`, `qa_lead`
+- **Guidance**: Emit static index.html + app.js + columnar data bundles using textContent/createTextNode (zero innerHTML), \u003c-escaped inline JSON, localStorage schema migration, and --dry-run JSON approval appliers instead of fragile ad-hoc servers.
+- **Tradeoff**: Eliminates leaked background server processes and CORS hiccups while keeping review artifacts portable and archivable.
+- **Verification**: Open the generated static bundle offline without a web server and assert deterministic byte-identical builds plus valid approval JSON round-trip.
+
+### Tautological Assertion AST Check
+- **Plain English**: An automated code checker that catches self-fulfilling unit tests—like clamping a variable to a minimum and then asserting it meets that minimum—so fake green tests never mask real bugs.
+- **Aliases**: tautological assertion check, fake unit test ast detector, lockstep counter test guard
+- **Common Symptoms**: unit tests all say green yet never actually test real behavior because they assert their own clamp
+- **Example Prompt**: Run a Tautological Assertion AST Check to catch clamped self-assertions and lockstep test counters before grading.
+- **Owning Roles**: `qa_lead`, `autonomous_qa_engineer`, `game_programmer`
+- **Guidance**: Scan Python and C# test suites via AST for max/min-clamped immediate bound assertions, lockstep unused twin counters, and fixed-size array length tautologies paired with grading_rubric.py <3.0 hard caps.
+- **Tradeoff**: Adds a fast static AST pass in CI that prevents hollow test suites from inflating milestone confidence.
+- **Verification**: Feed synthetic clamped-bound and lockstep-counter test fixtures into the AST detector and assert 100% failure detection with 0 false positives on real tests.
 
 ## MMO networking
 

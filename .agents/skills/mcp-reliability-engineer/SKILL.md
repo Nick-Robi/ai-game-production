@@ -34,14 +34,19 @@ Use `scripts/mcp_reliability.py` to govern the registry, run disposable-fixture 
 python scripts/mcp_reliability.py audit-registry
 python scripts/mcp_reliability.py run-scorecard
 python scripts/mcp_reliability.py verify-claim
+python scripts/mcp_reliability.py evaluate-scorecard
+python scripts/mcp_reliability.py probe-stdio
 python scripts/mcp_reliability.py history
 ```
 
-- `audit-registry`: Checks `studio/mcp_registry.json` against `.gemini/settings.json` and `.agents/plugins/*/mcp_config.json`, verifying required schema keys, distinct Unity/Unreal identities, loopback binding, SPDX/quarantine boundaries, and 7-day cooldown holds.
-- `run-scorecard`: Executes the 8 conformance stages against a server using disposable temp fixtures and records latency/cost metrics plus pass/fail receipts without trusting HTTP 200 alone.
+- `audit-registry`: Checks `studio/mcp_registry.json` against `.gemini/settings.json` and `.agents/plugins/*/mcp_config.json`, verifying required schema keys, distinct Unity/Unreal identities, loopback binding, `@latest` npm tag bans, SPDX/quarantine boundaries, and 7-day cooldown holds.
+- `run-scorecard`: Executes the 8 conformance stages against a server using disposable temp fixtures (`60s` default cold-start timeout; `0.5s` reserved for synthetic hang probes) and records latency/cost metrics plus pass/fail receipts without trusting HTTP 200 alone.
+- `evaluate-scorecard`: Fails closed unless `independent_readback_verified` and `state_changed_as_expected` are literal booleans `true` and all `metrics_cost` observations are finite non-negative numbers.
+- `probe-stdio`: Probes a stdio MCP command over binary pipes with a daemon reader supporting both `ndjson` and `content-length` framing so Windows `readline()` cannot deadlock.
 - `verify-claim`: Confirms an advertised tool, parameter schema, or engine-integration claim against fresh independent readback rather than cached or self-reported status.
 - `history`: Reads recorded scorecard runs so regressions trigger Two-Strike rollback before production promotion.
+- **Shared-Cache Launchers & Window-Jailed GUI Guards**: Read [Shared-Cache MCP Launchers, Windows Stdio Hygiene & Window-Jailed GUI Guards (G1-G6)](references/launcher-and-window-jail-guards.md) and reuse the drop-in [shared_cache_mcp_launcher.mjs](resources/shared_cache_mcp_launcher.mjs) template (`node --test scripts/test_shared_cache_launcher.mjs`). Opt-in GUI/demo plugins `.agents/plugins/desktop-computer-use/` (`scripts/desktop_computer_use_mcp.py`, `python scripts/desktop_computer_use_mcp.py --allow-process blender.exe,Unity.exe,godot.exe --allow-title-regex "^(Blender|Unity|Godot).*" --list-tools`) and `.agents/plugins/open-capture/` stay `"disabled": true` by default in `studio/mcp_registry.json`.
 
 ## Verify
-- **External Ground-Truth Oracles**: `scripts/mcp_reliability.py` (`audit-registry` and `verify-claim` exiting non-zero on missing plugin identities, non-loopback production endpoints, expired/violated cooldown gates, or failed scorecard stages), `scripts/test_mcp_reliability.py` (unit and fixture-contract suite covering all 8 stages, Unity/Unreal splits, and Two-Strike rollback), and `scripts/check_repository.py` (validating skill frontmatter, required headings, script references, and absence of templates or personal paths).
+- **External Ground-Truth Oracles**: `scripts/mcp_reliability.py` (`audit-registry` and `verify-claim` exiting non-zero on missing plugin identities, non-loopback production endpoints, expired/violated cooldown gates, or failed scorecard stages), `scripts/test_mcp_reliability.py` (unit and fixture-contract suite covering all 8 stages, Unity/Unreal splits, and Two-Strike rollback), `scripts/test_desktop_computer_use_mcp.py` (G1-G6 window-jail, mixed-case OR sentinel regex, escape-chord, kill-switch, and audit-log regression suite), `scripts/test_shared_cache_launcher.mjs` (CRLF-invariant lockfile cache, AV retry, and self-heal tests), and `scripts/check_repository.py` (validating skill frontmatter, required headings, script references, and absence of templates or personal paths).
 - Independent acceptance review by `qa_lead` (8-stage evidence completeness and independent readback) and `security_engineer` (loopback isolation, telemetry opt-out, zero cloud relay, cooldown, and quarantine compliance).

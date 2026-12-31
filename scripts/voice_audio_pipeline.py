@@ -16,6 +16,15 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.pipeline_pcm_wav import read_pcm_wav, write_pcm_wav
+from scripts.pipeline_voice_qc import (
+    analyze_voice_acoustic_qc,
+    audit_booth_clock,
+    audit_cast_separation,
+    detect_loop_seam_click,
+    evaluate_picture_cut_batch,
+    evaluate_picture_cut_cue,
+    inspect_git_lfs_pointer,
+)
 
 SCHEMA_VERSION = "1.0.0"
 
@@ -78,38 +87,14 @@ def check_audio_model(model_name: str, *, weight_file: str = "") -> AudioModelDe
     raw = model_name.strip()
     norm = canonical_audio_model_id(raw)
     if weight_file and weight_file.lower().endswith(UNSAFE_WEIGHT_SUFFIXES):
-        return AudioModelDecision(
-            model=raw,
-            allowed=False,
-            runtime="blocked",
-            license="UNSAFE_PICKLE",
-            reason=f"Unsafe pickle checkpoint '{weight_file}'; require .safetensors or .onnx weights.",
-        )
+        return AudioModelDecision(model=raw, allowed=False, runtime="blocked", license="UNSAFE_PICKLE", reason=f"Unsafe pickle checkpoint '{weight_file}'; require .safetensors or .onnx weights.")
     for blocked, reason in BLOCKED_AUDIO_MODELS.items():
         if norm == blocked or _matches_model_token(norm, blocked):
-            return AudioModelDecision(
-                model=raw,
-                allowed=False,
-                runtime="blocked",
-                license="BLOCKED",
-                reason=reason,
-            )
+            return AudioModelDecision(model=raw, allowed=False, runtime="blocked", license="BLOCKED", reason=reason)
     if norm in ALLOWED_AUDIO_MODELS:
         info = ALLOWED_AUDIO_MODELS[norm]
-        return AudioModelDecision(
-            model=raw,
-            allowed=True,
-            runtime=info["runtime"],
-            license=info["license"],
-            reason=f"Approved 2026 commercial-safe audio/voice model ({info['domain']}).",
-        )
-    return AudioModelDecision(
-        model=raw,
-        allowed=False,
-        runtime="unknown",
-        license="UNVERIFIED",
-        reason=f"Audio/voice model '{raw}' is not on the verified commercial-safe allowlist.",
-    )
+        return AudioModelDecision(model=raw, allowed=True, runtime=info["runtime"], license=info["license"], reason=f"Approved 2026 commercial-safe audio/voice model ({info['domain']}).")
+    return AudioModelDecision(model=raw, allowed=False, runtime="unknown", license="UNVERIFIED", reason=f"Audio/voice model '{raw}' is not on the verified commercial-safe allowlist.")
 
 
 def _lin_to_dbfs(val: float) -> float:
@@ -234,11 +219,26 @@ def analyze_wav(
     require_48k: bool = True,
     require_24bit: bool = False,
     require_mono: bool = False,
+    check_f0_band: str | None = None,
+    check_loop_seam: bool = False,
+    max_seam_delta: float = 0.03,
+    word_count: int | None = None,
+    expected_frames: int | None = None,
 ) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
     if not math.isfinite(target_lkfs) or not math.isfinite(lkfs_tolerance) or lkfs_tolerance < 0:
         return {"path": str(path), "valid": False, "errors": ["Invalid loudness threshold"], "warnings": [], "metrics": {}}
+    if path.is_file():
+        lfs = inspect_git_lfs_pointer(
+            path,
+            expected_channels=1 if require_mono else 1,
+            expected_sampwidth=3 if require_24bit else 2,
+            expected_sr=48000,
+            expected_frames=expected_frames,
+        )
+        if lfs is not None:
+            return {"path": str(path), "valid": lfs["valid"], "errors": lfs["errors"], "warnings": ["Unhydrated Git LFS v1 pointer; PCM DSP checks skipped"], "metrics": lfs["metrics"]}
     try:
         audio = read_pcm_wav(path)
     except Exception as exc:
@@ -299,22 +299,21 @@ def analyze_wav(
                     f"Room-tone handle noise floor exceeds -60 dBFS (head={head_db} dBFS, tail={tail_db} dBFS)"
                 )
 
+    qc_errs, qc_metrics = analyze_voice_acoustic_qc(channels, sr, f0_band=check_f0_band, word_count=word_count)
+    errors.extend(qc_errs)
+    if check_loop_seam and n_frames >= 2:
+        click_found, s_delta, s_res, s_peak = detect_loop_seam_click(channels, max_seam_delta=max_seam_delta)
+        qc_metrics.update({"seam_delta": round(s_delta, 5), "seam_residual": round(s_res, 5), "boundary_peak": round(s_peak, 5)})
+        if click_found:
+            errors.append(f"Loop-seam click/discontinuity detected (seam_delta={s_delta:.4f}, seam_residual={s_res:.4f} > {max_seam_delta})")
+
     return {
-        "path": str(path),
-        "valid": len(errors) == 0,
-        "errors": errors,
-        "warnings": warnings,
+        "path": str(path), "valid": len(errors) == 0, "errors": errors, "warnings": warnings,
         "metrics": {
-            "sample_rate": sr,
-            "bit_depth": bits,
-            "channels": n_ch,
-            "duration_ms": audio["duration_ms"],
-            "peak_dbfs": peak_dbfs,
-            "true_peak_dbtp": true_peak_dbtp,
-            "loudness_lkfs": lkfs,
-            "stereo_phase_correlation": phase_corr,
-            "head_handle_dbfs": head_db,
-            "tail_handle_dbfs": tail_db,
+            "sample_rate": sr, "bit_depth": bits, "channels": n_ch, "duration_ms": audio["duration_ms"],
+            "peak_dbfs": peak_dbfs, "true_peak_dbtp": true_peak_dbtp, "loudness_lkfs": lkfs,
+            "stereo_phase_correlation": phase_corr, "head_handle_dbfs": head_db, "tail_handle_dbfs": tail_db,
+            **qc_metrics,
         },
     }
 
@@ -639,59 +638,20 @@ def audit_music_loop(
             f"at {bpm:g} BPM ({beats_per_bar}/4 = {expected_ms:.2f} ms, tolerance ±{tolerance_ms:g} ms)"
         )
 
-    seam_delta = max(abs(ch[0] - ch[-1]) for ch in channels)
-    boundary_peak = max(max(abs(ch[0]), abs(ch[-1])) for ch in channels)
-    seam_residual = 0.0
-    seam_click_detected = False
-    for ch in channels:
-        if len(ch) >= 4:
-            s_prev = ch[-1] - ch[-2]
-            s_seam = ch[0] - ch[-1]
-            s_next = ch[1] - ch[0]
-            step_res = abs(s_seam - 0.5 * (s_prev + s_next))
-            d2_seam = max(abs(ch[1] - 2.0 * ch[0] + ch[-1]), abs(ch[0] - 2.0 * ch[-1] + ch[-2]))
-            ch_res = max(step_res, d2_seam)
-            interior_d2 = 0.0
-            if len(ch) >= 16:
-                win_idxs = list(range(4, min(36, len(ch) - 4))) + list(range(max(4, len(ch) - 36), len(ch) - 4))
-                d2_vals = sorted(abs(ch[i + 1] - 2.0 * ch[i] + ch[i - 1]) for i in win_idxs)
-                if d2_vals:
-                    interior_d2 = d2_vals[int(0.85 * (len(d2_vals) - 1))]
-            seam_residual = max(seam_residual, ch_res)
-            thresh = max(max_seam_delta, 2.5 * interior_d2)
-            if ch_res > thresh:
-                seam_click_detected = True
-        else:
-            ch_res = abs(ch[0] - ch[-1])
-            seam_residual = max(seam_residual, ch_res)
-            if ch_res > max_seam_delta:
-                seam_click_detected = True
-
+    seam_click_detected, seam_delta, seam_residual, boundary_peak = detect_loop_seam_click(channels, max_seam_delta=max_seam_delta)
     if seam_click_detected:
         errors.append(
             f"Loop-seam click/discontinuity detected (seam_delta={seam_delta:.4f}, seam_residual={seam_residual:.4f} > {max_seam_delta}); "
             "trim loop endpoints to zero-crossings or apply seamless micro-crossfade"
         )
-
     return {
-        "path": str(path),
-        "valid": len(errors) == 0,
-        "errors": errors,
-        "warnings": warnings,
+        "path": str(path), "valid": len(errors) == 0, "errors": errors, "warnings": warnings,
         "metrics": {
-            "sample_rate": sr,
-            "channels": audio["n_channels"],
-            "duration_ms": round(duration_ms, 2),
-            "bpm": bpm,
-            "beats_per_bar": beats_per_bar,
-            "bar_ms": round(bar_ms, 2),
-            "bars_exact": round(bars_exact, 4),
-            "nearest_bars": nearest_bars,
-            "expected_duration_ms": round(expected_ms, 2),
-            "drift_ms": round(drift_ms, 2),
-            "seam_delta": round(seam_delta, 5),
-            "seam_residual": round(seam_residual, 5),
-            "boundary_peak": round(boundary_peak, 5),
+            "sample_rate": sr, "channels": audio["n_channels"], "duration_ms": round(duration_ms, 2),
+            "bpm": bpm, "beats_per_bar": beats_per_bar, "bar_ms": round(bar_ms, 2),
+            "bars_exact": round(bars_exact, 4), "nearest_bars": nearest_bars, "expected_duration_ms": round(expected_ms, 2),
+            "drift_ms": round(drift_ms, 2), "seam_delta": round(seam_delta, 5),
+            "seam_residual": round(seam_residual, 5), "boundary_peak": round(boundary_peak, 5),
         },
     }
 
@@ -912,7 +872,7 @@ def build_parser() -> argparse.ArgumentParser:
     cm.add_argument("model_name")
     cm.add_argument("--weight-file", default="")
 
-    aw = sub.add_parser("analyze-wav", help="Audit PCM WAV loudness, true peak, stereo phase & room-tone handles.")
+    aw = sub.add_parser("analyze-wav", help="Audit PCM WAV loudness, true peak, stereo phase, YIN F0, spectral warmth/air, loop seam & LFS pointers.")
     aw.add_argument("wav_path", type=Path)
     aw.add_argument("--target-lkfs", type=float, default=-24.0)
     aw.add_argument("--tolerance", type=float, default=2.0)
@@ -920,6 +880,11 @@ def build_parser() -> argparse.ArgumentParser:
     aw.add_argument("--check-vo-handles", action="store_true")
     aw.add_argument("--require-24bit", action="store_true")
     aw.add_argument("--require-mono", action="store_true")
+    aw.add_argument("--check-f0-band", choices=("male", "contralto", "female"), default=None)
+    aw.add_argument("--check-loop-seam", action="store_true")
+    aw.add_argument("--max-seam-delta", type=float, default=0.03)
+    aw.add_argument("--word-count", type=int, default=None)
+    aw.add_argument("--expected-frames", type=int, default=None)
 
     nw = sub.add_parser("normalize-wav", help="Normalize PCM WAV to ASWG-R001A target LKFS & dBTP with optional room-tone handles.")
     nw.add_argument("src", type=Path)
@@ -951,6 +916,17 @@ def build_parser() -> argparse.ArgumentParser:
     al.add_argument("--beats-per-bar", type=int, default=4)
     al.add_argument("--tolerance-ms", type=float, default=25.0)
     al.add_argument("--max-seam-delta", type=float, default=0.03)
+
+    cs = sub.add_parser("audit-cast-separation", help="Audit 6D z-score Euclidean cast acoustic separation (>= 0.78) across non-alias pairs.")
+    cs.add_argument("profiles_json", type=Path)
+    cs.add_argument("--min-distance", type=float, default=0.78)
+
+    pc = sub.add_parser("eval-picture-cut", help="Evaluate word-anchored picture-cut cue modes (carry_across_cut/hold_reaction_tail/land_on_cut).")
+    pc.add_argument("cues_json", type=Path)
+    pc.add_argument("--wpm", type=float, default=150.0)
+
+    cc = sub.add_parser("clock-check", help="Validate vocal-safety booth schedule (Blocks A-E, Block D 120 min cap, 600s/3000s hydration).")
+    cc.add_argument("schedule_json", type=Path)
     return p
 
 
@@ -962,14 +938,25 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if res.allowed else 1
     if args.command == "analyze-wav":
         res = analyze_wav(
-            args.wav_path,
-            target_lkfs=args.target_lkfs,
-            lkfs_tolerance=args.tolerance,
-            pre_lossy=args.pre_lossy,
-            check_vo_handles=args.check_vo_handles,
-            require_24bit=args.require_24bit,
-            require_mono=args.require_mono,
+            args.wav_path, target_lkfs=args.target_lkfs, lkfs_tolerance=args.tolerance,
+            pre_lossy=args.pre_lossy, check_vo_handles=args.check_vo_handles,
+            require_24bit=args.require_24bit, require_mono=args.require_mono,
+            check_f0_band=args.check_f0_band, check_loop_seam=args.check_loop_seam,
+            max_seam_delta=args.max_seam_delta, word_count=args.word_count,
+            expected_frames=args.expected_frames,
         )
+        print(json.dumps(res, indent=2))
+        return 0 if res["valid"] else 1
+    if args.command == "audit-cast-separation":
+        res = audit_cast_separation(json.loads(args.profiles_json.read_text(encoding="utf-8")), min_distance=args.min_distance)
+        print(json.dumps(res, indent=2))
+        return 0 if res["valid"] else 1
+    if args.command == "eval-picture-cut":
+        res = evaluate_picture_cut_batch(json.loads(args.cues_json.read_text(encoding="utf-8")), wpm=args.wpm)
+        print(json.dumps(res, indent=2))
+        return 0 if res["valid"] else 1
+    if args.command == "clock-check":
+        res = audit_booth_clock(json.loads(args.schedule_json.read_text(encoding="utf-8")))
         print(json.dumps(res, indent=2))
         return 0 if res["valid"] else 1
     if args.command == "normalize-wav":

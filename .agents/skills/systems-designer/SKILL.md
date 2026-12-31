@@ -44,6 +44,7 @@ description: Design and tune core gameplay loops, 3Cs game-feel timings, combat 
 - **System Dynamics & Simulation**: Machinations.io, Python (`numpy`/`scipy`/`pytest` deterministic tick/combat simulators), Google Sheets / Excel Rational Design difficulty matrices.
 - **Engine State, Ability & AI Suites**: Unreal **Gameplay Ability System (GAS)** & **StateTree** / Behavior Trees / EQS, Unity `ScriptableObject` ability/tuning graphs, Godot typed `Resource` state machines, hierarchical FSMs, Utility AI curve editors, deterministic JSON/YAML/CSV data tables.
 - **Pinned 3Cs & AI Ecosystem (`tools/gamedev-ecosystem/manifest.json`)**: `tools/gamedev-ecosystem/phantom-camera` (MIT) and `tools/gamedev-ecosystem/limboai` (MIT).
+- **Core-Loop, Settlement & Recovery Reference**: Load `.agents/skills/game-data-architecture/references/offline-iap-weblocks-and-save-conflicts.md` for distinct `won` vs `settled/advanced` outcome flags, draft-then-commit puzzle settlement, departure-time manifest snapshot freezing, deterministic RNG rollback on command refusal, crisis `1x` auto-slowdown, and sandbox snapshot isolation.
 
 ## Studio Standards
 - Frame every session around meaningful, telegraphed player decisions with crisp cause-and-effect feedback, clean recovery when optional secondary loops (crafting, side beats, social) are skipped, and strict isolation from unapproved scope creep.

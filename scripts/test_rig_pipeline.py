@@ -48,6 +48,7 @@ def _build_rigged_glb(
     root_scale_anim: tuple[float, float, float] | None = None,
     include_arkit52: bool = False,
     arkit_shapes: tuple[str, ...] = _ARKIT_SHAPES,
+    tangent: tuple[float, float, float, float] | None = None,
 ) -> bytes:
     bin_parts: list[bytes] = []
     buffer_views: list[dict] = []
@@ -77,6 +78,8 @@ def _build_rigged_glb(
     w0_acc = add_accessor(struct.pack("<4f", *weights), 5126, 1, "VEC4")
 
     attrs: dict[str, int] = {"POSITION": pos_acc, "JOINTS_0": j0_acc, "WEIGHTS_0": w0_acc}
+    if tangent is not None:
+        attrs["TANGENT"] = add_accessor(struct.pack("<4f", *tangent), 5126, 1, "VEC4")
     if add_joints1:
         attrs["JOINTS_1"] = add_accessor(struct.pack("<4B", 0, 0, 0, 0), 5121, 1, "VEC4")
         attrs["WEIGHTS_1"] = add_accessor(struct.pack("<4f", 0.0, 0.0, 0.0, 0.0), 5126, 1, "VEC4")
@@ -137,19 +140,7 @@ class RigPipelineTests(unittest.TestCase):
             self.assertEqual(anim["ticks_60hz"], 30.0)
             self.assertTrue(anim["loop_convention"])
 
-            exit_code = rp.main(
-                [
-                    "validate",
-                    str(glb_path),
-                    "--max-influences",
-                    "4",
-                    "--max-bones",
-                    "64",
-                    "--deform-only",
-                    "--require-skin",
-                    "--check-arkit52",
-                ]
-            )
+            exit_code = rp.main(["validate", str(glb_path), "--max-influences", "4", "--max-bones", "64", "--deform-only", "--require-skin", "--check-arkit52"])
             self.assertEqual(exit_code, 0)
 
     def test_arkit_requires_each_of_the_52_named_shapes(self) -> None:
@@ -169,13 +160,7 @@ class RigPipelineTests(unittest.TestCase):
     def test_catches_skinned_node_transform_and_helper_bone_leaks(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             glb_path = Path(tmp) / "bad_rig.glb"
-            glb_path.write_bytes(
-                _build_rigged_glb(
-                    skinned_node_translation=[0.0, 1.2, 0.0],
-                    bone_names=("CTRL-root", "hand_l_end"),
-                    parent_bone_scale=[1.0, 2.0, 1.0],
-                )
-            )
+            glb_path.write_bytes(_build_rigged_glb(skinned_node_translation=[0.0, 1.2, 0.0], bone_names=("CTRL-root", "hand_l_end"), parent_bone_scale=[1.0, 2.0, 1.0]))
             report = rp.inspect_rig(glb_path)
             self.assertFalse(report["valid"])
             joined = "\n".join(report["errors"])
@@ -186,15 +171,7 @@ class RigPipelineTests(unittest.TestCase):
     def test_catches_weight_normalization_influence_cap_and_bad_quaternions(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             glb_path = Path(tmp) / "bad_weights_anim.glb"
-            glb_path.write_bytes(
-                _build_rigged_glb(
-                    weights=(0.4, 0.2, 0.0, 0.0),
-                    add_joints1=True,
-                    quat_key=(0.0, 0.0, 0.0, 2.5),
-                    anim_times=(0.5, 0.1),
-                    root_scale_anim=(1.0, 1.5, 1.0),
-                )
-            )
+            glb_path.write_bytes(_build_rigged_glb(weights=(0.4, 0.2, 0.0, 0.0), add_joints1=True, quat_key=(0.0, 0.0, 0.0, 2.5), anim_times=(0.5, 0.1), root_scale_anim=(1.0, 1.5, 1.0)))
             report = rp.inspect_rig(glb_path, max_influences=4, check_arkit52=True)
             self.assertFalse(report["valid"])
             joined = "\n".join(report["errors"])
@@ -372,6 +349,45 @@ class RigPipelineTests(unittest.TestCase):
             rep_webp_web = rp.inspect_rig(webp_glb, engine="web")
             self.assertTrue(rep_webp_web["valid"], rep_webp_web["errors"])
             self.assertTrue(any("EXT_texture_webp" in w for w in rep_webp_web["warnings"]))
+
+    def test_check_tangents_and_spring_scale_gates(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            no_tan = root / "no_tan.glb"
+            no_tan.write_bytes(_build_rigged_glb())
+            self.assertFalse(rp.inspect_rig(no_tan, check_tangents=True)["valid"])
+            self.assertIn("missing TANGENT", "\n".join(rp.inspect_rig(no_tan, check_tangents=True)["errors"]))
+
+            ok_tan = root / "ok_tan.glb"
+            ok_tan.write_bytes(_build_rigged_glb(tangent=(1.0, 0.0, 0.0, -1.0)))
+            self.assertTrue(rp.inspect_rig(ok_tan, check_tangents=True)["valid"])
+            self.assertEqual(rp.main(["validate", str(ok_tan), "--check-tangents", "--check-spring-scale"]), 0)
+
+            for name, bad_t in (("zero", (0.0, 0.0, 0.0, 1.0)), ("nonunit", (1.2, 0.0, 0.0, 1.0)), ("badw", (1.0, 0.0, 0.0, 0.0)), ("nan", (float("nan"), 0.0, 0.0, 1.0))):
+                p = root / f"bad_{name}.glb"
+                p.write_bytes(_build_rigged_glb(tangent=bad_t))
+                rep = rp.inspect_rig(p, check_tangents=True)
+                self.assertFalse(rep["valid"], name)
+                self.assertIn("TANGENT", "\n".join(rep["errors"]))
+
+            doc, bufs = rp.load_gltf_container(ok_tan)
+            doc["nodes"][0]["scale"] = [100.0, 100.0, 100.0]
+            doc["extensions"] = {"VRMC_springBone": {"specVersion": "1.0", "colliders": [], "colliderGroups": [], "springs": [{"center": 0, "joints": [{"node": 1}]}]}}
+            bad_spring = root / "bad_spring.glb"
+            bad_spring.write_bytes(_pack_glb(doc, bufs[0]))
+            rep_sp = rp.inspect_rig(bad_spring, check_spring_scale=True)
+            self.assertFalse(rep_sp["valid"])
+            joined = "\n".join(rep_sp["errors"])
+            self.assertIn("cancels head/chest/hip motion", joined)
+            self.assertIn("uncompensated bone scale", joined)
+            self.assertEqual(rp.main(["validate", str(bad_spring), "--check-spring-scale"]), 1)
+
+            doc["nodes"][0]["scale"] = [1.0, 1.0, 1.0]
+            doc["extensions"]["VRMC_springBone"]["springs"][0].pop("center")
+            doc["nodes"][1]["name"] = "Hair_Tip"
+            good_spring = root / "good_spring.glb"
+            good_spring.write_bytes(_pack_glb(doc, bufs[0]))
+            self.assertTrue(rp.inspect_rig(good_spring, check_spring_scale=True)["valid"])
 
 
 if __name__ == "__main__":

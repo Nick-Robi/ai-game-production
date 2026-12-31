@@ -333,78 +333,28 @@ class AssetPipelineTests(unittest.TestCase):
             src = root / "gen" / "hero_prop.glb"
             src.parent.mkdir(parents=True)
             src.write_bytes(b"trellis2-glb-bytes")
-
             with self.assertRaises(ValueError):
-                ap.ingest_local_asset(
-                    src,
-                    project_root=root,
-                    engine="godot",
-                    asset_id="studio:bad_gen",
-                    asset_type="model",
-                    spdx_license="LicenseRef-Studio-AI-Generated",
-                    author="Studio AI Pipeline",
-                    source_url="local://comfyui",
-                    ai_generated=True,
-                    generator_model="FLUX.1 Kontext [dev]",
-                )
-
-            entry = ap.ingest_local_asset(
-                src,
-                project_root=root,
-                engine="godot",
-                asset_id="studio:hero_prop_01",
-                asset_type="model",
-                spdx_license="LicenseRef-Studio-AI-Generated",
-                author="Studio AI Pipeline",
-                source_url="local://trellis2",
-                ai_generated=True,
-                generator_model="TRELLIS.2",
-                trademark_or_rfn_notes="Original silhouette, zero third-party marks.",
-            )
+                ap.ingest_local_asset(src, project_root=root, engine="godot", asset_id="studio:bad_gen", asset_type="model", spdx_license="LicenseRef-Studio-AI-Generated", author="Studio AI Pipeline", source_url="local://comfyui", ai_generated=True, generator_model="FLUX.1 Kontext [dev]")
+            entry = ap.ingest_local_asset(src, project_root=root, engine="godot", asset_id="studio:hero_prop_01", asset_type="model", spdx_license="LicenseRef-Studio-AI-Generated", author="Studio AI Pipeline", source_url="local://trellis2", ai_generated=True, generator_model="TRELLIS.2", trademark_or_rfn_notes="Original silhouette, zero third-party marks.")
             self.assertTrue(entry["ai_generated"])
             self.assertEqual(entry["generator_model"], "TRELLIS.2")
             self.assertEqual(len(entry["license_snapshot_sha256"]), 64)
             self.assertIn("zero third-party marks", entry["trademark_or_rfn_notes"])
-
             (root / "game/assets/models/hero_prop_01/hero_prop.glb.import").write_text("[remap]\n", encoding="utf-8")
             (root / "game/assets/models/hero_prop_01/hero_prop.glb.uid").write_text("uid://abc\n", encoding="utf-8")
             orig_dir = root / "game/assets/original/characters"
             orig_dir.mkdir(parents=True)
             (orig_dir / "hero_rig.glb").write_bytes(b"first-party-original")
-
             self.assertEqual(ap.verify_manifest(root, studio_mode="ai_first_autonomous"), [])
             self.assertEqual(ap.verify_manifest(root, allow_ai=True), [])
-            human_errs = ap.verify_manifest(root, studio_mode="human_only", allow_ai=True)
-            self.assertTrue(any("ai_generated=true" in e for e in human_errs))
-
+            self.assertTrue(any("ai_generated=true" in e for e in ap.verify_manifest(root, studio_mode="human_only", allow_ai=True)))
             with self.assertRaises(ValueError):
-                ap.ingest_local_asset(
-                    src,
-                    project_root=root,
-                    engine="godot",
-                    asset_id="studio:bad_voice",
-                    asset_type="audio",
-                    spdx_license="LicenseRef-Studio-AI-Generated",
-                    author="Studio",
-                    source_url="local://voice",
-                    ai_generated=False,
-                    generator_model="Hume Octave",
-                )
-
+                ap.ingest_local_asset(src, project_root=root, engine="godot", asset_id="studio:bad_voice", asset_type="audio", spdx_license="LicenseRef-Studio-AI-Generated", author="Studio", source_url="local://voice", ai_generated=False, generator_model="Hume Octave")
             gltf_pack = root / "gltf_pack"
             (gltf_pack / "textures").mkdir(parents=True)
             (gltf_pack / "prop.gltf").write_text('{"asset":{"version":"2.0"}}', encoding="utf-8")
             (gltf_pack / "textures/albedo.png").write_bytes(b"png")
-            ap.ingest_local_asset(
-                gltf_pack,
-                project_root=root,
-                engine="godot",
-                asset_id="studio:prop_gltf",
-                asset_type="model",
-                spdx_license="CC0-1.0",
-                author="Studio",
-                source_url="local://gltf",
-            )
+            ap.ingest_local_asset(gltf_pack, project_root=root, engine="godot", asset_id="studio:prop_gltf", asset_type="model", spdx_license="CC0-1.0", author="Studio", source_url="local://gltf")
             self.assertTrue((root / "game/assets/models/prop_gltf/textures/albedo.png").is_file())
 
     def test_ticket10_seed_c2pa_pickle_reject_and_empty_generator_model(self) -> None:
@@ -1112,6 +1062,52 @@ class AssetPipelineTests(unittest.TestCase):
             self.assertFalse(blocked_flag["can_legally_redesign"])
             self.assertEqual(blocked_flag["legal_status"], "BLOCKED_ILLEGAL_OR_NONCOMMERCIAL")
             self.assertTrue(blocked_flag["requires_policy_analyst_review"])
+
+    def test_gltfpack_quantization_weld_and_shell_winding_consistency(self) -> None:
+        ok_sep = akr.check_gltfpack_quantization_weld([{"name": "wall", "min": (0.0, 0.0, 0.0), "max": (1.0, 1.0, 1.0)}, {"name": "trim", "min": (1.005, 0.0, 0.0), "max": (1.2, 1.0, 1.0)}])
+        self.assertTrue(ok_sep["valid"], ok_sep["errors"])
+        ok_sink = akr.check_gltfpack_quantization_weld([{"name": "floor", "min": (0.0, 0.0, 0.0), "max": (2.0, 0.2, 2.0)}, {"name": "prop", "min": (0.5, 0.197, 0.5), "max": (0.8, 0.8, 0.8)}])
+        self.assertTrue(ok_sink["valid"], ok_sink["errors"])
+        bad_weld = akr.check_gltfpack_quantization_weld([{"name": "a", "min": (0.0, 0.0, 0.0), "max": (1.0, 1.0, 1.0)}, {"name": "b", "min": (1.001, 0.0, 0.0), "max": (2.0, 1.0, 1.0)}])
+        self.assertFalse(bad_weld["valid"])
+        self.assertEqual(bad_weld["metrics"]["weld_risk_pairs"], 1)
+        bad_touch = akr.check_gltfpack_quantization_weld([{"name": "a", "min": (0.0, 0.0, 0.0), "max": (1.0, 1.0, 1.0)}, {"name": "b", "min": (1.0, 0.0, 0.0), "max": (2.0, 1.0, 1.0)}])
+        self.assertFalse(bad_touch["valid"])
+        self.assertEqual(bad_touch["metrics"]["touch_only_pairs"], 1)
+        near_warn = akr.check_gltfpack_quantization_weld([{"name": "a", "min": (0.0, 0.0, 0.0), "max": (1.0, 1.0, 1.0)}, {"name": "b", "min": (1.0025, 0.0, 0.0), "max": (2.0, 1.0, 1.0)}])
+        self.assertTrue(near_warn["valid"])
+        self.assertEqual(near_warn["metrics"]["near_pairs"], 1)
+        tet_v = [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)]
+        tet_out = [(0, 2, 1), (0, 1, 3), (1, 2, 3), (2, 0, 3)]
+        res_out = akr.check_shell_winding_consistency(tet_v, tet_out)
+        self.assertTrue(res_out["valid"], res_out["errors"])
+        self.assertEqual(res_out["metrics"]["closed_shells"], 1)
+        self.assertGreater(res_out["shells"][0]["signed_volume"], 0.0)
+        res_in = akr.check_shell_winding_consistency(tet_v, [(a, c, b) for a, b, c in tet_out])
+        self.assertFalse(res_in["valid"])
+        self.assertEqual(res_in["metrics"]["inverted_closed_shells"], 1)
+        res_mix = akr.check_shell_winding_consistency(tet_v, [(0, 1, 2), *tet_out[1:]])
+        self.assertFalse(res_mix["valid"])
+        self.assertEqual(res_mix["metrics"]["mixed_winding_shells"], 1)
+        open_ok = akr.check_shell_winding_consistency([(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 1.0, 0.0), (0.0, 1.0, 0.0)], [(0, 1, 2), (0, 2, 3)])
+        self.assertTrue(open_ok["valid"])
+        self.assertEqual(open_ok["metrics"]["open_shells"], 1)
+        with tempfile.TemporaryDirectory() as tmp:
+            vbytes = struct.pack("<12f", *(c for pt in tet_v for c in pt))
+            ibytes = struct.pack("<12H", *(i for tri in tet_out for i in tri))
+            doc = {
+                "asset": {"version": "2.0"}, "scenes": [{"nodes": [0, 1]}],
+                "nodes": [{"name": "S1", "mesh": 0}, {"name": "S2", "mesh": 0, "translation": [1.001, 0.0, 0.0]}],
+                "meshes": [{"name": "Tet", "primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}],
+                "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(vbytes)}, {"buffer": 0, "byteOffset": len(vbytes), "byteLength": len(ibytes)}],
+                "accessors": [{"bufferView": 0, "componentType": 5126, "count": 4, "type": "VEC3", "min": [0, 0, 0], "max": [1, 1, 1]}, {"bufferView": 1, "componentType": 5123, "count": 12, "type": "SCALAR"}],
+                "buffers": [{"byteLength": len(vbytes) + len(ibytes)}],
+            }
+            glb = Path(tmp) / "twin_tets.glb"
+            glb.write_bytes(_pack_glb(doc, vbytes + ibytes))
+            insp = akr.inspect_3d_asset(glb, check_quantization_weld=True, check_winding=True)
+            self.assertFalse(insp["quantization_weld"]["valid"])
+            self.assertTrue(insp["shell_winding"]["valid"])
 
 
 if __name__ == "__main__":

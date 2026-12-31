@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-import argparse, json, os, re, subprocess, sys
+import argparse, functools, json, os, re, subprocess, sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -109,34 +109,9 @@ ADVISORY_GLOBAL_TOOLKITS: tuple[dict[str, Any], ...] = (
 PORTABLE_GLOBAL_TOOLKITS = ADVISORY_GLOBAL_TOOLKITS
 
 POD_DEFINITIONS: dict[str, dict[str, Any]] = {
-    "direction_governance": {
-        "label": "Pod 1 · Direction, Orchestration & Curation",
-        "roles": (
-            "production_orchestrator",
-            "game_director",
-            "studio_curator",
-        ),
-    },
-    "engineering_harness": {
-        "label": "Pod 2 · Core Engineering, Netcode, AI/PCG & Harness",
-        "roles": (
-            "game_programmer",
-            "engine_harness_engineer",
-            "netcode_backend_engineer",
-            "gameplay_ai_pcg_engineer",
-            "account_engineer",
-            "telemetry_analyst",
-        ),
-    },
-    "design_narrative": {
-        "label": "Pod 3 · Systems, Level, Economy & Narrative Design",
-        "roles": (
-            "systems_designer",
-            "level_designer",
-            "economy_designer",
-            "narrative_designer",
-        ),
-    },
+    "direction_governance": {"label": "Pod 1 · Direction, Orchestration & Curation", "roles": ("production_orchestrator", "game_director", "studio_curator")},
+    "engineering_harness": {"label": "Pod 2 · Core Engineering, Netcode, AI/PCG & Harness", "roles": ("game_programmer", "engine_harness_engineer", "netcode_backend_engineer", "gameplay_ai_pcg_engineer", "account_engineer", "telemetry_analyst")},
+    "design_narrative": {"label": "Pod 3 · Systems, Level, Economy & Narrative Design", "roles": ("systems_designer", "level_designer", "economy_designer", "narrative_designer")},
     "art_audio_content": {
         "label": "Pod 4 · Visual Art, 2D/3D, Rig/Anim, VFX, Cinematics & Audio/VO",
         "roles": (
@@ -346,6 +321,17 @@ def parse_roster_reviewers(root: Path, valid_roles: set[str]) -> dict[str, tuple
     return mapping
 
 
+@functools.lru_cache(maxsize=512)
+def _parse_frontmatter_json(text: str) -> tuple[str, str] | None:
+    parsed = cr.parse_frontmatter(text)
+    return None if parsed is None else (json.dumps(parsed[0], ensure_ascii=False), parsed[1])
+
+
+def _parse_frontmatter_cached(text: str) -> tuple[dict[str, Any], str] | None:
+    cached = _parse_frontmatter_json(text)
+    return None if cached is None else (json.loads(cached[0]), cached[1])
+
+
 def load_studio_agents(root: Path) -> dict[str, AgentRecord]:
     agents_dir = root / ".gemini/agents"
     profiles = sorted(agents_dir.glob("*.md")) if agents_dir.is_dir() else []
@@ -358,7 +344,7 @@ def load_studio_agents(root: Path) -> dict[str, AgentRecord]:
         role_routing = {}
     records: dict[str, AgentRecord] = {}
     for prof in profiles:
-        parsed = cr.parse_frontmatter(prof.read_text(encoding="utf-8"))
+        parsed = _parse_frontmatter_cached(prof.read_text(encoding="utf-8"))
         if parsed is None:
             continue
         data, _ = parsed
@@ -601,17 +587,10 @@ def _resolve_role_summary(
 
 def _detect_git_head_sha(root: Path) -> str:
     try:
-        proc = subprocess.run(
-            ["git", "rev-parse", "--short=12", "HEAD"],
-            cwd=str(root),
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-        )
+        proc = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=str(root), capture_output=True, text=True, timeout=5, check=False)
         if proc.returncode == 0 and proc.stdout.strip():
             return proc.stdout.strip()
-    except OSError:
+    except (OSError, subprocess.TimeoutExpired):
         pass
     return "HEAD"
 
@@ -1484,7 +1463,7 @@ def _scan_global_toolkits(
                 skill_text = skill_md.read_text(encoding="utf-8", errors="replace")
             except OSError:
                 continue
-            parsed = cr.parse_frontmatter(skill_text)
+            parsed = _parse_frontmatter_cached(skill_text)
             raw_desc = str(parsed[0].get("description", "")).strip() if parsed else ""
             desc = PERSONAL_PATH_SCRUB_RE.sub("<local-path>", raw_desc)
             cat, doms = _infer_global_skill_meta(sdir.name)
@@ -1562,10 +1541,9 @@ def build_capability_map(
     agents_dir = root / ".gemini/agents"
     if agents_dir.is_dir():
         for prof in sorted(agents_dir.glob("*.md")):
-            parsed = cr.parse_frontmatter(prof.read_text(encoding="utf-8"))
+            parsed = _parse_frontmatter_cached(prof.read_text(encoding="utf-8"))
             if parsed:
                 body_skill_refs[prof.stem] = set(re.findall(r"\.agents/skills/([a-z0-9-]+)/SKILL\.md", parsed[1]))
-
     skills_root = root / ".agents/skills"
     skills_list: list[dict[str, Any]] = []
     if skills_root.is_dir():
@@ -1573,7 +1551,10 @@ def build_capability_map(
             skill_md = sdir / "SKILL.md"
             desc = ""
             if skill_md.is_file():
-                parsed = cr.parse_frontmatter(skill_md.read_text(encoding="utf-8"))
+                try:
+                    parsed = _parse_frontmatter_cached(skill_md.read_text(encoding="utf-8"))
+                except OSError:
+                    parsed = None
                 if parsed:
                     desc = str(parsed[0].get("description", "")).strip()
             sname = sdir.name
