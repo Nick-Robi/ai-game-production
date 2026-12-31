@@ -1,0 +1,20 @@
+{
+  "root_cause": "Repository inspection applied the executable profile check to source catalogs without a scripts directory. A declared read_only: false profile listing only read_file and safe write_globs triggered a blocking write-tool error in three curator checks. A catalog describes scope without scheduling a writer.",
+  "prevention": "Only repository validation without a scripts directory requests metadata-only inspection. The exception requires an explicit false permission and only the read_file tool. Validation still checks field types, read-only restrictions and every glob. The default validator used for scope authority and the orchestrator loader reject the same declaration before dispatch.",
+  "scope": "Searched studio Python code, tests, templates and configuration for profile_errors, audit_globs, write_globs guards and repository validation. Of three callers, only check_repository.validate inspects non-executable catalogs. The orchestrator and agent_scope enforce runtime permissions. Counted the shared inspection boundary once across three curator failures.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/repository_frontmatter.py",
+    "scripts/check_repository.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_rehab_discovery.py",
+    "command": "python -m unittest scripts.test_rehab_discovery scripts.test_dispatch_contract scripts.test_studio_curator.StudioCuratorUnitTests.test_clean_fixture_passes_and_corrupt_configs_fail_closed scripts.test_studio_curator.StudioCuratorUnitTests.test_cli_subcommands_scoping_briefing_output_and_error_paths scripts.test_studio_curator.StudioCuratorUnitTests.test_online_mock_detects_all_update_surfaces_and_fail_on_updates -v",
+    "failure": "All three curator tests failed before repair. An independent reviewer catalog with read_only: false, tools: [read_file] and write_globs: [reports/**] failed validation with 'reviewer.md: write_globs require a write tool' instead of an empty error list.",
+    "success": "All 20 tests passed. The scriptless catalog passed inspection. Adding a scripts directory, calling the default validator or loading the profile for dispatch rejected the declaration. An edit_file writer with safe globs passed. Missing and invalid permissions, a read-only scope and traversal remained blocked.",
+    "mutation": "In a disposable copy, changing the true permission guard to skip metadata-only catalogs let a read_only: true profile declare reports/**. test_catalog_keeps_permission_and_glob_checks failed on the missing empty-glob diagnostic. Reversing only that change restored identical bytes and both new tests passed.",
+    "sha256": "7fe9a3eb79bd3d4d2b6d01a5982a5b1bc539d8a2ff92a8ea2745147902b4c0ed"
+  }
+}

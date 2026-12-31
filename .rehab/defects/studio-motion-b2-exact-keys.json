@@ -1,0 +1,19 @@
+{
+  "root_cause": "Exact first and interior quaternion keys passed through spherical interpolation at fraction zero before normalization. The final key skipped interpolation. Identical authored rotations therefore produced different floating-point poses at loop boundaries.",
+  "prevention": "The shared sampler copies the selected row directly for exact keys and endpoint holds. The pose evaluator normalizes rotations once on this path. A regression checks raw values and normalized rotations for repeated first, interior and last keys.",
+  "scope": "Searched tracked and new workspace Rust sources for partition_point, slerp and animation input and output readers, excluding generated targets and quarantined tools. One sampler selects intervals for all transform and weight tracks shared by CLI and MCP rendering and inspection.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/src/channels.rs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/src/channels.rs",
+    "command": "cargo test --locked --offline --manifest-path scripts/studio_render/Cargo.toml exact_rotation_keys_replay_identically",
+    "failure": "The original sampler exited 101 for repeated keys with quaternion z values 0.24192204 and 0.241922. CPU inspection of the looping rig found 4604 unequal coordinates among 5640 world-space corners.",
+    "success": "The exact-key test exited 0. Both debug and release CPU inspection returned identical coordinates for all 5640 corners at times 0 and 1. All 49 default renderer tests passed.",
+    "mutation": "Replaced the exact-key guard with next == 0 in an isolated copy. The test exited 101 on the unequal quaternion values. Restoring the exact bytes returned the test to exit 0.",
+    "sha256": "67749ac34982abe449fa5b9cea03a113ae084ca18ef8cf1474f20fe079913b42"
+  }
+}

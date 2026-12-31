@@ -1,0 +1,20 @@
+{
+  "root_cause": "GPU accounting charged the whole viewport if any vertex had nonpositive w, even when the triangle lay entirely behind the eye. For positive w, clamping each projected vertex also missed frustum rejection and the tighter bounds created by clipping.",
+  "prevention": "Clip homogeneous coordinates against all six planes before division and debit the enclosing pixel rectangle from the unchanged 64 Mi pixel limit. Skip submission for empty coverage. Reject invalid input and retain the full viewport bound for numerically ambiguous survivors. The default Cargo integration test exercises the production calculation without requiring GPU hardware.",
+  "scope": "Searched repository source and templates for fragment budget checks, projected coordinate guards, nonpositive w handling, polygon clipping and draw submission. Traced render calls through the shared backend and geometry limits. CPU rasterization already clips before accounting. The only affected calculation was the flat GPU path.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/src/gpu.rs",
+    "scripts/studio_render/src/gpu/visibility.rs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/tests/visibility.rs",
+    "command": "cargo test --locked --offline --manifest-path scripts/studio_render/Cargo.toml --features gpu --target-dir scripts/studio_render/target/wgpu --test visibility",
+    "failure": "The extracted original charge function failed behind_camera_budget with GPU fragment budget exceeded for 108 triangles at z=40 behind a 1024 by 1024 perspective view. Cargo exited 101 while the visible overdraw control passed.",
+    "success": "All six tests passed. Hidden and fully offscreen triangles cost zero. The 65th visible viewport-sized rectangle still fails. Three eye and near-plane cases clipped to 48x4, 32x16 and 32x24 pixels. A fourth triangle spanning both side planes clipped to 128x48. Each accepted the exact budget and rejected one pixel less. Invalid input fails, and an extreme side intersection retains the full-frame bound.",
+    "mutation": "In an isolated crate copy, restored a full-frame debit for any w <= 0. The same behind_camera_budget test failed with GPU fragment budget exceeded and exit 101. Restored the original corrected bytes, verified the source and test hashes against the checkout and reran all six with exit 0.",
+    "sha256": "9aee130a5ecd89d69ce3c6d95180c754ae33a9320429a81a9065716c6b09b078"
+  }
+}

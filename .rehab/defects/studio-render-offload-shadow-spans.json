@@ -1,0 +1,20 @@
+{
+  "root_cause": "CPU rasterization visited and charged every pixel in each triangle's bounding rectangle. Thin diagonal faces in the Observatory filled only a small part of their rectangles, yet the renderer exhausted its 64 Mi work limit on empty columns.",
+  "prevention": "Solve all three fixed-point edge inequalities at each row's sample center. Charge one unit for the row, including empty rows, plus the exact covered span before emitting samples. Native tests compare coverage and barycentric weights with independent integer edge tests and exercise diagonal, empty and full-screen limits.",
+  "scope": "Searched repository source and tests for raster work errors, fragment budgets, bounding-box debits, edge tests and draw loops. The shared CPU draw loop was the only implementation scanning empty columns across every pass. GPU submission uses a separate conservative geometry check and hardware rasterization.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/src/raster.rs",
+    "scripts/studio_render/src/raster/spans.rs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/tests/spans.rs",
+    "command": "cargo test --locked --manifest-path scripts/studio_render/Cargo.toml",
+    "failure": "With rectangular iteration, the original 100440-triangle Observatory GLB returned raster work exceeds fragment budget at 960 by 540 on both cameras, for flat and shadowed color.",
+    "success": "The same four requests succeeded using spans. The retained integer edge oracle, diagonal and empty-row checks, and full-screen overdraw test passed. A release render of 15 full-screen 2048 by 2048 layers succeeded while 16 layers exceeded the unchanged budget and wrote no output. Alpine flat, lit, normals, depth and IDs matched earlier PNGs byte for byte.",
+    "mutation": "Reset the computed span to the full bounding width before charging it in an isolated crate. The 2048-pixel diagonal test failed its one-pixel width bound with exit 101. Restoring the exact original source bytes gave exit 0.",
+    "sha256": "869845fae689eab9788b0c8c1fef862091d1cd7c69378d7bb096488dddecd9aa"
+  }
+}

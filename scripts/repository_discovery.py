@@ -1,59 +1,40 @@
 import ast
 import re
+from collections import deque
+from functools import lru_cache
 from pathlib import Path
-from typing import Any
 
 if __package__:
     from .repository_frontmatter import _strip_inline_comment, _unquote, parse_frontmatter
 else:
     from repository_frontmatter import _strip_inline_comment, _unquote, parse_frontmatter
 
-PINNED_MODEL_RE = re.compile(r"^gemini-\d+(?:\.\d+)?-[a-z0-9][a-z0-9.-]*$")
+PINNED_MODEL_RE = re.compile(r"^gemini-(?:helium|\d+(?:\.\d+)?-[a-z0-9][a-z0-9.-]*)$")
 GENERIC_MODEL_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$")
 DEPRECATED_GEMINI_RE = re.compile(r"^gemini-(?:1(?:\.\d+)?|2\.0|2\.5)-")
 VALID_CAPABILITY_TIERS = frozenset({
-    "frontier_reasoning",
-    "frontier_coding",
-    "frontier_multimodal",
-    "balanced_workhorse",
-    "fast_throughput",
+    "frontier_reasoning", "frontier_coding", "frontier_multimodal", "balanced_workhorse", "fast_throughput",
 })
 VALID_PROVIDER_POLICIES = frozenset({"gemini_first_adaptive", "gemini_only"})
 CORE_SHARED_STUDIO_SKILLS = (
-    "3d-model-design", "3d-rigging-animation",
-    "agent-memory-engineer", "ai-asset-benchmarking",
-    "deep-research", "game-data-architecture",
-    "game-postmortem-analyst", "gamedev-research-intelligence",
-    "gameplay-perception", "gemini-frontend-design",
-    "mcp-reliability-engineer", "mobile-game-production",
-    "persistent-world-engineer", "skill-scout",
-    "web-threejs-vite-game",
+    "3d-model-design", "3d-rigging-animation", "agent-memory-engineer", "ai-asset-benchmarking",
+    "deep-research", "game-data-architecture", "game-postmortem-analyst", "gamedev-research-intelligence",
+    "gameplay-perception", "gemini-frontend-design", "mcp-reliability-engineer", "mobile-game-production",
+    "persistent-world-engineer", "skill-scout", "web-threejs-vite-game",
 )
-
 VENDORED_STUDIO_SKILLS = (
-    "design-taste-frontend", "emil-design-eng",
-    "glsl-shader-toolkit", "godot-export",
-    "godot-gdscript-headless-testing", "godot-multiplayer",
-    "hd2d-world-builder", "impeccable",
-    "make-interfaces-feel-better", "mcp-builder",
-    "mm-terminology", "skill-creator",
-    "steam-publish", "threejs-gltf-loading",
-    "unity-build-pipeline", "unity-csharp-scripting",
-    "unreal-cpp-gameplay", "unreal-niagara",
-    "unreal-packaging", "unslop-anything",
-    "web-design-guidelines", "webapp-testing",
+    "design-taste-frontend", "emil-design-eng", "glsl-shader-toolkit", "godot-export",
+    "godot-gdscript-headless-testing", "godot-multiplayer", "hd2d-world-builder", "impeccable",
+    "make-interfaces-feel-better", "mcp-builder", "mm-terminology", "skill-creator", "steam-publish",
+    "threejs-gltf-loading", "unity-build-pipeline", "unity-csharp-scripting", "unreal-cpp-gameplay",
+    "unreal-niagara", "unreal-packaging", "unslop-anything", "web-design-guidelines", "webapp-testing",
 )
 
 
 def _extract_flag_literals(call: ast.Call) -> set[str]:
-    flags = {
-        arg.value
-        for arg in call.args
-        if isinstance(arg, ast.Constant) and isinstance(arg.value, str) and arg.value.startswith("-")
-    }
+    flags = {a.value for a in call.args if isinstance(a, ast.Constant) and isinstance(a.value, str) and a.value.startswith("-")}
     is_bool_opt = any(
-        kw.arg == "action"
-        and (
+        kw.arg == "action" and (
             (isinstance(kw.value, ast.Attribute) and kw.value.attr == "BooleanOptionalAction")
             or (isinstance(kw.value, ast.Name) and kw.value.id == "BooleanOptionalAction")
         )
@@ -65,20 +46,14 @@ def _extract_flag_literals(call: ast.Call) -> set[str]:
 
 
 def _is_argparser_call(expr: ast.AST) -> bool:
-    if not isinstance(expr, ast.Call):
-        return False
-    func = expr.func
-    return (
-        (isinstance(func, ast.Attribute) and func.attr == "ArgumentParser")
-        or (isinstance(func, ast.Name) and func.id == "ArgumentParser")
+    return isinstance(expr, ast.Call) and (
+        (isinstance(expr.func, ast.Attribute) and expr.func.attr == "ArgumentParser")
+        or (isinstance(expr.func, ast.Name) and expr.func.id == "ArgumentParser")
     )
 
 
 def _is_add_help_false(call: ast.Call) -> bool:
-    return any(
-        kw.arg == "add_help" and isinstance(kw.value, ast.Constant) and kw.value.value is False
-        for kw in call.keywords
-    )
+    return any(kw.arg == "add_help" and isinstance(kw.value, ast.Constant) and kw.value.value is False for kw in call.keywords)
 
 
 def _resolve_loop_subcmds(stmt: ast.For) -> tuple[str | None, list[str]]:
@@ -101,38 +76,23 @@ def _resolve_loop_subcmds(stmt: ast.For) -> tuple[str | None, list[str]]:
 
 
 def _scan_helper_stmts(
-    stmts: list[ast.stmt],
-    param_idx: dict[str, int],
-    group_to_idx: dict[str, int],
-    found: dict[int, set[str]],
+    stmts: list[ast.stmt], param_idx: dict[str, int], group_to_idx: dict[str, int], found: dict[int, set[str]],
 ) -> None:
     for s in stmts:
         if isinstance(s, ast.Assign) and isinstance(s.value, ast.Call):
             c = s.value
-            if (
-                isinstance(c.func, ast.Attribute)
-                and c.func.attr in ("add_argument_group", "add_mutually_exclusive_group")
-                and isinstance(c.func.value, ast.Name)
-            ):
-                src = c.func.value.id
-                owner_idx = group_to_idx.get(src, param_idx.get(src))
+            if isinstance(c.func, ast.Attribute) and c.func.attr in ("add_argument_group", "add_mutually_exclusive_group") and isinstance(c.func.value, ast.Name):
+                owner_idx = group_to_idx.get(c.func.value.id, param_idx.get(c.func.value.id))
                 if owner_idx is not None:
                     for t in s.targets:
                         if isinstance(t, ast.Name):
                             group_to_idx[t.id] = owner_idx
         elif isinstance(s, ast.Expr) and isinstance(s.value, ast.Call):
             c = s.value
-            if (
-                isinstance(c.func, ast.Attribute)
-                and c.func.attr == "add_argument"
-                and isinstance(c.func.value, ast.Name)
-            ):
-                src = c.func.value.id
-                owner_idx = group_to_idx.get(src, param_idx.get(src))
-                if owner_idx is not None:
-                    flags = _extract_flag_literals(c)
-                    if flags:
-                        found.setdefault(owner_idx, set()).update(flags)
+            if isinstance(c.func, ast.Attribute) and c.func.attr == "add_argument" and isinstance(c.func.value, ast.Name):
+                owner_idx = group_to_idx.get(c.func.value.id, param_idx.get(c.func.value.id))
+                if owner_idx is not None and (flags := _extract_flag_literals(c)):
+                    found.setdefault(owner_idx, set()).update(flags)
         elif isinstance(s, (ast.If, ast.For, ast.While)):
             _scan_helper_stmts(s.body, param_idx, group_to_idx, found)
             _scan_helper_stmts(s.orelse, param_idx, group_to_idx, found)
@@ -150,42 +110,30 @@ def _iter_function_defs(stmts: list[ast.stmt]) -> list[ast.FunctionDef | ast.Asy
     found: list[ast.FunctionDef | ast.AsyncFunctionDef] = []
     stack: list[list[ast.stmt]] = [stmts]
     while stack:
-        block = stack.pop()
-        for stmt in block:
+        for stmt in stack.pop():
             if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 found.append(stmt)
                 stack.append(stmt.body)
-            elif isinstance(stmt, ast.ClassDef):
+            elif isinstance(stmt, (ast.ClassDef, ast.With, ast.AsyncWith)):
                 stack.append(stmt.body)
             elif isinstance(stmt, (ast.If, ast.For, ast.AsyncFor, ast.While)):
-                stack.append(stmt.body)
-                if stmt.orelse:
-                    stack.append(stmt.orelse)
-            elif isinstance(stmt, (ast.With, ast.AsyncWith)):
-                stack.append(stmt.body)
+                stack.extend((stmt.body, stmt.orelse))
             elif isinstance(stmt, (ast.Try, ast.TryStar)):
                 stack.append(stmt.body)
-                for handler in stmt.handlers:
-                    stack.append(handler.body)
-                if stmt.orelse:
-                    stack.append(stmt.orelse)
-                if stmt.finalbody:
-                    stack.append(stmt.finalbody)
+                stack.extend(handler.body for handler in stmt.handlers)
+                stack.extend((stmt.orelse, stmt.finalbody))
             elif isinstance(stmt, ast.Match):
-                for case in stmt.cases:
-                    stack.append(case.body)
+                stack.extend(case.body for case in stmt.cases)
     return found
 
 
 def _collect_parser_helper_flags(
-    tree: ast.AST,
+    tree: ast.Module | ast.stmt,
     funcs: list[ast.FunctionDef | ast.AsyncFunctionDef] | None = None,
 ) -> dict[str, dict[int, set[str]]]:
     helper_flags: dict[str, dict[int, set[str]]] = {}
     if funcs is None:
-        funcs = _iter_function_defs(tree.body) if isinstance(tree, ast.Module) else [
-            node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-        ]
+        funcs = _iter_function_defs(tree.body if isinstance(tree, ast.Module) else [tree])
     for node in funcs:
         pos_params = [a.arg for a in node.args.posonlyargs] + [a.arg for a in node.args.args]
         param_idx = {name: idx for idx, name in enumerate(pos_params)}
@@ -328,51 +276,94 @@ def _walk_cli_scope(
             top_flags.update(p_flags)
 
 
+def _iter_import_froms(stmts: list[ast.stmt]) -> list[ast.ImportFrom]:
+    imports = []
+    pending: deque[ast.AST] = deque(stmts)
+    while pending:
+        node = pending.popleft()
+        if isinstance(node, ast.ImportFrom) and node.module:
+            imports.append(node)
+        for field in ("body", "handlers", "orelse", "finalbody", "cases"):
+            if children := getattr(node, field, None):
+                pending.extend(children)
+    return imports
+
+
 def _collect_imported_helpers(
-    tree: ast.AST,
+    tree: ast.Module,
     module_funcs: dict[str, dict[str, ast.FunctionDef | ast.AsyncFunctionDef]],
+    imports: tuple[ast.ImportFrom, ...] | list[ast.ImportFrom] | None = None,
 ) -> dict[str, ast.FunctionDef | ast.AsyncFunctionDef]:
     imported: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.module:
-            stem = node.module.rsplit(".", 1)[-1]
-            fn_map = module_funcs.get(stem)
-            if not fn_map:
-                continue
+    for node in imports if imports is not None else _iter_import_froms(tree.body):
+        if node.module and (fn_map := module_funcs.get(node.module.rsplit(".", 1)[-1])):
             for alias in node.names:
                 if alias.name in fn_map:
                     imported[alias.asname or alias.name] = fn_map[alias.name]
     return imported
 
 
+_CliEntry = tuple[str, tuple[tuple[str, frozenset[str]], ...], frozenset[str]]
+
+
 def _discover_script_cli_specs(scripts_dir: Path) -> dict[str, tuple[dict[str, set[str]], set[str]]]:
-    parsed: list[tuple[Path, ast.Module, list[ast.FunctionDef | ast.AsyncFunctionDef]]] = []
-    module_funcs: dict[str, dict[str, ast.FunctionDef | ast.AsyncFunctionDef]] = {}
-    for py_path in sorted(scripts_dir.glob("*.py")):
-        if py_path.name.startswith("test_") or py_path.name == "__init__.py":
+    sources = []
+    for path in sorted(scripts_dir.glob("*.py")):
+        if path.name.startswith("test_") or path.name == "__init__.py":
             continue
         try:
-            tree = ast.parse(py_path.read_text(encoding="utf-8"))
-        except (OSError, SyntaxError):
+            sources.append((path.name, path.read_bytes()))
+        except OSError:
+            continue
+    return {
+        name: ({cmd: set(flags) for cmd, flags in commands}, set(top))
+        for name, commands, top in _cached_cli_specs(tuple(sources))
+    }
+
+
+@lru_cache(maxsize=2)
+def _cached_cli_specs(sources: tuple[tuple[str, bytes], ...]) -> tuple[_CliEntry, ...]:
+    remaining = {Path(name).stem: source for name, source in sources}
+    queue = [
+        stem for stem, source in remaining.items()
+        if b"ArgumentParser" in source or b"add_parser" in source or b"add_argument" in source
+    ]
+    builders = [stem.encode() for stem in queue]
+    queue.extend(
+        stem for stem, source in remaining.items()
+        if stem not in queue and b"from" in source and any(builder in source for builder in builders)
+    )
+    parsed: dict[str, tuple[ast.Module, list[ast.FunctionDef | ast.AsyncFunctionDef], list[ast.ImportFrom]]] = {}
+    module_funcs: dict[str, dict[str, ast.FunctionDef | ast.AsyncFunctionDef]] = {}
+    for stem in queue:
+        if (source := remaining.pop(stem, None)) is None:
+            continue
+        try:
+            tree = ast.parse(source.decode("utf-8"))
+        except SyntaxError:
             continue
         funcs = _iter_function_defs(tree.body)
-        parsed.append((py_path, tree, funcs))
-        module_funcs[py_path.stem] = {fn.name: fn for fn in funcs}
+        imports = _iter_import_froms(tree.body)
+        parsed[stem] = (tree, funcs, imports)
+        module_funcs[stem] = {fn.name: fn for fn in funcs}
+        queue.extend(node.module.rsplit(".", 1)[-1] for node in imports if node.module)
 
-    specs: dict[str, tuple[dict[str, set[str]], set[str]]] = {}
-    for py_path, tree, funcs in parsed:
+    specs: list[_CliEntry] = []
+    for name, source in sources:
+        if (item := parsed.get(Path(name).stem)) is None:
+            continue
+        tree, funcs, imports = item
         subcmd_flags: dict[str, set[str]] = {}
         top_flags: set[str] = set()
-        helper_flags = _collect_parser_helper_flags(tree, funcs=funcs)
-        imported_helpers = _collect_imported_helpers(tree, module_funcs)
-
+        helper_flags = _collect_parser_helper_flags(tree, funcs=funcs) if b"add_argument" in source else {}
+        imported_helpers = _collect_imported_helpers(tree, module_funcs, imports)
         _walk_cli_scope(tree.body, subcmd_flags, top_flags, helper_flags, imported_helpers)
         for node in funcs:
             _walk_cli_scope(node.body, subcmd_flags, top_flags, helper_flags, imported_helpers)
-
         if subcmd_flags or top_flags - {"-h", "--help"}:
-            specs[py_path.name] = (subcmd_flags, top_flags)
-    return specs
+            commands = tuple((cmd, frozenset(flags)) for cmd, flags in subcmd_flags.items())
+            specs.append((name, commands, frozenset(top_flags)))
+    return tuple(specs)
 
 
 def _extract_cargo_package_version(cargo_txt: str) -> str | None:

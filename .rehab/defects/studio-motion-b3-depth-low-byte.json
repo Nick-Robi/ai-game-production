@@ -1,0 +1,20 @@
+{
+  "root_cause": "The new motion depth check initially used the high byte after Pillow converted grayscale-alpha 16 to RGBA8. The long camera range put all foreground depth values in the same high byte despite genuine depth variation.",
+  "prevention": "Check the original GA16 header and CRC, then decode a memory-only RGBA8 view with identical filter stride and reassemble both bytes of every visible depth. Require variation and matching alpha masks.",
+  "scope": "Searched the Python and Rust renderer, visual pipeline and PNG checks for 16-bit depth and RGBA down-conversion. One new motion predicate lost precision for the long orthographic range. The older static test samples a wider depth span and the shared visual decoder intentionally returns display pixels. Neither is used as the motion depth oracle.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/motion_check.py",
+    "scripts/studio_render/test_motion.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/test_motion.py",
+    "command": "python -B -m unittest scripts.studio_render.test_motion.MotionChecks.test_depth_low_byte",
+    "failure": "A 384px perspective-independent orthographic render encoded 16-bit depths but the first motion check read every visible pixel as gray 2 and rejected the render.",
+    "mutation": "Replaced full depth reconstruction with only the high byte in a disposable copy. test_depth_low_byte produced [2, 2] instead of [518, 524]. Reversing that expression restored the distinction.",
+    "success": "Equal high bytes with different low bytes remain distinct. Invalid depth headers fail. Both motion fixtures pass the full depth and alpha checks.",
+    "sha256": "71f98a0aaac23f7991ce1f4ede977febbfb0633477fe3949642c295684567b2b"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "root_cause": "Every target switch was optional so the probe reported success with zero handshakes.",
+  "prevention": "Reject an empty target set in argument validation before creating any result folder. Test the process exit code and ensure no success path is printed.",
+  "scope": "Reviewed argument parsing for every renderer entry point, including probe, fixture, inventory, benchmark and Rust stdio. Only the probe had a path to a no-work success.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/probe.py",
+    "scripts/test_studio_render.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_render.py",
+    "command": "python -B -m unittest scripts.test_studio_render.StudioRender.test_missing_probe_target",
+    "failure": "Running probe.py without targets returned 0 and printed an empty destination. The new test failed with 0 != 2.",
+    "mutation": "Set the target predicate to false in an isolated copy. test_missing_probe_target exited 1 with 0 != 2. Restoring the condition returned 0 for the test.",
+    "success": "No target now returns usage error 2 and empty stdout. Both native CPU and GPU binaries succeeded with all five tools selected through --native.",
+    "sha256": "403376f41941ccf3357b46df7f5ce43f0b489f644e5a6bb841fd778c7f9a6973"
+  }
+}

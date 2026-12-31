@@ -1,0 +1,19 @@
+{
+  "root_cause": "With an availability list the resolver replaced each inherited role preference with inherit before selection. The first shared tier example took precedence over enabled role defaults.",
+  "prevention": "Try an available task default for the matching inherited tier before using tier examples. Preserve explicit tiers, models, profile pins and inheritance without a list. Compare every catalog role with its configured default.",
+  "scope": "Compared all 43 role assignments with resolver output under a complete active model set and inspected availability, tier, explicit override and pin paths. Counted seven mismatched role results from one shared branch. Four audit roles selected Neon instead of Carbon and three CLI roles selected Hydrogen instead of Flash.",
+  "found": 7,
+  "fixed": 7,
+  "paths": [
+    "scripts/model_efficiency.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_current_models.py",
+    "command": "python -m unittest scripts.test_current_models scripts.test_model_efficiency -v",
+    "failure": "On the base catalog security_engineer, policy_analyst, qa_lead and telemetry_analyst selected Neon. engine_harness_engineer, ci_expert and playtester_accessibility_ergonomist selected Hydrogen. All seven configured defaults were available.",
+    "success": "All 23 model tests passed. Every role selected its configured model with the complete active list and inherited without one. Explicit tier, explicit model and profile pin controls passed.",
+    "mutation": "In memory, restoring unconditional tier-first selection for inherited profiles with availability produced seven test_available_role_defaults failures. Reversing that change restored all 43 cases.",
+    "sha256": "04c653771a6e1a1652071472866f31576cce0ef23884445209e8edcb0ba796d2"
+  }
+}

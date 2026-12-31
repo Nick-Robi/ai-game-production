@@ -1,8 +1,12 @@
 {
   "mcpServers": {
     "forma": {
-      "command": "forma-mcp",
-      "args": []
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "-p", "sculta-3d@0.4.7", "sculta-mcp", "--root", "."],
+      "env": {
+        "SCULTA_MCP_ROOT": ".",
+        "SCULTA_MCP_LOG": ""
+      }
     }
   }
 }

@@ -7,6 +7,7 @@ from urllib.parse import unquote
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.option1_3d_guards import load_all_mcp_servers
+from scripts.repository_frontmatter import profile_errors
 from scripts.repository_discovery import (
     PINNED_MODEL_RE,
     GENERIC_MODEL_ID_RE,
@@ -1258,8 +1259,7 @@ def validate(root: Path) -> list[str]:
             val = data.get(key)
             if not isinstance(val, str) or not val.strip():
                 errors.append(f"{profile.name}: missing {key}")
-        if data.get("name") != role:
-            errors.append(f"{profile.name}: role name must match filename")
+        errors.extend(f"{profile.name}: {msg}" for msg in profile_errors(data, role, metadata_only=not has_scripts_dir))
         if data.get("kind") and data.get("kind") != "local":
             errors.append(f"{profile.name}: kind must be local")
         if data.get("model") and not _is_valid_model(data.get("model")):
@@ -1294,18 +1294,6 @@ def validate(root: Path) -> list[str]:
                         errors.append(f"{profile.name}: unsupported swarm_alternatives provider '{prov}'")
                     elif not isinstance(alt_val, str) or not alt_val.strip():
                         errors.append(f"{profile.name}: swarm_alternatives.{prov} must be a non-empty model ID")
-        if "read_only" in data and str(data["read_only"]).lower() not in ("true", "false"):
-            errors.append(f"{profile.name}: read_only must be true or false")
-        for list_key in ("tools", "write_globs", "mcp", "skills"):
-            if list_key in data and data[list_key] != "" and not isinstance(data[list_key], list):
-                errors.append(f"{profile.name}: {list_key} must be a YAML list")
-        if str(data.get("read_only", "")).lower() == "true":
-            tools_list = data.get("tools") if isinstance(data.get("tools"), list) else []
-            if any(t in ("write_file", "edit_file", "replace") for t in tools_list):
-                errors.append(f"{profile.name}: read_only=true profile must not declare write tools")
-            wg_list = data.get("write_globs") if isinstance(data.get("write_globs"), list) else []
-            if wg_list:
-                errors.append(f"{profile.name}: read_only=true profile must declare empty write_globs []")
         if (
             isinstance(data.get("skills"), list)
             and "deep-research" in data["skills"]

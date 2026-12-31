@@ -1,0 +1,19 @@
+{
+  "root_cause": "The new GPU draw path bounded vertex count and image dimensions separately but initially allowed unbounded cumulative screen coverage within those limits.",
+  "prevention": "Charge a viewport-clamped pixel rectangle per visible triangle before submitting any GPU work. Conservatively charge the full framebuffer for a triangle crossing the eye. Reject extreme or nonfinite clip values and exhaustion of the 64 Mi pixel budget.",
+  "scope": "Inspected both renderer draw paths and searched the worktree for GPU submission and raster loops. The CPU already debited each clipped triangle. Only one new hardware submission lacked equivalent bounds.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/src/gpu.rs"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/src/gpu.rs",
+    "command": "cargo test --locked --release --features gpu --manifest-path scripts/studio_render/Cargo.toml bounds_gpu_work_before_submission",
+    "failure": "A second full-frame triangle could be queued after the first consumed the entire test budget. The isolated build with the debit inverted failed at charge(...).is_err() with exit 101.",
+    "mutation": "Replaced checked_sub with checked_add in an isolated source copy. bounds_gpu_work_before_submission failed. Restored the source and rebuilt the renderer package to clear the shared Cargo output before repeating.",
+    "success": "The test accepts the exact first charge and rejects the next one, a crossing triangle without budget and a NaN coordinate. The clean GPU release test returned 0 and real device batches passed pixel comparison.",
+    "sha256": "5f9100238b7d181ace2178a09c9432a85fdf81d5889fd60cd91af39aa6579abd"
+  }
+}

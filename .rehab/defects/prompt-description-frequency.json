@@ -1,0 +1,19 @@
+{
+  "root_cause": "The index discarded catalog words when automatic description matches were restricted to local skills. Shared words appeared unique to a local skill and became sufficient to trigger unrelated work.",
+  "prevention": "Count catalog descriptions when computing word frequency, including catalog entries backed by a mount. Keep the description trigger restricted to local skills. Test a shared word in a quest request alongside a genuine two-word publishing signal.",
+  "scope": "Searched the repository for clean_description, doc_freq, description_trigger and skill-index consumers. One registration boundary supplies the shared frequency calculation for route, route-skill and briefs. Compared ordinary and mounted catalog entries.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/skill_routing.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_prompt_owners.py",
+    "command": "python -B -m unittest scripts.test_prompt_owners -v",
+    "failure": "Write a quest description for the ruined lighthouse matched skill-creator on description alone and placed game_director ahead of narrative_designer.",
+    "success": "All four tests passed with the in-memory candidate. The quest selected only narrative_designer with no skill activation and the publishing request still matched steam-publish.",
+    "mutation": "Restoring the local-only description frequency filter failed the quest test with game_director, qa_lead and studio_curator added to the intended writer. Reversing only this filter restored four passing tests.",
+    "sha256": "ac092dce453e384b92fa72b55d93a25a549db527fe6fd46f34d153301a08a9ef"
+  }
+}

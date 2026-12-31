@@ -1,6 +1,36 @@
 repos:
   - repo: local
     hooks:
+      - id: agent-write-scope
+        name: Verify staged changes against the assigned role
+        entry: python -IB scripts/agent_scope.py --staged --if-assigned
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: studio-metadata
+        name: Validate studio profiles, commands and skill metadata
+        entry: python -B scripts/check_repository.py
+        language: system
+        files: '^(?:\.gemini/(?:agents/|commands/|settings\.json$)|\.agents/(?:skills/[^/]+/SKILL\.md$|skills\.json$|plugins/)|studio/(?:ROSTER\.md|model_catalog\.json|mcp_registry\.json)$|scripts/(?:repository_frontmatter|repository_discovery|check_repository|skill_routing)\.py$)'
+        pass_filenames: false
+      - id: studio-vocabulary
+        name: Verify generated terminology packs and indexes
+        entry: python -B scripts/sync_terminology.py --check
+        language: system
+        files: '^(?:studio/(?:vocabulary/|game_knowledge\.tsv$)|\.agents/skills/mm-terminology/|scripts/(?:sync_terminology|vocab_[^/]+)\.py$)'
+        pass_filenames: false
+      - id: studio-ci-contract
+        name: Check workflow triggers, runners and action pins
+        entry: python -B -m unittest scripts.test_studio_ci_contract
+        language: system
+        files: '^(?:\.github/workflows/|scripts/test_studio_ci_contract\.py$)'
+        pass_filenames: false
+      - id: studio-tool-references
+        name: Check MCP package references
+        entry: python -B -m unittest scripts.test_tool_references
+        language: system
+        files: '^(?:\.agents/plugins/|\.gemini/settings\.json$|studio/mcp_registry\.json$|scripts/(?:studio_curator|tool_references|test_tool_references)\.py$)'
+        pass_filenames: false
       - id: anti-slop-lint
         name: Anti-Slop, Zero-Narration-Comment & Layer Guard
         entry: python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json

@@ -1,0 +1,19 @@
+{
+  "root_cause": "The disabled plugin copied a Gemini CLI placeholder into the Antigravity environment map. A literal string would override the key from an authorized local environment.",
+  "prevention": "Remove the override and verify that the disabled Meshy configuration leaves MESHY_API_KEY out of its environment map. The test reads only configuration and never needs credentials.",
+  "scope": "Searched all plugin MCP configurations for interpolation placeholders and the studio references for MESHY_API_KEY. One plugin environment map supplied a literal override.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    ".agents/plugins/meshy-mcp/mcp_config.json"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_mcp_pins.py",
+    "command": "python -m unittest scripts.test_mcp_pins scripts.test_tool_references -v",
+    "failure": "The new test_meshy_key_is_inherited rejected MESHY_API_KEY in the disabled plugin environment. The lead also observed a strict plugin validation error.",
+    "success": "All 20 targeted tests passed. The lead confirmed agy plugin validate .agents/plugins/meshy-mcp --strict --json exited 0. No paid bridge was started.",
+    "mutation": "Restoring the placeholder in memory caused one failure in test_meshy_key_is_inherited. Removing the override passed and the disabled flag remained true.",
+    "sha256": "6760cc12967937075b276f005661a821562ea425ef0b89641342e51f3fb10073"
+  }
+}

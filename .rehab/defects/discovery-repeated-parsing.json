@@ -1,0 +1,20 @@
+{
+  "root_cause": "Every CLI specification lookup reparsed the same scripts and traversed every expression to find imports, including on identical copies used by validation.",
+  "prevention": "Key a two-entry LRU cache on the ordered filenames and exact source bytes, including helpers. Preserve import precedence by visiting statement blocks in breadth-first order. Return fresh dictionaries and sets from immutable summaries. Tests count parses and full walks, check eviction and tree release, and exercise edits, copies, read failures and syntax recovery.",
+  "scope": "Searched Python sources for CLI discovery, AST walks, helper collection and generated script lists. One implementation feeds check_repository.validate and studio_orchestrator.build_capability_map. The game_catalog runtime imports that same module. Wiki generation uses live parser builders separately.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/repository_discovery.py",
+    "scripts/test_discovery_performance.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_discovery_performance.py",
+    "command": "python -m unittest scripts.test_discovery_performance scripts.test_check_repository.RosterMembershipTests.test_hardened_ast_cli_isolation_and_linear_link_scanner -v",
+    "failure": "Against f53152b, test_equivalent_copies_parse_once counted 6 parses instead of 2 across three reads of an identical two-file input. Two scans of the original 74 scripts made 148 parses and 148 full walks.",
+    "success": "All 10 targeted tests passed. The fixture used 2 parses and 0 full walks. Across five paired Windows Python 3.12.10 trials on the same 76 scripts with identical output, median discovery time fell from 2345.283 ms to 1796.673 ms cold and 19.724 ms on a hit.",
+    "mutation": "In isolated memory, a filename, size and mtime key returned --old after a same-size --new edit with the original timestamp. Disabling caching caused 6 parses instead of 2. Tests also caught unbounded retention, saved ASTs, shared mutable outputs, skipped match cases and stale results after deletion, denied reads or syntax errors. All nine tests passed after reversing their mutations.",
+    "sha256": "73dca2b86d9e449ed78a7123a6eb11348b91b1998c7e55ec5312b0fe61765fd7"
+  }
+}

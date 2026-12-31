@@ -1,0 +1,20 @@
+{
+  "root_cause": "The texture negative control compressed its embedded checker PNG with the default compressor. zlib and zlib-ng used distinct DEFLATE encodings for identical pixels, so the complete GLB and its regenerated identifier varied across the two installed Python environments.",
+  "prevention": "Encode the small checker in a stored DEFLATE block. Verify the block type, decoded scanlines and the regenerated full texture asset hash on both Python versions. Keep all byte checks and the real rejection by the renderer.",
+  "scope": "Inspected all tracked Python zlib compression calls and untracked renderer files for IDAT generation. One new renderer GLB embeds a PNG in a byte-verified asset. Other encoders implement unrelated image tests or standalone exports. The untextured scene, relight and overload had identical bytes on both runtimes.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/world_check.py",
+    "scripts/studio_render/test_world.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/test_world.py",
+    "command": "python -B -m unittest scripts.studio_render.test_world.WorldTests.test_texture_portability",
+    "failure": "CPython 3.12 with zlib 1.3.1 and Python 3.14 with zlib-ng produced a 19-byte and a 22-byte IDAT. The first portable evidence comparison failed on the texture. The stored block test reported 2 != 0.",
+    "mutation": "Restored zlib.compress(raw) in a disposable package. The stored block control failed with 2 != 0, then passed after restoring the level-zero encoding and verifying the source bytes.",
+    "success": "Both Python runtimes produce the identical full texture GLB hash with the stored block. The validation tool still detects a real embedded texture and the renderer still rejects that unsupported input without losing the loaded scene.",
+    "sha256": "ceb1173bb0fc3de77b52e53167c31e6e452ecbe665af47cd50380652b3d9ca2a"
+  }
+}

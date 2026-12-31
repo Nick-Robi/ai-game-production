@@ -1,0 +1,21 @@
+{
+  "root_cause": "The planner treated discovered bindings and gated capabilities as permission to delegate. Explicit flags activated every co-owner, catalog gates disappeared on duplicate registrations and brief construction added skills outside an explicit selection.",
+  "prevention": "Use one selected owner per requested skill. Preserve alternatives and restrictive gates when catalogs overlap mounts. Keep gated matches advisory, use local descriptions for automatic triggers, and carry the selected reviewer, wave and minimal read list into generated briefs.",
+  "scope": "Traced skill selection through route, route-skill and build-brief, counted once per affected dispatch surface. Examined shared skills, mounted aliases, local overrides, catalog duplicates, reviewer selection and paid API discovery.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "scripts/skill_routing.py",
+    "scripts/routing_guards.py",
+    "scripts/studio_orchestrator.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_dispatch_contract.py",
+    "command": "python -m unittest scripts.test_dispatch_contract scripts.test_skill_routing scripts.test_studio_orchestrator -v",
+    "failure": "Explicit deep-research produced 39 plans. Explicit scenario-audio produced nine plans without the required approvals. An earlier duplicate could mask a paid catalog gate.",
+    "success": "All 29 tests passed. Deep research emits one plan and retains the alternatives. Paid discovery emits no dispatch, an offline neighbor remains usable and selected co-owners receive only the activated skill.",
+    "mutation": "Dispatching every bound role failed test_minimal_dispatch with 39 plans instead of one. Removing the gate check produced an unwanted plan in test_paid_advisory. Disabling gate propagation failed test_mount_and_catalog_precedence.",
+    "sha256": "ba6ec92941b090947c5dcacee6754cbcc5220b6c6a3816f401c5628ca430d249"
+  }
+}

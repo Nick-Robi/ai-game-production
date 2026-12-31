@@ -1,0 +1,17 @@
+{
+  "root_cause": "The new render capture called Blender 5.3 calc_tangents on every normal-mapped mesh. That API rejects any face with more than four sides even though render evaluation already supplies triangles for those faces.",
+  "prevention": "Inspect the evaluated face sizes before using calc_tangents. For meshes containing n-gons, accumulate UV derivatives over evaluated loop triangles, preserve split corner normals and signed bitangents, then flip only glTF UV V. A live packed scene checks a five-sided panel and a UV seam on two triangles across two frames.",
+  "scope": "Searched repository Python for calc_tangents, bitangent_sign and loop_triangles, excluding tools, ignored build outputs and generated artifacts. One call computes tangents in the Studio render snapshot. The separate outline_and_material_baker writes TEXCOORD_2 on authoring meshes and does not participate in render capture.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["scripts/studio_render/blend_geometry.py"],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/test_blend_materials.py",
+    "command": "python -B scripts/studio_render/test_blend_materials.py --smoke",
+    "failure": "Before the guard, Blender 5.3.1 exited 1 on the packed pentagon and the receiver with Tangent space can only be computed for tris/quads, aborting.",
+    "success": "After repair the live test exited 0 with seven triangles and seventeen split vertices across both frames. The pentagon yielded five positive X tangents with positive handedness, its green axis transformed to glTF positive Y, and the adjacent seam remained split. The full receiver also captured 89916 triangles and 12 textures.",
+    "mutation": "In a private byte copy of blend_geometry.py replaced the loop_total maximum > 4 condition with False. Live capture exited 1 with the original tris/quads error. Restored the original bytes in finally, verified equality and reran both frames successfully. Separate UV and image-row reversals also failed the expected assertions and passed after restoration.",
+    "sha256": "5c70a80a1b7cd77d91e82e5fdd4b0232dea4fa5bf441be63b281655a692e0dfb"
+  }
+}

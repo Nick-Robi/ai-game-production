@@ -82,5 +82,68 @@ class DiscoveryTests(unittest.TestCase):
                 self.assertTrue(fallback["toolkits"])
 
 
+class CatalogProfileTests(unittest.TestCase):
+    def setUp(self):
+        from scripts import check_repository
+
+        self.check = check_repository
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.profile = self.root / ".gemini/agents/reviewer.md"
+        self.profile.parent.mkdir(parents=True)
+        (self.root / "studio").mkdir()
+        for path in (*self.check.REQUIRED_STUDIO_FILES, ".gitlab-ci.yml"):
+            (self.root / path).touch()
+        (self.root / "studio/ROSTER.md").write_text(
+            "| Role ID | Owns |\n|---|---|\n| [reviewer](../.agents/skills/reviewer/SKILL.md) | Review |\n",
+            encoding="utf-8",
+        )
+        skill = self.root / ".agents/skills/reviewer/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        sections = "".join(f"## {heading}\nReview reports.\n" for heading in self.check.REQUIRED_ROLE_SKILL_SECTIONS)
+        skill.write_text(
+            "---\nname: reviewer\ndescription: Review reports\n---\n" + sections + "External Ground-Truth Oracles.\n",
+            encoding="utf-8",
+        )
+
+    def write_profile(self, permissions):
+        self.profile.write_text(
+            "---\nname: reviewer\ndescription: Review reports\nkind: local\nmodel: inherit\n"
+            f"{permissions}\n---\nFollow .agents/skills/reviewer/SKILL.md.\n",
+            encoding="utf-8",
+        )
+
+    def test_catalog_inspection_does_not_authorize_writes(self):
+        self.write_profile("read_only: false\ntools: [read_file]\nwrite_globs: [reports/**]")
+        self.assertEqual(self.check.validate(self.root), [])
+        data, _ = self.check.parse_frontmatter(self.profile.read_text(encoding="utf-8"))
+        self.assertEqual(self.check.profile_errors(data, "reviewer"), ["write_globs require a write tool"])
+        with self.assertRaisesRegex(ValueError, "write_globs require a write tool"):
+            so.load_studio_agents(self.root)
+        (self.root / "scripts").mkdir()
+        self.assertEqual(self.check.validate(self.root), ["reviewer.md: write_globs require a write tool"])
+        self.write_profile("read_only: false\ntools: [edit_file]\nwrite_globs: [reports/**]")
+        self.assertEqual(self.check.validate(self.root), [])
+
+    def test_catalog_keeps_permission_and_glob_checks(self):
+        for fields, error in (
+            ("read_only: true\ntools: [read_file]", "must declare empty write_globs"),
+            ("read_only: maybe\ntools: [read_file]", "read_only must be true or false"),
+            ("tools: [read_file]", "write_globs require a write tool"),
+            ("read_only: false", "write_globs require a write tool"),
+            ("read_only: false\ntools: []", "write_globs require a write tool"),
+            ("read_only: false\ntools: [read_file, run_command]", "write_globs require a write tool"),
+            ("read_only: false\ntools: read_file", "tools must be a YAML list"),
+        ):
+            with self.subTest(fields=fields):
+                self.write_profile(f"{fields}\nwrite_globs: [reports/**]")
+                self.assertIn(error, "\n".join(self.check.validate(self.root)))
+        self.write_profile("read_only: false\ntools: [read_file]\nwrite_globs: [reports/**, ../outside]")
+        self.assertIn("reviewer.md: Unsafe write_glob '../outside'", self.check.validate(self.root))
+        self.write_profile("read_only: false\ntools: [write_file]\nwrite_globs: []")
+        self.assertIn("reviewer.md: write tools require nonempty write_globs", self.check.validate(self.root))
+
+
 if __name__ == "__main__":
     unittest.main()

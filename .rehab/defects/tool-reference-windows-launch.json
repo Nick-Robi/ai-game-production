@@ -1,0 +1,20 @@
+{
+  "root_cause": "The curator examined only the outer executable. It reported Windows cmd /c npx as a local custom command, hiding the package and its version. Online floating findings also hardcoded the settings file.",
+  "prevention": "Decode tokenized Windows launcher arguments without executing them. Use the same package parser for direct and wrapped commands and preserve the source path for online and offline findings.",
+  "scope": "Inspected .gemini/settings.json, all nine plugin bundles, studio/mcp_registry.json and the curator package and metadata paths. Counted four Windows launches across Godot, Unreal, Meshy and the Playwright plugin.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    "scripts/studio_curator.py",
+    "scripts/tool_references.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_tool_references.py",
+    "command": "python -m unittest scripts.test_tool_references -v",
+    "failure": "The original parser returned source custom and package cmd for all four Windows launches. A wrapped unpinned package had no advisory.",
+    "success": "All 14 tests passed. Wrapped and direct packages share the same identities. An unpinned fixture remains advisory in both modes and a held plugin gets no online lookup.",
+    "mutation": "Disabling the cmd branch in a disposable copy failed test_wrapped_mcp with custom instead of npm. Setting the Godot package to @latest failed test_live_launches. Reversing each edit restored exit 0.",
+    "sha256": "983ac16c9abd56c826418254039568797e92446ad38c49efc1bafe50dd165b08"
+  }
+}

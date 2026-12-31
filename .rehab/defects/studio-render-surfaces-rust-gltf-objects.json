@@ -1,0 +1,20 @@
+{
+  "root_cause": "The shared glTF deserializer accepted positional sequences for structures. Before typed conversion, morph and material validation read named object fields. Positional document, mesh and primitive arrays escaped those checks in both load modes.",
+  "prevention": "Require the glTF root and asset to be JSON objects, enforce object entries in the top-level collections, and validate mesh primitives before inspecting any guarded fields. A real CLI regression covers both default and material loads and checks the resident scene after rejected inputs.",
+  "scope": "Searched repository Rust outside quarantined tools for glTF root deserialization, raw glTF field guards, morph target key checks, and material validation. The JSON and GLB parsers and both CLI and MCP requests converge on one parse_document boundary. Three positional variants exercised that boundary under both profiles.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/src/source.rs",
+    "scripts/studio_render/src/source/validation.rs"
+  ],
+  "proof": {
+    "test": "scripts/studio_render/tests/materials.rs",
+    "command": "cargo test --locked --manifest-path scripts/studio_render/Cargo.toml material_and_default_loads",
+    "failure": "A valid embedded triangle and six nonconforming positional-array variants were accepted by the previous native release. Only the two positive object loads should succeed.",
+    "success": "The new CLI test passed for both valid loads. The six positional variants now fail, and each subsequent inspection retains the original material profile.",
+    "mutation": "Removed the shared object validation call from an isolated crate. The CLI accepted a positional root, failing material_and_default_loads_require_gltf_objects_and_retain_scene with exit 101. Restored and byte-compared the original file and reran the same command with exit 0.",
+    "sha256": "12dfd7bf2a0131b16d9ba8d17f64554daa612e6472c3b9b459b4355a6c7f72dd"
+  },
+  "exceptions": []
+}

@@ -36,7 +36,7 @@ from scripts.check_repository import (
     parse_frontmatter,
     validate as validate_repository,
 )
-from scripts.option1_3d_guards import load_all_mcp_servers
+from scripts.tool_references import audit_mcp_launches, parse_mcp_server_package as _parse_mcp_server_package
 from scripts.research_tracker import LEDGER_RELPATH, audit_research_ledger
 from scripts.model_efficiency import (
     audit_model_efficiency,
@@ -72,6 +72,7 @@ CALVER_TAG_RE = re.compile(
     r"^(?:refs/tags/)?[vV]?(\d{4})(?:([.-])(\d{2})(?:\2(\d{2}))?|(\d{2})(\d{2})?)$"
 )
 REV_TAG_RE = re.compile(r"^(?:refs/tags/)?[rR](\d+)$")
+REPOSITORY_TAG_RE = re.compile(r"(?:[vV]\.?)?([0-9]+)\.([0-9]+)(?:\.([0-9]+)(?:\.([0-9]+))?)?")
 MAJOR_MINOR_TAG_RE = re.compile(r"^[vV]?(\d+)(?:\.(\d+))?$")
 RATCHET_TAG_RE = re.compile(
     r"(?:^|[\s(:=])(?:ratchet:)?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@(?P<tag>[^\s,;)(\]]+)"
@@ -129,7 +130,6 @@ GH_ACTION_USES_RE = re.compile(
 FULL_SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 HOSTNAME_RE = re.compile(r"^[A-Za-z0-9.-]+$")
 SAFE_PKG_RE = re.compile(r"^(?:@[A-Za-z0-9_.-]+/)?[A-Za-z0-9_.-]+$")
-PY_REQ_RE = re.compile(r"^([A-Za-z0-9_.-]+)(?:\[[^\]]*\])?\s*(.*)$")
 BASE_DEPRECATED_MODELS = (
     r"gemini-2\.5-(?:pro|flash|flash-lite)",
     r"openai\s+tts-1",
@@ -398,80 +398,50 @@ def parse_ls_remote_output(stdout: str) -> dict[str, Any]:
                 peeled_tags[tag_raw[:-3]] = sha
             else:
                 tag_shas[tag_raw] = sha
-    for tag_name, peeled_sha in peeled_tags.items():
-        tag_shas[tag_name] = peeled_sha
+    tag_shas.update(peeled_tags)
+    return _summarize_tags(head_sha, tag_shas, repository=True)
 
-    best_unpref_stable: tuple[Any, str] | None = None
-    best_unpref_pre: tuple[Any, str] | None = None
-    best_pref_stable: tuple[Any, str] | None = None
-    best_pref_pre: tuple[Any, str] | None = None
+
+def _summarize_tags(head_sha: str | None, tag_shas: dict[str, str], *, repository: bool) -> dict[str, Any]:
+    best: dict[str, tuple[Any, str]] = {}
     prefixed_stable_by_prefix: dict[str, tuple[Any, str]] = {}
-    best_calver: tuple[tuple[int, int, int], str] | None = None
-    best_rev: tuple[int, str] | None = None
-
     for tag_name in tag_shas:
-        cv = _parse_calver_tag(tag_name)
-        if cv is not None:
-            if best_calver is None or cv > best_calver[0]:
-                best_calver = (cv, tag_name)
+        if (cv := _parse_calver_tag(tag_name)) is not None:
+            scheme, key = "calver", cv
+        elif (parsed := _parse_semver_with_prefix(tag_name)) is not None:
+            prefix, sv = parsed
+            scheme = "prefixed_semver" if prefix else "semver"
+            key = _semver_sort_key(sv)
+            if not sv[3]:
+                scheme += "_prerelease"
+            elif prefix:
+                previous = prefixed_stable_by_prefix.get(prefix)
+                if previous is None or key > previous[0]:
+                    prefixed_stable_by_prefix[prefix] = (key, tag_name)
+        elif repository and (match := REPOSITORY_TAG_RE.fullmatch(tag_name)):
+            scheme, key = "numeric", tuple(map(int, match.groups("0")))
+        elif (rev := _parse_rev_tag(tag_name)) is not None:
+            scheme, key = "revision", rev
+        else:
             continue
+        if scheme not in best or key > best[scheme][0]:
+            best[scheme] = (key, tag_name)
 
-        parsed_wp = _parse_semver_with_prefix(tag_name)
-        if parsed_wp is not None:
-            prefix, sv = parsed_wp
-            skey = _semver_sort_key(sv)
-            is_stable = sv[3] == 1
-            if prefix is None:
-                if is_stable:
-                    if best_unpref_stable is None or skey > best_unpref_stable[0]:
-                        best_unpref_stable = (skey, tag_name)
-                else:
-                    if best_unpref_pre is None or skey > best_unpref_pre[0]:
-                        best_unpref_pre = (skey, tag_name)
-            else:
-                if is_stable:
-                    if best_pref_stable is None or skey > best_pref_stable[0]:
-                        best_pref_stable = (skey, tag_name)
-                    prev_p = prefixed_stable_by_prefix.get(prefix)
-                    if prev_p is None or skey > prev_p[0]:
-                        prefixed_stable_by_prefix[prefix] = (skey, tag_name)
-                else:
-                    if best_pref_pre is None or skey > best_pref_pre[0]:
-                        best_pref_pre = (skey, tag_name)
-            continue
+    priority = ("semver", "prefixed_semver", "semver_prerelease", "prefixed_semver_prerelease", "calver", "revision")
+    tag_scheme = next((scheme for scheme in priority if scheme in best), "none")
+    stable = best.get("semver")
+    numeric = best.get("numeric")
+    if numeric and (not stable or numeric[0] > (*stable[0][:3], 0)):
+        tag_scheme = "numeric"
 
-        rv = _parse_rev_tag(tag_name)
-        if rv is not None and (best_rev is None or rv > best_rev[0]):
-            best_rev = (rv, tag_name)
-
-    latest_tag: str | None = None
-    latest_prerelease_tag: str | None = None
-    tag_scheme = "none"
-
-    if best_unpref_stable is not None:
-        latest_tag = best_unpref_stable[1]
-        tag_scheme = "semver"
-        if best_unpref_pre is not None and best_unpref_pre[0] > best_unpref_stable[0]:
-            latest_prerelease_tag = best_unpref_pre[1]
-    elif best_pref_stable is not None:
-        latest_tag = best_pref_stable[1]
-        tag_scheme = "prefixed_semver"
-        if best_pref_pre is not None and best_pref_pre[0] > best_pref_stable[0]:
-            latest_prerelease_tag = best_pref_pre[1]
-    elif best_unpref_pre is not None:
-        latest_tag = best_unpref_pre[1]
-        latest_prerelease_tag = best_unpref_pre[1]
-        tag_scheme = "semver_prerelease"
-    elif best_pref_pre is not None:
-        latest_tag = best_pref_pre[1]
-        latest_prerelease_tag = best_pref_pre[1]
-        tag_scheme = "prefixed_semver_prerelease"
-    elif best_calver is not None:
-        latest_tag = best_calver[1]
-        tag_scheme = "calver"
-    elif best_rev is not None:
-        latest_tag = best_rev[1]
-        tag_scheme = "revision"
+    latest_tag = best[tag_scheme][1] if best else None
+    latest_prerelease_tag = None
+    if tag_scheme.endswith("_prerelease"):
+        latest_prerelease_tag = latest_tag
+    elif tag_scheme in ("semver", "numeric", "prefixed_semver"):
+        prerelease = best.get("prefixed_semver_prerelease" if tag_scheme == "prefixed_semver" else "semver_prerelease")
+        if prerelease and prerelease[0][:3] > best[tag_scheme][0][:3]:
+            latest_prerelease_tag = prerelease[1]
 
     prefixed_latest_tags = {
         pref: {"tag": tname, "sha": tag_shas.get(tname)}
@@ -493,6 +463,12 @@ def parse_ls_remote_output(stdout: str) -> dict[str, Any]:
         "tag_count": len(tag_shas),
         "error": None if (head_sha or tag_shas) else "Remote returned no HEAD or tag refs",
     }
+
+
+def _standard_tags(remote: dict[str, Any]) -> dict[str, Any]:
+    if remote.get("tag_scheme") == "numeric":
+        return _summarize_tags(remote["head_sha"], remote["tag_shas"], repository=False)
+    return remote
 
 
 def _terminate_process_tree(proc: subprocess.Popen[str]) -> None:
@@ -567,6 +543,8 @@ def query_git_remote(
         )
         latest_tag = str(mocked["latest_tag"]) if mocked.get("latest_tag") else None
         latest_tag_sha = str(mocked["latest_tag_sha"]).lower() if mocked.get("latest_tag_sha") else None
+        if latest_tag and not latest_tag_sha:
+            latest_tag_sha = _lookup_tag_sha(tag_shas, latest_tag)
         if latest_tag and latest_tag_sha and latest_tag not in tag_shas:
             tag_shas[latest_tag] = latest_tag_sha
         pref_map = mocked.get("prefixed_latest_tags")
@@ -1180,6 +1158,7 @@ def audit_agents(
 
 
 def _select_skill_remote_tag(rinfo: dict[str, Any], skill_name: str, pinned_version: str | None) -> tuple[str | None, str | None]:
+    rinfo = _standard_tags(rinfo)
     tag_scheme = str(rinfo.get("tag_scheme", "none"))
     prefixed = rinfo.get("prefixed_latest_tags")
     if pinned_version:
@@ -1224,6 +1203,20 @@ def _skill_finding(
     }
 
 
+def _pinned_latest_tag(
+    findings: list[dict[str, Any]], surface: str, target: str, pin: str, remote: dict[str, Any]
+) -> bool:
+    tag, sha = remote["latest_tag"], remote["latest_tag_sha"]
+    if not tag or not sha or not FULL_SHA_RE.fullmatch(sha) or pin.lower() != sha.lower():
+        return False
+    findings.append({
+        "severity": "P3", "surface": surface, "target": target, "status": "pinned_latest_tag",
+        "summary": f"Pin matches {tag} ({sha[:12]}). Upstream HEAD differs ({remote['remote_head_sha'][:12]}).",
+        "recommended_action": "Track branch activity separately and verify release dates before changing pins",
+    })
+    return True
+
+
 def _record_skill_commit_check(
     findings: list[dict[str, Any]],
     check_rec: dict[str, Any],
@@ -1236,13 +1229,18 @@ def _record_skill_commit_check(
     if _sha_matches(pinned_commit, remote_sha):
         check_rec["comparison"] = "up_to_date"
         return False
+    if check_rec["remote_head_sha"] and _pinned_latest_tag(
+        findings, "skills", f".agents/skills/{skill_name}", pinned_commit, check_rec
+    ):
+        check_rec["comparison"] = "pinned_latest_tag"
+        return False
     check_rec["comparison"] = "update_available"
     findings.append(
         _skill_finding(
             skill_name,
             severity="P1",
             status="update_available",
-            summary=f"Vendored skill '{skill_name}' pinned at {pinned_commit[:12]} behind upstream {behind_label}",
+            summary=f"Vendored skill '{skill_name}' pinned at {pinned_commit[:12]} differs from upstream {behind_label}",
             recommended_action=(
                 "Inspect upstream diff, apply 7-day cooldown (0-day for CVE), "
                 "re-verify license & studio security hardening before updating"
@@ -1653,7 +1651,7 @@ def audit_skills(
             elif (
                 not preserve_local_error
                 and entry["remote_checks"]
-                and all(c["comparison"] == "up_to_date" for c in entry["remote_checks"])
+                and all(c["comparison"] in ("up_to_date", "pinned_latest_tag") for c in entry["remote_checks"])
             ):
                 entry["status"] = "up_to_date"
             elif (
@@ -1937,6 +1935,7 @@ def audit_linked_repos(
                     "remote_status": "not_checked",
                     "remote_head_sha": None,
                     "latest_tag": None,
+                    "latest_tag_sha": None,
                     "remote_error": None,
                 }
             )
@@ -1971,6 +1970,7 @@ def audit_linked_repos(
                 continue
             repo["remote_head_sha"] = rinfo["head_sha"]
             repo["latest_tag"] = rinfo["latest_tag"]
+            repo["latest_tag_sha"] = rinfo.get("latest_tag_sha")
             if not rinfo["ok"] or not rinfo["head_sha"]:
                 err_reason = rinfo["error"] or "Remote returned no HEAD ref"
                 repo["remote_error"] = err_reason
@@ -1990,6 +1990,8 @@ def audit_linked_repos(
                 repo["remote_status"] = "invalid_or_missing_commit"
             elif _sha_matches(repo["pinned_commit"], rinfo["head_sha"]):
                 repo["remote_status"] = "up_to_date"
+            elif _pinned_latest_tag(findings, "repos", repo["id"], repo["pinned_commit"], repo):
+                repo["remote_status"] = "pinned_latest_tag"
             else:
                 repo["remote_status"] = "update_available"
                 updates_available += 1
@@ -2015,7 +2017,7 @@ def audit_linked_repos(
                         "status": "update_available",
                         "summary": (
                             f"Repo '{repo['id']}' pinned at {repo['pinned_commit'][:12]} "
-                            f"behind upstream HEAD {rinfo['head_sha'][:12]}"
+                            f"differs from upstream HEAD {rinfo['head_sha'][:12]}"
                             + (f" (latest tag {rinfo['latest_tag']})" if rinfo["latest_tag"] else "")
                             + extra_guard
                         ),
@@ -2035,118 +2037,6 @@ def audit_linked_repos(
         "engine_builtin_plugins": builtin_plugins,
         "findings": findings,
     }
-
-
-def _parse_python_req_spec(spec: str) -> dict[str, Any]:
-    cleaned = spec.split(";", 1)[0].strip()
-    if cleaned.startswith(("git+", "http://", "https://")):
-        return {"source": "custom", "package": cleaned, "pinned_version": None, "floating": True}
-    m = PY_REQ_RE.match(cleaned)
-    if not m:
-        return {"source": "pypi", "package": cleaned, "pinned_version": None, "floating": True}
-    pkg_name = m.group(1)
-    constraint = m.group(2).strip()
-    if constraint.startswith("==") and not constraint.startswith("==="):
-        ver = constraint[2:].split(",", 1)[0].strip()
-        is_exact = bool(ver) and "*" not in ver
-        return {"source": "pypi", "package": pkg_name, "pinned_version": ver or None, "floating": not is_exact}
-    if constraint:
-        return {"source": "pypi", "package": pkg_name, "pinned_version": constraint, "floating": True}
-    return {"source": "pypi", "package": pkg_name, "pinned_version": None, "floating": True}
-
-
-def _split_npm_spec(spec: str) -> tuple[str, str | None]:
-    if spec.startswith("@"):
-        slash = spec.find("/")
-        if slash == -1:
-            return spec, None
-        at_idx = spec.find("@", slash + 1)
-        if at_idx == -1:
-            return spec, None
-        return spec[:at_idx], spec[at_idx + 1 :]
-    if "@" in spec:
-        name, ver = spec.split("@", 1)
-        return name, ver
-    return spec, None
-
-
-def _parse_mcp_server_package(command: str, args: list[Any]) -> dict[str, Any]:
-    str_args = [str(a) for a in args if isinstance(a, str)]
-    cmd_stem = Path(command.strip()).name.lower()
-    for suffix in (".cmd", ".exe", ".bat", ".sh"):
-        if cmd_stem.endswith(suffix):
-            cmd_stem = cmd_stem[: -len(suffix)]
-            break
-
-    from_val: str | None = None
-    for idx, tok in enumerate(str_args):
-        if tok == "--from" and idx + 1 < len(str_args):
-            from_val = str_args[idx + 1].strip()
-            break
-        if tok.startswith("--from="):
-            from_val = tok[len("--from=") :].strip()
-            break
-
-    if from_val:
-        norm_from = _norm_repo_relpath(from_val)
-        if norm_from.startswith("tools/"):
-            return {
-                "source": "local_submodule",
-                "package": norm_from,
-                "pinned_version": "submodule_sha",
-                "floating": False,
-            }
-        if cmd_stem == "uvx":
-            return _parse_python_req_spec(from_val)
-
-    if cmd_stem == "npx":
-        pkg_spec: str | None = None
-        skip_next = False
-        for idx, tok in enumerate(str_args):
-            if skip_next:
-                skip_next = False
-                continue
-            if tok in ("-p", "--package") and idx + 1 < len(str_args):
-                pkg_spec = str_args[idx + 1].strip()
-                break
-            if tok.startswith("--package="):
-                pkg_spec = tok[len("--package=") :].strip()
-                break
-            if tok in ("--registry", "--cache", "--userconfig", "-c", "--call"):
-                skip_next = True
-                continue
-            if tok.startswith("-"):
-                continue
-            pkg_spec = tok.strip()
-            break
-        if pkg_spec:
-            pkg_name, version_spec = _split_npm_spec(pkg_spec)
-            is_exact = (
-                bool(version_spec)
-                and not version_spec.startswith(("^", "~", ">", "<", "="))
-                and parse_semver_tuple(version_spec) is not None
-            )
-            return {
-                "source": "npm",
-                "package": pkg_name,
-                "pinned_version": version_spec,
-                "floating": not is_exact,
-            }
-
-    if cmd_stem == "uvx":
-        skip_next = False
-        for tok in str_args:
-            if skip_next:
-                skip_next = False
-                continue
-            if tok in ("--from", "--with", "--python", "--index-url", "--extra-index-url", "--find-links", "-w", "-p"):
-                skip_next = True
-                continue
-            if tok.startswith("-"):
-                continue
-            return _parse_python_req_spec(tok)
-
-    return {"source": "custom", "package": command, "pinned_version": None, "floating": False}
 
 
 def _extract_comment_tag_token(comment: str | None) -> str | None:
@@ -2595,7 +2485,7 @@ def _apply_mcp_registry_result(
                 "target": target,
                 "status": "deprecated_package",
                 "summary": f"MCP npm package '{pkg}' is deprecated: {res['deprecated']}",
-                "recommended_action": "Migrate MCP server configuration in .gemini/settings.json to maintained replacement",
+                "recommended_action": f"Migrate {rec['config_source']} to a maintained replacement",
             }
         )
         return 0, 0
@@ -2619,7 +2509,7 @@ def _apply_mcp_registry_result(
             {
                 "severity": "P2",
                 "surface": "mcp",
-                "target": f".gemini/settings.json:{rec['server']}",
+                "target": f"{rec['config_source']}:{rec['server']}",
                 "status": "floating_version",
                 "summary": (
                     f"MCP server '{rec['server']}' uses floating {source} package '{pkg}'"
@@ -2676,61 +2566,43 @@ def audit_mcp_and_ci(
     remote_checks_failed = 0
 
     if include_mcp:
-        loaded_servers, parse_errs = load_all_mcp_servers(root)
-        for rel_src, exc_msg in parse_errs:
-            findings.append(
-                {
-                    "severity": "P0", "surface": "mcp", "target": rel_src,
-                    "status": "invalid_json", "summary": f"Invalid {rel_src}: {exc_msg}",
-                    "recommended_action": f"Fix JSON syntax in {rel_src}",
-                }
-            )
-        for sname, meta in sorted(loaded_servers.items()):
-            scfg, rel_src, cmd = meta["config"], meta["source"], meta["command"]
-            args = scfg.get("args") if isinstance(scfg.get("args"), list) else []
-            parsed_pkg = _parse_mcp_server_package(cmd, args)
-            rec: dict[str, Any] = {
-                "server": sname, "config_source": rel_src, "command": cmd,
-                "source": parsed_pkg["source"], "package": parsed_pkg["package"],
-                "pinned_version": parsed_pkg["pinned_version"], "floating": parsed_pkg["floating"],
-                "latest_version": None, "status": "local_ok",
-            }
-            if parsed_pkg["floating"]:
-                rec["status"] = "floating_version"
-                if not online:
-                    findings.append(
-                        {
-                            "severity": "P2", "surface": "mcp", "target": f"{rel_src}:{sname}",
-                            "status": "floating_version",
-                            "summary": f"MCP server '{sname}' uses unpinned/floating {parsed_pkg['source']} package '{parsed_pkg['package']}'",
-                            "recommended_action": "Verify registry latest version and consider pinning exact version after smoke-testing MCP handshake",
-                        }
-                    )
-            mcp_servers.append(rec)
+        mcp_servers, launch_findings = audit_mcp_launches(root)
+        findings.extend(launch_findings)
+        registry_targets = []
+        for rec in mcp_servers:
+            if rec["status"] in ("launch_drift", "registry_drift"):
+                continue
+            held = str(rec["registry_status"]).startswith("HOLD")
+            if online and not held and rec["source"] in ("npm", "pypi"):
+                registry_targets.append(rec)
+            elif rec["floating"]:
+                findings.append({
+                    "severity": "P2", "surface": "mcp", "target": f"{rec['config_source']}:{rec['server']}",
+                    "status": "floating_version",
+                    "summary": f"MCP server '{rec['server']}' uses floating {rec['source']} package '{rec['package']}'",
+                    "recommended_action": "Keep disabled pending approval" if held else "Verify and pin an exact package version",
+                })
 
-        if online and mcp_servers:
-            registry_targets = [rec for rec in mcp_servers if rec["source"] in ("npm", "pypi")]
+        if online and registry_targets:
             registry_results: dict[str, dict[str, Any]] = {}
-            if registry_targets:
-                max_w = max(1, min(workers, len(registry_targets)))
-                with ThreadPoolExecutor(max_workers=max_w) as pool:
-                    futs = {}
-                    seen_keys: set[str] = set()
-                    for rec in registry_targets:
-                        key = f"{rec['source']}:{rec['package']}"
-                        if key in seen_keys:
-                            continue
-                        seen_keys.add(key)
-                        fn = query_npm_latest if rec["source"] == "npm" else query_pypi_latest
-                        futs[pool.submit(fn, rec["package"], timeout_s=timeout_s, mock_remotes=mock_remotes)] = key
-                    for fut in as_completed(futs):
-                        key = futs[fut]
-                        try:
-                            registry_results[key] = fut.result()
-                        except Exception as exc:
-                            registry_results[key] = {"ok": False, "latest_version": None, "error": str(exc)}
-
-            for rec in mcp_servers:
+            max_w = max(1, min(workers, len(registry_targets)))
+            with ThreadPoolExecutor(max_workers=max_w) as pool:
+                futs = {}
+                seen_keys: set[str] = set()
+                for rec in registry_targets:
+                    key = f"{rec['source']}:{rec['package']}"
+                    if key in seen_keys:
+                        continue
+                    seen_keys.add(key)
+                    fn = query_npm_latest if rec["source"] == "npm" else query_pypi_latest
+                    futs[pool.submit(fn, rec["package"], timeout_s=timeout_s, mock_remotes=mock_remotes)] = key
+                for fut in as_completed(futs):
+                    key = futs[fut]
+                    try:
+                        registry_results[key] = fut.result()
+                    except Exception as exc:
+                        registry_results[key] = {"ok": False, "latest_version": None, "error": str(exc)}
+            for rec in registry_targets:
                 upd_inc, fail_inc = _apply_mcp_registry_result(rec, registry_results, findings)
                 updates_available += upd_inc
                 remote_checks_failed += fail_inc
@@ -2799,6 +2671,7 @@ def audit_mcp_and_ci(
                 rinfo = remote_actions.get(rec_a["upstream"])
                 if rinfo is None:
                     continue
+                rinfo = _standard_tags(rinfo)
                 rec_a["latest_tag"] = rinfo["latest_tag"]
                 rec_a["latest_tag_sha"] = rinfo["latest_tag_sha"]
                 if not rinfo["ok"]:
@@ -2937,6 +2810,7 @@ def audit_mcp_and_ci(
 
     return {
         "mcp_servers_audited": len(mcp_servers),
+        "mcp_launches_audited": sum(len(rec["launches"]) for rec in mcp_servers),
         "ci_actions_audited": len(ci_actions),
         "updates_available": updates_available,
         "remote_checks_failed": remote_checks_failed,
@@ -3070,6 +2944,7 @@ def run_curator_audit(
             "vendored_skills_audited": sections.get("skills", {}).get("vendored_skills", 0),
             "linked_repos_audited": sections.get("repos", {}).get("linked_repos_audited", 0),
             "mcp_servers_audited": sections.get("mcp_and_ci", {}).get("mcp_servers_audited", 0),
+            "mcp_launches_audited": sections.get("mcp_and_ci", {}).get("mcp_launches_audited", 0),
             "ci_actions_audited": sections.get("mcp_and_ci", {}).get("ci_actions_audited", 0),
             "updates_available": updates_available,
             "remote_checks_failed": remote_checks_failed,
@@ -3103,6 +2978,7 @@ def format_markdown_report(report: dict[str, Any]) -> str:
         f"| Skills Audited (Vendored) | {s['skills_audited']} ({s['vendored_skills_audited']}) |",
         f"| Linked Repositories Audited | {s['linked_repos_audited']} |",
         f"| MCP Servers Audited | {s['mcp_servers_audited']} |",
+        f"| MCP Launches Audited | {s['mcp_launches_audited']} |",
         f"| CI Actions Audited | {s['ci_actions_audited']} |",
         f"| Updates Available | {s['updates_available']} |",
         f"| Remote Checks Failed | {s['remote_checks_failed']} |",

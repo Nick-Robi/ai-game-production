@@ -1,0 +1,17 @@
+{
+  "root_cause": "A new glTF rejection fixture used an untyped integer above u32::MAX in json!, causing Rust to infer i32 and reject the test at compile time.",
+  "prevention": "Compute the out-of-range index from u32::MAX widened to u64 before adding one. Cargo builds this inline test and checks rejection before any buffer reads.",
+  "scope": "Searched Rust sources in the workspace for 4294967296 and digit-separated equivalents and inspected the renderer test literals. One occurrence in source.rs. Generated targets and quarantined tools are outside this renderer.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["scripts/studio_render/src/source.rs"],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/src/source.rs",
+    "command": "cargo test --locked --manifest-path scripts/studio_render/Cargo.toml",
+    "failure": "The test binary did not compile. Rust reported literal out of range for i32 at the mesh index 4294967296.",
+    "success": "The binary compiled and rejects_bad_lengths_references_and_types_without_file_access passed with the explicitly widened value.",
+    "mutation": "In a disposable crate copy, replacing u64::from(u32::MAX) + 1 with 4294967296 made Cargo exit 101 with the same i32 overflow diagnostic. Restoring the typed expression restored exit 0.",
+    "sha256": "af86899fab208e90a8c6616d5ea40851f628829f35dfbc7ae732d228c1711e8b"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root_cause": "The new MCP reference used a relative link to a registry outside the partial repository copied by the existing wiki validation fixture.",
+  "prevention": "Use the same inline registry path as the other wiki references. The unchanged partial-copy test checks all relative links against its available files.",
+  "scope": "Searched all wiki pages for studio/mcp_registry.json and inspected the partial-copy setup and validate_wiki_docs. One reference used a relative link.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "wiki/TOOLS_AND_MCP.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_check_repository.py",
+    "command": "python -m unittest scripts.test_check_repository.RosterMembershipTests.test_model_catalog_and_wiki_validation -v",
+    "failure": "The lead and model worker reproduced the broken ../studio/mcp_registry.json link at the first validation assertion on line 1036.",
+    "success": "The unchanged partial-copy test passed in 21.667 seconds with the inline path.",
+    "mutation": "With the registry absent, restoring the link in memory produced exactly one broken relative markdown link from wiki/TOOLS_AND_MCP.md. Restoring the inline path returned no errors.",
+    "sha256": "8d4ede415d83411f16e3a94f2e0f84465ec718f4d5a8442fd0408e3edee39f02"
+  }
+}

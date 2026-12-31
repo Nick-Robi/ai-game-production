@@ -1,0 +1,19 @@
+{
+  "root_cause": "The forma registry entry described the generic scorecard fixture instead of the actual server. A mock constructed from that entry could not detect the difference.",
+  "prevention": "Check the four Sculta tool names and separate required and optional inputs in the offline test. Keep the scorecard empty because initialize and tools/list provide discovery evidence only.",
+  "scope": "Compared the required_tools and expected_params conventions across all fourteen records with the reliability checker. The assigned Sculta bridge is the one discovery contract reviewed against the saved 0.4.7 stdio response. Other bridges have separate contracts.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "studio/mcp_registry.json"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_sculta_reference.py",
+    "command": "python -m unittest scripts.test_sculta_reference -v",
+    "failure": "The native schema checker reported inspect_scene and write_fixture_marker missing from the captured response. Neither name was advertised by sculta-mcp.",
+    "success": "All five regression tests passed in isolation. The reliability checker found no missing tools or incorrect required parameters. All advertised properties across eval, inspect, tx and export matched the combined required and optional lists.",
+    "mutation": "Restoring the two generic tool names failed test_registry. Marking export.path as individually required also failed because the schema accepts paths. Reversing each edit passed.",
+    "sha256": "75f986e3bfce5ebd0942b84d38139008ff410d48d0ea9c9f587282963f0982a8"
+  }
+}

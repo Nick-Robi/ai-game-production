@@ -1,0 +1,20 @@
+{
+  "root_cause": "The portable evidence regression checked scene counts without binding them to the regenerated GLB. Changes to lighting, camera or surface parameters could leave every structural count intact. An invented scene hash in the stored controls was also accepted.",
+  "prevention": "Regenerate the scene and its relit, textured and over-budget variants. Match their complete metadata and geometry fingerprints with floating values rounded to one millionth for platform variation. Require byte-exact hashes on the producing platform and independently bind the primary asset to the input hash Blender reported.",
+  "scope": "Inspected the world setup, raw verification, stored reports and Python renderer tests. One world evidence check trusted counts as scene identity. The four generated inputs now share the same content check. Earlier motion and static benchmark workloads are separately versioned historical observations and are unchanged.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/world_check.py",
+    "scripts/studio_render/test_world.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/test_world.py",
+    "command": "python -B -m unittest scripts.studio_render.test_world.WorldTests.test_evidence",
+    "failure": "An isolated change from 1.44 to 0.42 on the Daybreak directional light and, separately, replacing the stored input SHA-256 with zeros both returned exit 0 on the initial test_evidence.",
+    "mutation": "In the repaired disposable package each of those edits independently produced exit 1 on the intended content or Blender input check. Restoring each single change and verifying identical file bytes returned zero.",
+    "success": "Rebuilt the same world from source and checked all fixture variants. The real CPU plus GPU capture, independent Blender import, positive evidence test and both negative controls pass.",
+    "sha256": "ceb1173bb0fc3de77b52e53167c31e6e452ecbe665af47cd50380652b3d9ca2a"
+  }
+}

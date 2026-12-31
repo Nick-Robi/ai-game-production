@@ -1,0 +1,19 @@
+{
+  "root_cause": "The shared skill resolver discarded every translated concept outside G13 before checking its canonical name. Other groups relied on incidental skill or description matches even for an exact label.",
+  "prevention": "Match the entire normalized canonical name in every group. Limit aliases and symptoms to G13, retain the non-game filter and verify each local skill against its declared primary role. Exercise the real resolver and index in unittest discovery.",
+  "scope": "Searched for the group guard and its callers across route, route-skill and build-brief. Counted each canonical label that failed to select its first declared role as sole owner. Of 846 labels, 566 returned no roles, 35 returned only unrelated roles and two selected a secondary owner (Color Grading and Micro-interactions).",
+  "found": 603,
+  "fixed": 603,
+  "paths": [
+    "scripts/routing_guards.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_catalog_owners.py",
+    "command": "python -m unittest scripts.test_catalog_owners scripts.test_dispatch_contract -v",
+    "failure": "Only 243 of 846 labels selected the first declared owner. Baked GI returned an empty owner list although its first role is environment_artist.",
+    "success": "The in-memory candidate passed all 16 catalog and dispatch tests. All 846 names selected exactly one primary local skill. G13 signals, explicit flags, paid advisory behavior and non-game filtering remained intact.",
+    "mutation": "Reinstating the G13-only guard in memory caused 603 mismatches in test_every_canonical_owner. Allowing other groups to use aliases and symptoms failed four cases. Substring matching failed two more cases. Removing the non-game check failed the filtered-label case. Reversing each edit restored the passing assertions.",
+    "sha256": "cc8474c08c9da98b33061c0ba2fb6c4a14ef860b2ec044fef3ce624fb80eac50"
+  }
+}

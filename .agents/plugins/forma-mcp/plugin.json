@@ -2,5 +2,5 @@
   "name": "forma-mcp",
   "version": "1.0.0",
   "disabled": true,
-  "description": "Opt-in local Forma MCP bridge for wrong-nebula/forma zero-GPU hard-surface authoring (quarantined GPL-3.0-or-later authoring-only tool, never shipped in game/)"
+  "description": "Opt-in Sculta MCP bridge (legacy ID forma) for local hard-surface modeling with wrong-nebula/sculta. GPL-3.0-or-later authoring tool only. Keep outside game/ and product/ builds."
 }

@@ -3,7 +3,7 @@
 One-page lookup for **every way to invoke the studio**: Gemini CLI slash commands, `@agent` calls, skill loads, deterministic `scripts/` CLI subcommands, Node tooling, and CI entry points, each with its intended purpose.
 
 <!-- BEGIN GENERATED:counts -->
-**4** slash commands · **43** agent calls · **239** CLI commands · **84** skills
+**4** slash commands · **43** agent calls · **240** CLI commands · **84** skills
 <!-- END GENERATED:counts -->
 
 > **Keep it current:** the tables marked *generated* are rebuilt from `.gemini/commands/*.toml`, `.gemini/agents/*.md` frontmatter, `.agents/skills/*/SKILL.md` frontmatter, every script's argparse `help=` text, and the CI files by `python scripts/wiki_sync.py index`. CI fails on drift (`python scripts/wiki_sync.py index --check`), so edit the sources, not the generated rows. The hand-written sections (*Quick Intent Lookup*, *How Calls Work*, *Node Tooling*) are edited here directly.
@@ -167,8 +167,8 @@ One-page lookup for **every way to invoke the studio**: Gemini CLI slash command
 
 | Skill | Call via | Loaded by | Purpose |
 |---|---|---|---|
-| [`3d-model-design`](../.agents/skills/3d-model-design/SKILL.md) | `@ai_pipeline_artist` | `ai_pipeline_artist`, `character_artist`, `engine_harness_engineer`, `environment_artist`, `hunyuan3d_specialist`, `level_designer` (+2) | Optional MCP-driven 3D model design and engine-integration workflow (Blender MCP / parametric CAD -> glTF 2.0 .glb -> Godot 4 / Unity 6 / UE 5.8 / Web CLEAR), model-agnostic across all frontier studio providers. |
-| [`3d-rigging-animation`](../.agents/skills/3d-rigging-animation/SKILL.md) | `@ai_pipeline_artist` | `ai_pipeline_artist`, `character_artist`, `engine_harness_engineer`, `gameplay_animator`, `hunyuan3d_specialist`, `technical_animator` | Optional MCP and headless bpy skeletal rigging, weight-hygiene, action-baking, retargeting, and glTF 2.0 / FBX engine integration workflow (Blender -> scripts/rig_pipeline.py -> Godot 4 / Unity 6 / UE5 CLEAR). |
+| [`3d-model-design`](../.agents/skills/3d-model-design/SKILL.md) | `@ai_pipeline_artist` | `ai_pipeline_artist`, `character_artist`, `engine_harness_engineer`, `environment_artist`, `hunyuan3d_specialist`, `level_designer` (+2) | Optional MCP-driven 3D model design and engine-integration workflow (Blender MCP / parametric CAD → glTF 2.0 .glb → Godot 4 / Unity 6 / UE 5.8 / Web CLEAR), model-agnostic across all frontier studio providers. |
+| [`3d-rigging-animation`](../.agents/skills/3d-rigging-animation/SKILL.md) | `@ai_pipeline_artist` | `ai_pipeline_artist`, `character_artist`, `engine_harness_engineer`, `gameplay_animator`, `hunyuan3d_specialist`, `technical_animator` | Optional MCP and headless bpy skeletal rigging, weight-hygiene, action-baking, retargeting, and glTF 2.0 / FBX engine integration workflow (Blender → scripts/rig_pipeline.py → Godot 4 / Unity 6 / UE5 CLEAR). |
 | [`agent-memory-engineer`](../.agents/skills/agent-memory-engineer/SKILL.md) | `@autonomous_qa_engineer` | `autonomous_qa_engineer`, `engine_harness_engineer`, `production_orchestrator`, `studio_curator` | Evidence-backed episodic agent memory and action receipts for autonomous gameplay and studio agents using RSIGames-Play (`arXiv:2612.17004`) receipts and Lumine 2 (`arXiv:2612.02332`) episodic records with SHA-256 receipt-digest checks… |
 | [`ai-asset-benchmarking`](../.agents/skills/ai-asset-benchmarking/SKILL.md) | `@ai_pipeline_artist` | `ai_pipeline_artist`, `character_artist`, `gameplay_animator`, `technical_animator`, `technical_artist` | Comparative AI 3D, retopology, rigging, and motion benchmarking, 8-stage transitive commercial license audits (`nvdiffrast`/`nvdiffrec`), AtlasField/QuadLoom/ManyBody quality metrics, and retry-amplified cost-per-accepted-asset receipts… |
 | [`deep-research`](../.agents/skills/deep-research/SKILL.md) | `/orchestrate` · `@2d_art_animation_specialist` | `2d_art_animation_specialist`, `account_engineer`, `ai_pipeline_artist`, `art_director`, `asset_scraper`, `audio_director` (+34) | Conduct deep, multi-agent research on complex topics by spawning parallel subagents that independently search, analyze, and synthesize information. Use for broad surveys, multi-angle investigations, or exhaustive comparisons. |
@@ -177,7 +177,7 @@ One-page lookup for **every way to invoke the studio**: Gemini CLI slash command
 | [`gamedev-research-intelligence`](../.agents/skills/gamedev-research-intelligence/SKILL.md) | `@game_director` | `game_director`, `production_orchestrator`, `studio_curator` | Rolling AI game-development research radar, adoption ledger, and license-boundary triage across recent papers, engine releases, MCP bridges, and open-source game-dev agents (`studio/research_ledger.json`, `scripts/research_tracker.py`). |
 | [`gameplay-perception`](../.agents/skills/gameplay-perception/SKILL.md) | `@autonomous_qa_engineer` | `autonomous_qa_engineer`, `engine_harness_engineer`, `qa_lead` | Semantic HUD state-to-pixel parity, Action-History-Overrides-Vision stale-loop checks (`arXiv:2612.05412`), and Nostos world-revisit consistency audits (`arXiv:2612.04759`) via `scripts/gameplay_perception.py` for autonomous visual QA. |
 | [`gemini-frontend-design`](../.agents/skills/gemini-frontend-design/SKILL.md) | `@ui_designer` | `ui_designer` | Design and build polished websites and web apps tailored to the brief. Use when creating or redesigning web interfaces, covering layout, color, typography, custom imagery, and motion. |
-| [`mcp-reliability-engineer`](../.agents/skills/mcp-reliability-engineer/SKILL.md) | `@ci_expert` | `ci_expert`, `engine_harness_engineer`, `studio_curator` | Registry governance, 8-stage conformance scorecards, claim verification, and history tracking for studio MCP engine bridges (`studio/mcp_registry.json`, `scripts/mcp_reliability.py`). |
+| [`mcp-reliability-engineer`](../.agents/skills/mcp-reliability-engineer/SKILL.md) | `@ci_expert` | `ci_expert`, `engine_harness_engineer`, `studio_curator` | Audit MCP bridge precedence, loopback restrictions and upgrade cooldowns. Run eight-stage mock scorecards and interpret archived results. Use for registry reviews and planning separate live checks of discovery, writes and reconnects. |
 | [`mobile-game-production`](../.agents/skills/mobile-game-production/SKILL.md) | `@account_engineer` | `account_engineer`, `ci_expert`, `engine_harness_engineer`, `game_programmer`, `policy_analyst`, `publishing_strategist` (+4) | Full-stack iOS and Android mobile game production across Godot 4.7+, Unity 6.3 LTS, Unreal Engine 5.8, Web/Three.js + Capacitor, and Custom engines: TBDR 65% sustained budgets, safe-area touch HUDs, 16 KB ELF / API 36 / Xcode 26, StoreKit… |
 | [`persistent-world-engineer`](../.agents/skills/persistent-world-engineer/SKILL.md) | `@account_engineer` | `account_engineer`, `netcode_backend_engineer` | Opt-in persistent-world and MMO backend architecture covering spatial partitioning, zone authority handoff, monotonic fencing tokens, durable world WAL and snapshots, reconnect-storm idempotency, regional active-passive failover, and… |
 | [`skill-scout`](../.agents/skills/skill-scout/SKILL.md) | `/skill-scout` · `@production_orchestrator` | `production_orchestrator`, `studio_curator` | Capability-gap workflow for when a task is not covered by any existing studio skill. |
@@ -231,6 +231,7 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/agent_memory.py query` | Query active, unexpired, SHA-valid memory entries. |
 | `python scripts/agent_memory.py invalidate` | Invalidate stale, scoped, or superseded entries. |
 | `python scripts/agent_memory.py audit` | Audit memory store schema, contradictions, and drift. |
+| `python scripts/agent_scope.py` | Audit role write scope in the current Git checkout. |
 | `python scripts/ai_asset_benchmark.py evaluate-run` | Validate one benchmark run, hardware profile, receipt digest, and 10 metric families. |
 | `python scripts/ai_asset_benchmark.py compare` | Compare baseline and candidate benchmark runs across all 10 metric families and cost. |
 | `python scripts/ai_asset_benchmark.py verify-receipt` | Verify a character_art 12-stage receipt and canonical SHA-256 digest. |
@@ -337,12 +338,12 @@ Flags for each subcommand are listed in [Scripts & Functions](SCRIPTS_AND_FUNCTI
 | `python scripts/hunyuan3d_pipeline.py versions` | Print the complete Hunyuan3D version comparison matrix (3.6, 3.1, 3.0, 2.1, 2.0). |
 | `python scripts/locomotion_oracle.py audit-clip` | Audit a JSON locomotion trace for slide, sink/float, and Fukuchi knee ceilings. |
 | `python scripts/locomotion_oracle.py audit-transition` | Audit integer and half-frame seam continuity between two clips. |
-| `python scripts/mcp_reliability.py audit-registry` | Validate MCP registry invariants, @latest ban, and live config parity. |
-| `python scripts/mcp_reliability.py run-scorecard` | Run the 8-stage mock scorecard for harness diagnostics. |
-| `python scripts/mcp_reliability.py verify-claim` | Require live evidence for this capability and the pinned server version. |
+| `python scripts/mcp_reliability.py audit-registry` | Check the registry, @latest ban, and optional local configuration files offline. |
+| `python scripts/mcp_reliability.py run-scorecard` | Run eight stages on a mock MCP server with disposable project fixtures. |
+| `python scripts/mcp_reliability.py verify-claim` | Require live evidence for this capability and pinned server version without launching a live bridge. |
 | `python scripts/mcp_reliability.py evaluate-scorecard` | Fail-closed evaluation of an 8-stage scorecard JSON. |
 | `python scripts/mcp_reliability.py probe-stdio` | Probe a stdio MCP command over binary pipes with Content-Length or NDJSON framing. |
-| `python scripts/mcp_reliability.py history` | List archived MCP scorecards. |
+| `python scripts/mcp_reliability.py history` | List archived scorecards with their evidence scope. No live verification. |
 | `python scripts/migrate_garments_to_base.py` |  |
 | `python scripts/mobile_release_pipeline.py doctor` | Probe local Android/iOS/Fastlane/Capacitor mobile toolchain availability. |
 | `python scripts/mobile_release_pipeline.py audit-android-bundle` | Audit .aab/.apk or extracted Android build for 16 KB ELF/ZIP alignment, ABIs, manifest, and PAD caps. |

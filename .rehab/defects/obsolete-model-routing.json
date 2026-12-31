@@ -1,0 +1,20 @@
+{
+  "root_cause": "Argon and GPT-5.3-Codex remained active after provider deprecations. The task audit treated retired routes as warnings and explicit cross-family requests bypassed the deprecation check.",
+  "prevention": "Record retired IDs in the catalog, route multimodal review to Carbon with Neon fallback and use GPT-6.2-Sol for both workhorse alternatives. Reject deprecated task routes during audit and pinning. Check explicit requests and selected alternatives before provider dispatch.",
+  "scope": "Searched tracked catalog, agent profiles, scripts, skills, workflow examples and wiki for both IDs, task defaults, fallback lists, provider registries and override selection. Counted eight active catalog entries. Argon had a tier example, fallback entry, active model record and task default. Codex had a tier example, active provider record and two task alternatives. Documentation mirrors are excluded from the count.",
+  "found": 8,
+  "fixed": 8,
+  "paths": [
+    "studio/model_catalog.json",
+    "scripts/model_efficiency.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_current_models.py",
+    "command": "python -m unittest scripts.test_current_models scripts.test_model_efficiency -v",
+    "failure": "Before repair the audit returned valid while the art director selected Argon and CI selected GPT-5.3-Codex. Explicit requests for both IDs returned success across Gemini, OpenAI and Claude.",
+    "success": "All 23 model tests passed. Carbon and Neon resolve correctly and an Argon-only offer inherits. Both OpenAI workhorse alternatives select GPT-6.2-Sol. A requested GPT-5.4 remains usable and Gemini-only prompts retain their restriction.",
+    "mutation": "In a temporary catalog restoring Argon as the multimodal default made audit exit 1 and named the exact field. Restoring Carbon returned 0. In memory, restoring the deprecated CLI alternative failed test_cross_family_routes. Demoting task defaults to warnings failed the audit assertions for both default and fallback. Removing each fault restored passing tests.",
+    "sha256": "04c653771a6e1a1652071472866f31576cce0ef23884445209e8edcb0ba796d2"
+  }
+}

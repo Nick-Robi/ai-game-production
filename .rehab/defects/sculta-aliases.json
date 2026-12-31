@@ -1,0 +1,20 @@
+{
+  "root_cause": "Two local consumers recognized only the original Forma names. The doctor also assumed every installed executable understood --version, which starts an unscoped stdio session for sculta-mcp.",
+  "prevention": "Preserve both generator IDs on one CPU model entry and test round trips through visual provenance with the existing license, unsafe weight, human-only and signature gates. Check PATH for either server name without starting it and query versions only through the regular CLIs.",
+  "scope": "Searched studio scripts for Forma and Sculta, DOCTOR_BINARIES, model normalization, visual model consumers and provenance validation. Counted one doctor inventory and one visual allowlist. Release compliance consumes the allowlist keys directly.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/engine_smoke_runner.py",
+    "scripts/visual_pipeline.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_sculta_reference.py",
+    "command": "python -m unittest scripts.test_sculta_reference -v",
+    "failure": "The initial doctor omitted sculta and sculta-mcp. check_visual_model returned UNVERIFIED for sculta while the existing forma record passed on local_cpu.",
+    "success": "All five regression tests passed in isolation. Both names retained their original spelling in provenance, both unsigned fixtures failed the signature and human-only checks, and only the regular CLI received --version. The six targeted suites passed 53 tests.",
+    "mutation": "Removing either generator key separately failed test_provenance_aliases. Removing the Sculta binaries or restoring a subprocess probe for the MCP server failed the doctor test. Each isolated change passed after reversal.",
+    "sha256": "75f986e3bfce5ebd0942b84d38139008ff410d48d0ea9c9f587282963f0982a8"
+  }
+}

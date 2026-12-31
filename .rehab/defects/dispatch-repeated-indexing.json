@@ -1,0 +1,20 @@
+{
+  "root_cause": "Helpers independently rebuilt request data while resolving owners, assembling briefs, scheduling waves and loading model profiles. A shared skill expanded the repeated processing across many writers.",
+  "prevention": "Pass the current skill index, parsed profiles, model catalog and translation to downstream helpers within each request. Check loader counts and edit a skill in a temporary workspace to detect stale state.",
+  "scope": "Inspected every load_skill_index, load_studio_agents, me.load_catalog and translation call in routing and briefing. Counted four redundant call paths, two skill-index rebuilds, one profile reload in scheduling and one catalog reload in the common profile loader.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    "scripts/skill_routing.py",
+    "scripts/studio_orchestrator.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_dispatch_contract.py",
+    "command": "python -m unittest scripts.test_dispatch_contract scripts.test_skill_routing scripts.test_studio_orchestrator -v",
+    "failure": "A single deep-research resolution built the skill index twice and read 160 local skill files for 80 skills. Route loaded the model catalog three times and build-brief twice.",
+    "success": "All 29 tests passed. Each tested route and brief builds one skill index, with at most one profile load, model catalog load and translation. Malformed edited metadata fails immediately on the next load.",
+    "mutation": "Adding a second load_skill_index call to resolve_skill_owners failed test_index_once with two calls instead of one. Restoring the original call count passed.",
+    "sha256": "ba6ec92941b090947c5dcacee6754cbcc5220b6c6a3816f401c5628ca430d249"
+  }
+}

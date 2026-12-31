@@ -1,0 +1,20 @@
+{
+  "root_cause": "The live benchmark waited for D1 before starting independent work in D2 through D4. The combined cost left too little margin for the 15 second strict CLI deadline under Linux CI load.",
+  "prevention": "Run D1 in one process, register cleanup before starting it, then receive its result over a one-way pipe after D4 and join before D5. The tests cover dependencies, serial fallback, elapsed time, error propagation and child cleanup with thread starts disabled. Native discovery retains the live library and CLI limits.",
+  "scope": "Searched tracked Python sources for run_benchmark, evaluate_d1 through evaluate_d5 and process pool usage. Checked both studio CI jobs, the CLI, live library tests and synthetic roots. One scheduler controls both live entry points.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_benchmark.py",
+    "scripts/test_benchmark_schedule.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_benchmark_schedule.py",
+    "command": "python -B -m unittest scripts.test_benchmark_schedule -v",
+    "failure": "The Linux strict JSON CLI timed out after 15 seconds. On ff5c1c7 the overlap test observed zero pipes and the custom root serial control passed. An intermediate pool implementation left a live worker when the management thread failed to start.",
+    "success": "All 19 tests passed. A real spawned worker ran without a management thread. Parent failure, child error and abrupt child exit all left no new active child. A pre-launch failure ran D1 serially once. A partial D1 kept its failing probe at 99 points.",
+    "mutation": "An extra receive before D2 produced an early receive at event 2. Passing D3 twice to D5 failed the D4 argument assertion. Starting another process produced two constructor calls. Each isolated fault exited 1 and its exact reversal restored 19 passes with exit 0.",
+    "sha256": "2a1af64ab297cba7952cee5880ae1204bc655187b8248b74edf9054e4691583e"
+  }
+}

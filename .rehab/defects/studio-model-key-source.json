@@ -1,0 +1,20 @@
+{
+  "root_cause": "Both discovery callers used the generic Google key when the assigned Gemini key was absent. That permitted a request outside the designated AI Studio key selection.",
+  "prevention": "Both callers use only GEMINI_API_KEY. Explicit discovery exits 2 when absent and optional discovery reports a skipped check. Tests intercept both fetch functions and independently block urllib network access while checking synthetic inputs.",
+  "scope": "Searched repository scripts, configuration, CI, skills and wiki for the generic and assigned key names, provider discovery, model list URLs and mock paths. Counted one runtime lookup in sync-gemini and one in the curator. Excluded diagnostic text and the wiki mirror.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/model_efficiency.py",
+    "scripts/studio_curator.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_current_models.py",
+    "command": "python -m unittest scripts.test_current_models scripts.test_model_efficiency -v",
+    "failure": "With only a synthetic generic key the original sync and curator each invoked the mocked fetch once. The expected invocation count was zero.",
+    "success": "All 23 model tests passed. A missing or blank assigned key prevents sync and cache creation. A general scan skips discovery, explicit fixtures stay offline and both assigned-key controls use the trimmed synthetic value.",
+    "mutation": "Under a transport block, independently restoring the generic key fallback in each caller made its missing-key test fail because fetch was called once. Removing each in-memory change restored zero calls and both tests passed.",
+    "sha256": "04c653771a6e1a1652071472866f31576cce0ef23884445209e8edcb0ba796d2"
+  }
+}

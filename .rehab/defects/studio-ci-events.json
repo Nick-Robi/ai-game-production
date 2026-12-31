@@ -1,0 +1,19 @@
+{
+  "root_cause": "The studio workflow opted release branches into both push and pull request builds. A separate workflow_dispatch condition also scheduled Windows on any ref without a configured runner.",
+  "prevention": "Restrict pushes to main and pull requests to main or staging. Preserve merge queue checks and dispatch, with Windows eligibility determined solely by the runner variable or the main and release refs. The workflow contract checks these predicates locally and before full discovery.",
+  "scope": "Inspected all four tracked GitHub workflows, event filter and runner expressions, and repository templates for CI_WINDOWS_RUNNER and release patterns. Only studio-ci had these two overbroad branch filters and the Windows dispatch bypass.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    ".github/workflows/studio-ci.yml"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_studio_ci_contract.py",
+    "command": "python -m unittest scripts.test_studio_ci_contract -v",
+    "failure": "The base branch lists included release/** for both triggers. The Windows condition also ended in a workflow_dispatch override. test_trigger_scope failed on the first unexpected branch list.",
+    "success": "All nine contract tests passed. Branch lists are main for pushes and main or staging for pull requests. A dispatch on a feature branch needs the runner variable to start Windows.",
+    "mutation": "Restoring release/** on pushes in a disposable workflow failed test_trigger_scope. A separate mutation allowing workflow_dispatch in the Windows job failed its eligibility assertion. Reversing each change restored a pass.",
+    "sha256": "8f874ab10fabc72296db560edf2c7fbbe1a4dfdfaabc6537af7ae8308591f87a"
+  }
+}

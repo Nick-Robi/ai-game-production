@@ -1,0 +1,19 @@
+{
+  "root_cause": "Carbon's introductory input and output prices remained in the current standard rate fields. Hydrogen's cached input rate also lagged the published implicit cache price.",
+  "prevention": "Use the standard Gemini API input, cached input and output rates in the current catalog fields, link each affected reference to the provider's price table and compare the three model tuples in a regression test.",
+  "scope": "Compared the affected Gemini catalog entries, wiki and script consumers to https://ai.google.dev/gemini-api/docs/pricing on 2026-12-26. Counted three stale numerical catalog fields, two for Carbon and one for Hydrogen. The wiki repeats those rates.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "studio/model_catalog.json"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_current_models.py",
+    "command": "python -m unittest scripts.test_current_models scripts.test_model_efficiency -v",
+    "failure": "The initial rate test reported Carbon at 2 and 10 USD per million input and output tokens and Hydrogen at 0.15 USD per million cached tokens. Helium already matched the reference.",
+    "success": "All 23 model tests passed. The rate assertions confirm Carbon at 4, 0.20 and 20 USD per million and both Hydrogen and Helium at 1.50, 0.075 and 7.50.",
+    "mutation": "Individually restoring each of the three stale prices in memory failed the corresponding model subtest in test_standard_rates_per_million. Reversing each single change restored the passing rate tuple.",
+    "sha256": "04c653771a6e1a1652071472866f31576cce0ef23884445209e8edcb0ba796d2"
+  }
+}

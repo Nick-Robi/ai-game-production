@@ -1,0 +1,20 @@
+{
+  "root_cause": "D1 credited a reviewer for either a true read_only flag or the absence of a short list of source paths. The condition overlooked disabled permissions, other write scopes, write tools and aliases.",
+  "prevention": "Require explicit true and a clean profile_errors result for the named reviewer. Check allowed_tools under the same rules and require both write path aliases to be absent or empty lists. Exercise invalid, mixed and valid declarations.",
+  "scope": "Searched studio code for reviewer isolation, permission checks, tool and scope aliases and scoring consumers. D1 makes one reviewer decision shared by three roles. D5 consumes that result. Dispatch and the scope guard already use profile_errors.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_benchmark.py",
+    "scripts/test_benchmark_integrity.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_benchmark_integrity.py",
+    "command": "python -m unittest scripts.test_benchmark_integrity scripts.test_studio_benchmark -v",
+    "failure": "At c77fadb D1 credited qa_lead on all ten invalid fixtures, including a valid writer scoped to studio files, a reader with a write tool and a reader with alternate write paths.",
+    "success": "All ten invalid reviewer cases lost isolation credit. The valid reader retained it, and all three live reviewers qualified. The candidate strict benchmark passed 36 of 36 probes.",
+    "mutation": "Individually omitting the true requirement, canonical validation, allowed_tools validation or either path alias check restored invalid reviewer credit. Each reversal restored the expected empty list.",
+    "sha256": "9f1c46eddbe0b3bcbf932bbd27f5c473639697fa273493785f1b61d12178f35b"
+  }
+}

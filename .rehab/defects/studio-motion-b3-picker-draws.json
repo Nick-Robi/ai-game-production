@@ -1,0 +1,20 @@
+{
+  "root_cause": "The initial gripper fixture split one skinned mesh across seven materials. Export assigned a separate draw to each, exceeding the studio limit of four. Four of those primitives had no moving shape-key vertices.",
+  "prevention": "The gripper now shares four paints and has nonzero jaw motion on every paint. Its geometry test checks the draw budget, grip coverage and weighted joint set. The Blender harness runs the studio rig validator with skin required.",
+  "scope": "Searched tracked Python generators and validators for skinned primitive and draw-call budgets. scripts/vrm1_rig_guards.py already implements the limit. Of the two new fixtures only the single gripper is skinned. No existing validator or production asset changed.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "scripts/studio_render/motion_fixture.py",
+    "scripts/studio_render/test_motion.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/studio_render/test_motion.py",
+    "command": "python -B -m unittest scripts.studio_render.test_motion.MotionChecks.test_picker_draws",
+    "failure": "The seven-primitive export failed rig_pipeline.py validate with 7 unmerged skinned primitives > 4.",
+    "mutation": "Added a fifth paint to the base disc in a disposable copy. test_picker_draws failed with 5 != 4. Reversed the substitution and reran the same check.",
+    "success": "The four-primitive picker passes the structural test. Blender GLB passes the studio rig validator with zero errors and zero warnings.",
+    "sha256": "71f98a0aaac23f7991ce1f4ede977febbfb0633477fe3949642c295684567b2b"
+  }
+}
