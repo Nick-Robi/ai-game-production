@@ -20,7 +20,7 @@ CHOICES = {
     "engine": ["godot", "unity", "unreal", "web", "custom"],
     "mode": ["ai_first_autonomous", "hybrid_ai", "human_only"],
     "dimensions": ["2d", "3d"],
-    "features": ["procedural", "multiplayer", "narrative"],
+    "features": ["procedural", "multiplayer", "narrative", "persistent_world"],
 }
 FIELDS = "owner title slug seed genre scope art budget platforms".split() + list(CHOICES)
 BRANCHES = ["refs/heads/main", "refs/heads/staging"]

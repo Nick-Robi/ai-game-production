@@ -55,7 +55,7 @@ Preparation returns HOLD and the submission digest. The assigned reviewer inspec
 | [`scripts/check_repository.py`](../scripts/check_repository.py) | Python 3.12+ | 0 | 0 | 14 | [`scripts/test_check_repository.py`](../scripts/test_check_repository.py) |
 | [`scripts/check_test_independence.py`](../scripts/check_test_independence.py) | Python 3.12+ | 1 | 0 | 6 | [`scripts/test_assertion_independence.py`](../scripts/test_assertion_independence.py) |
 | [`scripts/closed_loop_3d_driver.py`](../scripts/closed_loop_3d_driver.py) | Python 3.12+ | 2 | 1 | 4 | [`scripts/test_closed_loop_3d_driver.py`](../scripts/test_closed_loop_3d_driver.py) |
-| [`scripts/closed_loop_playtester.py`](../scripts/closed_loop_playtester.py) | Python 3.12+ | 4 | 0 | 9 | [`scripts/test_closed_loop_playtester.py`](../scripts/test_closed_loop_playtester.py) |
+| [`scripts/closed_loop_playtester.py`](../scripts/closed_loop_playtester.py) | Python 3.12+ | 3 | 0 | 3 | [`scripts/test_closed_loop_playtester.py`](../scripts/test_closed_loop_playtester.py) |
 | [`scripts/colab_compute_guards.py`](../scripts/colab_compute_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 3 | [`scripts/test_studio_orchestrator.py`](../scripts/test_studio_orchestrator.py) |
 | [`scripts/contract_reader.py`](../scripts/contract_reader.py) | Python 3.12+ *(library)* | 0 | 0 | 2 | [`scripts/test_done_contract.py`](../scripts/test_done_contract.py) |
 | [`scripts/cv_depth_oracle.py`](../scripts/cv_depth_oracle.py) | Python 3.12+ | 3 | 0 | 12 | [`scripts/test_cv_depth_oracle.py`](../scripts/test_cv_depth_oracle.py) |
@@ -71,14 +71,16 @@ Preparation returns HOLD and the submission digest. The assigned reviewer inspec
 | [`scripts/extract_humanoit_cleanroom.py`](../scripts/extract_humanoit_cleanroom.py) | Python 3.12+ | 3 | 0 | 6 | [`scripts/test_modular_character_guards.py`](../scripts/test_modular_character_guards.py) |
 | [`scripts/ffmpeg_capture.py`](../scripts/ffmpeg_capture.py) | Python 3.12+ | 2 | 0 | 9 | [`scripts/test_ffmpeg_capture.py`](../scripts/test_ffmpeg_capture.py) |
 | [`scripts/game_bootstrap.py`](../scripts/game_bootstrap.py) | Python 3.12+ | 3 | 0 | 5 | [`scripts/test_game_bootstrap.py`](../scripts/test_game_bootstrap.py) · [`scripts/test_game_bootstrap_env.py`](../scripts/test_game_bootstrap_env.py) |
-| [`scripts/gameplay_benchmark_ext.py`](../scripts/gameplay_benchmark_ext.py) | Python 3.12+ *(library)* | 0 | 0 | 2 | [`scripts/test_closed_loop_playtester.py`](../scripts/test_closed_loop_playtester.py) |
-| [`scripts/gameplay_perception.py`](../scripts/gameplay_perception.py) | Python 3.12+ | 3 | 0 | 9 | [`scripts/test_gameplay_perception.py`](../scripts/test_gameplay_perception.py) |
+| [`scripts/gameplay_benchmark_ext.py`](../scripts/gameplay_benchmark_ext.py) | Python 3.12+ *(library)* | 0 | 0 | 9 | [`scripts/test_closed_loop_playtester.py`](../scripts/test_closed_loop_playtester.py) |
+| [`scripts/gameplay_perception.py`](../scripts/gameplay_perception.py) | Python 3.12+ | 3 | 0 | 5 | [`scripts/test_gameplay_perception.py`](../scripts/test_gameplay_perception.py) |
 | [`scripts/grading_rubric.py`](../scripts/grading_rubric.py) | Python 3.12+ | 4 | 0 | 9 | [`scripts/test_grading_rubric.py`](../scripts/test_grading_rubric.py) |
 | [`scripts/harness_adapter.py`](../scripts/harness_adapter.py) | Python 3.12+ | 2 | 0 | 8 | [`scripts/test_harness_adapter.py`](../scripts/test_harness_adapter.py) |
 | [`scripts/hunyuan3d_pipeline.py`](../scripts/hunyuan3d_pipeline.py) | Python 3.12+ | 8 | 0 | 10 | [`scripts/test_hunyuan3d_pipeline.py`](../scripts/test_hunyuan3d_pipeline.py) |
 | [`scripts/locomotion_oracle.py`](../scripts/locomotion_oracle.py) | Python 3.12+ | 2 | 0 | 6 | [`scripts/test_locomotion_oracle.py`](../scripts/test_locomotion_oracle.py) |
 | [`scripts/mcp_fixtures.py`](../scripts/mcp_fixtures.py) | Python 3.12+ *(library)* | 0 | 0 | 5 | [`scripts/test_mcp_reliability.py`](../scripts/test_mcp_reliability.py) |
 | [`scripts/mcp_reliability.py`](../scripts/mcp_reliability.py) | Python 3.12+ | 6 | 0 | 9 | [`scripts/test_mcp_reliability.py`](../scripts/test_mcp_reliability.py) |
+| [`scripts/memory_store_io.py`](../scripts/memory_store_io.py) | Python 3.12+ *(library)* | 0 | 0 | 14 | [`scripts/test_agent_memory.py`](../scripts/test_agent_memory.py) |
+| [`scripts/memory_tx_io.py`](../scripts/memory_tx_io.py) | Python 3.12+ *(library)* | 0 | 0 | 0 | [`scripts/test_agent_memory.py`](../scripts/test_agent_memory.py) |
 | [`scripts/migrate_garments_to_base.py`](../scripts/migrate_garments_to_base.py) | Python 3.12+ | 1 | 0 | 5 | [`scripts/test_modular_garment_and_migration.py`](../scripts/test_modular_garment_and_migration.py) |
 | [`scripts/mobile_audit_helpers.py`](../scripts/mobile_audit_helpers.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_mobile_release_pipeline.py`](../scripts/test_mobile_release_pipeline.py) |
 | [`scripts/mobile_release_pipeline.py`](../scripts/mobile_release_pipeline.py) | Python 3.12+ | 8 | 0 | 5 | [`scripts/test_mobile_release_pipeline.py`](../scripts/test_mobile_release_pipeline.py) |
@@ -92,10 +94,13 @@ Preparation returns HOLD and the submission digest. The assigned reviewer inspec
 | [`scripts/outline_and_material_baker.py`](../scripts/outline_and_material_baker.py) | Python 3.12+ *(library / bpy)* | 0 | 0 | 12 | [`scripts/test_modular_hair_and_outline.py`](../scripts/test_modular_hair_and_outline.py) |
 | [`scripts/parametric_3d_dsl.py`](../scripts/parametric_3d_dsl.py) | Python 3.12+ *(library)* | 0 | 0 | 10 | [`scripts/test_closed_loop_3d_driver.py`](../scripts/test_closed_loop_3d_driver.py) |
 | [`scripts/partcrafter_clean_wrapper.py`](../scripts/partcrafter_clean_wrapper.py) | Python 3.12+ | 3 | 0 | 10 | [`scripts/test_partcrafter_clean_wrapper.py`](../scripts/test_partcrafter_clean_wrapper.py) |
+| [`scripts/perception_io.py`](../scripts/perception_io.py) | Python 3.12+ *(library)* | 0 | 0 | 22 | [`scripts/test_gameplay_perception.py`](../scripts/test_gameplay_perception.py) |
 | [`scripts/persistent_world_chaos.py`](../scripts/persistent_world_chaos.py) | Python 3.12+ | 2 | 0 | 4 | [`scripts/test_persistent_world.py`](../scripts/test_persistent_world.py) |
-| [`scripts/persistent_world_sim.py`](../scripts/persistent_world_sim.py) | Python 3.12+ *(library)* | 0 | 7 | 4 | [`scripts/test_persistent_world.py`](../scripts/test_persistent_world.py) |
+| [`scripts/persistent_world_sim.py`](../scripts/persistent_world_sim.py) | Python 3.12+ *(library)* | 1 | 1 | 3 | [`scripts/test_persistent_world.py`](../scripts/test_persistent_world.py) |
 | [`scripts/pipeline_dag_cache.py`](../scripts/pipeline_dag_cache.py) | Python 3.12+ | 2 | 1 | 9 | [`scripts/test_canonical_base_and_cache.py`](../scripts/test_canonical_base_and_cache.py) |
-| [`scripts/postmortem_registry.py`](../scripts/postmortem_registry.py) | Python 3.12+ | 3 | 0 | 6 | [`scripts/test_postmortem_registry.py`](../scripts/test_postmortem_registry.py) |
+| [`scripts/playtest_oracles.py`](../scripts/playtest_oracles.py) | Python 3.12+ *(library)* | 0 | 0 | 29 | [`scripts/test_closed_loop_playtester.py`](../scripts/test_closed_loop_playtester.py) |
+| [`scripts/playtest_sim.py`](../scripts/playtest_sim.py) | Python 3.12+ *(library)* | 0 | 1 | 13 | [`scripts/test_closed_loop_playtester.py`](../scripts/test_closed_loop_playtester.py) |
+| [`scripts/postmortem_registry.py`](../scripts/postmortem_registry.py) | Python 3.12+ | 3 | 1 | 8 | [`scripts/test_postmortem_registry.py`](../scripts/test_postmortem_registry.py) |
 | [`scripts/reference_image_audit.py`](../scripts/reference_image_audit.py) | Python 3.12+ *(library)* | 0 | 0 | 2 | [`scripts/test_option1_3d_guards.py`](../scripts/test_option1_3d_guards.py) |
 | [`scripts/release_compliance_pipeline.py`](../scripts/release_compliance_pipeline.py) | Python 3.12+ | 7 | 0 | 9 | [`scripts/test_release_compliance_pipeline.py`](../scripts/test_release_compliance_pipeline.py) |
 | [`scripts/repository_discovery.py`](../scripts/repository_discovery.py) | Python 3.12+ *(library)* | 0 | 0 | 0 | [`scripts/test_check_repository.py`](../scripts/test_check_repository.py) |
@@ -118,9 +123,9 @@ Preparation returns HOLD and the submission digest. The assigned reviewer inspec
 | [`scripts/ui_unslop_audit.py`](../scripts/ui_unslop_audit.py) | Python 3.12+ | 1 | 0 | 4 | [`scripts/test_ui_unslop_audit.py`](../scripts/test_ui_unslop_audit.py) |
 | [`scripts/visual_pipeline.py`](../scripts/visual_pipeline.py) | Python 3.12+ | 14 | 1 | 20 | [`scripts/test_visual_pipeline.py`](../scripts/test_visual_pipeline.py) |
 | [`scripts/vocab_guards.py`](../scripts/vocab_guards.py) | Python 3.12+ *(library)* | 0 | 0 | 9 | [`scripts/test_phase1_r8_closure.py`](../scripts/test_phase1_r8_closure.py) · [`scripts/test_phase1_r8_adversarial.py`](../scripts/test_phase1_r8_adversarial.py) · [`scripts/test_phase1_r7_review_hardening.py`](../scripts/test_phase1_r7_review_hardening.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) |
-| [`scripts/vocab_hook.py`](../scripts/vocab_hook.py) | Python 3.12+ *(library)* | 0 | 0 | 3 | [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py) · [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py) · [`scripts/test_vocab_hook_preinvocation.py`](../scripts/test_vocab_hook_preinvocation.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) · [`scripts/test_phase1_r4_precision.py`](../scripts/test_phase1_r4_precision.py) · [`scripts/test_phase1_r5_closure.py`](../scripts/test_phase1_r5_closure.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) · [`scripts/test_phase1_r7_review_hardening.py`](../scripts/test_phase1_r7_review_hardening.py) · [`scripts/test_phase1_r8_closure.py`](../scripts/test_phase1_r8_closure.py) |
-| [`scripts/vocab_matcher.py`](../scripts/vocab_matcher.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) · [`scripts/test_phase1_r3_fixes.py`](../scripts/test_phase1_r3_fixes.py) · [`scripts/test_phase1_r4_precision.py`](../scripts/test_phase1_r4_precision.py) · [`scripts/test_phase1_r5_closure.py`](../scripts/test_phase1_r5_closure.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) · [`scripts/test_phase1_r8_closure.py`](../scripts/test_phase1_r8_closure.py) · [`scripts/test_phase1_r9_closure.py`](../scripts/test_phase1_r9_closure.py) |
-| [`scripts/vocab_retrieval.py`](../scripts/vocab_retrieval.py) | Python 3.12+ *(library)* | 0 | 0 | 8 | [`scripts/test_phase1_r9_closure.py`](../scripts/test_phase1_r9_closure.py) · [`scripts/test_phase1_r11_high_precision.py`](../scripts/test_phase1_r11_high_precision.py) |
+| [`scripts/vocab_hook.py`](../scripts/vocab_hook.py) | Python 3.12+ *(library)* | 0 | 0 | 4 | [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py) · [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py) · [`scripts/test_vocab_hook_preinvocation.py`](../scripts/test_vocab_hook_preinvocation.py) · [`scripts/test_hook_reuse.py`](../scripts/test_hook_reuse.py) · [`scripts/test_hook_startup.py`](../scripts/test_hook_startup.py) · [`scripts/test_phase1_r12_polish.py`](../scripts/test_phase1_r12_polish.py) |
+| [`scripts/vocab_matcher.py`](../scripts/vocab_matcher.py) | Python 3.12+ *(library)* | 0 | 0 | 6 | [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py) · [`scripts/test_vocabulary_performance.py`](../scripts/test_vocabulary_performance.py) · [`scripts/test_phase1_r12_polish.py`](../scripts/test_phase1_r12_polish.py) |
+| [`scripts/vocab_retrieval.py`](../scripts/vocab_retrieval.py) | Python 3.12+ *(library)* | 0 | 0 | 9 | [`scripts/test_phase1_r9_closure.py`](../scripts/test_phase1_r9_closure.py) · [`scripts/test_phase1_r11_high_precision.py`](../scripts/test_phase1_r11_high_precision.py) · [`scripts/test_vocabulary_prefilters.py`](../scripts/test_vocabulary_prefilters.py) |
 | [`scripts/vocab_translator.py`](../scripts/vocab_translator.py) | Python 3.12+ *(library)* | 0 | 0 | 5 | [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py) · [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py) · [`scripts/test_phase1_hardening.py`](../scripts/test_phase1_hardening.py) · [`scripts/test_phase1_r2_fixes.py`](../scripts/test_phase1_r2_fixes.py) · [`scripts/test_phase1_r3_fixes.py`](../scripts/test_phase1_r3_fixes.py) · [`scripts/test_phase1_r4_precision.py`](../scripts/test_phase1_r4_precision.py) · [`scripts/test_phase1_r5_closure.py`](../scripts/test_phase1_r5_closure.py) · [`scripts/test_phase1_r6_audit_closure.py`](../scripts/test_phase1_r6_audit_closure.py) · [`scripts/test_phase1_r7_review_hardening.py`](../scripts/test_phase1_r7_review_hardening.py) |
 | [`scripts/voice_audio_pipeline.py`](../scripts/voice_audio_pipeline.py) | Python 3.12+ | 11 | 1 | 13 | [`scripts/test_voice_audio_pipeline.py`](../scripts/test_voice_audio_pipeline.py) |
 | [`scripts/vork_pipeline.py`](../scripts/vork_pipeline.py) | Python 3.12+ | 9 | 0 | 15 | [`scripts/test_vork_pipeline.py`](../scripts/test_vork_pipeline.py) |
@@ -174,22 +179,25 @@ Use these links to trace a calculation, inspect file handling or find the inputs
 
 ### Reusable test inputs
 
-- [`scripts/gameplay_benchmark_ext.py`](../scripts/gameplay_benchmark_ext.py) synthesizes deterministic HUD test frames (`write_hud_frame_png`) and runs the 6-fault gameplay perception injection suite (`run_fault_injection_suite`).
+- [`scripts/gameplay_benchmark_ext.py`](../scripts/gameplay_benchmark_ext.py) scores 4-stage 3AGameFactory-GameBench pipelines (`score_four_stage_benchmark`), evaluates UniGameBench trajectory checkpoints (`evaluate_trajectory_checkpoints`), and runs the 6-fault closed-loop injection suite (`run_fault_injection_suite`).
+- [`scripts/memory_store_io.py`](../scripts/memory_store_io.py) and [`scripts/memory_tx_io.py`](../scripts/memory_tx_io.py) handle atomic store persistence, evidence SHA-256 verification, and transactional journal recovery for `scripts/agent_memory.py`.
+- [`scripts/perception_io.py`](../scripts/perception_io.py) provides strict CRC-32 PNG and PPM `P6`/`P3` RGBA decoding, frame caching, and safe JSON/path I/O for `scripts/gameplay_perception.py` and `scripts/closed_loop_playtester.py`.
+- [`scripts/playtest_sim.py`](../scripts/playtest_sim.py) and [`scripts/playtest_oracles.py`](../scripts/playtest_oracles.py) provide the deterministic `PlaytestSim` environment, 6-point Health Potion save-reload oracle, and delta-minimization helpers for `scripts/closed_loop_playtester.py`.
 - [`scripts/studio_benchmark_fixtures.py`](../scripts/studio_benchmark_fixtures.py) builds small images, audio samples, fonts, lookup tables and packaging examples for studio benchmarks.
 - [`scripts/studio_bridge_fixture.mjs`](../scripts/studio_bridge_fixture.mjs) creates temporary cleanroom inputs and a file manifest for the Node bridge tests.
 - [`scripts/test_vocab_support.py`](../scripts/test_vocab_support.py) shares staging route comparisons, vocabulary parity checks and bundle timing assertions.
 ## `scripts/agent_memory.py`
 
 - **File**: [`scripts/agent_memory.py`](../scripts/agent_memory.py) · **Tests**: [`scripts/test_agent_memory.py`](../scripts/test_agent_memory.py)
-- **Purpose**: Evidence-backed episodic and semantic agent memory CLI anchored to `commit_sha`, `build_id`, CRLF->LF SHA-256 evidence digests, TTL expiry, contradiction invalidation on `FAIL`, blind-role spoiler isolation (`playtester_casual_newcomer`), and corroborated semantic promotion.
-- **Public Functions**: `load_store()`, `compute_evidence_sha256()`, `validate_entry()`, `record_entry()`, `query_entries()`, `invalidate_entries()`, `audit_store()`, `build_parser()`, `main()`
+- **Purpose**: Evidence-backed episodic agent memory and RSIGames-Play / Lumine 2 action receipt CLI with atomic store persistence (`memory_store_io.py`, `memory_tx_io.py`), SHA-256 evidence digest verification, commit-SHA invalidation, TTL expiry, and receipt-conflict audits.
+- **Public Functions**: `load_store()`, `save_store()`, `validate_entry()`, `record_entry()`, `query_entries()`, `invalidate_entries()`, `audit_store()`, `build_parser()`, `main()`
 
 | Subcommand | Accepted Flags |
 |---|---|
-| `audit` | `--build-id`, `--commit-sha`, `--format`, `--now`, `--store` |
-| `invalidate` | `--commit-sha`, `--format`, `--now`, `--prune-expired`, `--reason`, `--scope`, `--store` |
-| `query` | `--build-id`, `--commit-sha`, `--format`, `--include-invalidated`, `--memory-kind`, `--now`, `--role`, `--scope`, `--store` |
-| `record` | `--entry`, `--format`, `--now`, `--store` |
+| `audit` | `--current-commit-sha`, `--format`, `--now`, `--store`, `--strict` |
+| `invalidate` | `--entry-id`, `--format`, `--keep-commit-sha`, `--now`, `--old-commit-sha`, `--reason`, `--scope`, `--store` |
+| `query` | `--commit-sha`, `--format`, `--include-invalidated`, `--kind`, `--now`, `--scope`, `--store` |
+| `record` | `--authoritative-receipt`, `--build-id`, `--commit-sha`, `--entry`, `--evidence-path`, `--evidence-sha256`, `--expires-at`, `--format`, `--id`, `--kind`, `--now`, `--scope`, `--source-role`, `--store`, `--subject-key`, `--summary`, `--tags`, `--verified-outcome` |
 
 ## `scripts/ai_asset_benchmark.py`
 
@@ -344,14 +352,13 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 ## `scripts/closed_loop_playtester.py`
 
 - **File**: [`scripts/closed_loop_playtester.py`](../scripts/closed_loop_playtester.py) · **Tests**: [`scripts/test_closed_loop_playtester.py`](../scripts/test_closed_loop_playtester.py)
-- **Purpose**: Closed-loop autonomous gameplay verification CLI running the 6-point Health Potion save-reload oracle, 6-fault deterministic self-test (`gameplay_benchmark_ext.py`), delta input-tape minimization (`<= 10 s`), UniGameBench trajectory scoring, and decoupled 4-stage 3AGameFactory-GameBench scoring.
-- **Public Functions**: `verify_health_potion_oracle()`, `evaluate_unigamebench_trajectory()`, `score_gamefactory_4_stage()`, `detect_reward_displacement()`, `check_pcg_connectivity()`, `delta_minimize_tape()`, `run_closed_loop_episode()`, `build_parser()`, `main()`
+- **Purpose**: Closed-loop autonomous gameplay verification CLI running deterministic `PlaytestSim` perception-action-verify cycles (`playtest_sim.py`, `playtest_oracles.py`), 6-point Health Potion save-reload and 6-fault self-test suites (`gameplay_benchmark_ext.py`), input-tape minimization (`minimize-tape`), and evidence-backed memory logging (`agent_memory.py`).
+- **Public Functions**: `run_closed_loop_cycle()`, `build_parser()`, `main()`
 
 | Subcommand | Accepted Flags |
 |---|---|
-| `minimize-tape` | `--format`, `--max-seconds`, `--tape`, `--target-fault`, `--tick-hz` |
-| `run-potion-oracle` | `--format`, `--spec`, `--tolerance` |
-| `score-stages` | `--format`, `--pass-floor`, `--report` |
+| `minimize-tape` | `--format`, `--now`, `--target-defect`, `--trace` |
+| `run-scenario` | `--build-id`, `--commit-sha`, `--format`, `--memory-store`, `--now`, `--scenario` |
 | `self-test` | `--format` |
 
 ## `scripts/colab_compute_guards.py`
@@ -514,14 +521,14 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 ## `scripts/gameplay_perception.py`
 
 - **File**: [`scripts/gameplay_perception.py`](../scripts/gameplay_perception.py) · **Tests**: [`scripts/test_gameplay_perception.py`](../scripts/test_gameplay_perception.py)
-- **Purpose**: Semantic HUD-vs-authoritative-state parity auditor (with blank/magenta capture and `--require-settled` UI rest-state settlement checks), Action-History-Overrides-Vision stale-observation detector, and Nostos world-revisit consistency auditor.
-- **Public Functions**: `check_rest_state_settled()`, `check_frame_not_blank()`, `measure_bar_fill_ratio()`, `compute_frame_delta()`, `audit_hud_parity()`, `detect_stale_vision()`, `audit_revisit()`, `build_parser()`, `main()`
+- **Purpose**: Semantic HUD-vs-authoritative-state parity auditor (supporting optional `--spec` and `--require-settled` UI rest-state settlement checks, digit readouts, and strict CRC-32 PNG/PPM decoding via `perception_io.py`), Action-History-Overrides-Vision stale-observation detector, and Nostos world-revisit consistency auditor.
+- **Public Functions**: `audit_hud_parity()`, `detect_stale_vision()`, `audit_revisit()`, `build_parser()`, `main()`
 
 | Subcommand | Accepted Flags |
 |---|---|
-| `audit-hud-parity` | `--format`, `--frame`, `--require-settled`, `--spec`, `--state`, `--tolerance` |
-| `audit-revisit` | `--after-frame`, `--after-state`, `--before-frame`, `--before-state`, `--format`, `--max-visual-delta` |
-| `detect-stale-vision` | `--format`, `--repeat-threshold`, `--trace`, `--visual-change-threshold` |
+| `audit-hud-parity` | `--color-tol`, `--field`, `--fill-rgb`, `--format`, `--frame`, `--require-settled`, `--roi`, `--spec`, `--state`, `--tolerance` |
+| `audit-revisit` | `--format`, `--max-landmark-drift`, `--min-similarity`, `--trace` |
+| `detect-stale-vision` | `--format`, `--frame-change-threshold`, `--min-repeat-streak`, `--trace` |
 
 ## `scripts/grading_rubric.py`
 
@@ -701,20 +708,24 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 ## `scripts/persistent_world_chaos.py`
 
 - **File**: [`scripts/persistent_world_chaos.py`](../scripts/persistent_world_chaos.py) · **Tests**: [`scripts/test_persistent_world.py`](../scripts/test_persistent_world.py)
-- **Purpose**: Opt-in multi-zone persistent-world chaos drill (`zone-a -> zone-b` 2-phase handoff, mid-handoff crash recovery, stale fencing-token zombie rejection, reconnect-storm deduplication, population balancing) and double-entry world ledger conservation auditor (`features: ["persistent_world"]`).
-- **Public Functions**: `run_drill()`, `reconcile_world()`, `build_parser()`, `main()`
+- **Purpose**: Opt-in multi-zone persistent-world chaos drill (`zone-a -> zone-b` 2-phase handoff, mid-handoff crash recovery, monotonic fencing-token zombie rejection, hash-chained WAL + snapshot recovery, reconnect-storm throttling, `409` idempotency conflict rejection, regional active-passive failover) and post-outage double-entry economic conservation auditor (`features: ["persistent_world"]`).
+- **Public Functions**: `run_chaos_drill()`, `reconcile_from_path()`, `build_parser()`, `main()`
 
 | Subcommand | Accepted Flags |
 |---|---|
-| `reconcile` | `--format`, `--ledger` |
-| `run-drill` | `--format`, `--players`, `--reconnect-burst`, `--seed` |
+| `reconcile` | `--format`, `--ledger-json`, `--self-test`, `--state-dir` |
+| `run-drill` | `--format`, `--max-ccu-per-zone`, `--out`, `--reconnect-burst`, `--state-dir` |
 
 ## `scripts/persistent_world_sim.py`
 
 - **File**: [`scripts/persistent_world_sim.py`](../scripts/persistent_world_sim.py) · **Tests**: [`scripts/test_persistent_world.py`](../scripts/test_persistent_world.py)
-- **Purpose**: Pure-stdlib multi-zone persistent-world simulator implementing spatial zone ownership (`owner_zone_for_x`, `is_in_border_halo`), monotonic fencing-token `LeaseTable`, append-only `WorldWAL`, durable snapshots, idempotent mutations, double-entry ledger conservation (`verify_ledger_conservation`), and dynamic shard balancing (`evaluate_population_balance`).
-- **Public Classes**: `StaleFencingTokenError`, `IdempotencyConflictError`, `LeaseRecord`, `LeaseTable`, `WorldWAL`, `WorldState`, `PersistentWorldCluster`
-- **Public Functions**: `owner_zone_for_x()`, `is_in_border_halo()`, `verify_ledger_conservation()`, `evaluate_population_balance()`
+- **Purpose**: Pure-stdlib multi-zone persistent-world simulator (`PersistentWorldSim`) implementing spatial AoI zone ownership, 2-phase handoffs, monotonic fencing tokens, hash-chained WAL + checksummed snapshots, token-bucket reconnect throttling, idempotent double-entry ledger transfers, party-intact shard balancing, and fenced regional active-passive failover.
+- **Public Classes**: `PersistentWorldSim`
+- **Public Functions**: `reconcile_snapshot_payload()`, `build_parser()`, `main()`
+
+| Subcommand | Accepted Flags |
+|---|---|
+| `inspect` | `--format` |
 
 ## `scripts/pipeline_dag_cache.py`
 
@@ -731,14 +742,15 @@ Public API: `parse_jobs`, `gating_workflows`, `expand`, `main`
 ## `scripts/postmortem_registry.py`
 
 - **File**: [`scripts/postmortem_registry.py`](../scripts/postmortem_registry.py) · **Tests**: [`scripts/test_postmortem_registry.py`](../scripts/test_postmortem_registry.py)
-- **Purpose**: Audits `studio/postmortems/catalog.json` (primary sources, on-disk `linked_test_paths`, IP/personal-path sanitization, valid roles, strict `epistemic_boundary` classification), queries failure classes with blind-role spoiler isolation (`playtester_casual_newcomer`), and emits preventative regression templates.
-- **Public Functions**: `load_catalog()`, `audit_catalog()`, `search_catalog()`, `emit_regressions()`, `build_parser()`, `main()`
+- **Purpose**: Audits `studio/postmortems/catalog.json` (primary HTTPS sources, valid studio roles, strict `verified_system_defect` vs `commercial_outcome_only` epistemic boundary policies on Factorio, Diablo III, Diablo II:R, and Concord), searches cases by query/role/classification, and emits normalized preventative regression scenarios.
+- **Public Classes**: `CatalogValidationError`
+- **Public Functions**: `load_catalog()`, `audit_catalog()`, `load_validated_catalog_with_audit()`, `load_validated_catalog()`, `search_cases()`, `emit_regressions()`, `build_parser()`, `main()`
 
 | Subcommand | Accepted Flags |
 |---|---|
-| `audit` | `--catalog`, `--format`, `--repo-root` |
-| `emit-regressions` | `--caller-role`, `--catalog`, `--failure-class`, `--format`, `--id`, `--role` |
-| `search` | `--caller-role`, `--catalog`, `--classification`, `--failure-class`, `--format`, `--origin-category`, `--query`, `--role` |
+| `audit` | `--catalog`, `--format`, `--project-root` |
+| `emit-regressions` | `--case-id`, `--catalog`, `--format`, `--role` |
+| `search` | `--catalog`, `--classification`, `--format`, `--query`, `--role` |
 
 ## `scripts/reference_image_audit.py`
 
@@ -1189,6 +1201,8 @@ Find the behavior you want to reproduce, then follow the link to its inputs and 
 - [`scripts/test_gameplay_perception.py`](../scripts/test_gameplay_perception.py)
 - [`scripts/test_grading_rubric.py`](../scripts/test_grading_rubric.py)
 - [`scripts/test_harness_adapter.py`](../scripts/test_harness_adapter.py)
+- [`scripts/test_hook_reuse.py`](../scripts/test_hook_reuse.py)
+- [`scripts/test_hook_startup.py`](../scripts/test_hook_startup.py)
 - [`scripts/test_hunyuan3d_pipeline.py`](../scripts/test_hunyuan3d_pipeline.py)
 - [`scripts/test_locomotion_oracle.py`](../scripts/test_locomotion_oracle.py)
 - [`scripts/test_model_efficiency.py`](../scripts/test_model_efficiency.py)
@@ -1215,6 +1229,7 @@ Find the behavior you want to reproduce, then follow the link to its inputs and 
 - [`scripts/test_phase1_r10_adversarial.py`](../scripts/test_phase1_r10_adversarial.py)
 - [`scripts/test_phase1_r10_closure.py`](../scripts/test_phase1_r10_closure.py)
 - [`scripts/test_phase1_r11_high_precision.py`](../scripts/test_phase1_r11_high_precision.py)
+- [`scripts/test_phase1_r12_polish.py`](../scripts/test_phase1_r12_polish.py)
 - [`scripts/test_postmortem_registry.py`](../scripts/test_postmortem_registry.py)
 - [`scripts/test_release_compliance_pipeline.py`](../scripts/test_release_compliance_pipeline.py)
 - [`scripts/test_rig_pipeline.py`](../scripts/test_rig_pipeline.py)
@@ -1236,6 +1251,8 @@ Find the behavior you want to reproduce, then follow the link to its inputs and 
 - [`scripts/test_vocab_hook_preinvocation.py`](../scripts/test_vocab_hook_preinvocation.py)
 - [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py)
 - [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py)
+- [`scripts/test_vocabulary_performance.py`](../scripts/test_vocabulary_performance.py)
+- [`scripts/test_vocabulary_prefilters.py`](../scripts/test_vocabulary_prefilters.py)
 - [`scripts/test_voice_audio_pipeline.py`](../scripts/test_voice_audio_pipeline.py)
 - [`scripts/test_vork_pipeline.py`](../scripts/test_vork_pipeline.py)
 - [`scripts/test_vrm1_rig_guards.py`](../scripts/test_vrm1_rig_guards.py)

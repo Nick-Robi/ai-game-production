@@ -1356,7 +1356,7 @@ Total concepts in this reference pack: **228**.
 
 ### HUD-vs-Authoritative-State Parity
 - **Plain English**: Comparing what the screen visibly shows (health bar fill, ammo count) against internal engine math so silent UI bugs never slip through.
-- **Aliases**: hud parity, hud vs state oracle, stale health bar detection, semantic hud, gameplay perception
+- **Aliases**: hud parity, hud vs state oracle, stale health bar detection, semantic hud, gameplay perception, hud bar visual mismatch
 - **Common Symptoms**: drinking a health potion raised HP in code but the health bar on screen stayed empty
 - **Example Prompt**: Enforce HUD-vs-Authoritative-State Parity after every gameplay action and save reload.
 - **Owning Roles**: `autonomous_qa_engineer`, `engine_harness_engineer`, `qa_lead`
@@ -1457,34 +1457,34 @@ Total concepts in this reference pack: **228**.
 - **Verification**: Inject a progression blocker where an objective never advances and assert the watchdog flags a softlock within the bounded inactivity window.
 
 ### Spatial & State Exploration Coverage
-- **Plain English**: Measuring how much of the world map, menus, and gameplay states autonomous playtesters actually reached.
-- **Aliases**: exploration coverage, state coverage metric, bot map coverage
-- **Common Symptoms**: automated bot only walked in circles and missed 80 percent of the level
-- **Example Prompt**: Track Spatial & State Exploration Coverage during nightly soak playtests.
+- **Plain English**: Check which rooms and game states the bot reaches on maps it has never seen.
+- **Aliases**: exploration coverage, state coverage metric, bot map coverage, held-out level seeds, playtest seed coverage
+- **Common Symptoms**: automated bot only walked in circles and missed 80 percent of the level; test bot clears the demo path but fails on a different level seed
+- **Example Prompt**: Does our bot clear the same objectives on levels it never practiced?
 - **Owning Roles**: `autonomous_qa_engineer`, `qa_lead`
-- **Guidance**: Log visited NavMesh cells, interactables, and state-machine edges per soak run.
-- **Tradeoff**: Prevents hollow soak runs that spend hours stuck in the starting room.
-- **Verification**: Log visited grid cells and triggered state transitions across an autonomous playtest and assert coverage clears minimum map/state targets.
+- **Guidance**: Have QA reserve level seeds before tuning. Freeze the bot and record visited cells, state transitions and objective outcomes per seed.
+- **Tradeoff**: A bot can visit every room and still miss the exit trigger.
+- **Verification**: Keep tuning and held-out seeds disjoint. Require the exit on each valid map and report the failing seed and first missed checkpoint.
 
 ### Deterministic Input Tape Replay
-- **Plain English**: Recording exact button presses and random seeds into a tiny replay file so any bug can be replayed identically on demand.
-- **Aliases**: deterministic input tape, input tape replay, repro tape playback
-- **Common Symptoms**: bug happened once during playtesting and nobody can reproduce it
-- **Example Prompt**: Archive a Deterministic Input Tape Replay for every QA failure before fixing it.
+- **Plain English**: Replay the same buttons on the same level and find the first instant where the two runs disagree.
+- **Aliases**: deterministic input tape, input tape replay, repro tape playback, tick-by-tick replay check
+- **Common Symptoms**: bug happened once during playtesting and nobody can reproduce it; same replay ends with the same score but the player moves differently halfway through
+- **Example Prompt**: Do our runs diverge before they reach the same final score?
 - **Owning Roles**: `engine_harness_engineer`, `autonomous_qa_engineer`, `qa_lead`
-- **Guidance**: Record JSONL input tapes and verify 0-desync dual-run parity via engine_qa_pipeline.py verify-replay.
-- **Tradeoff**: Requires deterministic fixed-tick simulation and seeded PRNG across subsystems.
-- **Verification**: Replay a recorded input tape twice against the same build and assert identical final state hash and checkpoint sequence.
+- **Guidance**: Pin the build, initial state, seed, tick rate and input tape. Compare complete per-tick traces with engine_qa_pipeline.py verify-replay.
+- **Tradeoff**: Two runs can match even when both make the same gameplay mistake.
+- **Verification**: Require matching nonempty traces over the full tape. Change one middle tick and restore the next. Verify that the first difference is reported even when the final states match.
 
 ### Authoritative State Oracle
-- **Plain English**: Inspecting exact internal inventory, health, quest flags, and coordinates alongside screen visuals to verify true correctness.
-- **Aliases**: authoritative state oracle, game state oracle, ground truth state check
-- **Common Symptoms**: automated test only checked that the app did not crash while missing broken gameplay math
-- **Example Prompt**: Pair visual screenshot assertions with an Authoritative State Oracle on every test step.
+- **Plain English**: Check what each action actually changes in the game, even if the screen looks right.
+- **Aliases**: authoritative state oracle, game state oracle, ground truth state check, gameplay mutation testing, tick-level gameplay oracle, gameplay test mutant
+- **Common Symptoms**: automated test only checked that the app did not crash while missing broken gameplay math; gameplay test passes even when the jump mechanic is removed; test misses a one-tick health drop
+- **Example Prompt**: Why does our gameplay test still pass after we disable jumping?
 - **Owning Roles**: `autonomous_qa_engineer`, `engine_harness_engineer`, `qa_lead`
-- **Guidance**: Assert authoritative state transitions alongside rendered pixel verification at every checkpoint.
-- **Tradeoff**: Eliminates crash-only smoke tests that miss silent gameplay logic corruption.
-- **Verification**: Compare engine telemetry snapshots against visual observations at each milestone checkpoint and fail on any hidden state divergence.
+- **Guidance**: Derive the expected launch tick and upward motion from the jump rule. Check the simulation state and visual response against that expectation.
+- **Tradeoff**: A final screenshot can hide a missed jump or a one-tick error.
+- **Verification**: Replay a grounded jump on the original build and on a mutant with launch disabled. Require the original to pass and the mutant to fail at the launch tick. A no-jump control must stay grounded on both.
 
 ### Delta Failure Minimization (10s Repro)
 - **Plain English**: Automatically trimming a long failing playtest recording down to the shortest ~10-second sequence that still triggers the bug.
@@ -1507,14 +1507,14 @@ Total concepts in this reference pack: **228**.
 - **Verification**: Execute the 6-point health potion loop (inventory drop, HP rise, HUD bar update, feedback, save/reload, persistence) and assert all 6 assertions pass.
 
 ### Interaction Trajectory Checkpoints (UniGameBench)
-- **Plain English**: Grading a game on real playable multi-step milestones (pick up item -> use -> see effect -> save -> reload) instead of static checks.
-- **Aliases**: unigamebench, interaction trajectory checkpoints, observable gameplay checkpoints
-- **Common Symptoms**: need a benchmark proving a generated game actually plays end-to-end
-- **Example Prompt**: Define Interaction Trajectory Checkpoints (UniGameBench) for our playable build.
+- **Plain English**: Check the steps a player takes to reach a goal and what changes if they act a little sooner or later.
+- **Aliases**: unigamebench, interaction trajectory checkpoints, observable gameplay checkpoints, gameplay regression neighbors, adjacent input timing tests
+- **Common Symptoms**: need a benchmark proving a generated game actually plays end-to-end; gameplay test fails when the same action happens one tick later
+- **Example Prompt**: Does the jump fix still work either side of the last legal tick?
 - **Owning Roles**: `autonomous_qa_engineer`, `qa_lead`, `engine_harness_engineer`
-- **Guidance**: Define observable multi-step interaction trajectories per UniGameBench (arXiv:2612.10323).
-- **Tradeoff**: Proves actual end-to-end playability rather than script-only template compliance.
-- **Verification**: Run multi-step interaction trajectories verifying ordered observable checkpoints from spawn through combat, looting, and quest completion.
+- **Guidance**: Keep ordered interaction checkpoints (UniGameBench, arXiv:2612.10323). Vary one input tick at a time and define the expected outcome for each neighboring case.
+- **Tradeoff**: A fix for one recorded path can change the rules for nearby inputs.
+- **Verification**: Replay a jump one tick before, on and one tick after the last allowed tick. Require launch on both legal ticks and reject the late input. Keep all three cases after the fix.
 
 ### Staged Production Benchmark (GameFactory-GameBench)
 - **Plain English**: Scoring greyboxing, asset creation, integration, and playtesting separately so bottlenecks are isolated accurately.

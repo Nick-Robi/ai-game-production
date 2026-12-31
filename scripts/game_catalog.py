@@ -23,7 +23,7 @@ VISUAL_MODULES = (
     "character_retopo_guards", "transitive_license_audit",
 )
 PERCEPTION_MODULES = (
-    "__init__", "gameplay_perception", "engine_qa_pipeline", "grading_rubric",
+    "__init__", "perception_io", "gameplay_perception", "engine_qa_pipeline", "grading_rubric",
     "repository_discovery", "repository_frontmatter", "modular_character_guards",
     *VISUAL_MODULES,
 )
@@ -45,10 +45,13 @@ ENTRY_MODULES: dict[str, tuple[str, ...]] = {
     "asset_staging.py": ("__init__", "asset_staging"),
     "check_test_independence.py": ("__init__", "check_test_independence"),
     "yarn_manuscript_gate.py": ("__init__", "yarn_manuscript_gate"),
-    "agent_memory.py": ("__init__", "agent_memory"),
+    "agent_memory.py": ("__init__", "memory_tx_io", "memory_store_io", "agent_memory"),
     "postmortem_registry.py": ("__init__", "postmortem_registry"),
     "gameplay_perception.py": PERCEPTION_MODULES,
-    "closed_loop_playtester.py": (*PERCEPTION_MODULES, "agent_memory", "gameplay_benchmark_ext", "closed_loop_playtester"),
+    "closed_loop_playtester.py": (
+        *PERCEPTION_MODULES, "memory_tx_io", "memory_store_io", "agent_memory",
+        "playtest_sim", "playtest_oracles", "postmortem_registry", "gameplay_benchmark_ext", "closed_loop_playtester",
+    ),
     "locomotion_oracle.py": ("__init__", "locomotion_oracle"),
     "ui_unslop_audit.py": ("__init__", "ui_unslop_audit"),
     "engine_ci_helpers.py": ("__init__", "engine_ci_helpers"),
@@ -56,6 +59,7 @@ ENTRY_MODULES: dict[str, tuple[str, ...]] = {
 ENTRY_DATA_FILES: dict[str, tuple[str, ...]] = {
     "studio_orchestrator.py": VOCAB_FILES,
     "postmortem_registry.py": ("studio/postmortems/catalog.json",),
+    "closed_loop_playtester.py": ("studio/postmortems/catalog.json",),
 }
 
 
@@ -149,8 +153,8 @@ def _default_entry_args(entry: str, args: list[str], root: Path, runtime_root: P
     elif entry == "postmortem_registry.py":
         if not _has_flag(out, "--catalog") and not (root / "studio/postmortems/catalog.json").is_file():
             out.extend(["--catalog", str(runtime_root / "studio/postmortems/catalog.json")])
-        if out[0] == "audit" and not _has_flag(out, "--repo-root"):
-            out.extend(["--repo-root", str(root)])
+        if out[0] == "audit" and not _has_flag(out, "--project-root", "--repo-root"):
+            out.extend(["--project-root", str(root)])
     return out
 
 

@@ -30,13 +30,14 @@ def needs_policy_reserve(prompt_lower: str, *, prompt_raw: str = "") -> bool:
         or _has_commercial_rights(prompt_lower)
         or vg.is_licensing_clearance_prompt(prompt_lower, raw_prompt=prompt_raw)
         or vg.has_legal_trademark(prompt_lower)
+        or vg._has_legal_copyright(prompt_lower)
     )
 
 
 def trigger_hits(prompt_lower: str, triggers: tuple[str, ...]) -> list[str]:
     return [
         tok for tok in triggers
-        if re.search(rf"(?<![a-z0-9]){re.escape(tok)}(?![a-z0-9])", prompt_lower)
+        if vg.compile_regex(rf"(?<![a-z0-9]){re.escape(tok)}(?![a-z0-9])", 0).search(prompt_lower)
     ]
 
 
@@ -52,21 +53,35 @@ def effective_role_keywords(
     ctx_deltas: list[dict[str, Any]] = cfg.get("contextual_role_keyword_deltas") or []
     vision_repl = list(cfg.get("game_director_vision_replacements") or ())
     ctx_by_role: dict[str, list[str]] = {}
+    legal_licence = not prompt_lower or vg._has_legal_licence(prompt_lower)
+    legal_copyright = not prompt_lower or vg._has_legal_copyright(prompt_lower)
     if prompt_lower:
         for item in ctx_deltas:
             if has_trigger_hit(prompt_lower, tuple(item.get("required_ctx") or ())):
                 ctx_by_role.setdefault(str(item["role"]), []).extend(item.get("keywords") or ())
         if vg.has_legal_trademark(prompt_lower):
             ctx_by_role.setdefault("policy_analyst", []).extend(("trademark", "trademarks"))
+        if legal_licence:
+            ctx_by_role.setdefault("policy_analyst", []).extend(("licence", "licences"))
+        if legal_copyright:
+            ctx_by_role.setdefault("policy_analyst", []).extend(("copyright", "copyrights", "copyrighted"))
         if _has_commercial_rights(prompt_lower):
             ctx_by_role.setdefault("policy_analyst", []).append("commercially")
+    else:
+        ctx_by_role.setdefault("policy_analyst", []).extend(("copyright", "copyrights", "copyrighted"))
     merged: dict[str, tuple[str, ...]] = {}
     for role_id, words in base_keywords.items():
         if role_id == "game_director":
             cleaned = [w for w in words if w != "vision"] + vision_repl
+        elif role_id == "policy_analyst" and not legal_licence:
+            cleaned = [w for w in words if w != "license"]
         else:
             cleaned = list(words)
         extra = [*(deltas.get(role_id) or ()), *(ctx_by_role.get(role_id) or ())]
+        if role_id == "ux_researcher" and has_trigger_hit(
+            prompt_lower, ("footstep", "footsteps", "gunshot", "gunshots")
+        ):
+            extra.extend(trigger_hits(prompt_lower, ("headphones", "headphone", "mono mix", "directional audio")))
         merged[role_id] = tuple(dict.fromkeys([*cleaned, *extra]))
     return merged
 
