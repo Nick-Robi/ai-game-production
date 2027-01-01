@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "studio-vocabulary",
+      "trigger": "UserPromptSubmit",
+      "action": {
+        "type": "command",
+        "command": "python -IB scripts/vocab_hook.py --plain"
+      }
+    }
+  ]
+}

@@ -11,5 +11,19 @@
       "args": ["-y", "@playwright/mcp@0.0.88", "--headless"],
       "description": "Local Microsoft Playwright MCP bridge (Apache-2.0; pinned at tools/gamedev-ecosystem/playwright-mcp) for driving Three.js/WebGL2/WebGPU builds, web portals, and browser QA/playtest checks."
     }
+  },
+  "hooks": {
+    "BeforeAgent": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -IB -c \"import pathlib,runpy,subprocess; root=subprocess.check_output(['git','rev-parse','--show-toplevel']).decode('utf-8').strip(); runpy.run_path(str(pathlib.Path(root)/'scripts/vocab_hook.py'),run_name='__main__')\"",
+            "timeout": 5000,
+            "name": "studio-vocabulary"
+          }
+        ]
+      }
+    ]
   }
 }

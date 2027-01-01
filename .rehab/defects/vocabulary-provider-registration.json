@@ -1,0 +1,26 @@
+{
+  "root_cause": "Studio configuration and game bootstrap each registered Claude alone. The generated relative script command also depended on the launch directory.",
+  "prevention": "Generate each supported project registration from one studio template and verify events, idempotence, protected paths, rollback, managed hashes and nested launch behavior.",
+  "scope": "Searched project provider settings, templates, hook consumers, bootstrap, launcher and migration paths. Two registration surfaces, studio and generator.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    ".agents/hooks.json",
+    ".codex/hooks.json",
+    ".gemini/settings.json",
+    ".kiro/hooks/studio-vocabulary.json",
+    ".pi/extensions/studio-vocabulary.ts",
+    ".opencode/plugins/studio-vocabulary.ts",
+    "scripts/game_inheritance.py",
+    "scripts/vocab_install.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_vocab_install.py",
+    "command": "python -B -m unittest scripts.test_vocab_install",
+    "failure": "The original studio and generated project had no Codex prompt registration.",
+    "success": "Installation tests pass with one entry per provider and unrelated hooks intact on repeat installation.",
+    "mutation": "Removing the Codex registration from the installer fails test_install_preserves_neighbors_and_is_repeatable on the missing Codex hook.",
+    "sha256": "e03a5f4c8b35750cd2dc5ae213d06863c32857fdc49993d3812745ebc0dee69c"
+  }
+}

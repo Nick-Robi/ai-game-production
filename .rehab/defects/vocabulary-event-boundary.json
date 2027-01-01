@@ -1,0 +1,19 @@
+{
+  "root_cause": "The adapter accepted arbitrary event names and searched earlier messages for a request when the current message did not match.",
+  "prevention": "Accept only known prompt events and use only the final user message for wrapped requests.",
+  "scope": "Reviewed all run_hook callers and both event-name spellings, including the PreInvocation history fallback.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "scripts/vocab_hook.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "scripts/test_vocab_hook_preinvocation.py",
+    "command": "python -B -m unittest scripts.test_vocab_hook_preinvocation",
+    "failure": "PreToolUse returned context and an earlier game request supplied context for a later banking question.",
+    "success": "Six adapter tests pass including native events, repeat invocations and non-game requests.",
+    "mutation": "Restoring event passthrough causes test_only_prompt_events_add_context to receive context for PreToolUse.",
+    "sha256": "2a07079c3af7f77bb387046d6fa2e6617cd3a2a6a0caf59403ab213cef3c6602"
+  }
+}
