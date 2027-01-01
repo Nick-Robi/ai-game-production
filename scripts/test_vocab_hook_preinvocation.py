@@ -36,6 +36,17 @@ class VocabHookPreInvocationTests(unittest.TestCase):
         self.assertEqual(out["hookSpecificOutput"]["hookEventName"], "UserPromptSubmit")
         self.assertIn("Continuous Collision Detection", out["hookSpecificOutput"]["additionalContext"])
 
+    def test_only_prompt_events_add_context(self) -> None:
+        prompt = "My fast bullets pass through thin walls"
+        for event in ("PreToolUse", "Stop", "beforeSubmitPrompt", "SessionStart", "", False):
+            self.assertEqual(vocab_hook.run_hook({"hook_event_name": event, "prompt": prompt}), {})
+        for event in ("UserPromptSubmit", "BeforeAgent"):
+            out = vocab_hook.run_hook({"hook_event_name": event, "prompt": prompt})
+            self.assertEqual(out["hookSpecificOutput"]["hookEventName"], event)
+            self.assertIn("Continuous Collision Detection", out["hookSpecificOutput"]["additionalContext"])
+        payload = {"hookEventName": "PreInvocation", "invocationNum": 0, "lastUserInput": prompt}
+        self.assertEqual(len(vocab_hook.run_hook(payload)["injectSteps"]), 1)
+
     def test_preinvocation_turn_zero_extracts_user_request_and_injects_steps(self) -> None:
         payload = {
             "hookEventName": "PreInvocation",
@@ -68,6 +79,11 @@ class VocabHookPreInvocationTests(unittest.TestCase):
                 root=ROOT,
             )
             self.assertEqual(out, {}, f"expected silent empty output for invocationNum={inv!r}")
+
+    def test_history_does_not_supply_the_current_prompt(self) -> None:
+        old = {"role": "user", "content": "<user_request>My fast bullets pass through thin walls</user_request>"}
+        for last in (dict(old, role="assistant"), dict(old, content="Reconcile monthly bank statements")):
+            self.assertEqual(vocab_hook.run_hook({"hookEventName": "PreInvocation", "messages": [old, last]}), {})
 
     def test_non_game_prompt_and_malformed_stdin_fail_silently(self) -> None:
         out = vocab_hook.run_hook(

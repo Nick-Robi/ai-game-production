@@ -1,0 +1,11 @@
+{
+  "studio-vocabulary": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python -IB ../scripts/vocab_hook.py",
+        "timeout": 5
+      }
+    ]
+  }
+}

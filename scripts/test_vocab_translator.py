@@ -27,6 +27,7 @@ from scripts import (
     studio_orchestrator as so,
     sync_terminology,
     vocab_hook,
+    vocab_install,
     vocab_translator as vt,
 )
 
@@ -257,10 +258,11 @@ class VocabTranslatorAndRoutingTests(unittest.TestCase):
             (child / ".claude").mkdir(parents=True)
             (child / ".claude/settings.json").write_text(json.dumps({"hooks": {}}, indent=2), encoding="utf-8")
             (child / ".rehab-lint.json").write_text(json.dumps({"protected_paths": ["GEMINI.md"]}, indent=2), encoding="utf-8")
-            game_inheritance.wire_claude_vocab_hook(child)
+            vocab_install.install(child)
             settings = json.loads((child / ".claude/settings.json").read_text(encoding="utf-8"))
             self.assertIn("UserPromptSubmit", settings["hooks"])
-            self.assertEqual(settings["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"], "python -B scripts/vocab_hook.py")
+            self.assertEqual(settings["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"],
+                             'python -IB "${CLAUDE_PROJECT_DIR}/scripts/vocab_hook.py"')
             lint_cfg = json.loads((child / ".rehab-lint.json").read_text(encoding="utf-8"))
             self.assertIn("scripts/vocab_hook.py", lint_cfg["protected_paths"])
 

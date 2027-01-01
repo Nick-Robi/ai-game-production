@@ -296,12 +296,11 @@ def _extract_prompt_text(payload: dict[str, Any]) -> str:
                     return m.group(1).strip()
             return raw
     msgs = payload.get("messages")
-    if isinstance(msgs, list):
-        for msg in reversed(msgs):
-            content = msg.get("content") if isinstance(msg, dict) else (msg if isinstance(msg, str) else "")
-            if isinstance(content, str) and content.strip():
-                if len(content) > MAX_PROMPT_CHARS:
-                    continue
+    if isinstance(msgs, list) and msgs:
+        msg = msgs[-1]
+        if isinstance(msg, dict) and msg.get("role") == "user":
+            content = msg.get("content")
+            if isinstance(content, str) and len(content) <= MAX_PROMPT_CHARS:
                 if m := _USER_REQ_RE.search(content):
                     return m.group(1).strip()
     return ""
@@ -310,7 +309,9 @@ def _extract_prompt_text(payload: dict[str, Any]) -> str:
 def run_hook(payload: Any, root: os.PathLike | str = ROOT) -> dict[str, Any]:
     if not isinstance(payload, dict):
         return {}
-    event = str(payload.get("hook_event_name") or payload.get("hookEventName") or "UserPromptSubmit").strip()
+    event = payload.get("hook_event_name", payload.get("hookEventName", "UserPromptSubmit"))
+    if event not in ("UserPromptSubmit", "BeforeAgent", "PreInvocation"):
+        return {}
     if event == "PreInvocation":
         inv = payload.get("invocationNum", 0)
         if inv not in (0, "0", None) or isinstance(inv, bool):
@@ -334,7 +335,11 @@ def main() -> int:
         output = run_hook(event) if isinstance(event, dict) else {}
     except Exception:
         output = {}
-    sys.stdout.write(json.dumps(output) + "\n")
+    if sys.argv[1:] == ["--plain"]:
+        context = output.get("hookSpecificOutput", {}).get("additionalContext", "")
+        sys.stdout.buffer.write(context.encode("utf-8"))
+    else:
+        sys.stdout.write(json.dumps(output) + "\n")
     return 0
 
 

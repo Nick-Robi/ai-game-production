@@ -6,7 +6,7 @@ import runpy
 import subprocess
 import sys
 
-from scripts import game_bootstrap, game_catalog, game_guard
+from scripts import game_bootstrap, game_catalog, game_guard, vocab_install
 
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -53,21 +53,6 @@ def _json(root: Path, name: str, value: dict) -> None:
     _write(root, name, json.dumps(value, indent=2, sort_keys=True) + "\n")
 
 
-def wire_claude_vocab_hook(root: Path) -> None:
-    config = game_guard.read(root, ".rehab-lint.json")
-    for req in (game_guard.VOCAB_HOOK, game_guard.VOCAB_GUARDS, game_guard.VOCAB_RETRIEVAL, game_guard.VOCAB_MATCHER):
-        if req not in config.get("protected_paths", []):
-            config.setdefault("protected_paths", []).append(req)
-    _json(root, ".rehab-lint.json", config)
-    claude_settings = game_guard.read(root, ".claude/settings.json")
-    hooks = claude_settings.setdefault("hooks", {})
-    ups = hooks.setdefault("UserPromptSubmit", [])
-    hook_cmd = "python -B scripts/vocab_hook.py"
-    if not any(h.get("command") == hook_cmd for entry in ups for h in (entry.get("hooks") or [])):
-        ups.append({"hooks": [{"type": "command", "command": hook_cmd, "timeout": 5}]})
-    _json(root, ".claude/settings.json", claude_settings)
-
-
 def _bootstrap(root: Path, preset: str, skills: set[str]) -> set[str]:
     if not os.environ.get("REHAB_KIT_DIR"):
         raise ValueError("Set REHAB_KIT_DIR to a local rehab-kit checkout")
@@ -88,7 +73,7 @@ def _bootstrap(root: Path, preset: str, skills: set[str]) -> set[str]:
     config["protected_paths"].extend(["studio/done_contract.json", game_guard.MANIFEST, "scripts/game_guard.py"])
     config["layer_roots"].extend(["game/src", "game/Assets/Scripts", "game/Source"])
     _json(root, ".rehab-lint.json", config)
-    wire_claude_vocab_hook(root)
+    paths.update(vocab_install.install(root))
     _write(root, "GEMINI.md", (root / "GEMINI.md").read_text(encoding="utf-8") + GUIDE)
     _write(root, CI, (root / CI).read_text(encoding="utf-8") + "      - run: python -B scripts/game_guard.py\n")
     return paths

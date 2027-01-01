@@ -13,6 +13,24 @@ Start with `New-Game.cmd` or [`scripts/new_game.py`](../scripts/new_game.py). Se
 
 [`scripts/test_mobile_launch.py`](../scripts/test_mobile_launch.py) checks mobile platform selection, desktop exclusions, setup prerequisites and release commands from a clean clone. With `REHAB_KIT_DIR` set it also checks a full kit install and deliberately damaged inheritance.
 
+## Automatic vocabulary context
+
+Open the trusted Git root as the T3 project. Each supported provider runs the same local matcher on stdin and adds matching concepts and reference paths. The hook does not save prompts. A model instruction to translate requests is a fallback and cannot guarantee execution.
+
+| Provider | Project event | Activation |
+| --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/hooks/) | `.codex/hooks.json` → `UserPromptSubmit` | Trust the project, then review and approve this command in `/hooks` using the same Codex home as T3. Review changed definitions again. Linked worktrees need the registration in the primary checkout and the runtime in the active tree. |
+| [Claude Code](https://code.claude.com/docs/en/hooks) | `.claude/settings.json` → `UserPromptSubmit` | Start at the root with project settings enabled. |
+| [Gemini CLI](https://geminicli.com/docs/hooks/reference/) | `.gemini/settings.json` → `BeforeAgent` | Start at the trusted root with project hooks enabled. This requires a client that actually runs Gemini CLI. |
+| [Antigravity](https://antigravity.google/docs/hooks/) | `.agents/hooks.json` → `PreInvocation` | Trust the workspace and inspect `/hooks`. Only invocation zero injects a step. |
+| [OpenCode 1.19.6](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/plugin/src/index.ts) | `.opencode/plugins/studio-vocabulary.ts` ? `chat.message` | Review the project plugin and start with local plugins enabled. The adapter appends context to the turn?s system instructions. |
+| [Pi](https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/extensions.md) | `.pi/extensions/studio-vocabulary.ts` ? `before_agent_start` | Review the extension and use `/trust` in Pi for the worktree with the same agent directory as T3. Start a fresh thread with extensions enabled. |
+| [Kiro CLI v3](https://kiro.dev/docs/hooks/) | `.kiro/hooks/studio-vocabulary.json` → `UserPromptSubmit` | Enable workspace hooks. The CLI consumes plain stdout. |
+
+T3 0.1.18 has no shared project pre-prompt script. [Cursor](https://cursor.com/docs/agent/hooks), [GitHub Copilot](https://docs.github.com/en/copilot/reference/hooks-reference) and [Grok](https://docs.grok.com/build/features/hooks) do not document model context injection from prompt-submit commands. Grok also reads Claude settings, so do not register the same command twice. Muse, FX and arbitrary ACP agents have no verified automatic integration here. A T3 adapter must provide a trusted pre-send context callback for remaining drivers and skip it when a native hook already handles the turn.
+
+For an existing game such as Forged Star, run `python -IB scripts/vocab_install.py "<game-root>"` from the updated studio checkout. Review the preview, then repeat with `--apply` on a clean game branch. Review the diff and run `python -B scripts/game_guard.py` from the game root. The installer [`scripts/vocab_install.py`](../scripts/vocab_install.py) checks managed file hashes, preserves the studio pin and rejects conflicts. Resolve drift before retrying. Commit the reviewed game changes together, then reopen the provider. Revert that game commit to roll back.
+
 ## Live and unattended Blender review
 
 Use the `scripts/character_studio/workflow.txt` and the `scripts/character_studio/fidelity.txt` and `scripts/character_studio/rigging.txt` research notes. The viewer reads geometry snapshots in publication order. Guided work writes replayable revisions. The batch commands fail on invalid measurements and preserve the source file. Modular character studio helpers include `scripts/character_studio/canonical_base_fixture.py` (`build_cull_atlas_metadata`, `build_bone_specs`, `build_collision_capsules`, `build_canonical_base`), `scripts/character_studio/canonical_rig_preset.py` (`build_canonical_bone_layout`, `build_canonical_armature_in_blender`, `reset_pose`, `apply_rom_pose`), `scripts/character_studio/modular_rom_audit.py` (`audit_fit_envelope`, `audit_joint_volume`, `evaluate_multi_lod_rom`, `evaluate_dynamic_120_frames`, `run_blender_multi_lod_rom_audit`), `scripts/character_studio/rig_solvers.py` (`best_four_qp`, `reduce_vertex_weights_pose_aware`, `factor_skin_ldlt`, `solve_joint_translation_residuals`, `decompose_swing_twist`, `solve_swing_rbf_weights`, `drive_twist_swing_helper`, `solve_two_bone_limb_ik`, `mirror_quat_x`, `solve_foot_lock_lift`, `repair_degenerate_tangents`), and `scripts/character_studio/adversarial_visual_oracles.py` (`audit_zebra_curvature_flow`, `audit_16_angle_turntable`, `audit_material_and_ao_hygiene`, `build_swapped_vlm_grading_packet`, `aggregate_swapped_vlm_votes`, `render_adversarial_oracle_strips_in_blender`).
@@ -1287,6 +1305,7 @@ Find the behavior you want to reproduce, then follow the link to its inputs and 
 - [`scripts/test_ui_unslop_audit.py`](../scripts/test_ui_unslop_audit.py)
 - [`scripts/test_visual_pipeline.py`](../scripts/test_visual_pipeline.py)
 - [`scripts/test_vocab_hook_preinvocation.py`](../scripts/test_vocab_hook_preinvocation.py)
+- [`scripts/test_vocab_install.py`](../scripts/test_vocab_install.py)
 - [`scripts/test_vocab_parity_and_quality.py`](../scripts/test_vocab_parity_and_quality.py)
 - [`scripts/test_vocab_translator.py`](../scripts/test_vocab_translator.py)
 - [`scripts/test_vocabulary_performance.py`](../scripts/test_vocabulary_performance.py)
